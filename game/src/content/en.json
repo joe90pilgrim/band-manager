@@ -803,5 +803,139 @@
       "name": "Dinner Voucher",
       "blurb": "Three courses, no hand-holding."
     }
+  ],
+  "magazines": [
+    {
+      "id": "queue",
+      "name": "Queue Magazine",
+      "blurb": "Glossy, serious and fond of the word \"craftsmanship\". Rewards polish and a good hook."
+    },
+    {
+      "id": "en-em-y",
+      "name": "The En-em-y",
+      "blurb": "Weekly, loud and mean. Loves attitude and a bit of chaos, and sneers at anything too tidy."
+    }
+  ],
+  "songReviews": [
+    {
+      "id": "queue-1-1",
+      "magazine": "queue",
+      "rating": 1,
+      "text": "A cautionary tale in how not to use a studio."
+    },
+    {
+      "id": "queue-1-2",
+      "magazine": "queue",
+      "rating": 1,
+      "text": "We have heard better arrangements from a dishwasher."
+    },
+    {
+      "id": "queue-2-1",
+      "magazine": "queue",
+      "rating": 2,
+      "text": "Competent in places, tuneless in the rest."
+    },
+    {
+      "id": "queue-2-2",
+      "magazine": "queue",
+      "rating": 2,
+      "text": "An earnest effort that needed one more draft, and a producer."
+    },
+    {
+      "id": "queue-3-1",
+      "magazine": "queue",
+      "rating": 3,
+      "text": "Perfectly respectable. Nobody will ask for their money back."
+    },
+    {
+      "id": "queue-3-2",
+      "magazine": "queue",
+      "rating": 3,
+      "text": "A solid middle-of-the-road record, with a chorus that tries."
+    },
+    {
+      "id": "queue-4-1",
+      "magazine": "queue",
+      "rating": 4,
+      "text": "Beautifully built, with a hook that stays for tea."
+    },
+    {
+      "id": "queue-4-2",
+      "magazine": "queue",
+      "rating": 4,
+      "text": "Confident, polished and quietly very good."
+    },
+    {
+      "id": "queue-5-1",
+      "magazine": "queue",
+      "rating": 5,
+      "text": "A masterclass. We have run out of adjectives and had to buy more."
+    },
+    {
+      "id": "queue-5-2",
+      "magazine": "queue",
+      "rating": 5,
+      "text": "Flawless. We are deeply, professionally jealous."
+    },
+    {
+      "id": "en-em-y-1-1",
+      "magazine": "en-em-y",
+      "rating": 1,
+      "text": "Sounds like being shouted at by a photocopier."
+    },
+    {
+      "id": "en-em-y-1-2",
+      "magazine": "en-em-y",
+      "rating": 1,
+      "text": "We would rather lick the van."
+    },
+    {
+      "id": "en-em-y-2-1",
+      "magazine": "en-em-y",
+      "rating": 2,
+      "text": "Too clean, too careful, too boring. Break something."
+    },
+    {
+      "id": "en-em-y-2-2",
+      "magazine": "en-em-y",
+      "rating": 2,
+      "text": "Has the energy of a queue at the post office."
+    },
+    {
+      "id": "en-em-y-3-1",
+      "magazine": "en-em-y",
+      "rating": 3,
+      "text": "Fine. Fine is the worst thing we can say about a band."
+    },
+    {
+      "id": "en-em-y-3-2",
+      "magazine": "en-em-y",
+      "rating": 3,
+      "text": "Some noise, some attitude, some regret."
+    },
+    {
+      "id": "en-em-y-4-1",
+      "magazine": "en-em-y",
+      "rating": 4,
+      "text": "Snarling, sweaty and annoyingly catchy."
+    },
+    {
+      "id": "en-em-y-4-2",
+      "magazine": "en-em-y",
+      "rating": 4,
+      "text": "We hate how much we like this."
+    },
+    {
+      "id": "en-em-y-5-1",
+      "magazine": "en-em-y",
+      "rating": 5,
+      "text": "The best racket we have heard all year. Burn the rest."
+    },
+    {
+      "id": "en-em-y-5-2",
+      "magazine": "en-em-y",
+      "rating": 5,
+      "text": "Dangerous, glorious, and probably illegal in two counties."
+    }
   ]
 }

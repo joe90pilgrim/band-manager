@@ -781,5 +781,55 @@
       "liveReliabilityPenalty": 0,
       "favouriteBonus": 2
     }
-  ]
+  ],
+  "magazines": [
+    {
+      "id": "queue",
+      "ratingMax": 5,
+      "harshness": 0,
+      "weights": {
+        "technical": 0.4,
+        "production": 0.35,
+        "hook": 0.25
+      },
+      "styleBias": {
+        "rock": 0.3,
+        "pop": 0.2,
+        "indie": 0.2,
+        "metal": -0.2,
+        "punk": -0.4
+      },
+      "hypePerStar": 3,
+      "reviewDelayWeeks": 2
+    },
+    {
+      "id": "en-em-y",
+      "ratingMax": 5,
+      "harshness": 0.5,
+      "weights": {
+        "technical": 0.15,
+        "production": 0.1,
+        "hook": 0.35,
+        "attitude": 0.4
+      },
+      "styleBias": {
+        "punk": 0.5,
+        "indie": 0.4,
+        "metal": 0.1,
+        "rock": 0,
+        "pop": -0.5
+      },
+      "hypePerStar": 5,
+      "reviewDelayWeeks": 1
+    }
+  ],
+  "songReviews": {
+    "starThresholds": [
+      2,
+      4,
+      6,
+      8
+    ],
+    "note": "a 0-10 score under the first number is 1 star, and so on up to 5 stars"
+  }
 }

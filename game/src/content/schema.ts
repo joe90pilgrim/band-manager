@@ -48,6 +48,8 @@ export interface EnContent {
   reviewHeadlines: { id: string; band?: string; flag?: string; text: string }[];
   gossip: { id: string; kind: string; text: string }[];
   gifts: { id: string; name: string; blurb: string }[];
+  magazines: { id: string; name: string; blurb: string }[];
+  songReviews: { id: string; magazine: string; rating: number; text: string }[];
 }
 
 // ---- tuning.json (only the parts g04 adds) ----
@@ -64,6 +66,8 @@ export interface TuningContent {
   reviews: { bands: { id: string; max: number }[]; flagThresholds: Record<string, number>; flagChance: number };
   mood: Record<string, number>;
   gossip: { id: string; kind: 'mood' | 'ego' | 'chemistry'; delta: number; weight: number }[];
+  magazines: { id: string; ratingMax: number; harshness: number; weights: Record<string, number>; styleBias: Partial<Record<GenreStyle, number>>; hypePerStar: number; reviewDelayWeeks: number }[];
+  songReviews: { starThresholds: number[] };
   gifts: { id: string; cost: number; moodGain: number; liveReliabilityPenalty: number; favouriteBonus: number }[];
 }
 
@@ -147,6 +151,14 @@ export function validateEn(x: unknown): Problems {
   rows('reviewHeadlines', e.reviewHeadlines, 40, ['id', 'text']);
   rows('gossip', e.gossip, 25, ['id', 'kind', 'text']);
   rows('gifts', e.gifts, 10, ['id', 'name', 'blurb']);
+  rows('magazines', e.magazines, 2, ['id', 'name', 'blurb']);
+  if (arr(p, 'songReviews', e.songReviews, 10)) {
+    e.songReviews.forEach((r, i) => {
+      str(p, `songReviews[${i}].id`, r.id); str(p, `songReviews[${i}].text`, r.text);
+      if (!e.magazines?.some((m) => m.id === r.magazine)) p.push(`songReviews[${i}]: unknown magazine ${r.magazine}`);
+      num(p, `songReviews[${i}].rating`, r.rating, 1, 5);
+    });
+  }
   if (Array.isArray(e.reviewHeadlines)) {
     e.reviewHeadlines.forEach((h, i) => {
       if (!h.band === !h.flag) p.push(`reviewHeadlines[${i}]: needs exactly one of band or flag`);
@@ -199,6 +211,14 @@ export function validateTuning(x: unknown): Problems {
     num(p, 'reviews.flagChance', t.reviews.flagChance, 0, 1);
   } else p.push('reviews: missing');
   if (isObj(t.mood)) for (const [k, v] of Object.entries(t.mood)) num(p, `mood.${k}`, v); else p.push('mood: missing');
+  if (arr(p, 'magazines', t.magazines, 2)) t.magazines.forEach((m, i) => {
+    const w = `magazines[${i}]`; str(p, `${w}.id`, m.id);
+    num(p, `${w}.ratingMax`, m.ratingMax, 1, 10); num(p, `${w}.harshness`, m.harshness, 0, 5);
+    num(p, `${w}.hypePerStar`, m.hypePerStar, 0); num(p, `${w}.reviewDelayWeeks`, m.reviewDelayWeeks, 0, 8);
+    if (isObj(m.weights)) for (const [k, v] of Object.entries(m.weights)) num(p, `${w}.weights.${k}`, v, 0, 1); else p.push(`${w}.weights: missing`);
+    if (isObj(m.styleBias)) for (const [k, v] of Object.entries(m.styleBias)) { style(p, `${w}.styleBias.${k}`, k); num(p, `${w}.styleBias.${k}`, v, -1, 1); } else p.push(`${w}.styleBias: missing`);
+  });
+  if (isObj(t.songReviews) && arr(p, 'songReviews.starThresholds', t.songReviews.starThresholds, 4)) t.songReviews.starThresholds.forEach((n, i) => num(p, `songReviews.starThresholds[${i}]`, n, 0, 10));
   if (arr(p, 'gossip', t.gossip, 25)) t.gossip.forEach((g, i) => { str(p, `gossip[${i}].id`, g.id); if (!['mood', 'ego', 'chemistry'].includes(g.kind)) p.push(`gossip[${i}].kind: unknown kind ${g.kind}`); num(p, `gossip[${i}].delta`, g.delta); num(p, `gossip[${i}].weight`, g.weight, 0); });
   if (arr(p, 'gifts', t.gifts, 10)) t.gifts.forEach((g, i) => { str(p, `gifts[${i}].id`, g.id); num(p, `gifts[${i}].cost`, g.cost, 0); num(p, `gifts[${i}].moodGain`, g.moodGain, 0); num(p, `gifts[${i}].liveReliabilityPenalty`, g.liveReliabilityPenalty, 0); });
   return p;

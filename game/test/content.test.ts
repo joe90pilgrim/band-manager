@@ -87,6 +87,21 @@ describe('content lines up', () => {
   });
 });
 
+describe('magazines', () => {
+  it('match across both files and cover every star rating', () => {
+    expect(en.magazines.map((m) => m.id).sort()).toEqual(tuning.magazines.map((m) => m.id).sort());
+    expect(en.magazines.map((m) => m.name)).toEqual(['Queue Magazine', 'The En-em-y']);
+    for (const m of en.magazines) for (let star = 1; star <= 5; star++) {
+      expect(en.songReviews.filter((r) => r.magazine === m.id && r.rating === star).length, `${m.id} ${star}`).toBeGreaterThan(0);
+    }
+  });
+  it('have rising star thresholds', () => {
+    const t = tuning.songReviews.starThresholds;
+    expect(t.length).toBe(4);
+    for (let i = 1; i < t.length; i++) expect(t[i]).toBeGreaterThan(t[i - 1]);
+  });
+});
+
 describe('names', () => {
   it('never repeat', () => {
     const groups: Record<string, string[]> = {
@@ -100,6 +115,8 @@ describe('names', () => {
       gifts: en.gifts.map((g) => g.name),
       headlines: en.reviewHeadlines.map((h) => h.text),
       gossip: en.gossip.map((g) => g.text),
+      magazines: en.magazines.map((m) => m.name),
+      songReviews: en.songReviews.map((r) => r.text),
     };
     for (const [g, list] of Object.entries(groups)) {
       const lower = list.map((s) => s.toLowerCase());
@@ -110,7 +127,7 @@ describe('names', () => {
     expect(new Set(all).size).toBe(all.length);
   });
   it('keeps ids unique', () => {
-    for (const list of [en.songs, en.rivals, en.venues, en.gossip, en.gifts, en.labels, en.reviewHeadlines]) {
+    for (const list of [en.magazines, en.songReviews, en.songs, en.rivals, en.venues, en.gossip, en.gifts, en.labels, en.reviewHeadlines]) {
       const ids = list.map((r) => r.id);
       expect(new Set(ids).size).toBe(ids.length);
     }

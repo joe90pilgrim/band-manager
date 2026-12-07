@@ -40,5 +40,768 @@
       "blurb": "Spin, bribes and bad ideas will live here."
     },
     "soon": "Coming soon"
-  }
+  },
+  "scenarios": {
+    "firstSteps": {
+      "title": "First Steps",
+      "patron": "Derek Plumley, landlord of The Sticky Anchor",
+      "briefing": "Derek Plumley owns The Sticky Anchor, a pub with a leaking roof and a licence he's rather nervous about. Trade is dreadful and he has decided that a famous band is cheaper than a plumber. He's handing you five thousand pounds' worth of his pension, three musicians who owe him money, and twenty-four weeks. Hire, rehearse, license a song, get it recorded and persuade a label that you're a sound investment. Land a single in the Top 20 and Derek will call you a genius. Run out of cash and he'll call his solicitor, then his brother-in-law.",
+      "win": "Top 20! Derek has framed the chart printout and hung it above the pool table, next to the health inspection. Your name is now 'that bloke from the telly', which is more than anyone expected.",
+      "loseBankrupt": "The money's gone. Derek says he 'wasn't angry, just disappointed', and then he was angry. The band is now playing weddings to pay him back.",
+      "loseTimeout": "Twenty-four weeks, and no Top 20. Derek has turned the stage back into a quiz corner. The drummer took the cymbals as 'severance'.",
+      "loseBandCollapse": "There aren't enough of you left to call a band. A trio became a duo became an argument. Derek has put the karaoke machine back out."
+    }
+  },
+  "names": {
+    "band": {
+      "patterns": [
+        "The {a} {b}",
+        "{a} {b}",
+        "{a} and the {b}"
+      ],
+      "a": [
+        "Velvet",
+        "Rusty",
+        "Electric",
+        "Soggy",
+        "Burning",
+        "Cosmic",
+        "Greasy",
+        "Lonely",
+        "Neon",
+        "Feral",
+        "Tragic",
+        "Magnificent",
+        "Cardboard",
+        "Midnight",
+        "Plastic",
+        "Wobbly",
+        "Atomic",
+        "Sulky",
+        "Brass",
+        "Haunted"
+      ],
+      "b": [
+        "Hedgehogs",
+        "Pylons",
+        "Biscuits",
+        "Dentists",
+        "Mondays",
+        "Foxes",
+        "Anoraks",
+        "Giants",
+        "Pigeons",
+        "Kettles",
+        "Wolves",
+        "Ferrets",
+        "Tractors",
+        "Ghosts",
+        "Cousins",
+        "Badgers",
+        "Lizards",
+        "Hooligans",
+        "Pensioners",
+        "Sprouts"
+      ]
+    },
+    "musician": {
+      "pattern": "{first} \"{nick}\"",
+      "first": [
+        "Dave",
+        "Shaz",
+        "Gaz",
+        "Priya",
+        "Mick",
+        "Tasha",
+        "Ollie",
+        "Kev",
+        "Bex",
+        "Lenny",
+        "Moira",
+        "Rhys",
+        "Jaz",
+        "Colin",
+        "Nell",
+        "Tariq",
+        "Bernie",
+        "Fenella",
+        "Wayne",
+        "Dot",
+        "Ravi",
+        "Sandra",
+        "Toby",
+        "Mags",
+        "Clive",
+        "Ayesha",
+        "Stu",
+        "Yvonne",
+        "Hamish",
+        "Precious"
+      ],
+      "nick": [
+        "Biscuit",
+        "Thumbs",
+        "Crash",
+        "The Rumour",
+        "Smudge",
+        "Tiny",
+        "Doom",
+        "Sparky",
+        "Slim",
+        "Mothball",
+        "Vinyl",
+        "Trouble",
+        "Clatter",
+        "Ginger",
+        "Noodle",
+        "Hex",
+        "Pickle",
+        "Nitro",
+        "Saint",
+        "Wonky",
+        "Fuzz",
+        "Bishop",
+        "Rocket",
+        "Mumbles",
+        "Chaos",
+        "Gravy",
+        "Static",
+        "Sunshine",
+        "Razor",
+        "Lurch"
+      ]
+    }
+  },
+  "labels": [
+    {
+      "id": "rustbucket",
+      "name": "Rustbucket Indie",
+      "tier": "indie",
+      "personality": "Adores you, pays you in exposure, and has never once returned a phone call."
+    },
+    {
+      "id": "voltage",
+      "name": "Voltage Rock",
+      "tier": "mid",
+      "personality": "Believes every band is one haircut away from stardom and will happily send you the invoice."
+    },
+    {
+      "id": "megacorp",
+      "name": "Global Megacorp",
+      "tier": "major",
+      "personality": "Will make you famous, and will own your name, your face and possibly your dog."
+    }
+  ],
+  "venues": [
+    {
+      "id": "sticky-anchor",
+      "name": "The Sticky Anchor",
+      "blurb": "Derek's pub. The carpet has opinions."
+    },
+    {
+      "id": "dog-and-bucket",
+      "name": "The Dog and Bucket",
+      "blurb": "A pub quiz venue with a stage the size of a door."
+    },
+    {
+      "id": "last-orders",
+      "name": "Last Orders Tavern",
+      "blurb": "Regulars who came for the darts and stayed for the noise."
+    },
+    {
+      "id": "cellar-door",
+      "name": "The Cellar Door",
+      "blurb": "Damp, loud and very proud of both."
+    },
+    {
+      "id": "fishmonger-hall",
+      "name": "Fishmonger's Hall",
+      "blurb": "A function room that smells faintly of Tuesday."
+    },
+    {
+      "id": "tin-roof",
+      "name": "The Tin Roof",
+      "blurb": "A club in a former bus garage. The echo is free."
+    },
+    {
+      "id": "pressed-flower",
+      "name": "Pressed Flower Social Club",
+      "blurb": "Arty crowd, folded arms, quiet critics."
+    },
+    {
+      "id": "bad-decisions",
+      "name": "Bad Decisions",
+      "blurb": "A sticky-floored club where the night goes on for a while."
+    },
+    {
+      "id": "grand-parade",
+      "name": "The Grand Parade Theatre",
+      "blurb": "Velvet seats, a proper curtain and nowhere to hide."
+    }
+  ],
+  "songs": [
+    {
+      "id": "song-01",
+      "title": "Pint of Regret",
+      "writer": "Marcus Tillbrook"
+    },
+    {
+      "id": "song-02",
+      "title": "Rainy Day in a Lay-by",
+      "writer": "Odette Frayne"
+    },
+    {
+      "id": "song-03",
+      "title": "My Ex Owns a Boat",
+      "writer": "Nigel Pomfrey"
+    },
+    {
+      "id": "song-04",
+      "title": "Turbo Hamster",
+      "writer": "Kez Dunmore"
+    },
+    {
+      "id": "song-05",
+      "title": "Fluorescent Heart",
+      "writer": "Lila Sandhu"
+    },
+    {
+      "id": "song-06",
+      "title": "Council Estate of Mind",
+      "writer": "Bram Okonkwo"
+    },
+    {
+      "id": "song-07",
+      "title": "Burn the Spreadsheet",
+      "writer": "Hettie Gorse"
+    },
+    {
+      "id": "song-08",
+      "title": "Kiss Me, Then Leave",
+      "writer": "Pru Ashdown"
+    },
+    {
+      "id": "song-09",
+      "title": "Thirty-Nine Degrees of Fever",
+      "writer": "Callum Reith"
+    },
+    {
+      "id": "song-10",
+      "title": "Dance Like Nobody Owes You",
+      "writer": "Joy Winterbourne"
+    },
+    {
+      "id": "song-11",
+      "title": "Monday Morning Thunder",
+      "writer": "Gus Ballantyne"
+    },
+    {
+      "id": "song-12",
+      "title": "Quietly Furious",
+      "writer": "Ines Carraway"
+    }
+  ],
+  "rivals": [
+    {
+      "id": "rival-01",
+      "name": "Brickwork Saints"
+    },
+    {
+      "id": "rival-02",
+      "name": "Dolly Fury"
+    },
+    {
+      "id": "rival-03",
+      "name": "The Wet Paint"
+    },
+    {
+      "id": "rival-04",
+      "name": "Marmalade Riot"
+    },
+    {
+      "id": "rival-05",
+      "name": "Gentle Thunder"
+    },
+    {
+      "id": "rival-06",
+      "name": "Kid Pavement"
+    },
+    {
+      "id": "rival-07",
+      "name": "Lazy Lasers"
+    },
+    {
+      "id": "rival-08",
+      "name": "The Accountants"
+    },
+    {
+      "id": "rival-09",
+      "name": "Sister Voltage"
+    },
+    {
+      "id": "rival-10",
+      "name": "Hot Gravy"
+    },
+    {
+      "id": "rival-11",
+      "name": "Cassette Ghost"
+    },
+    {
+      "id": "rival-12",
+      "name": "The Overdrafts"
+    },
+    {
+      "id": "rival-13",
+      "name": "Mister Mild"
+    },
+    {
+      "id": "rival-14",
+      "name": "Pink Tarmac"
+    },
+    {
+      "id": "rival-15",
+      "name": "The Hand-Me-Downs"
+    },
+    {
+      "id": "rival-16",
+      "name": "Jolly Cremation"
+    },
+    {
+      "id": "rival-17",
+      "name": "Blue Tuesday"
+    },
+    {
+      "id": "rival-18",
+      "name": "Skiffle Mafia"
+    },
+    {
+      "id": "rival-19",
+      "name": "Pound Shop Prophets"
+    },
+    {
+      "id": "rival-20",
+      "name": "The Daydream Nation"
+    },
+    {
+      "id": "rival-21",
+      "name": "Velcro Kings"
+    },
+    {
+      "id": "rival-22",
+      "name": "Mothers of Convenience"
+    },
+    {
+      "id": "rival-23",
+      "name": "Stainless Steel Swans"
+    },
+    {
+      "id": "rival-24",
+      "name": "Lunchbox Heroes"
+    },
+    {
+      "id": "rival-25",
+      "name": "The Late Fees"
+    },
+    {
+      "id": "rival-26",
+      "name": "Dizzy Prawn"
+    },
+    {
+      "id": "rival-27",
+      "name": "Granny Smith and the Cores"
+    },
+    {
+      "id": "rival-28",
+      "name": "The Fake Plastics"
+    },
+    {
+      "id": "rival-29",
+      "name": "Bonfire Mondays"
+    },
+    {
+      "id": "rival-30",
+      "name": "Dark Matter Darlings"
+    }
+  ],
+  "reviewHeadlines": [
+    {
+      "id": "bomb-1",
+      "band": "bomb",
+      "text": "Fire alarm was the best act of the night"
+    },
+    {
+      "id": "bomb-2",
+      "band": "bomb",
+      "text": "Crowd pays to leave early"
+    },
+    {
+      "id": "bomb-3",
+      "band": "bomb",
+      "text": "A noise that a landlord could be arrested for"
+    },
+    {
+      "id": "bomb-4",
+      "band": "bomb",
+      "text": "Support act was the bar staff stacking glasses"
+    },
+    {
+      "id": "bomb-5",
+      "band": "bomb",
+      "text": "Never has a clock been watched so closely"
+    },
+    {
+      "id": "poor-1",
+      "band": "poor",
+      "text": "Some of the right notes, in some of the right places"
+    },
+    {
+      "id": "poor-2",
+      "band": "poor",
+      "text": "Polite applause, mainly from relatives"
+    },
+    {
+      "id": "poor-3",
+      "band": "poor",
+      "text": "Not the worst thing to happen in this room this year"
+    },
+    {
+      "id": "poor-4",
+      "band": "poor",
+      "text": "Promising, if you squint and have been drinking"
+    },
+    {
+      "id": "poor-5",
+      "band": "poor",
+      "text": "A band that clearly owns instruments"
+    },
+    {
+      "id": "decent-1",
+      "band": "decent",
+      "text": "Solid, steady, and impossible to dislike"
+    },
+    {
+      "id": "decent-2",
+      "band": "decent",
+      "text": "The locals nodded in time. High praise round here"
+    },
+    {
+      "id": "decent-3",
+      "band": "decent",
+      "text": "A proper night out, with proper mistakes"
+    },
+    {
+      "id": "decent-4",
+      "band": "decent",
+      "text": "Better than the quiz night, and that is a real compliment"
+    },
+    {
+      "id": "decent-5",
+      "band": "decent",
+      "text": "Three good songs and a nice sit-down"
+    },
+    {
+      "id": "great-1",
+      "band": "great",
+      "text": "Heads turned, drinks forgotten, toes tapped"
+    },
+    {
+      "id": "great-2",
+      "band": "great",
+      "text": "A band with something to say, and a loud way of saying it"
+    },
+    {
+      "id": "great-3",
+      "band": "great",
+      "text": "Smoke machine unnecessary. The room was already on fire"
+    },
+    {
+      "id": "great-4",
+      "band": "great",
+      "text": "The bar queue stopped to watch. Unprecedented"
+    },
+    {
+      "id": "great-5",
+      "band": "great",
+      "text": "Proper, sweaty, shouting-the-words stuff"
+    },
+    {
+      "id": "legend-1",
+      "band": "legend",
+      "text": "Hundreds of people will claim they were there"
+    },
+    {
+      "id": "legend-2",
+      "band": "legend",
+      "text": "A night that rewrote the room's fire safety limits"
+    },
+    {
+      "id": "legend-3",
+      "band": "legend",
+      "text": "The roof stayed on, somehow, and so did the crowd"
+    },
+    {
+      "id": "legend-4",
+      "band": "legend",
+      "text": "Tell your grandchildren. They won't believe you"
+    },
+    {
+      "id": "legend-5",
+      "band": "legend",
+      "text": "Flawless, loud, and slightly frightening"
+    },
+    {
+      "id": "tight-1",
+      "flag": "tight",
+      "text": "Tight as a drum, and not a single note out of place"
+    },
+    {
+      "id": "tight-2",
+      "flag": "tight",
+      "text": "They locked in like they were being paid by the minute"
+    },
+    {
+      "id": "tight-3",
+      "flag": "tight",
+      "text": "A well-oiled machine. Slightly smug, but well-oiled"
+    },
+    {
+      "id": "sloppy-1",
+      "flag": "sloppy",
+      "text": "Held together with tape, hope and sheer volume"
+    },
+    {
+      "id": "sloppy-2",
+      "flag": "sloppy",
+      "text": "Everyone finished at a different time, most of them wrongly"
+    },
+    {
+      "id": "sloppy-3",
+      "flag": "sloppy",
+      "text": "The bassist appears to be playing a different song. Possibly a different decade"
+    },
+    {
+      "id": "clash-1",
+      "flag": "style_clash",
+      "text": "Right band, wrong room. Wrong band, wrong room"
+    },
+    {
+      "id": "clash-2",
+      "flag": "style_clash",
+      "text": "The crowd came for one thing and got another"
+    },
+    {
+      "id": "clash-3",
+      "flag": "style_clash",
+      "text": "Like serving soup at a barbecue. Some people liked the soup"
+    },
+    {
+      "id": "capped-1",
+      "flag": "capped",
+      "text": "Brilliant playing, wasted on the wrong audience"
+    },
+    {
+      "id": "capped-2",
+      "flag": "capped",
+      "text": "Played beautifully to a room that wanted something else"
+    },
+    {
+      "id": "capped-3",
+      "flag": "capped",
+      "text": "Would have been a triumph in a different building"
+    },
+    {
+      "id": "great-night-1",
+      "flag": "greatNight",
+      "text": "The night everything clicked, and the lights nearly gave out"
+    },
+    {
+      "id": "great-night-2",
+      "flag": "greatNight",
+      "text": "A band hitting a rare, proper peak"
+    },
+    {
+      "id": "great-night-3",
+      "flag": "greatNight",
+      "text": "Everyone, including the band, looked startled at how good it was"
+    }
+  ],
+  "gossip": [
+    {
+      "id": "g-mood-01",
+      "kind": "mood",
+      "text": "{name} has been seen sulking behind the bins again."
+    },
+    {
+      "id": "g-mood-02",
+      "kind": "mood",
+      "text": "{name} won a tenner on a scratch card and told everyone twice."
+    },
+    {
+      "id": "g-mood-03",
+      "kind": "mood",
+      "text": "{name}'s mum has said she's 'quite proud'. It's gone to their head."
+    },
+    {
+      "id": "g-mood-04",
+      "kind": "mood",
+      "text": "{name} found a parking ticket on the van and took it personally."
+    },
+    {
+      "id": "g-mood-05",
+      "kind": "mood",
+      "text": "{name} discovered a decent kebab shop near the rehearsal room. Spirits are high."
+    },
+    {
+      "id": "g-mood-06",
+      "kind": "mood",
+      "text": "{name} has taken up cold showers. Nobody else asked."
+    },
+    {
+      "id": "g-mood-07",
+      "kind": "mood",
+      "text": "{name} lost a phone charger and has gone very quiet."
+    },
+    {
+      "id": "g-mood-08",
+      "kind": "mood",
+      "text": "{name} got a compliment from a stranger and refuses to discuss anything else."
+    },
+    {
+      "id": "g-ego-01",
+      "kind": "ego",
+      "text": "{name} has asked to be called \"the talent\" in meetings."
+    },
+    {
+      "id": "g-ego-02",
+      "kind": "ego",
+      "text": "{name} was recognised at the chippy and now needs a bodyguard."
+    },
+    {
+      "id": "g-ego-03",
+      "kind": "ego",
+      "text": "{name} has started signing autographs on napkins. Nobody asked."
+    },
+    {
+      "id": "g-ego-04",
+      "kind": "ego",
+      "text": "{name} told a journalist the band would be \"nothing\" without them."
+    },
+    {
+      "id": "g-ego-05",
+      "kind": "ego",
+      "text": "{name} is rewriting the setlist so they get more solos."
+    },
+    {
+      "id": "g-ego-06",
+      "kind": "ego",
+      "text": "{name} was heard saying \"I did all the work, really\"."
+    },
+    {
+      "id": "g-ego-07",
+      "kind": "ego",
+      "text": "{name} has been practising an acceptance speech in the mirror."
+    },
+    {
+      "id": "g-ego-08",
+      "kind": "ego",
+      "text": "{name} turned up in sunglasses indoors, then walked into a door."
+    },
+    {
+      "id": "g-chem-01",
+      "kind": "chemistry",
+      "text": "The band split a takeaway and a new in-joke was born."
+    },
+    {
+      "id": "g-chem-02",
+      "kind": "chemistry",
+      "text": "{name} and the rest argued over who was loudest. Nobody won, everyone sulked."
+    },
+    {
+      "id": "g-chem-03",
+      "kind": "chemistry",
+      "text": "A jam session ran long, and nobody wanted to stop."
+    },
+    {
+      "id": "g-chem-04",
+      "kind": "chemistry",
+      "text": "Someone ate the last of the band snacks. Names were not named. Looks were exchanged."
+    },
+    {
+      "id": "g-chem-05",
+      "kind": "chemistry",
+      "text": "The van broke down. Bonding occurred, mostly through swearing."
+    },
+    {
+      "id": "g-chem-06",
+      "kind": "chemistry",
+      "text": "{name} brought homemade cakes to rehearsal. Everyone felt oddly loved."
+    },
+    {
+      "id": "g-chem-07",
+      "kind": "chemistry",
+      "text": "A drunken group singalong in the van has become tradition."
+    },
+    {
+      "id": "g-chem-08",
+      "kind": "chemistry",
+      "text": "Two members fell out over a pedal board and made up over a pint."
+    },
+    {
+      "id": "g-chem-09",
+      "kind": "chemistry",
+      "text": "The band got matching jackets. They're awful. They feel united."
+    }
+  ],
+  "gifts": [
+    {
+      "id": "vintage-pedal",
+      "name": "Vintage Pedal",
+      "blurb": "Warm, rusty and unreasonably expensive."
+    },
+    {
+      "id": "spa-day",
+      "name": "Spa Day",
+      "blurb": "Cucumber slices and a stern lecture about stress."
+    },
+    {
+      "id": "arcade-cabinet",
+      "name": "Arcade Cabinet",
+      "blurb": "Cannot be taken on tour. Will be missed anyway."
+    },
+    {
+      "id": "luxury-watch",
+      "name": "Luxury Watch",
+      "blurb": "Looks real from across the room."
+    },
+    {
+      "id": "crate-of-lager",
+      "name": "Crate of Lager",
+      "blurb": "Instant cheer, shaky Saturday."
+    },
+    {
+      "id": "signed-poster",
+      "name": "Signed Poster",
+      "blurb": "Signed by someone's cousin. Close enough."
+    },
+    {
+      "id": "fancy-guitar-strings",
+      "name": "Fancy Guitar Strings",
+      "blurb": "Shiny, hard to tune and quietly thrilling."
+    },
+    {
+      "id": "cat-calendar",
+      "name": "Cat Calendar",
+      "blurb": "A year of cats. Somehow it works."
+    },
+    {
+      "id": "noise-cancelling-headphones",
+      "name": "Noise-Cancelling Headphones",
+      "blurb": "For the rest of the band, honestly."
+    },
+    {
+      "id": "dinner-voucher",
+      "name": "Dinner Voucher",
+      "blurb": "Three courses, no hand-holding."
+    }
+  ]
 }

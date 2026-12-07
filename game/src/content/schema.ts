@@ -1,0 +1,205 @@
+// schema.ts -- the shapes of the three content files, and a validator for each.
+// No dependencies. A validator returns a list of plain-English problems; an empty list means the file is fine.
+
+import type { GenreStyle, Hub } from '../state/types';
+import { HUBS } from '../state/types';
+
+export const STYLES: readonly GenreStyle[] = ['rock', 'metal', 'punk', 'pop', 'indie'];
+export const FLAGS = ['tight', 'sloppy', 'style_clash', 'capped', 'greatNight'] as const;
+export const SCORE_BANDS = ['bomb', 'poor', 'decent', 'great', 'legend'] as const;
+export type ReviewFlag = (typeof FLAGS)[number];
+
+// ---- Scenario ----
+
+export type ScenarioObjective =
+  | { id: string; kind: 'CASH_TARGET'; target: number }
+  | { id: string; kind: 'SALES_TARGET'; target: number }
+  | { id: string; kind: 'CHART_PEAK'; target: number };
+
+export interface ScenarioDefinition {
+  id: string;
+  titleKey: string;
+  patronKey: string;
+  briefingKey: string;
+  winKey: string;
+  loseKeys: { bankrupt: string; timeout: string; bandCollapse: string };
+  startingCash: number;
+  turnLimitWeeks: number;
+  startingRoster: { size: number; roles: string[]; skillRange: [number, number]; lockedMembers: string[] };
+  unlockedSystems: string[];
+  /** Winning any one of these wins the run (what the week resolver reads). */
+  objectives: ScenarioObjective[];
+  /** Shown to the player but never end the run; failing them is a loss elsewhere (bankruptcy). */
+  secondaryObjectives: ScenarioObjective[];
+}
+
+// ---- en.json (only the parts g04 adds) ----
+
+export interface EnContent {
+  scenarios: Record<string, Record<string, string>>;
+  names: {
+    band: { patterns: string[]; a: string[]; b: string[] };
+    musician: { pattern: string; first: string[]; nick: string[] };
+  };
+  labels: { id: string; name: string; tier: string; personality: string }[];
+  venues: { id: string; name: string; blurb: string }[];
+  songs: { id: string; title: string; writer: string }[];
+  rivals: { id: string; name: string }[];
+  reviewHeadlines: { id: string; band?: string; flag?: string; text: string }[];
+  gossip: { id: string; kind: string; text: string }[];
+  gifts: { id: string; name: string; blurb: string }[];
+}
+
+// ---- tuning.json (only the parts g04 adds) ----
+
+export interface TuningContent {
+  week: { actionsPerHub: Record<Hub, number>; overheadsPerWeek: number; hypeDecayPerWeek: number; minBandMembers: number; bandCollapseWeeks: number };
+  wages: { bySkill: { upToSkill: number; weekly: number }[]; egoSurchargePerPoint: number; hireFee: number };
+  studio: Record<'garage' | 'indie' | 'pro', { price: number; takes: number; fidelityCap: number; polish: number }>;
+  songs: { id: string; style: GenreStyle; hookPotential: number; fee: number; seed: number }[];
+  rivals: { id: string; style: GenreStyle; basePopularity: number }[];
+  venues: { id: string; tier: string; capacity: number; demand: number; baseFee: number; ticketSplit: number; openness: number; crowdStyleWeights: Partial<Record<GenreStyle, number>> }[];
+  labels: Record<string, unknown>;
+  chart: Record<string, number>;
+  reviews: { bands: { id: string; max: number }[]; flagThresholds: Record<string, number>; flagChance: number };
+  mood: Record<string, number>;
+  gossip: { id: string; kind: 'mood' | 'ego' | 'chemistry'; delta: number; weight: number }[];
+  gifts: { id: string; cost: number; moodGain: number; liveReliabilityPenalty: number; favouriteBonus: number }[];
+}
+
+// ---- helpers ----
+
+type Problems = string[];
+const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+const isStr = (x: unknown): x is string => typeof x === 'string' && x.trim().length > 0;
+
+function num(p: Problems, where: string, x: unknown, lo = -Infinity, hi = Infinity) {
+  if (!isNum(x) || x < lo || x > hi) p.push(`${where}: expected a number from ${lo} to ${hi}, got ${JSON.stringify(x)}`);
+}
+function str(p: Problems, where: string, x: unknown) {
+  if (!isStr(x)) p.push(`${where}: expected some text, got ${JSON.stringify(x)}`);
+}
+function arr(p: Problems, where: string, x: unknown, minLen = 1): x is unknown[] {
+  if (!Array.isArray(x) || x.length < minLen) { p.push(`${where}: expected a list of at least ${minLen}`); return false; }
+  return true;
+}
+function strList(p: Problems, where: string, x: unknown, minLen = 1) {
+  if (arr(p, where, x, minLen)) x.forEach((s, i) => str(p, `${where}[${i}]`, s));
+}
+function style(p: Problems, where: string, x: unknown) {
+  if (!STYLES.includes(x as GenreStyle)) p.push(`${where}: unknown style ${JSON.stringify(x)}`);
+}
+
+// ---- validators ----
+
+function objective(p: Problems, where: string, o: unknown) {
+  if (!isObj(o)) return p.push(`${where}: not an object`);
+  str(p, `${where}.id`, o.id);
+  if (!['CASH_TARGET', 'SALES_TARGET', 'CHART_PEAK'].includes(o.kind as string)) p.push(`${where}.kind: unknown kind ${JSON.stringify(o.kind)}`);
+  num(p, `${where}.target`, o.target, 0);
+}
+
+export function validateScenario(x: unknown): Problems {
+  const p: Problems = [];
+  if (!isObj(x)) return ['scenario: not an object'];
+  for (const k of ['id', 'titleKey', 'patronKey', 'briefingKey', 'winKey']) str(p, k, x[k]);
+  if (isObj(x.loseKeys)) for (const k of ['bankrupt', 'timeout', 'bandCollapse']) str(p, `loseKeys.${k}`, x.loseKeys[k]);
+  else p.push('loseKeys: missing');
+  num(p, 'startingCash', x.startingCash, 0);
+  num(p, 'turnLimitWeeks', x.turnLimitWeeks, 1, 104);
+  const r = x.startingRoster;
+  if (isObj(r)) {
+    num(p, 'startingRoster.size', r.size, 1, 5);
+    strList(p, 'startingRoster.roles', r.roles);
+    if (arr(p, 'startingRoster.skillRange', r.skillRange, 2)) {
+      num(p, 'startingRoster.skillRange[0]', r.skillRange[0], 0, 100);
+      num(p, 'startingRoster.skillRange[1]', r.skillRange[1], 0, 100);
+      if ((r.skillRange[0] as number) > (r.skillRange[1] as number)) p.push('startingRoster.skillRange: low is above high');
+    }
+    if (!Array.isArray(r.lockedMembers)) p.push('startingRoster.lockedMembers: expected a list');
+  } else p.push('startingRoster: missing');
+  strList(p, 'unlockedSystems', x.unlockedSystems);
+  if (arr(p, 'objectives', x.objectives)) x.objectives.forEach((o, i) => objective(p, `objectives[${i}]`, o));
+  if (arr(p, 'secondaryObjectives', x.secondaryObjectives, 0)) x.secondaryObjectives.forEach((o, i) => objective(p, `secondaryObjectives[${i}]`, o));
+  return p;
+}
+
+export function validateEn(x: unknown): Problems {
+  const p: Problems = [];
+  if (!isObj(x)) return ['en: not an object'];
+  const e = x as unknown as EnContent;
+  if (!isObj(e.scenarios)) p.push('scenarios: missing');
+  else for (const [sid, s] of Object.entries(e.scenarios)) for (const [k, v] of Object.entries(s)) str(p, `scenarios.${sid}.${k}`, v);
+  const n = e.names;
+  if (isObj(n) && isObj(n.band) && isObj(n.musician)) {
+    strList(p, 'names.band.patterns', n.band.patterns); strList(p, 'names.band.a', n.band.a, 10); strList(p, 'names.band.b', n.band.b, 10);
+    str(p, 'names.musician.pattern', n.musician.pattern); strList(p, 'names.musician.first', n.musician.first, 20); strList(p, 'names.musician.nick', n.musician.nick, 20);
+  } else p.push('names: missing');
+  const rows = (name: string, list: unknown, count: number, fields: string[]) => {
+    if (!arr(p, name, list, count)) return;
+    list.forEach((r, i) => { if (!isObj(r)) p.push(`${name}[${i}]: not an object`); else fields.forEach((f) => str(p, `${name}[${i}].${f}`, r[f])); });
+  };
+  rows('labels', e.labels, 3, ['id', 'name', 'tier', 'personality']);
+  rows('venues', e.venues, 9, ['id', 'name', 'blurb']);
+  rows('songs', e.songs, 12, ['id', 'title', 'writer']);
+  rows('rivals', e.rivals, 30, ['id', 'name']);
+  rows('reviewHeadlines', e.reviewHeadlines, 40, ['id', 'text']);
+  rows('gossip', e.gossip, 25, ['id', 'kind', 'text']);
+  rows('gifts', e.gifts, 10, ['id', 'name', 'blurb']);
+  if (Array.isArray(e.reviewHeadlines)) {
+    e.reviewHeadlines.forEach((h, i) => {
+      if (!h.band === !h.flag) p.push(`reviewHeadlines[${i}]: needs exactly one of band or flag`);
+      if (h.band && !SCORE_BANDS.includes(h.band as never)) p.push(`reviewHeadlines[${i}]: unknown band ${h.band}`);
+      if (h.flag && !FLAGS.includes(h.flag as never)) p.push(`reviewHeadlines[${i}]: unknown flag ${h.flag}`);
+    });
+  }
+  return p;
+}
+
+export function validateTuning(x: unknown): Problems {
+  const p: Problems = [];
+  if (!isObj(x)) return ['tuning: not an object'];
+  const t = x as unknown as TuningContent;
+  if (isObj(t.week)) {
+    for (const h of HUBS) num(p, `week.actionsPerHub.${h}`, t.week.actionsPerHub?.[h], 0, 20);
+    for (const k of ['overheadsPerWeek', 'hypeDecayPerWeek', 'minBandMembers', 'bandCollapseWeeks'] as const) num(p, `week.${k}`, t.week[k], 0);
+  } else p.push('week: missing');
+  if (isObj(t.wages) && arr(p, 'wages.bySkill', t.wages.bySkill)) {
+    t.wages.bySkill.forEach((w, i) => { num(p, `wages.bySkill[${i}].upToSkill`, w.upToSkill, 0, 100); num(p, `wages.bySkill[${i}].weekly`, w.weekly, 0); });
+    if (t.wages.bySkill[t.wages.bySkill.length - 1]?.upToSkill !== 100) p.push('wages.bySkill: last band must reach skill 100');
+    for (let i = 1; i < t.wages.bySkill.length; i++) if (t.wages.bySkill[i].upToSkill <= t.wages.bySkill[i - 1].upToSkill) p.push('wages.bySkill: skill bands must rise');
+    num(p, 'wages.egoSurchargePerPoint', t.wages.egoSurchargePerPoint, 0); num(p, 'wages.hireFee', t.wages.hireFee, 0);
+  } else p.push('wages: missing');
+  for (const tier of ['garage', 'indie', 'pro'] as const) {
+    const s = t.studio?.[tier];
+    if (!s) { p.push(`studio.${tier}: missing`); continue; }
+    num(p, `studio.${tier}.price`, s.price, 0); num(p, `studio.${tier}.takes`, s.takes, 1, 10);
+    num(p, `studio.${tier}.fidelityCap`, s.fidelityCap, 0, 10); num(p, `studio.${tier}.polish`, s.polish, 0, 10);
+  }
+  if (arr(p, 'songs', t.songs, 12)) t.songs.forEach((s, i) => { str(p, `songs[${i}].id`, s.id); style(p, `songs[${i}].style`, s.style); num(p, `songs[${i}].hookPotential`, s.hookPotential, 1, 100); num(p, `songs[${i}].fee`, s.fee, 0); num(p, `songs[${i}].seed`, s.seed, 0); });
+  if (arr(p, 'rivals', t.rivals, 30)) t.rivals.forEach((r, i) => { str(p, `rivals[${i}].id`, r.id); style(p, `rivals[${i}].style`, r.style); num(p, `rivals[${i}].basePopularity`, r.basePopularity, 0, 100); });
+  if (arr(p, 'venues', t.venues, 9)) t.venues.forEach((v, i) => {
+    const w = `venues[${i}]`; str(p, `${w}.id`, v.id);
+    if (!['pub', 'club', 'theatre', 'arena', 'festival'].includes(v.tier)) p.push(`${w}.tier: unknown tier ${v.tier}`);
+    num(p, `${w}.capacity`, v.capacity, 1); num(p, `${w}.demand`, v.demand, 0, 1); num(p, `${w}.baseFee`, v.baseFee, 0);
+    num(p, `${w}.ticketSplit`, v.ticketSplit, 0, 1); num(p, `${w}.openness`, v.openness, 0, 1);
+    if (isObj(v.crowdStyleWeights)) { for (const [k, n] of Object.entries(v.crowdStyleWeights)) { style(p, `${w}.crowdStyleWeights.${k}`, k); num(p, `${w}.crowdStyleWeights.${k}`, n, 0, 1); } } else p.push(`${w}.crowdStyleWeights: missing`);
+  });
+  if (isObj(t.labels)) for (const id of ['rustbucket', 'voltage', 'megacorp']) {
+    const l = t.labels[id] as Record<string, unknown> | undefined;
+    if (!l) { p.push(`labels.${id}: missing`); continue; }
+    num(p, `labels.${id}.advanceBase`, l.advanceBase, 0); num(p, `labels.${id}.advancePerHype`, l.advancePerHype, 0);
+    num(p, `labels.${id}.royaltyRate`, l.royaltyRate, 0, 1); num(p, `labels.${id}.marketingSupport`, l.marketingSupport, 0); num(p, `labels.${id}.minDemoQuality`, l.minDemoQuality, 0, 10);
+  } else p.push('labels: missing');
+  if (isObj(t.chart)) for (const [k, v] of Object.entries(t.chart)) num(p, `chart.${k}`, v, 0); else p.push('chart: missing');
+  if (isObj(t.reviews) && arr(p, 'reviews.bands', t.reviews.bands)) {
+    t.reviews.bands.forEach((b, i) => { str(p, `reviews.bands[${i}].id`, b.id); num(p, `reviews.bands[${i}].max`, b.max, 0, 10); });
+    if (t.reviews.bands[t.reviews.bands.length - 1]?.max !== 10) p.push('reviews.bands: last band must reach 10');
+    num(p, 'reviews.flagChance', t.reviews.flagChance, 0, 1);
+  } else p.push('reviews: missing');
+  if (isObj(t.mood)) for (const [k, v] of Object.entries(t.mood)) num(p, `mood.${k}`, v); else p.push('mood: missing');
+  if (arr(p, 'gossip', t.gossip, 25)) t.gossip.forEach((g, i) => { str(p, `gossip[${i}].id`, g.id); if (!['mood', 'ego', 'chemistry'].includes(g.kind)) p.push(`gossip[${i}].kind: unknown kind ${g.kind}`); num(p, `gossip[${i}].delta`, g.delta); num(p, `gossip[${i}].weight`, g.weight, 0); });
+  if (arr(p, 'gifts', t.gifts, 10)) t.gifts.forEach((g, i) => { str(p, `gifts[${i}].id`, g.id); num(p, `gifts[${i}].cost`, g.cost, 0); num(p, `gifts[${i}].moodGain`, g.moodGain, 0); num(p, `gifts[${i}].liveReliabilityPenalty`, g.liveReliabilityPenalty, 0); });
+  return p;
+}

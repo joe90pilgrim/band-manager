@@ -1,0 +1,48 @@
+{
+  "id": "first-steps",
+  "titleKey": "scenarios.firstSteps.title",
+  "patronKey": "scenarios.firstSteps.patron",
+  "briefingKey": "scenarios.firstSteps.briefing",
+  "winKey": "scenarios.firstSteps.win",
+  "loseKeys": {
+    "bankrupt": "scenarios.firstSteps.loseBankrupt",
+    "timeout": "scenarios.firstSteps.loseTimeout",
+    "bandCollapse": "scenarios.firstSteps.loseBandCollapse"
+  },
+  "startingCash": 5000,
+  "turnLimitWeeks": 24,
+  "startingRoster": {
+    "size": 3,
+    "roles": [
+      "vocals",
+      "guitar",
+      "drums"
+    ],
+    "skillRange": [
+      15,
+      35
+    ],
+    "lockedMembers": []
+  },
+  "unlockedSystems": [
+    "hiring",
+    "studio",
+    "label",
+    "localGigs",
+    "chart"
+  ],
+  "objectives": [
+    {
+      "id": "top20",
+      "kind": "CHART_PEAK",
+      "target": 20
+    }
+  ],
+  "secondaryObjectives": [
+    {
+      "id": "stay-solvent",
+      "kind": "CASH_TARGET",
+      "target": 0
+    }
+  ]
+}

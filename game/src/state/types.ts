@@ -1,0 +1,159 @@
+// types.ts -- the one serialisable GameState (SPEC-gameplay.md section 5, plus the extras below).
+//
+// Everything here must survive JSON.stringify/parse unchanged: no undefined, NaN, Infinity, Dates, Maps.
+// Music is stored as records only (SongRecord, RecordingRecord), never audio. Those two types come from
+// the music system and are imported, never redefined.
+
+import type { SongRecord, RecordingRecord, StyleId, Role } from '@music/gen/types.mts';
+
+export type { SongRecord, RecordingRecord };
+
+export type GenreStyle = StyleId;
+export type BandRole = Role;
+
+/** Bumped whenever the saved shape changes. Add a migration in save.ts at the same time. */
+export const SAVE_SCHEMA = 1;
+
+export interface BandMember {
+  id: string;
+  name: string;
+  role: BandRole;
+  primaryStyle: GenreStyle;
+  skill: number;        // 0-100
+  starQuality: number;  // 0-100
+  ego: number;          // 0-100
+  stamina: number;      // 0-100
+  mood: number;         // 0-100
+  weeklyWage: number;
+  traits: string[];
+  favoriteGift: string;
+}
+
+export interface Band {
+  name: string;
+  style: GenreStyle;
+  members: BandMember[];
+  hype: number;       // 0-100
+  chemistry: number;  // 0-1, as the music system expects
+}
+
+export interface Release {
+  id: string;
+  recordingIds: string[];
+  type: 'single' | 'album';
+  title: string;
+  labelId: string;
+  coverAppeal: number;   // 0-100
+  releaseWeek: number;
+  totalSales: number;
+  weeklySales: number;
+  peakChartPos: number | null;
+  currentChartPos: number | null;
+  hype: number;          // 0-100
+}
+
+export interface Venue {
+  id: string;
+  name: string;
+  tier: 'pub' | 'club' | 'theatre' | 'arena' | 'festival';
+  capacity: number;
+  demand: number;        // 0-1
+  baseFee: number;
+  ticketSplit: number;   // 0-1
+  crowdStyleWeights: Partial<Record<GenreStyle, number>>;
+  openness: number;      // 0-1
+}
+
+export interface GigReviewResult {
+  technicalScore: number;      // 0-10
+  styleFitScore: number;       // 0-10
+  crowdScore: number;          // 0-10
+  reviewCap: number;           // 0-10
+  finalReviewOutOf10: number;  // 0-10
+  attendance: number;
+  netProfit: number;
+  hypeDelta: number;
+  flags: string[];
+  standoutMemberId: string;
+  weakLinkMemberId: string;
+}
+
+// ---- Extras beyond section 5 ----
+
+/** The places a player spends actions. Matches the tab bar. */
+export const HUBS = ['band', 'studio', 'release', 'gigs', 'prFixer'] as const;
+export type Hub = (typeof HUBS)[number];
+
+export interface LabelDeal {
+  labelId: string;
+  signedWeek: number;
+  advance: number;
+  royaltyRate: number;   // 0-1
+  weeksLeft: number;
+}
+
+export interface Market {
+  /** people who can be hired right now */
+  hirePool: BandMember[];
+  /** songs that can be bought */
+  songCatalogue: SongRecord[];
+}
+
+export interface Booking {
+  id: string;
+  week: number;
+  kind: 'studio' | 'gig';
+  /** studio sessions: the song being recorded */
+  songId?: string;
+  studioTier?: 'garage' | 'indie' | 'pro';
+  /** gigs: where, and how the night went once played */
+  venueId?: string;
+  result?: GigReviewResult;
+}
+
+export interface ChartEntry {
+  releaseId: string;
+  title: string;
+  position: number;   // 1-40
+  weeklySales: number;
+}
+
+export interface Chart {
+  thisWeek: ChartEntry[];   // the Top 40, best first
+  lastWeek: ChartEntry[];
+}
+
+export interface ObjectiveProgress {
+  progress: number;
+  done: boolean;
+}
+
+/** One line per finished week, for the week summary and the history. */
+export interface WeekLogEntry {
+  week: number;
+  cashBefore: number;
+  cashAfter: number;
+  wagesPaid: number;
+  hypeDelta: number;
+  notes: string[];
+}
+
+export interface GameState {
+  saveSchema: number;
+  scenarioId: string;
+  week: number;
+  cash: number;
+  /** the game's one master seed; every random draw is stream(seed, week, purpose, id) */
+  seed: number;
+  band: Band;
+  market: Market;
+  songs: SongRecord[];
+  recordings: RecordingRecord[];
+  releases: Release[];
+  labelDeal: LabelDeal | null;
+  bookings: Booking[];
+  chart: Chart;
+  objectives: Record<string, ObjectiveProgress>;
+  log: WeekLogEntry[];
+  actionsLeft: Record<Hub, number>;
+}

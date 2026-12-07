@@ -1,5 +1,37 @@
-// Step 3: play this week's booked gigs. Stub: g08 fills it (attendance, fees, reviews as gigReview events).
+// Step 3: play this week's booked gigs (SPEC-gameplay.md section 4.4).
+//
+// Each booked gig is performed live and reviewed by the music system (see sim/gigs.ts). The night's money
+// goes into the cash and its hype change onto the band, and a gigReview event goes to the week summary.
+// Member moods follow the score in step 6, which reads these events. A gig nobody could play (everyone
+// resting) is called off: it leaves no review and costs nothing. Pure, like every step.
 
 import type { WeekStep } from '../advanceWeek';
+import type { WeekEvent } from '../events';
+import { BAND_RULES, type BandRules } from '../band';
+import { GIG_RULES, playGig, type GigRules } from '../gigs';
 
-export const runGigs: WeekStep = (state) => ({ state, events: [] });
+export function makeRunGigs(rules: GigRules = GIG_RULES, bandRules: BandRules = BAND_RULES): WeekStep {
+  return (start) => {
+    let state = start;
+    const events: WeekEvent[] = [];
+
+    for (const booking of start.bookings) {
+      if (booking.kind !== 'gig' || booking.week !== start.week || booking.result) continue;
+      const played = playGig(state, booking, rules, bandRules);
+      if (!played) continue;
+
+      const hypeFrom = state.band.hype;
+      state = {
+        ...state,
+        cash: state.cash + played.net,
+        band: { ...state.band, hype: played.hypeAfter },
+        bookings: state.bookings.map((b) => (b.id === booking.id ? { ...b, result: played.result } : b)),
+      };
+      events.push({ type: 'gigReview', bookingId: booking.id, venueId: booking.venueId ?? '', review: played.result });
+      if (played.hypeAfter !== hypeFrom) events.push({ type: 'hypeChange', from: hypeFrom, to: played.hypeAfter, reason: 'gig' });
+    }
+    return { state, events };
+  };
+}
+
+export const runGigs: WeekStep = makeRunGigs();

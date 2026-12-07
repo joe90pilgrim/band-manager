@@ -474,6 +474,25 @@
       }
     }
   ],
+  "gigRules": {
+    "actionCost": 1,
+    "openTiers": ["pub", "club"],
+    "bookAheadWeeks": 2,
+    "maxPerWeek": 2,
+    "price": { "min": 0, "max": 40, "step": 1 },
+    "tiers": {
+      "pub": { "fairPrice": 5, "costs": 15, "merchPerHead": 0.8, "hypeScale": 0.6 },
+      "club": { "fairPrice": 9, "costs": 45, "merchPerHead": 1.2, "hypeScale": 1 },
+      "theatre": { "fairPrice": 18, "costs": 220, "merchPerHead": 1.5, "hypeScale": 1.5 },
+      "arena": { "fairPrice": 35, "costs": 1500, "merchPerHead": 2, "hypeScale": 2 },
+      "festival": { "fairPrice": 40, "costs": 6000, "merchPerHead": 2.5, "hypeScale": 2.5 }
+    },
+    "attendance": { "minFill": 0.1, "fillPerRatio": 0.45, "priceSensitivity": 0.6, "maxPriceBoost": 1.25, "wobble": 0.08 },
+    "merch": { "floor": 0.3 },
+    "review": { "fameMax": 0.8 },
+    "hype": { "neutralScore": 5.5, "perPoint": 1.2, "min": -6, "max": 8, "soldOutFrom": 0.95, "soldOutBonus": 1 },
+    "badge": { "greatFitBelow": 0.2, "clashFrom": 0.45 }
+  },
   "labels": {
     "rustbucket": {
       "tier": "indie",

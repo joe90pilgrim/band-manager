@@ -1,0 +1,90 @@
+/* Gigs tab: the booking panel, venue cards, the style badge and the gig report. Builds on band.css
+   (buttons, summary, chips) and studio.css (panels). Colours and sizes come from theme.css. */
+
+.gigs-screen .set-line { margin: 4px 0 0; overflow-wrap: anywhere; }
+.date-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.date-chip {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: 0 12px;
+  border: var(--border); background: var(--paper);
+  font-weight: 700; cursor: pointer;
+}
+.date-chip.on { background: var(--ink); color: var(--paper); }
+.date-chip input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.date-chip:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.venue-list { display: grid; gap: 14px; margin-top: 12px; }
+.venue-card {
+  padding: 12px;
+  border: var(--border);
+  background: #f6f1e3;
+  box-shadow: 4px 4px 0 var(--ink);
+  display: grid;
+  gap: 6px;
+}
+.venue-card[data-badge="greatFit"] { box-shadow: 4px 4px 0 var(--ink); }
+.venue-card[data-badge="clash"] { box-shadow: 4px 4px 0 var(--accent); }
+.venue-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.venue-name { flex: 1; min-width: 0; margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; overflow-wrap: anywhere; }
+.venue-meta, .venue-blurb, .venue-hint { margin: 0; }
+.venue-meta { color: var(--ink-soft); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.venue-hint { font-size: 0.85rem; color: var(--ink-soft); }
+
+.style-badge {
+  padding: 1px 8px;
+  border: 2px solid var(--ink);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  transform: rotate(-2deg);
+}
+.badge-greatFit { background: var(--paper); }
+.badge-risky { background: var(--paper-dark); border-style: dashed; }
+.badge-clash { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+.venue-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 4px 0 0; }
+.venue-facts div { border: 2px solid var(--ink); padding: 4px 6px; background: var(--paper); min-width: 0; }
+.venue-facts dt { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-soft); }
+.venue-facts dd { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; overflow-wrap: anywhere; }
+
+.price-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.price-label { flex: 1; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; }
+.btn.step { min-width: 44px; min-height: 44px; padding: 0; font-size: 1.4rem; line-height: 1; }
+.price-value { min-width: 3.5em; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; }
+.venue-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+
+.booked-list { display: grid; gap: 8px; margin-top: 8px; padding: 0; list-style: none; }
+.booked-list li { border: 2px solid var(--ink); padding: 8px 10px; background: var(--paper); overflow-wrap: anywhere; }
+
+/* Gig report card */
+.report-list { display: grid; gap: 14px; margin-top: 12px; }
+.gig-report {
+  padding: 12px;
+  border: var(--border);
+  background: var(--paper);
+  box-shadow: 4px 4px 0 var(--accent);
+  display: grid;
+  gap: 8px;
+}
+.report-where { margin: 0; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-soft); }
+.report-headline { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; line-height: 1.15; overflow-wrap: anywhere; }
+.report-scores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0; }
+.report-scores div { border: 2px solid var(--ink); padding: 4px 6px; background: var(--paper-dark); min-width: 0; }
+.report-scores .overall { background: var(--ink); color: var(--paper); }
+.report-scores dt { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.report-scores dd { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; }
+.report-line { margin: 0; }
+.report-members { margin: 0; padding-left: 1.1em; }
+.report-money { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin: 0; }
+.report-money div { display: flex; justify-content: space-between; gap: 8px; min-width: 0; }
+.report-money dt { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft); }
+.report-money dd { margin: 0; font-weight: 700; }
+.report-money .net { border-top: 2px solid var(--ink); padding-top: 4px; }
+.report-money .net dd { font-family: var(--font-display); font-weight: 800; font-size: 1.2rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .style-badge { transform: none; }
+}

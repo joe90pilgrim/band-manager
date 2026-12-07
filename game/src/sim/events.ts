@@ -82,12 +82,12 @@ export interface DealEndedEvent {
   advance: number;
 }
 
-/** Step 4: hype moved (the slice has weekly decay only). */
+/** Hype moved: weekly decay (step 4), or a gig that went well or badly (step 3). */
 export interface HypeChangeEvent {
   type: 'hypeChange';
   from: number;
   to: number;
-  reason: 'decay';
+  reason: 'decay' | 'gig';
 }
 
 /** Step 5: copies sold this week for one release. */

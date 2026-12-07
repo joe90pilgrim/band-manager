@@ -88,8 +88,20 @@ export interface GigReviewResult {
   netProfit: number;
   hypeDelta: number;
   flags: string[];
-  standoutMemberId: string;
-  weakLinkMemberId: string;
+  standoutMemberId: string;   // '' when nobody stood out
+  weakLinkMemberId: string;   // '' when nobody was the weak link
+  // Added by g08. Optional so older saves stay valid.
+  /** the lead song of the set */
+  songId?: string;
+  /** the ticket price the player set */
+  price?: number;
+  /** the venue's flat fee, the band's share of the door, merch sold, and what the night cost */
+  fee?: number;
+  ticketIncome?: number;
+  merch?: number;
+  costs?: number;
+  /** the line from en.json's reviewHeadlines */
+  headlineId?: string;
 }
 
 // ---- Extras beyond section 5 ----
@@ -220,6 +232,8 @@ export interface Booking {
   masterId?: string;
   /** gigs: where, and how the night went once played */
   venueId?: string;
+  /** gigs: the ticket price the player set (g08) */
+  price?: number;
   result?: GigReviewResult;
 }
 

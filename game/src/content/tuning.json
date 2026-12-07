@@ -831,5 +831,43 @@
       8
     ],
     "note": "a 0-10 score under the first number is 1 star, and so on up to 5 stars"
+  },
+  "band": {
+    "minMembers": 3,
+    "maxMembers": 5,
+    "hire": {
+      "poolSize": 6,
+      "refreshWeeks": 4,
+      "skillMin": 15,
+      "skillMax": 80,
+      "starMin": 10,
+      "starMax": 90,
+      "egoMin": 10,
+      "egoMax": 90,
+      "staminaMin": 45,
+      "staminaMax": 95,
+      "ownStyleChance": 0.6,
+      "traitCountWeights": [35, 45, 20],
+      "traitConflicts": [["reliable", "unpredictable"], ["sellout", "purist"]]
+    },
+    "gameTraits": ["party_animal", "perfectionist", "sellout", "purist"],
+    "actionCost": { "hire": 0, "fire": 0, "rest": 1, "train": 1, "gift": 1 },
+    "severanceWeeks": 1,
+    "training": { "cost": 150, "skillMin": 1, "skillMax": 3, "moodDrop": 8, "staminaDrop": 6 },
+    "rest": { "staminaGain": 25 },
+    "gift": { "wrongGiftMultiplier": 0.4, "likedFromGain": 5 },
+    "form": { "maxOffset": 8, "neutralMood": 50 },
+    "weekly": {
+      "wagesPaidBonus": 2,
+      "goodReviewScore": 7,
+      "badReviewScore": 4,
+      "egoReviewSensitivity": 0.5,
+      "staminaRecoverPerWeek": 6,
+      "staminaPerSession": 8,
+      "overworkStaminaBelow": 30,
+      "overworkPenalty": 4,
+      "missedRehearsalChance": 0.35,
+      "chemistryClashPenalty": 0.08
+    }
   }
 }

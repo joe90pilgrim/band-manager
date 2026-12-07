@@ -937,5 +937,103 @@
       "rating": 5,
       "text": "Dangerous, glorious, and probably illegal in two counties."
     }
-  ]
+  ],
+  "band": {
+    "chemistry": "Chemistry",
+    "cash": "Cash",
+    "actionsLeft": "Band actions left",
+    "lineupHeading": "Lineup",
+    "empty": "Nobody here yet. Find someone with a pulse.",
+    "openMarket": "Hire market",
+    "marketTitle": "Hire market",
+    "marketBlurb": "Fresh faces turn up every four weeks. Some are even sober.",
+    "marketEmpty": "Nobody is looking for work right now. Check back later.",
+    "close": "Close",
+    "back": "Back",
+    "hire": "Hire",
+    "hireFee": "Signing fee",
+    "perWeek": "/wk",
+    "fire": "Fire",
+    "fireConfirm": "Fire {name}? Severance is {amount}.",
+    "fireYes": "Yes, fire them",
+    "fireNo": "Keep them",
+    "rest": "Rest week",
+    "restBlurb": "No gigs or studio this week. More mood and stamina.",
+    "train": "Training",
+    "trainBlurb": "Skill goes up, mood goes down.",
+    "gift": "Send a gift",
+    "giftBlurb": "The right one means a lot. The wrong one means a little.",
+    "manage": "Manage",
+    "manageLabel": "Manage {name}",
+    "hireLabel": "Hire {name}",
+    "giftTitle": "Gift for {name}",
+    "giveLabel": "Give {gift}",
+    "role": {
+      "vocals": "Vocals",
+      "guitar": "Guitar",
+      "bass": "Bass",
+      "drums": "Drums",
+      "keys": "Keys"
+    },
+    "style": {
+      "rock": "Rock",
+      "metal": "Metal",
+      "punk": "Punk",
+      "pop": "Pop",
+      "indie": "Indie"
+    },
+    "meter": {
+      "skill": "Skill",
+      "star": "Star",
+      "ego": "Ego",
+      "stamina": "Stamina",
+      "mood": "Mood"
+    },
+    "traits": {
+      "party_animal": "Party animal",
+      "perfectionist": "Perfectionist",
+      "sellout": "Sellout",
+      "purist": "Purist"
+    },
+    "status": {
+      "resting": "Resting",
+      "hungover": "Hungover",
+      "missedRehearsal": "Missed rehearsal"
+    },
+    "refusal": {
+      "noSuchMember": "That person is not in the band.",
+      "noCandidate": "That candidate has gone to the pub.",
+      "bandFull": "The band is full. The van has five seats.",
+      "roleTaken": "You already have someone on that instrument.",
+      "tooFewMembers": "You need at least three members. Hire someone first.",
+      "noCash": "Not enough cash for that.",
+      "noActions": "No band actions left this week.",
+      "resting": "They are on a rest week. Leave them alone.",
+      "noSuchGift": "That gift does not exist."
+    },
+    "done": {
+      "hired": "{name} has joined the band.",
+      "fired": "{name} has been let go.",
+      "resting": "{name} is putting their feet up this week.",
+      "trained": "{name} is better, and grumpier. Skill +{gain}.",
+      "giftLoved": "{name} loved it.",
+      "giftLiked": "{name} liked it. Quite.",
+      "giftMeh": "{name} said thanks. They did not mean it."
+    },
+    "moodReason": {
+      "wagesPaid": "Got paid",
+      "wagesMissed": "Wages did not turn up",
+      "goodReview": "Good reviews",
+      "badReview": "Bad reviews",
+      "chartClimb": "A chart climb",
+      "rest": "A proper rest",
+      "overwork": "Worn out",
+      "egoClash": "Ego clash",
+      "drift": "Settling down"
+    },
+    "event": {
+      "quitLowMood": "Had enough and walked out.",
+      "missedRehearsal": "{name} missed rehearsal. Nobody knows where they were."
+    }
+  }
 }

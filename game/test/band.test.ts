@@ -1,0 +1,460 @@
+// band.test.ts -- g05: hiring, firing, rest, training, gifts, weekly mood, and how a member reaches the music system.
+
+import { describe, it, expect } from 'vitest';
+import tuning from '../src/content/tuning.json';
+import { newGame } from '../src/state/store';
+import type { BandMember, GameState } from '../src/state/types';
+import { advanceWeek, type StepContext, type WeekContext } from '../src/sim/advanceWeek';
+import type { WeekEvent, GigReviewEvent } from '../src/sim/events';
+import {
+  BAND_RULES, ROLES, availableMembers, chemistryOf, fireMember, formOffset, generateHirePool, giftMember,
+  hireMember, musicTraits, restMember, severanceFor, startBand, studioActionsLost, toMusicBand, toMusicMember,
+  trainMember, wageFor, type BandRules,
+} from '../src/sim/band';
+import { makeMoodsAndEvents } from '../src/sim/steps/moodsAndEvents';
+
+const R = BAND_RULES;
+
+/** The real rules with some numbers changed, so a test can isolate one effect. */
+function rulesWith(over: { mood?: Partial<BandRules['mood']>; weekly?: Partial<BandRules['band']['weekly']> }): BandRules {
+  return { ...R, mood: { ...R.mood, ...over.mood }, band: { ...R.band, weekly: { ...R.band.weekly, ...over.weekly } } };
+}
+
+/** Nothing moves a member's mood unless a test asks it to. */
+const STILL = rulesWith({ mood: { weeklyDrift: 0, gossipChancePerWeek: 0 }, weekly: { wagesPaidBonus: 0, staminaPerSession: 0 } });
+
+const WEEK: WeekContext = {
+  tuning: { actionsPerHub: { band: 2, studio: 2, release: 1, gigs: 2, prFixer: 1 }, overheadsPerWeek: 50, hypeDecayPerWeek: 2, minBandMembers: 3, bandCollapseWeeks: 2 },
+  scenario: { turnLimitWeeks: 24, objectives: [{ id: 'top20', kind: 'CHART_PEAK', target: 20 }] },
+};
+
+function member(id: string, role: BandMember['role'], over: Partial<BandMember> = {}): BandMember {
+  return {
+    id, name: `Member ${id}`, role, primaryStyle: 'rock', skill: 50, starQuality: 50, ego: 40, stamina: 70, mood: 60,
+    weeklyWage: 100, traits: [], favoriteGift: 'spa-day', ...over,
+  };
+}
+
+function game(members: BandMember[], over: Partial<GameState> = {}): GameState {
+  const base = newGame({ seed: 42, scenarioId: 'first-steps', bandName: 'The Test Pilots', style: 'rock', cash: 5000, actionsPerHub: 2 });
+  const s: GameState = { ...base, band: { ...base.band, members, chemistry: chemistryOf(members, R) }, ...over };
+  return s;
+}
+
+const trio = (over: Partial<BandMember> = {}): BandMember[] => [
+  member('a', 'vocals', over), member('b', 'guitar', over), member('c', 'drums', over),
+];
+
+const stepCtx = (s: GameState, events: WeekEvent[] = []): StepContext => ({ ...WEEK, start: s, events });
+const runMoods = (s: GameState, rules: BandRules = STILL, events: WeekEvent[] = []) => makeMoodsAndEvents(rules)(s, stepCtx(s, events));
+const moodOf = (s: GameState, id: string): number => s.band.members.find((m) => m.id === id)!.mood;
+
+const wageEvent = (cashAfter: number): WeekEvent => ({ type: 'wage', wages: 0, loanInterest: 0, overheads: 0, total: 0, cashAfter });
+const review = (score: number): GigReviewEvent => ({
+  type: 'gigReview', bookingId: 'b1', venueId: 'sticky-anchor',
+  review: {
+    technicalScore: score, styleFitScore: score, crowdScore: score, reviewCap: 10, finalReviewOutOf10: score, attendance: 50,
+    netProfit: 0, hypeDelta: 0, flags: [], standoutMemberId: 'a', weakLinkMemberId: 'b',
+  },
+});
+
+function deepFreeze<T>(o: T): T {
+  if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); for (const v of Object.values(o)) deepFreeze(v); }
+  return o;
+}
+
+// ---- Wage maths ----
+
+describe('wages', () => {
+  it('are the skill band plus a surcharge for every point of ego', () => {
+    expect(wageFor(30, 0, R.wages)).toBe(70);       // skill 26-40 pays 70
+    expect(wageFor(30, 40, R.wages)).toBe(90);      // plus 40 ego at 0.5 each
+    expect(wageFor(100, 0, R.wages)).toBe(400);
+    expect(wageFor(25, 0, R.wages)).toBe(40);       // the top of a band is still in that band
+    expect(wageFor(26, 0, R.wages)).toBe(70);
+  });
+  it('rise with skill and with ego', () => {
+    expect(wageFor(60, 10, R.wages)).toBeGreaterThan(wageFor(30, 10, R.wages));
+    expect(wageFor(60, 80, R.wages)).toBeGreaterThan(wageFor(60, 10, R.wages));
+  });
+  it('are paid out of the hire pool as the formula says', () => {
+    for (const c of generateHirePool(game([]), R, 1)) expect(c.weeklyWage).toBe(wageFor(c.skill, c.ego, R.wages));
+  });
+});
+
+// ---- Hire pool ----
+
+describe('hire pool', () => {
+  it('has six candidates, every role, and no clashing traits', () => {
+    const pool = generateHirePool(game([]), R, 1);
+    expect(pool).toHaveLength(6);
+    expect(new Set(pool.map((c) => c.role))).toEqual(new Set(ROLES));
+    expect(new Set(pool.map((c) => c.id)).size).toBe(6);
+    expect(new Set(pool.map((c) => c.name)).size).toBe(6);
+    for (const c of pool) {
+      expect(c.traits.includes('reliable') && c.traits.includes('unpredictable')).toBe(false);
+      expect(c.traits.includes('sellout') && c.traits.includes('purist')).toBe(false);
+      for (const k of ['skill', 'starQuality', 'ego', 'stamina', 'mood'] as const) { expect(c[k]).toBeGreaterThanOrEqual(0); expect(c[k]).toBeLessThanOrEqual(100); }
+      expect(R.gifts.map((g) => g.id)).toContain(c.favoriteGift);
+    }
+  });
+  it('is the same for the same seed and week, and different for another week', () => {
+    const s = game([]);
+    expect(generateHirePool(s, R, 1)).toEqual(generateHirePool(s, R, 1));
+    expect(generateHirePool(s, R, 1)).not.toEqual(generateHirePool(s, R, 5));
+    expect(generateHirePool({ ...s, seed: 43 }, R, 1)).not.toEqual(generateHirePool(s, R, 1));
+  });
+  it('starts a game with the scenario roster and a pool', () => {
+    const s = startBand(game([]), { roles: ['vocals', 'guitar', 'drums'], skillRange: [15, 35] }, R);
+    expect(s.band.members.map((m) => m.role)).toEqual(['vocals', 'guitar', 'drums']);
+    for (const m of s.band.members) { expect(m.skill).toBeGreaterThanOrEqual(15); expect(m.skill).toBeLessThanOrEqual(35); expect(m.primaryStyle).toBe('rock'); }
+    expect(s.market.hirePool).toHaveLength(6);
+    expect(s.band.chemistry).toBeCloseTo(0.6, 5);
+  });
+  it('is rolled again every fourth week, and only then', () => {
+    const base = startBand(game([]), { roles: ['vocals', 'guitar', 'drums'], skillRange: [15, 35] }, R);
+    const at = (week: number) => runMoods({ ...base, week }, R).state.market.hirePool;
+    expect(at(3)).toEqual(base.market.hirePool);
+    expect(at(4)).not.toEqual(base.market.hirePool);
+    expect(at(4)).toHaveLength(6);
+    expect(at(4)[0].id).toBe('cand-5-0');
+    expect(at(5)).toEqual(base.market.hirePool);
+  });
+});
+
+// ---- Hire and fire ----
+
+describe('hire', () => {
+  const s0 = startBand(game([]), { roles: ['vocals', 'guitar', 'drums'], skillRange: [15, 35] }, R);
+  const open = s0.market.hirePool.find((c) => !s0.band.members.some((m) => m.role === c.role))!;
+
+  it('adds the candidate, takes the signing fee and clears them from the pool', () => {
+    const out = hireMember(deepFreeze(structuredClone(s0)), { candidateId: open.id }, R);
+    expect(out.error).toBeNull();
+    expect(out.state.band.members).toHaveLength(4);
+    expect(out.state.cash).toBe(s0.cash - R.wages.hireFee);
+    expect(out.state.market.hirePool.some((c) => c.id === open.id)).toBe(false);
+    expect(out.state.band.chemistry).toBeCloseTo(chemistryOf(out.state.band.members, R), 5);
+  });
+  it('refuses a second member on the same role', () => {
+    const dupe = { ...open, id: 'dupe', role: 'drums' as const };
+    const s = { ...s0, market: { ...s0.market, hirePool: [...s0.market.hirePool, dupe] } };
+    const out = hireMember(s, { candidateId: 'dupe' }, R);
+    expect(out.error).toBe('roleTaken');
+    expect(out.state).toBe(s);
+  });
+  it('refuses a sixth member, a missing candidate and an empty wallet', () => {
+    const full = game(ROLES.map((r, i) => member(`f${i}`, r)), { market: { hirePool: [open], songCatalogue: [] } });
+    expect(hireMember(full, { candidateId: open.id }, R).error).toBe('bandFull');
+    expect(hireMember(s0, { candidateId: 'nobody' }, R).error).toBe('noCandidate');
+    expect(hireMember({ ...s0, cash: R.wages.hireFee - 1 }, { candidateId: open.id }, R).error).toBe('noCash');
+  });
+});
+
+describe('fire', () => {
+  it('pays one week of wages and removes them', () => {
+    const s = game([...trio(), member('d', 'bass', { weeklyWage: 130 })]);
+    const out = fireMember(deepFreeze(structuredClone(s)), { memberId: 'd' }, R);
+    expect(out.error).toBeNull();
+    expect(out.state.cash).toBe(5000 - 130);
+    expect(out.state.band.members.map((m) => m.id)).toEqual(['a', 'b', 'c']);
+    expect(severanceFor(s.band.members[3], R)).toBe(130);
+  });
+  it('will not take the band below three, or fire someone you cannot afford', () => {
+    expect(fireMember(game(trio()), { memberId: 'a' }, R).error).toBe('tooFewMembers');
+    expect(fireMember({ ...game([...trio(), member('d', 'bass')]), cash: 10 }, { memberId: 'd' }, R).error).toBe('noCash');
+    expect(fireMember(game(trio()), { memberId: 'zzz' }, R).error).toBe('noSuchMember');
+  });
+});
+
+// ---- Rest, training, gifts ----
+
+describe('rest', () => {
+  it('uses an action and marks them as sitting out', () => {
+    const s = game(trio());
+    const out = restMember(deepFreeze(structuredClone(s)), { memberId: 'a' }, R);
+    expect(out.error).toBeNull();
+    expect(out.state.actionsLeft.band).toBe(1);
+    expect(out.state.band.members[0].resting).toBe(true);
+    expect(availableMembers(out.state).map((m) => m.id)).toEqual(['b', 'c']);
+    expect(restMember(out.state, { memberId: 'a' }, R).error).toBe('resting');
+    expect(restMember({ ...s, actionsLeft: { ...s.actionsLeft, band: 0 } }, { memberId: 'a' }, R).error).toBe('noActions');
+  });
+  it('gives mood and stamina when the week ends, then they are back', () => {
+    const rested = restMember(game(trio({ mood: 40, stamina: 50 })), { memberId: 'a' }, R).state;
+    const { state } = runMoods(rested);
+    const a = state.band.members[0];
+    expect(a.mood).toBe(40 + R.mood.restWeekGain);
+    expect(a.stamina).toBe(50 + R.band.rest.staminaGain);
+    expect('resting' in a).toBe(false);
+    expect(state.band.members[1].mood).toBe(40);   // the others just carry on
+  });
+});
+
+describe('training', () => {
+  it('adds one to three skill, costs cash, an action and mood', () => {
+    const s = game(trio());
+    const out = trainMember(deepFreeze(structuredClone(s)), { memberId: 'a' }, R);
+    const t = R.band.training;
+    expect(out.error).toBeNull();
+    expect(out.gain).toBeGreaterThanOrEqual(1);
+    expect(out.gain).toBeLessThanOrEqual(3);
+    expect(out.state.band.members[0].skill).toBe(50 + out.gain!);
+    expect(out.state.band.members[0].mood).toBe(60 - t.moodDrop);
+    expect(out.state.cash).toBe(5000 - t.cost);
+    expect(out.state.actionsLeft.band).toBe(1);
+  });
+  it('covers the whole 1-3 range and is the same for the same state', () => {
+    const gains = new Set<number>();
+    for (let seed = 1; seed <= 40; seed++) gains.add(trainMember({ ...game(trio()), seed }, { memberId: 'a' }, R).gain!);
+    expect([...gains].sort()).toEqual([1, 2, 3]);
+    expect(trainMember(game(trio()), { memberId: 'a' }, R)).toEqual(trainMember(game(trio()), { memberId: 'a' }, R));
+  });
+  it('never goes past 100 skill or below 0 mood', () => {
+    const out = trainMember(game(trio({ skill: 99, mood: 3 })), { memberId: 'a' }, R);
+    expect(out.state.band.members[0].skill).toBe(100);
+    expect(out.state.band.members[0].mood).toBe(0);
+  });
+  it('is refused with no cash, no actions, or while resting', () => {
+    expect(trainMember({ ...game(trio()), cash: 5 }, { memberId: 'a' }, R).error).toBe('noCash');
+    const s = game(trio());
+    expect(trainMember({ ...s, actionsLeft: { ...s.actionsLeft, band: 0 } }, { memberId: 'a' }, R).error).toBe('noActions');
+    expect(trainMember(restMember(s, { memberId: 'a' }, R).state, { memberId: 'a' }, R).error).toBe('resting');
+  });
+});
+
+describe('gifts', () => {
+  const s = game(trio({ mood: 40 }));
+  const spa = R.gifts.find((g) => g.id === 'spa-day')!;
+  const cat = R.gifts.find((g) => g.id === 'cat-calendar')!;
+  const lager = R.gifts.find((g) => g.id === 'crate-of-lager')!;
+
+  it('give a big boost when it is their favourite and a small one when it is not', () => {
+    const right = giftMember(deepFreeze(structuredClone(s)), { memberId: 'a', giftId: 'spa-day' }, R);
+    const wrong = giftMember(s, { memberId: 'a', giftId: 'vintage-pedal' }, R);
+    expect(right.reaction).toBe('loved');
+    expect(right.state.band.members[0].mood).toBe(40 + spa.moodGain * spa.favouriteBonus);
+    expect(right.state.cash).toBe(5000 - spa.cost);
+    expect(right.state.actionsLeft.band).toBe(1);
+    expect(wrong.reaction).not.toBe('loved');
+    const wrongGain = wrong.state.band.members[0].mood - 40;
+    expect(wrongGain).toBeGreaterThan(0);
+    expect(wrongGain).toBeLessThan(right.state.band.members[0].mood - 40);
+  });
+  it('tell a small present from an insulting one', () => {
+    expect(giftMember(s, { memberId: 'a', giftId: 'cat-calendar' }, R).reaction).toBe('meh');
+    expect(cat.moodGain * R.band.gift.wrongGiftMultiplier).toBeLessThan(R.band.gift.likedFromGain);
+  });
+  it('make alcohol raise mood now and cost skill at the next gig only', () => {
+    const out = giftMember(s, { memberId: 'a', giftId: 'crate-of-lager' }, R);
+    const a = out.state.band.members[0];
+    expect(a.mood).toBeGreaterThan(40);
+    expect(a.nextGigPenalty).toBe(lager.liveReliabilityPenalty);
+    expect(toMusicMember(a, 'live', R.band.form).skill).toBe(50 + formOffset(a.mood, R.band.form) - lager.liveReliabilityPenalty);
+    expect(toMusicMember(a, 'studio', R.band.form).skill).toBe(50 + formOffset(a.mood, R.band.form));
+    // once a gig has been played the penalty is gone
+    const after = runMoods(out.state, STILL, [review(5)]).state.band.members[0];
+    expect('nextGigPenalty' in after).toBe(false);
+    // and with no gig it stays for the next one
+    expect(runMoods(out.state, STILL).state.band.members[0].nextGigPenalty).toBe(lager.liveReliabilityPenalty);
+  });
+  it('are refused for a missing gift, no cash or no actions', () => {
+    expect(giftMember(s, { memberId: 'a', giftId: 'nothing' }, R).error).toBe('noSuchGift');
+    expect(giftMember({ ...s, cash: 1 }, { memberId: 'a', giftId: 'spa-day' }, R).error).toBe('noCash');
+    expect(giftMember({ ...s, actionsLeft: { ...s.actionsLeft, band: 0 } }, { memberId: 'a', giftId: 'spa-day' }, R).error).toBe('noActions');
+  });
+});
+
+// ---- Weekly mood ----
+
+describe('weekly mood', () => {
+  it('rises when wages are paid and falls when they are not', () => {
+    const paid = rulesWith({ mood: { weeklyDrift: 0, gossipChancePerWeek: 0 }, weekly: { wagesPaidBonus: 3 } });
+    const s = game(trio());
+    expect(moodOf(runMoods(s, paid, [wageEvent(100)]).state, 'a')).toBe(63);
+    expect(moodOf(runMoods(s, paid, [wageEvent(-1)]).state, 'a')).toBe(60 - R.mood.unpaidWagePenalty);
+  });
+  it('rises with good reviews and chart climbs, and falls with bad reviews', () => {
+    const s = game(trio());
+    expect(moodOf(runMoods(s, STILL, [review(8)]).state, 'a')).toBe(60 + R.mood.goodReviewBonus);
+    expect(moodOf(runMoods(s, STILL, [{ type: 'chartMove', releaseId: 'r', title: 'T', from: 30, to: 12 }]).state, 'a')).toBe(60 + R.mood.chartClimbBonus);
+    expect(moodOf(runMoods(s, STILL, [{ type: 'chartMove', releaseId: 'r', title: 'T', from: 12, to: 30 }]).state, 'a')).toBe(60);
+    expect(moodOf(runMoods(s, STILL, [review(3)]).state, 'a')).toBeLessThan(60);
+    expect(moodOf(runMoods(s, STILL, [review(5.5)]).state, 'a')).toBe(60);   // a so-so night changes nothing
+  });
+  it('hits a big ego harder after a bad review', () => {
+    const s = game([member('a', 'vocals', { ego: 10 }), member('b', 'guitar', { ego: 60 }), member('c', 'drums', { ego: 40 })]);
+    const out = runMoods(s, STILL, [review(2)]).state;
+    expect(moodOf(out, 'b')).toBeLessThan(moodOf(out, 'c'));
+    expect(moodOf(out, 'c')).toBeLessThan(moodOf(out, 'a'));
+  });
+  it('falls for two members both above 70 ego, and only for them', () => {
+    const s = game([member('a', 'vocals', { ego: 90 }), member('b', 'guitar', { ego: 80 }), member('c', 'drums', { ego: 40 })]);
+    const out = runMoods(s).state;
+    expect(moodOf(out, 'a')).toBe(60 - R.mood.egoClashMoodPenalty);
+    expect(moodOf(out, 'b')).toBe(60 - R.mood.egoClashMoodPenalty);
+    expect(moodOf(out, 'c')).toBe(60);
+    const lone = game([member('a', 'vocals', { ego: 90 }), member('b', 'guitar', { ego: 70 }), member('c', 'drums', { ego: 40 })]);
+    expect(moodOf(runMoods(lone).state, 'a')).toBe(60);    // 70 is not above 70
+  });
+  it('falls for a worn-out member who worked this week', () => {
+    const s = game(trio({ stamina: 20 }), { bookings: [{ id: 'g1', week: 1, kind: 'gig', venueId: 'sticky-anchor' }] });
+    const rules = rulesWith({ mood: { weeklyDrift: 0, gossipChancePerWeek: 0 }, weekly: { wagesPaidBonus: 0 } });
+    const out = runMoods(s, rules).state;
+    expect(moodOf(out, 'a')).toBe(60 - R.band.weekly.overworkPenalty);
+    expect(out.band.members[0].stamina).toBe(20 + R.band.weekly.staminaRecoverPerWeek - R.band.weekly.staminaPerSession);
+  });
+  it('drifts back towards the starting mood and never leaves 0-100', () => {
+    const rules = rulesWith({ mood: { gossipChancePerWeek: 0 }, weekly: { wagesPaidBonus: 0 } });
+    expect(moodOf(runMoods(game(trio({ mood: 80 })), rules).state, 'a')).toBe(80 - R.mood.weeklyDrift);
+    expect(moodOf(runMoods(game(trio({ mood: 30 })), rules).state, 'a')).toBe(30 + R.mood.weeklyDrift);
+    const big = runMoods(game(trio({ mood: 99 })), rulesWith({ mood: { weeklyDrift: 0, gossipChancePerWeek: 0 }, weekly: { wagesPaidBonus: 50 } })).state;
+    expect(moodOf(big, 'a')).toBe(100);
+  });
+  it('reports a change with the biggest reason', () => {
+    const { events } = runMoods(game(trio()), STILL, [review(9), wageEvent(-5)]);
+    const e = events.find((x) => x.type === 'moodChange' && x.memberId === 'a');
+    expect(e).toMatchObject({ type: 'moodChange', from: 60, reasonKey: 'band.moodReason.wagesMissed' });
+  });
+  it('is the same every time for the same state', () => {
+    const s = game(trio());
+    expect(runMoods(s, R, [review(8)])).toEqual(runMoods(s, R, [review(8)]));
+  });
+});
+
+// ---- Quitting ----
+
+describe('quitting', () => {
+  const sure = rulesWith({ mood: { walkoutChanceBelowLow: 1, weeklyDrift: 0, gossipChancePerWeek: 0 }, weekly: { wagesPaidBonus: 0, missedRehearsalChance: 0 } });
+  const band = (moods: [number, number, number, number]) =>
+    game([member('a', 'vocals', { mood: moods[0] }), member('b', 'guitar', { mood: moods[1] }), member('c', 'drums', { mood: moods[2] }), member('d', 'bass', { mood: moods[3] })]);
+
+  it('happens only below 25 mood, even when the chance is certain', () => {
+    const out = runMoods(band([24, 25, 60, 100]), sure);
+    expect(out.state.band.members.map((m) => m.id)).toEqual(['b', 'c', 'd']);
+    expect(out.events.filter((e) => e.type === 'memberQuit')).toEqual([
+      { type: 'memberQuit', memberId: 'a', name: 'Member a', reasonKey: 'band.event.quitLowMood' },
+    ]);
+  });
+  it('never happens with a happy band, over many seeds', () => {
+    const odds = rulesWith({ mood: { walkoutChanceBelowLow: 1, weeklyDrift: 0 }, weekly: { wagesPaidBonus: 0 } });
+    for (let seed = 1; seed <= 60; seed++) {
+      const out = runMoods({ ...band([25, 40, 60, 100]), seed }, odds);
+      expect(out.events.some((e) => e.type === 'memberQuit'), `seed ${seed}`).toBe(false);
+    }
+  });
+  it('is a chance, not a certainty, at the real odds', () => {
+    let quits = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const out = runMoods({ ...band([10, 60, 60, 60]), seed }, rulesWith({ mood: { gossipChancePerWeek: 0 } }));
+      if (out.events.some((e) => e.type === 'memberQuit')) quits++;
+    }
+    expect(quits).toBeGreaterThan(20);
+    expect(quits).toBeLessThan(110);
+  });
+  it('can miss a rehearsal instead, which costs one Studio action', () => {
+    const rules = rulesWith({ mood: { walkoutChanceBelowLow: 0, weeklyDrift: 0, gossipChancePerWeek: 0 }, weekly: { wagesPaidBonus: 0, missedRehearsalChance: 1 } });
+    const out = runMoods(band([10, 60, 60, 60]), rules);
+    expect(out.state.band.members[0].missedRehearsal).toBe(true);
+    expect(studioActionsLost(out.state)).toBe(1);
+    expect(studioActionsLost(band([10, 60, 60, 60]))).toBe(0);
+    // a happier week clears it
+    const better = { ...out.state, band: { ...out.state.band, members: out.state.band.members.map((m) => ({ ...m, mood: 60 })) } };
+    expect(studioActionsLost(runMoods(better, rules).state)).toBe(0);
+  });
+});
+
+// ---- Chemistry and gossip ----
+
+describe('chemistry', () => {
+  it('is average mood minus a penalty per ego clash', () => {
+    expect(chemistryOf(trio({ mood: 60 }), R)).toBeCloseTo(0.6, 5);
+    const clash = [member('a', 'vocals', { ego: 90 }), member('b', 'guitar', { ego: 80 }), member('c', 'drums', { ego: 40 })];
+    expect(chemistryOf(clash, R)).toBeCloseTo(0.6 - R.band.weekly.chemistryClashPenalty, 5);
+    expect(chemistryOf([], R)).toBe(0);
+    expect(chemistryOf(trio({ mood: 100 }), R, 0.5)).toBe(1);
+  });
+  it('goes to band.chemistry at the end of the week', () => {
+    const s = game([member('a', 'vocals', { mood: 80 }), member('b', 'guitar', { mood: 40 }), member('c', 'drums', { mood: 60 })]);
+    expect(runMoods(s).state.band.chemistry).toBeCloseTo(0.6, 5);
+  });
+  it('is nudged by chemistry gossip', () => {
+    const only = (kind: 'chemistry' | 'mood' | 'ego') => ({ ...rulesWith({ mood: { gossipChancePerWeek: 1, weeklyDrift: 0 }, weekly: { wagesPaidBonus: 0 } }), gossip: R.gossip.filter((g) => g.kind === kind) });
+    const out = runMoods(game(trio()), only('chemistry'));
+    expect(out.events.filter((e) => e.type === 'gossip')).toHaveLength(1);
+    expect(out.state.band.chemistry).not.toBeCloseTo(0.6, 5);
+    const mood = runMoods(game(trio()), only('mood')).state;
+    expect(mood.band.members.some((m) => m.mood !== 60)).toBe(true);
+  });
+});
+
+// ---- Mood and skill reach the music system ----
+
+describe('music members', () => {
+  const form = R.band.form;
+
+  it('moves skill by mood: +8 at the top, -8 at the bottom, nothing at 50', () => {
+    expect(formOffset(100, form)).toBe(8);
+    expect(formOffset(0, form)).toBe(-8);
+    expect(formOffset(50, form)).toBe(0);
+    expect(formOffset(75, form)).toBe(4);
+    expect(formOffset(500, form)).toBe(8);
+  });
+  it('carries skill and mood through to the music Member', () => {
+    expect(toMusicMember(member('a', 'bass', { skill: 60, mood: 100 }), 'live', form)).toMatchObject({ id: 'a', role: 'bass', skill: 68, active: true });
+    expect(toMusicMember(member('a', 'bass', { skill: 60, mood: 0 }), 'studio', form).skill).toBe(52);
+    expect(toMusicMember(member('a', 'bass', { skill: 98, mood: 100 }), 'live', form).skill).toBe(100);
+    expect(toMusicMember(member('a', 'bass', { skill: 3, mood: 0 }), 'live', form).skill).toBe(0);
+  });
+  it('passes the music traits and keeps the game-only ones out', () => {
+    expect(musicTraits(['reliable', 'party_animal', 'betterLive', 'purist'])).toEqual(['reliable', 'betterLive']);
+    expect(musicTraits(['better_live', 'better_recording_artist', 'unpredictable'])).toEqual(['betterLive', 'betterStudio', 'unpredictable']);
+    expect(toMusicMember(member('a', 'bass', { traits: ['sellout', 'betterStudio'] }), 'studio', form).traits).toEqual(['betterStudio']);
+  });
+  it('leaves a member who is resting out of the music', () => {
+    const s = restMember(game(trio()), { memberId: 'a' }, R).state;
+    const b = toMusicBand(s, 'live', R);
+    expect(b.members.find((m) => m.id === 'a')!.active).toBe(false);
+    expect(b.members.filter((m) => m.active).map((m) => m.id)).toEqual(['b', 'c']);
+    expect(b.style).toBe('rock');
+    expect(b.chemistry).toBe(s.band.chemistry);
+  });
+});
+
+// ---- The whole week ----
+
+describe('in the week resolver', () => {
+  it('runs the real step for ten weeks, keeping every number sensible and the state plain', () => {
+    let s = startBand(game([]), { roles: ['vocals', 'guitar', 'drums'], skillRange: [15, 35] }, R);
+    for (let i = 0; i < 10; i++) {
+      s = { ...s, cash: Math.max(s.cash, 1000) };
+      s = advanceWeek(s, WEEK).state;
+      for (const m of s.band.members) {
+        for (const k of ['skill', 'ego', 'stamina', 'mood'] as const) { expect(m[k]).toBeGreaterThanOrEqual(0); expect(m[k]).toBeLessThanOrEqual(100); }
+      }
+      expect(s.band.chemistry).toBeGreaterThanOrEqual(0);
+      expect(s.band.chemistry).toBeLessThanOrEqual(1);
+    }
+    expect(s.week).toBe(11);
+    expect(JSON.parse(JSON.stringify(s))).toStrictEqual(s);
+  });
+  it('does not touch the old state', () => {
+    const s = deepFreeze(startBand(game([]), { roles: ['vocals', 'guitar', 'drums'], skillRange: [15, 35] }, R));
+    expect(() => advanceWeek(s, WEEK)).not.toThrow();
+  });
+  it('is the same on every run', () => {
+    const s = startBand(game([]), { roles: ['vocals', 'guitar', 'drums'], skillRange: [15, 35] }, R);
+    expect(advanceWeek(s, WEEK)).toEqual(advanceWeek(s, WEEK));
+  });
+});
+
+describe('tuning', () => {
+  it('has the band section the rules need', () => {
+    expect(tuning.band.hire.poolSize).toBe(6);
+    expect(tuning.band.hire.refreshWeeks).toBe(4);
+    expect(tuning.band.minMembers).toBe(3);
+    expect(tuning.band.maxMembers).toBe(5);
+    expect(tuning.band.form.maxOffset).toBe(8);
+    expect(tuning.mood.lowMood).toBe(25);
+  });
+});

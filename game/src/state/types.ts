@@ -27,6 +27,13 @@ export interface BandMember {
   weeklyWage: number;
   traits: string[];
   favoriteGift: string;
+  // Added by g05. Optional so older saves stay valid: a missing key means "no". Never written as undefined.
+  /** on a rest week: no gigs or studio for them until the week ends (step 6 clears it) */
+  resting?: boolean;
+  /** skill points off at their next gig (the alcohol gift); cleared once a gig has been played */
+  nextGigPenalty?: number;
+  /** missed a rehearsal last week, so the Studio has one action fewer this week */
+  missedRehearsal?: boolean;
 }
 
 export interface Band {

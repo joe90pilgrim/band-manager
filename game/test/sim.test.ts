@@ -71,7 +71,8 @@ describe('step order', () => {
   it('pays upkeep before it checks for bankruptcy, and ends the week last', () => {
     const { state, summary } = advanceWeek(game(), CTX);
     expect(summary.events[0]).toEqual({ type: 'wage', wages: 60, loanInterest: 0, overheads: 10, total: 70, cashAfter: 4930 });
-    expect(summary.events.map((e) => e.type)).toEqual(['wage', 'hypeChange', 'objective']);
+    // step 6 is real now (g05), so each member's mood change shows up too; this test is about the order
+    expect(summary.events.map((e) => e.type).filter((t) => t !== 'moodChange')).toEqual(['wage', 'hypeChange', 'objective']);
     expect(state.cash).toBe(4930);
     expect(state.band.hype).toBe(28);
     expect(state.week).toBe(2);

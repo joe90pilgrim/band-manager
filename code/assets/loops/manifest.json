@@ -15,7 +15,7 @@
     "maxStretchDrums": 0.15,
     "maxSemitones": 2
   },
-  "licenceNote": "Looperman user uploads: royalty-free, free for commercial use in music, games and apps under Looperman's terms, but NOT CC0. Fine for the spike. Before shipping, check Looperman's terms allow the raw loops to sit in a web app where players can extract them, or replace with CC0 loops. Every entry carries shipSafe: true only for CC0-1.0 and CC-BY-4.0. Freesound uploader names come from the file names.",
+  "licenceNote": "Looperman user uploads: royalty-free, free for commercial use in music, games and apps under Looperman's terms, but NOT CC0. Fine for the spike. Before shipping, check Looperman's terms allow the raw loops to sit in a web app where players can extract them, or replace with CC0 loops. Every entry carries shipSafe: true only for CC0-1.0 and CC-BY-4.0. Freesound uploader names come from the file names. Looperman FAQ (https://www.looperman.com/help/faq/loops), as quoted by Joe on 2026-12-07: \"kindly uploaded by [user] for your commercial and non-commercial use on a royalty free basis (subject to our terms and conditions)\". That is a site licence, not CC0 or CC-BY, Joe read the FAQ and terms (loops may be used in games and apps within the terms; credit encouraged, not required) and approved shipping the Looperman loops on 2026-12-07, so they are shipSafe: true. The two acapellas stay excluded.",
   "loops": [
     {
       "id": "drums-shorty",
@@ -38,9 +38,13 @@
         "loopId": 437944,
         "uploaderId": 5656270,
         "url": "https://www.looperman.com/loops/detail/437944",
-        "licence": "looperman-royalty-free"
+        "licence": "looperman-royalty-free",
+        "uploader": "GiggsJr"
       },
-      "shipSafe": false
+      "shipSafe": true,
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07",
+      "title": "Shorty - Drums"
     },
     {
       "id": "drums-gunhild",
@@ -64,9 +68,13 @@
         "loopId": 438040,
         "uploaderId": 1098170,
         "url": "https://www.looperman.com/loops/detail/438040",
-        "licence": "looperman-royalty-free"
+        "licence": "looperman-royalty-free",
+        "uploader": "Antronical"
       },
-      "shipSafe": false
+      "shipSafe": true,
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07",
+      "title": "Gunhild Drums"
     },
     {
       "id": "bass-dirty",
@@ -89,9 +97,13 @@
         "loopId": 437590,
         "uploaderId": 1847402,
         "url": "https://www.looperman.com/loops/detail/437590",
-        "licence": "looperman-royalty-free"
+        "licence": "looperman-royalty-free",
+        "uploader": "MaxBonsi"
       },
-      "shipSafe": false
+      "shipSafe": true,
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07",
+      "title": "Indie Dirty Bass Line"
     },
     {
       "id": "bass-140",
@@ -114,9 +126,13 @@
         "loopId": 437723,
         "uploaderId": 8630321,
         "url": "https://www.looperman.com/loops/detail/437723",
-        "licence": "looperman-royalty-free"
+        "licence": "looperman-royalty-free",
+        "uploader": "M955"
       },
-      "shipSafe": false
+      "shipSafe": true,
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07",
+      "title": "140BPM - Here S The Bass"
     },
     {
       "id": "gtr-slowcore",
@@ -140,9 +156,13 @@
         "loopId": 438124,
         "uploaderId": 2972529,
         "url": "https://www.looperman.com/loops/detail/438124",
-        "licence": "looperman-royalty-free"
+        "licence": "looperman-royalty-free",
+        "uploader": "ripvanwillow"
       },
-      "shipSafe": false
+      "shipSafe": true,
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07",
+      "title": "Slowcore Guitar Riff I Wrote In The Fall"
     },
     {
       "id": "gtr-y2k",
@@ -166,9 +186,13 @@
         "loopId": 438178,
         "uploaderId": 2972529,
         "url": "https://www.looperman.com/loops/detail/438178",
-        "licence": "looperman-royalty-free"
+        "licence": "looperman-royalty-free",
+        "uploader": "ripvanwillow"
       },
-      "shipSafe": false
+      "shipSafe": true,
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07",
+      "title": "Y2k Grunge Guitar Riff"
     },
     {
       "id": "gtr-underdark",
@@ -189,9 +213,13 @@
         "loopId": 437902,
         "uploaderId": 3453452,
         "url": "https://www.looperman.com/loops/detail/437902",
-        "licence": "looperman-royalty-free"
+        "licence": "looperman-royalty-free",
+        "uploader": "Pnnywze"
       },
-      "shipSafe": false
+      "shipSafe": true,
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07",
+      "title": "Underdark Guitar Loops 3"
     },
     {
       "id": "voc-karolist",
@@ -309,15 +337,18 @@
       "role": "drums",
       "bpm": 119,
       "include": false,
-      "excludeReason": "Licence not confirmed yet. Set it from the Freesound page, then m2 can include it.",
+      "excludeReason": "Not in rm-loops-indie-1. The drum loop bank (m2) decides whether it is used.",
       "source": {
         "site": "freesound",
         "soundId": 729896,
         "url": "https://freesound.org/s/729896/",
-        "uploader": "hardcore-scm",
-        "licence": "unknown"
+        "uploader": "hardcore scm",
+        "licence": "CC0-1.0"
       },
-      "shipSafe": false
+      "shipSafe": true,
+      "title": "2023-09-26 - 277 - 119 bpm - kick groove",
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07"
     },
     {
       "id": "drums-scm-funky-rock",
@@ -325,15 +356,18 @@
       "role": "drums",
       "bpm": 96,
       "include": false,
-      "excludeReason": "Licence not confirmed yet. Set it from the Freesound page, then m2 can include it.",
+      "excludeReason": "Not in rm-loops-indie-1. The drum loop bank (m2) decides whether it is used.",
       "source": {
         "site": "freesound",
         "soundId": 729962,
         "url": "https://freesound.org/s/729962/",
-        "uploader": "hardcore-scm",
-        "licence": "unknown"
+        "uploader": "hardcore scm",
+        "licence": "CC0-1.0"
       },
-      "shipSafe": false
+      "shipSafe": true,
+      "title": "2023-12-01 - 343 - 96 bpm - funky rock",
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07"
     },
     {
       "id": "drums-scm-metal-ish",
@@ -341,15 +375,18 @@
       "role": "drums",
       "bpm": 158,
       "include": false,
-      "excludeReason": "Licence not confirmed yet. Set it from the Freesound page, then m2 can include it.",
+      "excludeReason": "Not in rm-loops-indie-1. The drum loop bank (m2) decides whether it is used.",
       "source": {
         "site": "freesound",
         "soundId": 729980,
         "url": "https://freesound.org/s/729980/",
-        "uploader": "hardcore-scm",
-        "licence": "unknown"
+        "uploader": "hardcore scm",
+        "licence": "CC0-1.0"
       },
-      "shipSafe": false
+      "shipSafe": true,
+      "title": "2023-12-19 - 361 - 158 bpm - metal-ish",
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07"
     },
     {
       "id": "drums-scm-punk-y",
@@ -357,15 +394,18 @@
       "role": "drums",
       "bpm": 156,
       "include": false,
-      "excludeReason": "Licence not confirmed yet. Set it from the Freesound page, then m2 can include it.",
+      "excludeReason": "Not in rm-loops-indie-1. The drum loop bank (m2) decides whether it is used.",
       "source": {
         "site": "freesound",
         "soundId": 729981,
         "url": "https://freesound.org/s/729981/",
-        "uploader": "hardcore-scm",
-        "licence": "unknown"
+        "uploader": "hardcore scm",
+        "licence": "CC0-1.0"
       },
-      "shipSafe": false
+      "shipSafe": true,
+      "title": "2023-12-20 - 362 - 156 bpm - punk-y",
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07"
     },
     {
       "id": "drums-scm-break-y-rock-ish",
@@ -373,15 +413,18 @@
       "role": "drums",
       "bpm": 148,
       "include": false,
-      "excludeReason": "Licence not confirmed yet. Set it from the Freesound page, then m2 can include it.",
+      "excludeReason": "Not in rm-loops-indie-1. The drum loop bank (m2) decides whether it is used.",
       "source": {
         "site": "freesound",
         "soundId": 729985,
         "url": "https://freesound.org/s/729985/",
-        "uploader": "hardcore-scm",
-        "licence": "unknown"
+        "uploader": "hardcore scm",
+        "licence": "CC0-1.0"
       },
-      "shipSafe": false
+      "shipSafe": true,
+      "title": "2023-12-24 - 366 - 148 bpm - break-y rock-ish",
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07"
     },
     {
       "id": "acapella-ancient-melody",

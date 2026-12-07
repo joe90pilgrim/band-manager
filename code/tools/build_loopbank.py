@@ -33,7 +33,7 @@ def fail(msg):
     sys.exit('manifest: ' + msg)
 
 
-SHIP_SAFE = {'CC0-1.0', 'CC-BY-4.0'}
+SHIP_SAFE = {'CC0-1.0', 'CC-BY-4.0', 'looperman-royalty-free'}   # Joe approved Looperman's loop licence for shipping on 2026-12-07
 LICENCES = SHIP_SAFE | {'looperman-royalty-free', 'unknown'}   # anything else is only allowed on an excluded entry
 
 
@@ -52,12 +52,12 @@ def validate_licences(m):
             continue
         if src['licence'] == 'unknown' or src['licence'] not in LICENCES:
             fail(f'{where}: licence is "{src["licence"]}", so it cannot be included. Fill it in from the source page ({L["file"]})')
-        if src['licence'] != 'looperman-royalty-free' and not L.get('licenceCheckedOn'):   # Looperman loops are spike-only and never ship
+        if not L.get('licenceCheckedOn'):
             fail(f'{where}: missing licenceCheckedOn ({L["file"]})')
         if src['licence'] == 'CC-BY-4.0' and not L.get('attribution'): fail(f'{where}: CC-BY needs an attribution ({L["file"]})')
 
 
-LICENCE_LABEL = {'CC0-1.0': 'Creative Commons 0', 'CC-BY-4.0': 'Creative Commons Attribution 4.0'}
+LICENCE_LABEL = {'CC0-1.0': 'Creative Commons 0', 'CC-BY-4.0': 'Creative Commons Attribution 4.0', 'looperman-royalty-free': 'Looperman royalty free'}
 
 
 def credit_lines(m):
@@ -65,6 +65,7 @@ def credit_lines(m):
     out = []
     for L in m['loops']:
         if not L['shipSafe']: continue
+        if L['source']['licence'] == 'looperman-royalty-free' and not (L.get('title') and L['source'].get('uploader')): continue   # Looperman does not require credit; listed once we have the uploader's name
         if not L.get('title') or not L['source'].get('uploader'): fail(f'{L["id"]}: a shippable entry needs a title and an uploader for the credits ({L["file"]})')
         out.append({'id': L['id'], 'line': f"{L['title']} by {L['source']['uploader']} -- {L['source']['url']} -- License: {LICENCE_LABEL[L['source']['licence']]}"})
     return out

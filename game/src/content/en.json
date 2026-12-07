@@ -1385,6 +1385,14 @@
     }
   },
   "frame": {
+    "update": {
+      "message": "New version ready.",
+      "reload": "Reload",
+      "later": "Not yet"
+    },
+    "offline": {
+      "ready": "Saved for offline play."
+    },
     "title": {
       "tagline": "Manage a band. Ruin a band. Same thing, really.",
       "continue": "Continue",

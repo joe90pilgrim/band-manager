@@ -113,3 +113,13 @@
 @media (prefers-reduced-motion: reduce) {
   .zine-card, .stamp-btn, .big-stamp { transform: none; }
 }
+
+/* The "new version" toast (install.ts). Sits above the tab bar, never covers the Advance button's row. */
+.update-toast {
+  position: fixed; left: 8px; right: 8px; bottom: calc(150px + env(safe-area-inset-bottom));
+  max-width: 414px; margin: 0 auto; z-index: 50;
+  display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+  background: #111; color: #ece6d6; border: 2px solid #ece6d6;
+}
+.update-toast span { flex: 1 1 auto; }
+.update-toast button { min-height: 44px; min-width: 44px; padding: 0 12px; font: inherit; cursor: pointer; }

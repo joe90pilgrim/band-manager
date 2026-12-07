@@ -192,6 +192,118 @@
       "personality": "Will make you famous, and will own your name, your face and possibly your dog."
     }
   ],
+  "release": {
+    "cash": "Cash",
+    "actionsLeft": "Release actions left",
+    "tier": {
+      "indie": "Indie",
+      "mid": "Mid-size",
+      "major": "Major"
+    },
+    "recordingsHeading": "Ready to release",
+    "noRecordings": "Nothing mastered yet. Record a song in the Studio first.",
+  "allOut": "Everything you’ve recorded is already out or on its way.",
+    "playLabel": "Play {title}",
+    "stopLabel": "Stop {title}",
+    "play": "Play",
+    "stop": "Stop",
+    "demoSound": "Demo sound",
+    "pitch": "Pitch to the labels",
+    "pitchLabel": "Pitch {title} to the labels",
+    "pitchWaiting": "Labels are listening",
+    "pitchHint": "Costs a Release action. Replies arrive next week.",
+    "hasOffers": "Offers waiting",
+    "dealSigned": "Deal signed",
+    "release": "Release it",
+    "releaseLabel": "Release {title}",
+    "scheduleHeading": "Schedule a single",
+    "scheduleFor": "For \"{title}\"",
+    "leadHeading": "When",
+    "leadOne": "Next week",
+    "leadMany": "In {n} weeks",
+    "selfTerms": "Self-release: no advance, you keep every penny of the sales, and the marketing is you and a photocopier.",
+    "labelTerms": "Out through {label}: you keep {pct} of the sales, with {marketing} points of marketing behind it.",
+    "schedule": "Schedule the release",
+    "cancel": "Never mind",
+    "offersHeading": "Offers on the table",
+    "noOffers": "No offers yet. Pitch a recording, then check back next week.",
+    "offerFor": "For \"{title}\"",
+    "advance": "Advance",
+    "royalty": "Your cut",
+    "marketing": "Marketing",
+    "advanceNote": "Paid now, taken back out of your share of the sales",
+    "royaltyNote": "Of each sale, once the advance is paid back",
+    "marketingNote": "{n} points a week",
+    "compareHeading": "Against going it alone",
+    "selfCut": "Self-release: 100% of sales, no advance",
+    "openUntil": "Open until week {week}",
+    "sign": "Sign the deal",
+    "signLabel": "Sign with {label}",
+    "control": "Creative control",
+    "controlNote": {
+      "popMixes": "They want pop-friendly mixes, and a chorus you can hum by Friday.",
+      "noScandals": "Anything non-commercial, including opinions, comes off your cut."
+    },
+    "rejectedHeading": "Turned down",
+    "reason": {
+      "demo": "Not good enough yet",
+      "score": "Not the right fit"
+    },
+    "rejections": {
+      "rustbucket": [
+        "We loved it, honestly. We just love it from a distance, and a long way off.",
+        "Our lad in the basement said it wasn’t quite what we were looking for. He said it with his eyes closed, but still.",
+        "It’s a no from us, and we say that with real affection and no money."
+      ],
+      "voltage": [
+        "We’re not hearing the voltage. We’re hearing a mild static.",
+        "Great energy, wrong amps. Come back when the tune has teeth.",
+        "The board listened to the whole thing, which is more than we usually do, and we’re still saying no."
+      ],
+      "megacorp": [
+        "Our focus groups were polite. Terrifyingly polite.",
+        "We’ve put this through the algorithm and the algorithm laughed.",
+        "Not yet. Come back when you’re already famous and we’ll pretend we found you."
+      ]
+    },
+    "dealHeading": "Your deal",
+    "dealLine": "{label}: you keep {pct} of the sales.",
+    "dealRecouped": "{recouped} of the {advance} advance paid back",
+    "dealRecoupedDone": "Advance paid back. Every royalty now lands in your pocket.",
+    "dealWeeksLeft": "{n} weeks left on the contract",
+    "dealForSong": "Covers \"{title}\"",
+    "singlesHeading": "Your singles",
+    "noSingles": "No singles scheduled.",
+    "outInWeek": "Out in week {week}",
+    "outNow": "Out now · week {n} of {total}",
+    "ended": "Run finished",
+    "selfReleased": "Self-released",
+    "viaLabel": "Through {label}",
+    "chart": "Chart",
+    "notCharting": "Not in the Top 40",
+    "chartPos": "#{pos}",
+    "peak": "Peak",
+    "sold": "Sold",
+    "advanceWeek": "Advance week",
+    "advanceHint": "A stand-in until the week summary screen arrives.",
+    "refusal": {
+      "noActions": "No Release actions left this week.",
+      "noRecording": "That recording can’t be found.",
+      "alreadyPitched": "The labels are already looking at this one.",
+      "released": "That one is already out, or on its way.",
+      "hasDeal": "You’ve already signed a deal for this one.",
+      "noOffer": "That offer has gone.",
+      "dealActive": "You’re already signed to a label. One contract at a time.",
+      "badLead": "Pick next week or the week after.",
+      "gameOver": "The game has finished."
+    },
+    "done": {
+      "pitched": "Pitched \"{title}\" to all three labels. Replies arrive next week.",
+      "signed": "Signed with {label}. {advance} is in the bank.",
+      "scheduled": "\"{title}\" is coming out in week {week}.",
+      "advanced": "On to week {week}."
+    }
+  },
   "venues": [
     {
       "id": "sticky-anchor",

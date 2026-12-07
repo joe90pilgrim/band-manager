@@ -57,6 +57,13 @@ export interface Release {
   peakChartPos: number | null;
   currentChartPos: number | null;
   hype: number;          // 0-100
+  // Added by g07. Optional so older saves stay valid. Releases the slice makes always have them.
+  /** the last week the single is out and selling (releaseWeek plus its chart life, 6-10 weeks) */
+  lastWeek?: number;
+  /** the share of sales revenue the band keeps: the label's cut, or 1 for a self-release */
+  royaltyRate?: number;
+  /** passive promo points a week; g09 turns them into the label marketing multiplier */
+  marketingSupport?: number;
 }
 
 export interface Venue {
@@ -97,6 +104,46 @@ export interface LabelDeal {
   advance: number;
   royaltyRate: number;   // 0-1
   weeksLeft: number;
+  // Added by g07, optional for the same reason.
+  /** the recording this deal was signed for; only that single goes out through the label */
+  recordingId?: string;
+  marketingSupport?: number;
+  /** how much of the advance the band's royalties have paid back so far */
+  recouped?: number;
+}
+
+// ---- Labels (added by g07; every field optional on GameState so older saves stay valid) ----
+
+/** A recording pitched to all the labels. It is answered when the week ends. */
+export interface LabelPitch {
+  id: string;
+  recordingId: string;
+  week: number;
+}
+
+/** A label's offer. It can be signed from fromWeek to expiresWeek, both included. */
+export interface LabelOffer {
+  id: string;
+  labelId: string;
+  recordingId: string;
+  fromWeek: number;
+  expiresWeek: number;
+  advanceCash: number;
+  royaltyRate: number;   // 0-1
+  marketingSupport: number;
+  /** majors only: which note from en.json they attach (flavour only in the slice) */
+  creativeControl?: string;
+}
+
+/** A label saying no. quoteIndex picks the line from en.json. */
+export interface LabelRejection {
+  id: string;
+  labelId: string;
+  recordingId: string;
+  fromWeek: number;
+  expiresWeek: number;
+  reason: 'demo' | 'score';
+  quoteIndex: number;
 }
 
 export interface Market {
@@ -246,4 +293,8 @@ export interface GameState {
   songInfo?: Record<string, SongInfo>;
   writing?: SongWriting[];
   recordingInfo?: Record<string, RecordingInfo>;
+  // Added by g07, optional for the same reason.
+  pitches?: LabelPitch[];
+  offers?: LabelOffer[];
+  rejections?: LabelRejection[];
 }

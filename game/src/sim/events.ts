@@ -41,6 +41,47 @@ export interface GigReviewEvent {
   review: GigReviewResult;
 }
 
+/** Step 4: a label made an offer for a pitched recording. */
+export interface LabelOfferEvent {
+  type: 'labelOffer';
+  labelId: string;
+  recordingId: string;
+  title: string;
+  advanceCash: number;
+  royaltyRate: number;
+}
+
+/** Step 4: a label turned a pitched recording down. quoteIndex picks the line from en.json. */
+export interface LabelRejectEvent {
+  type: 'labelReject';
+  labelId: string;
+  recordingId: string;
+  title: string;
+  quoteIndex: number;
+}
+
+/** Step 4: a single went on sale this week. */
+export interface ReleaseLiveEvent {
+  type: 'releaseLive';
+  releaseId: string;
+  title: string;
+}
+
+/** Step 4: a single's run is over; it takes no more sales after this week. */
+export interface ReleaseEndedEvent {
+  type: 'releaseEnded';
+  releaseId: string;
+  title: string;
+}
+
+/** Step 4: the label contract ran out. */
+export interface DealEndedEvent {
+  type: 'dealEnded';
+  labelId: string;
+  recouped: number;
+  advance: number;
+}
+
 /** Step 4: hype moved (the slice has weekly decay only). */
 export interface HypeChangeEvent {
   type: 'hypeChange';
@@ -105,6 +146,11 @@ export type WeekEvent =
   | SongWrittenEvent
   | RecordingMadeEvent
   | GigReviewEvent
+  | LabelOfferEvent
+  | LabelRejectEvent
+  | ReleaseLiveEvent
+  | ReleaseEndedEvent
+  | DealEndedEvent
   | HypeChangeEvent
   | SaleEvent
   | ChartMoveEvent

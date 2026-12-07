@@ -40,11 +40,12 @@ function startingGame(): GameState {
   return startBand({ ...base, actionsLeft: { ...tuning.week.actionsPerHub } }, roster, rules);
 }
 
-const defaultStore = createStore(startingGame());
+/** Shared with the other tabs (Studio, g06) so they all see one game until g10 passes the real store in. */
+export const defaultStore = createStore(startingGame());
 
 // ---- A bottom sheet ----
 
-function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ComponentChildren }) {
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ComponentChildren }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);

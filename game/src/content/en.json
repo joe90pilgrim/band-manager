@@ -1035,5 +1035,142 @@
       "quitLowMood": "Had enough and walked out.",
       "missedRehearsal": "{name} missed rehearsal. Nobody knows where they were."
     }
+  },
+  "studio": {
+    "cash": "Cash",
+    "actionsLeft": "Studio actions left",
+    "songsHeading": "Your songs",
+    "noSongs": "No songs yet. Buy one from the catalogue or get the band writing.",
+    "openCatalogue": "Song catalogue",
+    "catalogueTitle": "Song catalogue",
+    "catalogueBlurb": "Pre-written tracks from people who need the money more than the credit.",
+    "by": "by {writer}",
+    "bandOriginal": "Band original",
+    "hook": "Hook",
+    "license": "Buy",
+    "licenseLabel": "Buy {title}",
+    "owned": "Owned",
+    "write": "Write an original",
+    "writeBlurb": "Free, but takes a week or two. How good it is depends on the band.",
+    "writing": "Being written",
+    "readyWeek": "Ready in week {week}",
+    "pick": "Record this",
+    "pickLabel": "Record {title}",
+    "picked": "Picked",
+    "close": "Close",
+    "bookHeading": "Book a studio",
+    "bookFor": "For \"{title}\"",
+    "takes": "{n} takes",
+    "tier": {
+      "garage": {
+        "name": "Rehearsal Garage",
+        "blurb": "Cheap, hissy, and the drummer’s mum wants the car back."
+      },
+      "indie": {
+        "name": "Indie Basement",
+        "blurb": "Clean sound, damp walls, a producer called Moth."
+      },
+      "pro": {
+        "name": "The Palace",
+        "blurb": "Gold discs on the wall and a polish you can see your face in."
+      }
+    },
+    "book": "Book {tier} ({price})",
+    "sessionHeading": "In the studio",
+    "takesHeading": "Takes",
+    "take": "Take {n}",
+    "best": "Best",
+    "playTake": "Play take {n}",
+    "useTake": "Use take {n}",
+    "mixerHeading": "Mixer",
+    "stem": {
+      "drums": "Drums",
+      "bass": "Bass",
+      "guitar": "Guitar",
+      "keys": "Keys",
+      "vocals": "Vocals"
+    },
+    "faderLabel": "{stem} level",
+    "db": "{value} dB",
+    "reset": "Reset",
+    "preview": "Play preview",
+    "stop": "Stop",
+    "loading": "Loading the sound…",
+    "demoSound": "Demo sound",
+    "demoSoundHint": "The proper studio sound isn’t in this build yet, so this is a rough demo.",
+    "audioError": "The sound wouldn’t play. The game carries on without it.",
+    "expected": "If you print it now",
+    "record": "Record master",
+    "recordingsHeading": "Recordings",
+    "noRecordings": "Nothing mastered yet.",
+    "play": "Play",
+    "playLabel": "Play {title}",
+    "stopLabel": "Stop {title}",
+    "score": {
+      "technical": "Playing",
+      "production": "Production",
+      "hit": "Hit potential"
+    },
+    "tierShort": {
+      "garage": "Garage",
+      "indie": "Indie",
+      "pro": "Palace"
+    },
+    "auto": "Printed for you at the end of the week",
+    "refusal": {
+      "noActions": "No studio actions left this week.",
+      "noCash": "Not enough cash.",
+      "noSong": "Pick a song first.",
+      "owned": "You already own that one.",
+      "unknownSong": "That song isn’t in the catalogue.",
+      "noBand": "Nobody is free to play.",
+      "sessionOpen": "Finish the session you’re in first.",
+      "noSession": "There’s no session to finish.",
+      "noTake": "That take doesn’t exist.",
+      "alreadyMastered": "This session is already mastered.",
+      "alreadyWriting": "The band is already writing something."
+    },
+    "done": {
+      "licensed": "\"{title}\" is yours. The writer has already spent the money.",
+      "writing": "The band is writing. Expect it in week {week}.",
+      "booked": "{tier} booked. {n} takes in the can.",
+      "recorded": "\"{title}\" is mastered. Hit potential {hit}."
+    },
+    "originalTitles": {
+      "patterns": [
+        "{a} {b}",
+        "The {a} {b}",
+        "{b} in the {a}",
+        "Never Trust a {b}"
+      ],
+      "a": [
+        "Bus Stop",
+        "Car Park",
+        "Kebab",
+        "Allotment",
+        "Laundrette",
+        "Cul-de-sac",
+        "Motorway",
+        "Corner Shop",
+        "Bingo",
+        "Roundabout"
+      ],
+      "b": [
+        "Heartache",
+        "Romance",
+        "Prophecy",
+        "Disaster",
+        "Lullaby",
+        "Shuffle",
+        "Confession",
+        "Panic",
+        "Anthem",
+        "Goodbye"
+      ]
+    },
+    "event": {
+      "songWritten": "The band finished \"{title}\".",
+      "recordingMade": "Nobody mastered \"{title}\", so the engineer did it on the way out."
+    }
   }
 }

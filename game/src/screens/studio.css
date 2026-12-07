@@ -1,0 +1,99 @@
+/* Studio tab: song cards, studio tiers, takes, the mixer and the preview. Builds on band.css (buttons,
+   summary, sheets). Colours and sizes come from theme.css. */
+
+.section.spaced { margin-top: 20px; }
+.sub {
+  margin: 14px 0 6px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.song-list { display: grid; gap: 14px; margin-top: 12px; }
+
+/* Song card */
+.song-card {
+  padding: 12px;
+  border: var(--border);
+  background: #f6f1e3;
+  box-shadow: 4px 4px 0 var(--ink);
+  display: grid;
+  gap: 6px;
+}
+.song-card.picked { box-shadow: 4px 4px 0 var(--accent); }
+.song-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.style-stamp {
+  padding: 1px 8px;
+  border: 2px solid var(--accent);
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  transform: rotate(-3deg);
+}
+.song-title { flex: 1; min-width: 0; margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; overflow-wrap: anywhere; }
+.song-by { margin: 0; color: var(--ink-soft); font-size: 0.9rem; }
+.song-meters .meter { grid-template-columns: 4em 1fr auto; }
+.song-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Scores */
+.scores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0; }
+.scores div { border: 2px solid var(--ink); padding: 4px 6px; background: var(--paper); min-width: 0; }
+.scores dt { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-soft); }
+.scores dd { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; }
+
+/* Panels: booking and the open session */
+.panel {
+  margin: 4px 0 18px;
+  padding: 12px;
+  border: var(--border);
+  background: var(--paper-dark);
+}
+.panel-sub { margin: 4px 0 0; overflow-wrap: anywhere; }
+
+.tiers { display: grid; gap: 8px; margin: 10px 0 12px; }
+.tier-card, .take {
+  position: relative;
+  display: grid;
+  min-height: var(--tap);
+  padding: 8px 10px 8px 40px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  cursor: pointer;
+}
+.tier-card.on, .take.on { background: var(--tape); }
+.tier-card input, .take input {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0;
+  accent-color: var(--ink);
+}
+.tier-name { font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; text-transform: uppercase; }
+.tier-meta { font-weight: 600; }
+.tier-blurb { font-size: 0.85rem; color: var(--ink-soft); }
+
+.takes { display: grid; gap: 6px; }
+.take { grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; }
+.take-name { font-weight: 700; }
+.take-score { font-family: var(--font-display); font-weight: 800; font-size: 1.2rem; min-width: 2.2em; text-align: right; }
+
+/* Mixer */
+.mixer { display: grid; gap: 2px; }
+.fader { display: grid; grid-template-columns: 4.2em 1fr 4.4em; align-items: center; gap: 8px; min-height: var(--tap); }
+.fader-name { font-weight: 700; font-size: 0.9rem; }
+.fader input[type='range'] { width: 100%; min-width: 0; height: var(--tap); margin: 0; accent-color: var(--accent); }
+.fader-value { font-family: var(--font-display); font-weight: 800; text-align: right; white-space: nowrap; }
+.mixer-foot { display: flex; justify-content: flex-end; margin-top: 4px; }
+
+/* Preview */
+.audio-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 12px 0 4px; }
+.chip.demo { background: var(--ink); color: var(--paper); }
+
+.btn.wide { width: 100%; margin-top: 12px; }

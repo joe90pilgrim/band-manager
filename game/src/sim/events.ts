@@ -15,6 +15,24 @@ export interface WageEvent {
   cashAfter: number;
 }
 
+/** Step 2: a band original is finished and ready to record. */
+export interface SongWrittenEvent {
+  type: 'songWritten';
+  songId: string;
+  title: string;
+  hookPotential: number;
+}
+
+/** Step 2: a studio session the player didn't master went out with its best take at the default mix. */
+export interface RecordingMadeEvent {
+  type: 'recordingMade';
+  recordingId: string;
+  songId: string;
+  title: string;
+  hitPotential: number;
+  auto: boolean;
+}
+
 /** Step 3: one played gig. */
 export interface GigReviewEvent {
   type: 'gigReview';
@@ -84,6 +102,8 @@ export interface ObjectiveEvent {
 
 export type WeekEvent =
   | WageEvent
+  | SongWrittenEvent
+  | RecordingMadeEvent
   | GigReviewEvent
   | HypeChangeEvent
   | SaleEvent

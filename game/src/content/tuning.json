@@ -72,6 +72,24 @@
       "polish": 1.2
     }
   },
+  "studioRules": {
+    "actionCost": { "license": 0, "write": 1, "book": 1 },
+    "original": {
+      "minWeeks": 1,
+      "maxWeeks": 2,
+      "weights": { "skill": 0.4, "star": 0.35, "styleMatch": 0.25 },
+      "wobble": 5
+    },
+    "technical": { "errorsForZero": 0.25 },
+    "production": { "takeWeight": 0.6, "tierWeight": 0.4, "mixFreeDb": 2, "mixPenaltyPerDb": 0.35 },
+    "hit": {
+      "weights": { "hook": 0.5, "technical": 0.2, "production": 0.3 },
+      "styleClashPenalty": 0.3,
+      "styleAppeal": { "pop": 1.1, "rock": 1, "indie": 0.95, "punk": 0.9, "metal": 0.9 }
+    },
+    "mixer": { "minDb": -12, "maxDb": 12, "stepDb": 0.5 },
+    "previewMaxSeconds": 60
+  },
   "songs": [
     {
       "id": "song-01",

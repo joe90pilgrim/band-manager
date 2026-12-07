@@ -106,13 +106,71 @@ export interface Market {
   songCatalogue: SongRecord[];
 }
 
+// ---- Studio (added by g06; every field optional on GameState so older saves stay valid) ----
+
+export type StudioTier = 'garage' | 'indie' | 'pro';
+export const MIX_STEMS = ['drums', 'bass', 'guitar', 'keys', 'vocals'] as const;
+export type MixStem = (typeof MIX_STEMS)[number];
+/** Player fader offsets in dB around the genre default (0 = default). A missing stem is 0. */
+export type MixLevels = Partial<Record<MixStem, number>>;
+
+/** What the game knows about a song beyond its music record. */
+export interface SongInfo {
+  songId: string;
+  source: 'licensed' | 'original';
+  /** 1-100 */
+  hookPotential: number;
+  /** the week it was bought or finished */
+  week: number;
+}
+
+/** A band original being written. It becomes a song when the week before readyWeek is resolved. */
+export interface SongWriting {
+  id: string;
+  title: string;
+  seed: number;
+  style: GenreStyle;
+  hookPotential: number;
+  startedWeek: number;
+  readyWeek: number;
+}
+
+/** One take of a studio session: the frozen recording and how well it was played. */
+export interface StudioTake {
+  takeId: string;
+  record: RecordingRecord;
+  /** 0-10, capped by the studio tier */
+  technicalScore: number;
+}
+
+/** A mastered recording's scores and mix. Keyed by the RecordingRecord id. */
+export interface RecordingInfo {
+  recordingId: string;
+  songId: string;
+  bookingId: string;
+  studioTier: StudioTier;
+  week: number;
+  takeId: string;
+  technicalScore: number;   // 0-10
+  productionScore: number;  // 0-10
+  hitPotential: number;     // 0-100
+  styleTag: GenreStyle;
+  mixLevels: MixLevels;
+  /** true when the week ended before the player mastered it, so the best take went out at the default mix */
+  auto?: boolean;
+}
+
 export interface Booking {
   id: string;
   week: number;
   kind: 'studio' | 'gig';
   /** studio sessions: the song being recorded */
   songId?: string;
-  studioTier?: 'garage' | 'indie' | 'pro';
+  studioTier?: StudioTier;
+  /** studio sessions: every take, recorded when the session was booked (g06) */
+  takes?: StudioTake[];
+  /** studio sessions: the RecordingRecord id once the master is printed (g06) */
+  masterId?: string;
   /** gigs: where, and how the night went once played */
   venueId?: string;
   result?: GigReviewResult;
@@ -184,4 +242,8 @@ export interface GameState {
   // "band not formed yet". Never written as undefined.
   outcome?: GameOutcome;
   bandCheck?: BandCheck;
+  // Added by g06, optional for the same reason.
+  songInfo?: Record<string, SongInfo>;
+  writing?: SongWriting[];
+  recordingInfo?: Record<string, RecordingInfo>;
 }

@@ -87,7 +87,7 @@ export interface HypeChangeEvent {
   type: 'hypeChange';
   from: number;
   to: number;
-  reason: 'decay' | 'gig';
+  reason: 'decay' | 'gig' | 'review';
 }
 
 /** Step 5: copies sold this week for one release. */
@@ -96,7 +96,12 @@ export interface SaleEvent {
   releaseId: string;
   title: string;
   copies: number;
+  /** copies times the price */
   revenue: number;
+  /** g09: the band's share of the revenue, how much of that paid back the advance, and the cash that reached the band */
+  share?: number;
+  recouped?: number;
+  paid?: number;
 }
 
 /** Step 5: a release moved in, up, down or out of the Top 40. null = not in the chart. */
@@ -106,6 +111,19 @@ export interface ChartMoveEvent {
   title: string;
   from: number | null;
   to: number | null;
+}
+
+/** Step 5: a magazine reviewed a single. lineId points at a songReviews line in en.json. */
+export interface MagazineReviewEvent {
+  type: 'magazineReview';
+  releaseId: string;
+  title: string;
+  magazineId: string;
+  stars: number;
+  score: number;
+  lineId: string;
+  /** the band's hype moved by this much because of the stars */
+  hypeDelta: number;
 }
 
 /** Step 6: one member's mood changed. reasonKey points into en.json. */
@@ -154,6 +172,7 @@ export type WeekEvent =
   | HypeChangeEvent
   | SaleEvent
   | ChartMoveEvent
+  | MagazineReviewEvent
   | MoodChangeEvent
   | MemberQuitEvent
   | GossipEvent

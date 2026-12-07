@@ -64,6 +64,21 @@ export interface Release {
   royaltyRate?: number;
   /** passive promo points a week; g09 turns them into the label marketing multiplier */
   marketingSupport?: number;
+  // Added by g09, optional for the same reason.
+  /** what the magazines said about it, in the order they said it */
+  reviews?: SingleReview[];
+}
+
+/** One magazine's verdict on a single (g09). lineId points at a songReviews line in en.json. */
+export interface SingleReview {
+  magazineId: string;
+  /** the week the review came out */
+  week: number;
+  /** 0-10, before it was turned into stars */
+  score: number;
+  /** 1-5 */
+  stars: number;
+  lineId: string;
 }
 
 export interface Venue {
@@ -242,6 +257,9 @@ export interface ChartEntry {
   title: string;
   position: number;   // 1-40
   weeklySales: number;
+  // Added by g09, optional so older saves stay valid. For a rival act the title is the act's name.
+  /** first week on the chart, or back after a gap; a plain move is worked out from last week's chart */
+  status?: 'new' | 'reentry';
 }
 
 export interface Chart {

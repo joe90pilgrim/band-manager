@@ -1,0 +1,216 @@
+// chart.ts -- the weekly Top 40 and what a single sells (SPEC-gameplay.md 4.6, singles only).
+//
+// Weekly units for any single, the band's or a rival's:
+//   baseAppeal x labelMarketing x (pressHype + radioAirplay + gigMomentum) x decayCurve
+// The band's singles take baseAppeal from the recording's hit potential. The 30 rival acts take it from
+// their base popularity and put out singles on seeded schedules. A rival's single is worked out from the
+// seed and the week alone (nothing is stored), so the chart is the same on every device and the same
+// whichever way you get to a week.
+//
+// Money: units x price is the revenue. The band keeps its royalty rate of that, and while the label's
+// advance is unpaid that share pays it back first (labels.ts payRoyalty). Wages, the studio and gigs are
+// already taken off by their own steps, and endWeek logs the cash for the summary.
+//
+// Pure, like the rest of sim/. The decay is a product, never a power, so the maths is exact everywhere.
+
+import tuningJson from '../content/tuning.json';
+import enJson from '../content/en.json';
+import type { ChartEntry, GameState, GenreStyle, Release } from '../state/types';
+import { gameStream, intIn } from '../state/rng';
+import { releasePhase, weekOnSale } from './release';
+
+// ---- Rules (tuning.json + en.json) ----
+
+export interface Rival {
+  id: string;
+  name: string;
+  style: GenreStyle;
+  basePopularity: number;
+}
+
+export interface ChartRules {
+  size: number;
+  decayPerWeek: number;
+  unitsPerHypePoint: number;
+  gigMomentumUnits: number;
+  gigNeutralScore: number;
+  gigMomentumGigs: number;
+  gigMomentumWeeks: number;
+  labelMarketingPerPoint: number;
+  radioUnitsAtNumberOne: number;
+  reviewUnitsPerStar: number;
+  playerWobble: number;
+  rivalWobble: number;
+  rivalUnitsPerPopularity: number;
+  rivalReleaseChance: number;
+  rivalLifeMin: number;
+  rivalLifeMax: number;
+  rivalQualityMin: number;
+  rivalQualityMax: number;
+  top20: number;
+  pricePerUnit: number;
+  rivals: Rival[];
+}
+
+interface TuningShape {
+  chart: Omit<ChartRules, 'rivals'>;
+  rivals: { id: string; style: GenreStyle; basePopularity: number }[];
+}
+interface EnShape {
+  rivals: { id: string; name: string }[];
+}
+
+export function chartRulesFrom(t: TuningShape, e: EnShape): ChartRules {
+  return {
+    ...t.chart,
+    rivals: t.rivals.map((r) => ({ id: r.id, style: r.style, basePopularity: r.basePopularity, name: e.rivals.find((x) => x.id === r.id)?.name ?? r.id })),
+  };
+}
+
+export const CHART_RULES: ChartRules = chartRulesFrom(tuningJson as unknown as TuningShape, enJson as unknown as EnShape);
+
+// ---- The pieces of the formula ----
+
+const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
+
+/** The decay after `age` weeks on sale (0 in the first week): decayPerWeek multiplied in once a week. */
+export function decayCurve(rules: Pick<ChartRules, 'decayPerWeek'>, age: number): number {
+  let d = 1;
+  for (let i = 0; i < age; i++) d *= rules.decayPerWeek;
+  return d;
+}
+
+/** 0-1, from the recording's hit potential. */
+export const baseAppeal = (hitPotential: number): number => clamp(hitPotential, 0, 100) / 100;
+
+/** 1 with no label behind it, a little more for each point of marketing support. */
+export const labelMarketing = (rules: Pick<ChartRules, 'labelMarketingPerPoint'>, support: number): number =>
+  1 + Math.max(0, support) * rules.labelMarketingPerPoint;
+
+/** Units from the band's buzz, from its hype and what the magazines said about this single. */
+export function pressHype(s: GameState, r: Release, rules: ChartRules = CHART_RULES): number {
+  const stars = (r.reviews ?? []).reduce((sum, x) => sum + (x.stars - 3), 0);
+  return Math.max(0, s.band.hype * rules.unitsPerHypePoint + stars * rules.reviewUnitsPerStar);
+}
+
+/** Units from radio: the higher the single was last week, the more it is played. Nothing if it wasn't charting. */
+export function radioAirplay(lastPosition: number | null, rules: ChartRules = CHART_RULES): number {
+  if (lastPosition === null) return 0;
+  return rules.radioUnitsAtNumberOne * ((rules.size + 1 - clamp(lastPosition, 1, rules.size)) / rules.size);
+}
+
+/** Units from the last few gig reviews: every point a night scored over "an ordinary night" counts, for a while. */
+export function gigMomentum(s: GameState, rules: ChartRules = CHART_RULES): number {
+  const recent = s.bookings
+    .filter((b) => b.kind === 'gig' && b.result && b.week <= s.week && b.week > s.week - rules.gigMomentumWeeks)
+    .sort((a, b) => b.week - a.week)
+    .slice(0, rules.gigMomentumGigs);
+  let over = 0;
+  for (const b of recent) over += Math.max(0, b.result!.finalReviewOutOf10 - rules.gigNeutralScore);
+  return (rules.gigMomentumUnits * over) / rules.gigMomentumGigs;
+}
+
+// ---- The band's single ----
+
+/** Copies the single sells this week (0 when it isn't on sale). */
+export function playerUnits(s: GameState, r: Release, rules: ChartRules = CHART_RULES): number {
+  if (releasePhase(r, s.week) !== 'live') return 0;
+  const info = s.recordingInfo?.[r.recordingIds[0]];
+  if (!info) return 0;
+  const wobble = 1 + rules.playerWobble * (gameStream(s.seed, s.week, 'sales', r.id)() * 2 - 1);
+  const buzz = pressHype(s, r, rules) + radioAirplay(r.currentChartPos, rules) + gigMomentum(s, rules);
+  const units = baseAppeal(info.hitPotential) * labelMarketing(rules, r.marketingSupport ?? 0) * buzz * decayCurve(rules, weekOnSale(r, s.week) - 1) * wobble;
+  return Math.max(0, Math.round(units));
+}
+
+// ---- The rivals ----
+
+export interface RivalSingle {
+  id: string;
+  rivalId: string;
+  name: string;
+  releaseWeek: number;
+  lastWeek: number;
+  /** how good this one is compared with the act's usual, between rivalQualityMin and rivalQualityMax */
+  quality: number;
+}
+
+/**
+ * Every rival single on sale in `week`. Each rival, each week, may put one out (a seeded draw per rival and
+ * week); the draw also fixes how good it is and how long it lasts. Weeks before the game began are drawn
+ * the same way, so the first chart is already full.
+ */
+export function rivalSingles(seed: number, week: number, rules: ChartRules = CHART_RULES): RivalSingle[] {
+  const out: RivalSingle[] = [];
+  for (let w = week - rules.rivalLifeMax + 1; w <= week; w++) {
+    for (const rival of rules.rivals) {
+      const r = gameStream(seed, w, 'rival-single', rival.id);
+      if (r() >= rules.rivalReleaseChance) continue;
+      const quality = rules.rivalQualityMin + (rules.rivalQualityMax - rules.rivalQualityMin) * r();
+      const life = intIn(r, rules.rivalLifeMin, rules.rivalLifeMax);
+      if (w + life - 1 < week) continue;
+      out.push({ id: `${rival.id}-w${w}`, rivalId: rival.id, name: rival.name, releaseWeek: w, lastWeek: w + life - 1, quality });
+    }
+  }
+  return out;
+}
+
+/** Copies a rival single sells in `week`: the same formula, with the act's popularity as its appeal. */
+export function rivalUnits(seed: number, week: number, single: RivalSingle, rules: ChartRules = CHART_RULES): number {
+  const rival = rules.rivals.find((x) => x.id === single.rivalId);
+  if (!rival) return 0;
+  const wobble = 1 + rules.rivalWobble * (gameStream(seed, week, 'rival-sales', single.id)() * 2 - 1);
+  const units = rival.basePopularity * rules.rivalUnitsPerPopularity * single.quality * decayCurve(rules, week - single.releaseWeek) * wobble;
+  return Math.max(0, Math.round(units));
+}
+
+// ---- The chart ----
+
+/** One row of the chart before it is ranked. */
+interface Contender {
+  releaseId: string;
+  title: string;
+  units: number;
+  /** a rival's first week on sale; the band's singles work this out from their history */
+  fresh: boolean;
+  /** true once a single has charted before (so coming back is a re-entry, not new) */
+  charted: boolean;
+}
+
+/** Ranks the Top 40 for `s.week` against last week's chart. Singles of the band with no sales aren't ranked. */
+export function buildChart(s: GameState, last: readonly ChartEntry[], rules: ChartRules = CHART_RULES): ChartEntry[] {
+  const lot: Contender[] = [];
+  for (const single of rivalSingles(s.seed, s.week, rules)) {
+    const units = rivalUnits(s.seed, s.week, single, rules);
+    if (units > 0) lot.push({ releaseId: single.id, title: single.name, units, fresh: single.releaseWeek === s.week, charted: single.releaseWeek < s.week });
+  }
+  for (const r of s.releases) {
+    const units = playerUnits(s, r, rules);
+    if (units > 0) lot.push({ releaseId: r.id, title: r.title, units, fresh: r.peakChartPos === null, charted: r.peakChartPos !== null });
+  }
+  // most copies first; a tie goes to the id that sorts first, so the order never depends on the list's order
+  lot.sort((a, b) => b.units - a.units || (a.releaseId < b.releaseId ? -1 : a.releaseId > b.releaseId ? 1 : 0));
+
+  const wasIn = new Set(last.map((e) => e.releaseId));
+  return lot.slice(0, rules.size).map((c, i): ChartEntry => {
+    const entry: ChartEntry = { releaseId: c.releaseId, title: c.title, position: i + 1, weeklySales: c.units };
+    if (!wasIn.has(c.releaseId)) entry.status = c.fresh ? 'new' : 'reentry';
+    return entry;
+  });
+}
+
+/** The chart as it stood the week before the game's first chart, with only the rivals in it. */
+export function rivalsOnlyChart(s: GameState, rules: ChartRules = CHART_RULES): ChartEntry[] {
+  return buildChart({ ...s, week: s.week - 1, releases: [] }, [], rules).map(({ status: _status, ...e }) => e);
+}
+
+/** Where a release sits in a chart, or null. */
+export const positionIn = (chart: readonly ChartEntry[], releaseId: string): number | null =>
+  chart.find((e) => e.releaseId === releaseId)?.position ?? null;
+
+/** How a row moved since last week, for the arrows: up, down, level, or null for a new or returning entry. */
+export function movement(entry: ChartEntry, last: readonly ChartEntry[]): 'up' | 'down' | 'same' | null {
+  const before = positionIn(last, entry.releaseId);
+  if (before === null) return null;
+  return entry.position < before ? 'up' : entry.position > before ? 'down' : 'same';
+}

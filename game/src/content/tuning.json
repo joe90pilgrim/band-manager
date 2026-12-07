@@ -563,15 +563,24 @@
   "chart": {
     "size": 40,
     "decayPerWeek": 0.85,
-    "unitsPerHookPoint": 6,
     "unitsPerHypePoint": 9,
     "gigMomentumUnits": 25,
+    "gigNeutralScore": 5,
+    "gigMomentumGigs": 3,
+    "gigMomentumWeeks": 6,
     "labelMarketingPerPoint": 0.05,
-    "positionSmoothing": 0.5,
+    "radioUnitsAtNumberOne": 120,
+    "reviewUnitsPerStar": 40,
+    "playerWobble": 0.15,
     "rivalWobble": 0.2,
+    "rivalUnitsPerPopularity": 13,
+    "rivalReleaseChance": 0.2,
+    "rivalLifeMin": 8,
+    "rivalLifeMax": 12,
+    "rivalQualityMin": 0.7,
+    "rivalQualityMax": 1.3,
     "top20": 20,
-    "pricePerUnit": 2.5,
-    "singleLifeWeeks": 8
+    "pricePerUnit": 2.5
   },
   "reviews": {
     "bands": [

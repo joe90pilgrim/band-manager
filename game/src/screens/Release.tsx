@@ -12,6 +12,7 @@ import { defaultStore } from './Band';
 import type { Store } from '../state/store';
 import type { GameState, LabelOffer, RecordingInfo } from '../state/types';
 import { SongCard } from '../components/SongCard';
+import { ChartTable } from '../components/ChartTable';
 import { OfferCard, percent } from '../components/OfferCard';
 import { fmt, money } from '../components/MemberCard';
 import {
@@ -324,10 +325,36 @@ export function Release({ store = defaultStore }: { store?: Store } = {}) {
               <div><dt>{en.release.peak}</dt><dd>{r.peakChartPos === null ? '–' : `#${r.peakChartPos}`}</dd></div>
               <div><dt>{en.release.sold}</dt><dd>{r.totalSales.toLocaleString('en-GB')}</dd></div>
             </dl>
+            {(r.reviews ?? []).length > 0 && (
+              <ul class="single-reviews">
+                {(r.reviews ?? []).map((rv) => (
+                  <li key={rv.magazineId}>
+                    <div class="review-head">
+                      <span>{en.magazines.find((m) => m.id === rv.magazineId)?.name ?? rv.magazineId}</span>
+                      <span class="review-stars" role="img" aria-label={`${rv.stars}/5`}>{'★'.repeat(rv.stars)}{'☆'.repeat(5 - rv.stars)}</span>
+                    </div>
+                    <p class="review-line">{en.songReviews.find((l) => l.id === rv.lineId)?.text ?? ''}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
             <div class="song-actions">{playButton(r.recordingIds[0])}</div>
           </article>
         );
       })}
+
+      {/* ---- The chart ---- */}
+      {state.chart.thisWeek.length > 0 && (
+        <>
+          <h2 class="section spaced">{en.release.chart}</h2>
+          <ChartTable entries={state.chart.thisWeek} last={state.chart.lastWeek} bandName={state.band.name}
+            own={Object.fromEntries(state.releases.map((r) => [r.id, { peak: r.peakChartPos }]))}
+            action={(e) => {
+              const mine = state.releases.find((r) => r.id === e.releaseId);
+              return mine ? playButton(mine.recordingIds[0]) : null;
+            }} />
+        </>
+      )}
 
       <div class="dev-advance">
         <button type="button" class="btn big" onClick={advance}>{en.release.advanceWeek}</button>

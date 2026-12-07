@@ -18,7 +18,7 @@
       "prFixer": 1
     },
     "overheadsPerWeek": 50,
-    "hypeDecayPerWeek": 2,
+    "hypeDecayPerWeek": 1,
     "minBandMembers": 3,
     "bandCollapseWeeks": 2
   },
@@ -66,7 +66,7 @@
       "polish": 0.5
     },
     "pro": {
-      "price": 1400,
+      "price": 2000,
       "takes": 5,
       "fidelityCap": 10,
       "polish": 1.2
@@ -382,7 +382,7 @@
       "tier": "club",
       "capacity": 180,
       "demand": 0.4,
-      "baseFee": 150,
+      "baseFee": 90,
       "ticketSplit": 0.55,
       "openness": 0.45,
       "crowdStyleWeights": {
@@ -398,7 +398,7 @@
       "tier": "club",
       "capacity": 220,
       "demand": 0.4,
-      "baseFee": 180,
+      "baseFee": 110,
       "ticketSplit": 0.55,
       "openness": 0.6,
       "crowdStyleWeights": {
@@ -414,7 +414,7 @@
       "tier": "club",
       "capacity": 250,
       "demand": 0.45,
-      "baseFee": 200,
+      "baseFee": 120,
       "ticketSplit": 0.55,
       "openness": 0.4,
       "crowdStyleWeights": {
@@ -430,7 +430,7 @@
       "tier": "club",
       "capacity": 150,
       "demand": 0.45,
-      "baseFee": 160,
+      "baseFee": 100,
       "ticketSplit": 0.55,
       "openness": 0.3,
       "crowdStyleWeights": {
@@ -446,7 +446,7 @@
       "tier": "club",
       "capacity": 240,
       "demand": 0.5,
-      "baseFee": 220,
+      "baseFee": 130,
       "ticketSplit": 0.55,
       "openness": 0.5,
       "crowdStyleWeights": {
@@ -481,16 +481,16 @@
     "maxPerWeek": 2,
     "price": { "min": 0, "max": 40, "step": 1 },
     "tiers": {
-      "pub": { "fairPrice": 5, "costs": 15, "merchPerHead": 0.8, "hypeScale": 0.6 },
-      "club": { "fairPrice": 9, "costs": 45, "merchPerHead": 1.2, "hypeScale": 1 },
+      "pub": { "fairPrice": 5, "costs": 15, "merchPerHead": 0.8, "hypeScale": 0.7 },
+      "club": { "fairPrice": 9, "costs": 65, "merchPerHead": 1.2, "hypeScale": 1 },
       "theatre": { "fairPrice": 18, "costs": 220, "merchPerHead": 1.5, "hypeScale": 1.5 },
       "arena": { "fairPrice": 35, "costs": 1500, "merchPerHead": 2, "hypeScale": 2 },
       "festival": { "fairPrice": 40, "costs": 6000, "merchPerHead": 2.5, "hypeScale": 2.5 }
     },
-    "attendance": { "minFill": 0.1, "fillPerRatio": 0.45, "priceSensitivity": 0.6, "maxPriceBoost": 1.25, "wobble": 0.08 },
+    "attendance": { "minFill": 0.1, "fillPerRatio": 0.45, "priceSensitivity": 0.8, "maxPriceBoost": 1.25, "wobble": 0.08 },
     "merch": { "floor": 0.3 },
     "review": { "fameMax": 0.8 },
-    "hype": { "neutralScore": 5.5, "perPoint": 1.2, "min": -6, "max": 8, "soldOutFrom": 0.95, "soldOutBonus": 1 },
+    "hype": { "neutralScore": 4, "perPoint": 1.6, "min": -6, "max": 8, "soldOutFrom": 0.95, "soldOutBonus": 1 },
     "badge": { "greatFitBelow": 0.2, "clashFrom": 0.45 }
   },
   "labels": {
@@ -531,7 +531,7 @@
         "noScandals"
       ],
       "marketingSupport": 12,
-      "minDemoQuality": 7.5,
+      "minDemoQuality": 8,
       "styleBonus": [
         "pop"
       ]
@@ -563,7 +563,7 @@
   "chart": {
     "size": 40,
     "decayPerWeek": 0.85,
-    "unitsPerHypePoint": 9,
+    "unitsPerHypePoint": 12,
     "gigMomentumUnits": 25,
     "gigNeutralScore": 5,
     "gigMomentumGigs": 3,
@@ -573,7 +573,7 @@
     "reviewUnitsPerStar": 40,
     "playerWobble": 0.15,
     "rivalWobble": 0.2,
-    "rivalUnitsPerPopularity": 13,
+    "rivalUnitsPerPopularity": 10.5,
     "rivalReleaseChance": 0.2,
     "rivalLifeMin": 8,
     "rivalLifeMax": 12,

@@ -1,0 +1,344 @@
+{
+ "full_song_rock": {
+  "seconds": 153.7,
+  "peak": 0.91,
+  "rms": 0.1819,
+  "clipped_samples": 0,
+  "notes": 2782,
+  "nodes": 12809,
+  "nodes_per_musical_second": 85,
+  "offline_render_ms": 7845
+ },
+ "mix_levels_db_vs_drums": {
+  "targets": {
+   "bass": [
+    -3,
+    1
+   ],
+   "rhythm": [
+    -4,
+    0
+   ],
+   "vocals": [
+    -2,
+    2
+   ],
+   "lead": [
+    -4,
+    0
+   ],
+   "keys": [
+    -8,
+    -4
+   ],
+   "backing": [
+    -8,
+    -4
+   ]
+  },
+  "punk/7": {
+   "bass": -1.0,
+   "rhythm": -2.0,
+   "keys": -6.2,
+   "vocals": 0.7,
+   "lead": -2.8,
+   "backing": -5.4
+  },
+  "punk/99": {
+   "bass": -1.3,
+   "rhythm": -2.2,
+   "keys": -6.5,
+   "vocals": -0.1,
+   "lead": -3.2,
+   "backing": -4.2
+  },
+  "rock/7": {
+   "bass": -1.2,
+   "rhythm": -2.3,
+   "keys": -6.5,
+   "vocals": 0.7,
+   "lead": -2.0,
+   "backing": -3.4
+  },
+  "rock/99": {
+   "bass": -1.2,
+   "rhythm": -2.2,
+   "keys": -6.4,
+   "vocals": 0.3,
+   "lead": -2.4,
+   "backing": -1.7
+  },
+  "metal/7": {
+   "bass": -1.0,
+   "rhythm": -2.1,
+   "keys": -6.1,
+   "vocals": -1.6,
+   "lead": -1.6,
+   "backing": -3.4
+  },
+  "metal/99": {
+   "bass": -1.1,
+   "rhythm": -1.9,
+   "keys": -6.3,
+   "vocals": 0.1,
+   "lead": -1.8,
+   "backing": -3.9
+  },
+  "pop/7": {
+   "bass": -1.0,
+   "rhythm": -1.9,
+   "keys": -5.9,
+   "vocals": 2.2,
+   "lead": -2.3,
+   "backing": -1.3
+  },
+  "pop/99": {
+   "bass": -1.2,
+   "rhythm": -2.0,
+   "keys": -6.2,
+   "vocals": 0.6,
+   "lead": -2.5,
+   "backing": -1.7
+  },
+  "indie/7": {
+   "bass": -0.7,
+   "rhythm": -1.7,
+   "keys": -5.6,
+   "vocals": 0.6,
+   "lead": -2.5,
+   "backing": -1.4
+  },
+  "indie/99": {
+   "bass": -1.1,
+   "rhythm": -2.1,
+   "keys": -6.2,
+   "vocals": -0.0,
+   "lead": -2.8,
+   "backing": -4.3
+  }
+ },
+ "layer_steps": [
+  {
+   "adds": "drums",
+   "intensity": 0.0,
+   "mix_db": -19.46
+  },
+  {
+   "adds": "bass",
+   "intensity": 0.18,
+   "mix_db": -17.7,
+   "step_db": 1.76,
+   "added_layer_vs_mix_db": 0.9
+  },
+  {
+   "adds": "rhythm",
+   "intensity": 0.33,
+   "mix_db": -16.35,
+   "step_db": 1.35,
+   "added_layer_vs_mix_db": -4.1
+  },
+  {
+   "adds": "keys",
+   "intensity": 0.48,
+   "mix_db": -15.9,
+   "step_db": 0.45,
+   "added_layer_vs_mix_db": -9.5
+  },
+  {
+   "adds": "vocals",
+   "intensity": 0.6,
+   "mix_db": -14.35,
+   "step_db": 1.55,
+   "added_layer_vs_mix_db": -3.6
+  },
+  {
+   "adds": "backing",
+   "intensity": 0.74,
+   "mix_db": -13.83,
+   "step_db": 0.51,
+   "added_layer_vs_mix_db": -8.7
+  },
+  {
+   "adds": "lead",
+   "intensity": 0.88,
+   "mix_db": -14.89,
+   "step_db": 0.98,
+   "added_layer_vs_mix_db": -5.7
+  }
+ ],
+ "layer_full_minus_drums_db": 5.6,
+ "section_levels_rock": [
+  {
+   "type": "intro",
+   "bars": 4,
+   "level_db": -17.6
+  },
+  {
+   "type": "verse",
+   "bars": 16,
+   "level_db": -15.7
+  },
+  {
+   "type": "chorus",
+   "bars": 8,
+   "level_db": -13.7
+  },
+  {
+   "type": "verse",
+   "bars": 16,
+   "level_db": -15.4
+  },
+  {
+   "type": "chorus",
+   "bars": 8,
+   "level_db": -13.6
+  },
+  {
+   "type": "solo",
+   "bars": 8,
+   "level_db": -14.8
+  },
+  {
+   "type": "chorus",
+   "bars": 8,
+   "level_db": -13.8
+  },
+  {
+   "type": "chorus",
+   "bars": 8,
+   "level_db": -13.6
+  },
+  {
+   "type": "outro",
+   "bars": 4,
+   "level_db": -16.9
+  }
+ ],
+ "endings": {
+  "punk": {
+   "ring_0.3_0.6s_db": -17.0,
+   "last_200ms_db": -180.0,
+   "hf_peak_ending_db": -40.0,
+   "hf_peak_rest_of_song_db": -36.8
+  },
+  "rock": {
+   "ring_0.3_0.6s_db": -16.6,
+   "last_200ms_db": -180.0,
+   "hf_peak_ending_db": -40.7,
+   "hf_peak_rest_of_song_db": -38.4
+  },
+  "metal": {
+   "ring_0.3_0.6s_db": -13.5,
+   "last_200ms_db": -180.0,
+   "hf_peak_ending_db": -39.9,
+   "hf_peak_rest_of_song_db": -38.7
+  },
+  "pop": {
+   "ring_0.3_0.6s_db": -15.3,
+   "last_200ms_db": -180.0,
+   "hf_peak_ending_db": -42.8,
+   "hf_peak_rest_of_song_db": -38.2
+  },
+  "indie": {
+   "ring_0.3_0.6s_db": -16.9,
+   "last_200ms_db": -180.0,
+   "hf_peak_ending_db": -41.4,
+   "hf_peak_rest_of_song_db": -38.5
+  }
+ },
+ "clicks_bass_looped_chorus": {
+  "bass_whole_hf_peak_db": -62.1,
+  "bass_at_loop_splice_hf_peak_db": -82.7,
+  "control_hard_cut_hf_peak_db": -11.9
+ },
+ "rhythm_guitar_options": {
+  "r1": {
+   "centroid_hz": 500,
+   "energy_above_3k_pct": 0.9
+  },
+  "crunch": {
+   "centroid_hz": 262,
+   "energy_above_3k_pct": 0.3
+  }
+ },
+ "vocal_options": {
+  "round1": {
+   "brightness_db_by_vowel_aeiou": {
+    "0": -11.2,
+    "1": -9.4,
+    "2": -9.1,
+    "3": -10.9,
+    "4": -12.5
+   },
+   "i_minus_ou_db": 2.6,
+   "gaps_over_50ms": 5,
+   "notes": 26
+  },
+  "A_formant": {
+   "brightness_db_by_vowel_aeiou": {
+    "0": -16.5,
+    "1": -14.9,
+    "2": -13.1,
+    "3": -24.4,
+    "4": -17.1
+   },
+   "i_minus_ou_db": 7.6,
+   "gaps_over_50ms": 5,
+   "notes": 26
+  },
+  "B_chip": {
+   "brightness_db_by_vowel_aeiou": {
+    "0": -4.3,
+    "1": -2.9,
+    "2": -4.8,
+    "3": -6.1,
+    "4": -7.0
+   },
+   "i_minus_ou_db": 1.8,
+   "gaps_over_50ms": 5,
+   "notes": 26
+  }
+ },
+ "kick_timing": {
+  "skill95": {
+   "kicks_found": 45,
+   "of": 45,
+   "render_vs_plan_std_ms": 0.8,
+   "deviation_from_grid_rms_ms": 4.59
+  },
+  "skill15": {
+   "kicks_found": 27,
+   "of": 27,
+   "render_vs_plan_std_ms": 0.87,
+   "deviation_from_grid_rms_ms": 25.64
+  }
+ },
+ "live_scheduler_metal": {
+  "cpu_x1": {
+   "steps": 59,
+   "minMarginMs": 121,
+   "late": 0,
+   "nodesPerSec": 113
+  },
+  "cpu_x4": {
+   "steps": 59,
+   "minMarginMs": 99,
+   "late": 0,
+   "nodesPerSec": 113
+  },
+  "cpu_x6": {
+   "steps": 59,
+   "minMarginMs": 118,
+   "late": 0,
+   "nodesPerSec": 113
+  }
+ },
+ "rendered_audio_sizes": {
+  "seconds": 153.7,
+  "wav_bytes": 27109392,
+  "opus_64k_bytes": 1327220,
+  "opus_32k_bytes": 677327,
+  "mp3_128k_bytes": 2460151
+ },
+ "console_errors": []
+}

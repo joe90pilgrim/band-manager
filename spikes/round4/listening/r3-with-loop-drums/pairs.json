@@ -1,0 +1,57 @@
+[
+ {
+  "style": "metal",
+  "seed": 53,
+  "songBpm": 158,
+  "loop": "729980__hardcore-scm__2023-12-19-361-158-bpm-metal-ish.wav",
+  "loopBars": 16,
+  "stretch": "+0.0%",
+  "bar1AtMs": 10.2,
+  "seconds": 58.7,
+  "drumLiftDb": 0
+ },
+ {
+  "style": "punk",
+  "seed": 9,
+  "songBpm": 172,
+  "loop": "729981__hardcore-scm__2023-12-20-362-156-bpm-punk-y.wav",
+  "loopBars": 20,
+  "stretch": "+10.3%",
+  "bar1AtMs": 10.2,
+  "seconds": 45.8,
+  "drumLiftDb": 0
+ },
+ {
+  "style": "rock",
+  "seed": 74,
+  "songBpm": 144,
+  "loop": "729985__hardcore-scm__2023-12-24-366-148-bpm-break-y-rock-ish.wav",
+  "loopBars": 16,
+  "stretch": "-2.7%",
+  "bar1AtMs": 10.2,
+  "seconds": 54.2,
+  "drumLiftDb": 8.0
+ },
+ {
+  "style": "indie",
+  "seed": 9,
+  "songBpm": 126,
+  "loop": "729896__hardcore-scm__2023-09-26-277-119-bpm-kick-groove.wav",
+  "loopBars": 16,
+  "stretch": "+5.9%",
+  "bar1AtMs": 10.2,
+  "seconds": 53.9,
+  "drumLiftDb": 0
+ },
+ {
+  "style": "pop",
+  "seed": 9,
+  "songBpm": 100,
+  "loop": "729962__hardcore-scm__2023-12-01-343-96-bpm-funky-rock.wav",
+  "loopBars": 14,
+  "stretch": "+4.2%",
+  "bar1AtMs": 10.2,
+  "seconds": 50.5,
+  "drumLiftDb": 0
+ }
+]

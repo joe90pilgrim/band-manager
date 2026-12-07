@@ -1,0 +1,10 @@
+{
+  "shell": {
+    "week": 1,
+    "totalWeeks": 24,
+    "cash": 0,
+    "hype": 0,
+    "topChart": null
+  },
+  "unlockedSystems": { "prFixer": false }
+}

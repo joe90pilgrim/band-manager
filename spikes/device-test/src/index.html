@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Audio Check">
+<meta name="theme-color" content="#14161a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Rock Manager: phone audio check</title>
+<style>
+:root{color-scheme:dark;--bg:#14161a;--card:#1d2026;--ink:#e8eaee;--mut:#9aa1ad;--acc:#ff6b4a;--line:#2b2f37;--ok:#5ad19a;--bad:#ff5a6a}
+*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:16px 14px calc(16px + env(safe-area-inset-bottom));max-width:640px;margin-inline:auto}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:0 0 6px}p{margin:0 0 10px}.mut{color:var(--mut);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+button{font:inherit;color:var(--ink);background:#262a32;border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-height:48px;cursor:pointer}
+button.p{background:var(--acc);border-color:var(--acc);color:#111;font-weight:700;width:100%;font-size:18px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>button{flex:1}
+.big{font-size:28px;font-weight:700}.ok{color:var(--ok)}.bad{color:var(--bad)}
+.step{border-top:1px solid var(--line);padding:12px 0}.step:first-of-type{border-top:0;padding-top:0}
+.step .res{display:flex;gap:8px;margin-top:8px}.step .res button{flex:1;min-height:44px}
+.step .res button.on.pass{background:#1f3a2e;border-color:var(--ok)}.step .res button.on.fail{background:#3a1f24;border-color:var(--bad)}
+pre{white-space:pre-wrap;font-size:12px;color:var(--mut);max-height:220px;overflow:auto;margin:8px 0 0}
+textarea{width:100%;height:120px;background:#111;color:var(--ink);border:1px solid var(--line);border-radius:8px;font-size:12px}
+</style></head><body>
+<h1>Phone audio check</h1>
+<p class="mut">For Joe. About 10 minutes. You will hear a steady tick-tock. Each step below says what to do and what to listen for. Tap Worked or Didn't work after each one, then Copy results and paste them back to Claude.</p>
+
+<div class="card">
+  <button class="p" id="start">Tap to start sound</button>
+  <div class="row" style="margin-top:12px;align-items:center">
+    <div style="flex:1"><div class="mut">Audio clock</div><div class="big" id="clock">–</div></div>
+    <div style="flex:1"><div class="mut">Status</div><div class="big" id="status">not started</div></div>
+  </div>
+  <p class="mut" id="mode"></p>
+  <div class="row"><button id="resume">Resume sound</button><button id="recreate">Restart audio engine</button></div>
+  <div class="row" style="margin-top:8px"><button id="htmlaudio">Try backup player</button><button id="stop">Stop</button></div>
+  <div class="row" style="margin-top:8px" id="sessionRow" hidden><button id="session">Ignore silent switch: off</button></div>
+</div>
+
+<div class="card" id="steps"></div>
+
+<div class="card">
+  <h2>Song stability check</h2>
+  <p class="mut">Saved songs must sound the same on every phone. This rebuilds test songs with this phone's browser engine.</p>
+  <button id="gold" style="width:100%">Check songs</button>
+  <p class="big" id="goldRes" style="margin-top:8px"></p>
+</div>
+
+<div class="card">
+  <h2>Sample format check</h2>
+  <p class="mut">The new sampled band needs the phone to decode instrument samples. This tries each format.</p>
+  <button id="codecs" style="width:100%">Check sample formats</button>
+  <pre id="codecRes" style="font-size:14px;color:var(--ink)"></pre>
+</div>
+
+<div class="card">
+  <h2>Send results</h2>
+  <div class="row"><button id="copy">Copy results</button></div>
+  <textarea id="out" readonly placeholder="Results appear here if copying is blocked; select all and copy."></textarea>
+  <pre id="log"></pre>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const STEPS = [
+  ['first', 'First tap', 'Tap "Tap to start sound". Listen: tick-tock starts within a second, and the clock counts up.'],
+  ['switch', 'Switch apps', 'With sound playing, switch to another app (for example Messages) for 10 seconds, then come back here. Listen: does the tick-tock come back by itself? If not, tap "Resume sound", then "Restart audio engine", and note which one worked in the results.'],
+  ['lock', 'Lock screen', 'Press the side button to lock the phone. Wait 10 seconds. Unlock and return here. Same listening check as above.'],
+  ['interrupt', 'Interruption', 'Set a 1-minute timer in the Clock app (or ask someone to ring you). Come back here and wait for it to ring. Dismiss it. Listen: does sound come back by itself, after a tap on Resume, or not at all?'],
+  ['silent', 'Silent switch', 'iPhone only: flip the ring/silent switch to silent. Is the tick-tock still audible? (Games usually want sound even in silent mode. If the "Ignore silent switch" button appears, try it.)'],
+  ['backup', 'Backup player', 'Only if sound failed in a step above and nothing brought it back: tap "Try backup player". Do you hear a beep?'],
+  ['stable', 'Song stability', 'Tap "Check songs" below. It rebuilds 90 test songs (round 2 and round 3 generators) on this phone and compares them with the ones built on the test computer. It should say 90 of 90 identical.'],
+  ['codecs', 'Sample formats', 'Tap "Check sample formats" below. It decodes a short instrument sample in three file formats (Opus, MP3, AAC). Note which ones say OK. This decides which format the game ships its instrument samples in.'],
+  ['install', 'Installed app', 'Add this page to your Home Screen (Safari: Share, then Add to Home Screen. Chrome: menu, then Install app). Open it from the Home Screen icon and repeat steps 1 to 4 there. The grey line under the clock says "Running as installed app" when you are in the right place.'],
+];
+const results = {}; const log = []; let ctx = null, timer = null, nextT = 0, beat = 0, lastClock = 0, lastWall = 0;
+const note = (msg) => { const line = `${new Date().toISOString().slice(11, 19)}  ${msg}`; log.push(line); $('log').textContent = log.slice(-60).join('\n'); };
+const standalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+$('mode').textContent = (standalone() ? 'Running as installed app' : 'Running in the browser') + ' · ' + navigator.userAgent.replace(/^Mozilla\/5.0 /, '').slice(0, 90);
+
+$('steps').innerHTML = STEPS.map(([id, title, text], i) => `<div class="step"><h2>${i + 1}. ${title}</h2><p>${text}</p>
+  <div class="res"><button data-s="${id}" data-r="pass" class="pass">Worked</button><button data-s="${id}" data-r="fail" class="fail">Didn't work</button><button data-s="${id}" data-r="skip">Skip</button></div></div>`).join('');
+document.querySelectorAll('.res button').forEach((b) => b.onclick = () => {
+  results[b.dataset.s] = b.dataset.r + (standalone() ? ' (installed)' : ' (browser)');
+  b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); note(`result ${b.dataset.s}: ${b.dataset.r}`);
+});
+
+function tick() {                                   // lookahead scheduler, like the game's player
+  if (!ctx || ctx.state !== 'running') return;
+  while (nextT < ctx.currentTime + 0.2) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = beat % 2 ? 660 : 880; g.gain.setValueAtTime(0, nextT); g.gain.linearRampToValueAtTime(0.25, nextT + 0.005); g.gain.exponentialRampToValueAtTime(0.001, nextT + 0.12);
+    o.connect(g); g.connect(ctx.destination); o.start(nextT); o.stop(nextT + 0.14);
+    nextT += 0.5; beat++;
+  }
+}
+const hist = [];
+function watch() {                                  // is the audio clock actually moving? (compare with ~1 s ago)
+  if (!ctx) return;
+  const now = performance.now() / 1000, c = ctx.currentTime;
+  hist.push([now, c]); while (hist.length && now - hist[0][0] > 1.2) hist.shift();
+  const [w0, c0] = hist[0], span = now - w0;
+  const moving = span < 0.8 ? true : (c - c0) > span * 0.5;
+  $('clock').textContent = c.toFixed(1) + ' s';
+  const ok = ctx.state === 'running' && moving;
+  $('status').textContent = ok ? 'playing' : ctx.state === 'running' ? 'stuck' : ctx.state;
+  $('status').className = 'big ' + (ok ? 'ok' : 'bad');
+  if (ctx.state === 'running' && !moving && now - lastWall > 2) { note(`clock not moving (state running, t=${c.toFixed(2)})`); lastWall = now; }
+}
+function makeCtx() {
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  ctx.onstatechange = () => note('audio state -> ' + ctx.state);
+  hist.length = 0; nextT = ctx.currentTime + 0.1; note('audio engine created, state ' + ctx.state);
+}
+async function start() {
+  if (!ctx) makeCtx();
+  try { await ctx.resume(); } catch (e) { note('resume failed: ' + e.message); }
+  nextT = Math.max(nextT, ctx.currentTime + 0.05);
+  clearInterval(timer); timer = setInterval(() => { tick(); watch(); }, 50);
+  note('start pressed, state ' + ctx.state);
+}
+// Unlock on the gestures iOS accepts (touchend / pointerup / click), not touchstart.
+$('start').addEventListener('click', start);
+$('resume').onclick = async () => { if (!ctx) return start(); try { await ctx.resume(); note('manual resume -> ' + ctx.state); } catch (e) { note('manual resume failed ' + e.message); } };
+$('recreate').onclick = async () => { if (ctx) { try { await ctx.close(); } catch {} } ctx = null; note('engine closed; recreating'); await start(); };
+$('stop').onclick = async () => { clearInterval(timer); if (ctx) await ctx.suspend(); $('status').textContent = 'stopped'; $('status').className = 'big'; note('stopped'); };
+$('htmlaudio').onclick = () => {                     // HTML <audio> fallback with a generated WAV beep
+  const sr = 22050, n = sr / 2, b = new DataView(new ArrayBuffer(44 + n * 2)); const w = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, sr, true); b.setUint32(28, sr * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); w(36, 'data'); b.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) b.setInt16(44 + i * 2, Math.sin(2 * Math.PI * 660 * i / sr) * 8000 * Math.min(1, (n - i) / 2000), true);
+  const a = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); a.play().then(() => note('backup player: playing')).catch((e) => note('backup player failed: ' + e.message));
+};
+if (navigator.audioSession) {                        // Safari's Audio Session API, if this iOS has it
+  $('sessionRow').hidden = false;
+  $('session').onclick = () => { const on = navigator.audioSession.type !== 'playback'; navigator.audioSession.type = on ? 'playback' : 'auto'; $('session').textContent = 'Ignore silent switch: ' + (on ? 'on' : 'off'); note('audioSession.type = ' + navigator.audioSession.type); };
+}
+document.addEventListener('visibilitychange', async () => {
+  note('page ' + document.visibilityState + (ctx ? ', audio ' + ctx.state : ''));
+  if (document.visibilityState === 'visible' && ctx && ctx.state !== 'running') {   // the game will do this automatically
+    try { await ctx.resume(); note('auto-resume on return -> ' + ctx.state); } catch (e) { note('auto-resume failed ' + e.message); }
+  }
+});
+for (const ev of ['pagehide', 'pageshow', 'freeze', 'resume', 'focus', 'blur']) window.addEventListener(ev, () => note('event ' + ev + (ctx ? ', audio ' + ctx.state : '')));
+$('copy').onclick = async () => {
+  const text = ['RM phone audio check', new Date().toString(), navigator.userAgent, standalone() ? 'installed app' : 'browser', '',
+    ...STEPS.map(([id, t]) => `${t}: ${results[id] ?? 'not tested'}`), '', 'Log:', ...log].join('\n');
+  $('out').value = text;
+  try { await navigator.clipboard.writeText(text); $('copy').textContent = 'Copied ✓'; } catch { $('copy').textContent = 'Select the text below and copy'; $('out').select(); }
+};
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+window.addEventListener('note', (e) => note(e.detail));
+note('page loaded');
+</script>
+<script type="module">
+import * as G from '../../code/dist/gen/index.mjs';
+const GOLDEN = __GOLDENS__;   // {version: {fixture: sha256}}
+const CLIPS = __CODEC_CLIPS__;  // {format: base64}
+// Same fixtures as code/test/golden.test.mjs (keep in step).
+const ROLES = [['drums1', 'drums'], ['bass1', 'bass'], ['gtr1', 'guitar'], ['keys1', 'keys'], ['vox1', 'vocals'], ['gtr2', 'guitar'], ['vox2', 'vocals']];
+const TRAITS = [['reliable'], ['unpredictable'], ['betterLive'], ['betterStudio'], [], ['reliable', 'betterLive'], []];
+const band = (style) => ({ style, chemistry: 0.6, members: ROLES.map(([id, role], i) => ({ id, role, skill: 35 + i * 9, flair: 20 + i * 10, traits: TRAITS[i] })) });
+const CONTEXTS = [{ kind: 'studio', id: 'take1' }, { kind: 'live', id: 'gig1', demand: 0.3 }, { kind: 'live', id: 'gig2', demand: 0.85 }];
+document.getElementById('gold').onclick = () => {
+  const t0 = performance.now(); let same = 0, n = 0; const diff = [];
+  for (const v of Object.keys(GOLDEN)) for (const style of Object.keys(G.STYLES)) for (const seed of [1, 42, 90210]) for (const ctx of CONTEXTS) {
+    const key = `${style}/${seed}/${ctx.kind}:${ctx.id}`; n++;
+    const h = G.sha256(JSON.stringify(G.regenerate({ seed, style, generatorVersion: +v }, band(style), ctx)));
+    if (h === GOLDEN[v][key]) same++; else diff.push('v' + v + ' ' + key);
+  }
+  const ms = Math.round(performance.now() - t0);
+  const el = document.getElementById('goldRes');
+  el.textContent = `${same} of ${n} identical (${ms} ms)`; el.className = 'big ' + (same === n ? 'ok' : 'bad');
+  window.dispatchEvent(new CustomEvent('note', { detail: `song stability: ${same}/${n} identical in ${ms} ms${diff.length ? '; differ: ' + diff.slice(0, 5).join(', ') : ''}` }));
+};
+document.getElementById('codecs').onclick = async () => {
+  const ac = new (window.AudioContext || window.webkitAudioContext)(); const lines = [];
+  for (const [fmt, b64] of Object.entries(CLIPS)) {
+    const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    const t0 = performance.now();
+    try { const buf = await new Promise((res, rej) => { const p = ac.decodeAudioData(u.buffer, res, rej); if (p && p.then) p.then(res, rej); });
+      lines.push(`${fmt.padEnd(5)} OK  ${buf.duration.toFixed(2)} s, ${Math.round(performance.now() - t0)} ms`); }
+    catch (e) { lines.push(`${fmt.padEnd(5)} FAILED (${(e && e.message) || e})`); }
+  }
+  lines.push(`device sample rate ${ac.sampleRate} Hz`);
+  document.getElementById('codecRes').textContent = lines.join('\n'); ac.close();
+  window.dispatchEvent(new CustomEvent('note', { detail: 'sample formats: ' + lines.join('; ') }));
+};
+window.__goldenReady = true;
+</script></body></html>

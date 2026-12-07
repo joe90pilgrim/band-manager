@@ -1,0 +1,100 @@
+{
+  "manifestSchema": 1,
+  "bank": "rm-loops-indie",
+  "version": 1,
+  "genre": "indie",
+  "genreLabel": "indie / grunge (single test genre for round 4)",
+  "target": {
+    "bpm": 130,
+    "key": "E",
+    "beatsPerBar": 4,
+    "notes": "Every loop is stretched (pitch kept) to 130 BPM and moved into E at build time, so any drum, bass and guitar loop can play together. Tempo and key of each source loop were estimated by tools/analyse_loops.py from the audio, not read from Looperman: Joe to correct any that are wrong."
+  },
+  "limits": {
+    "maxStretchPitched": 0.10,
+    "maxStretchDrums": 0.15,
+    "maxSemitones": 2
+  },
+  "licenceNote": "Looperman user uploads: royalty-free, free for commercial use in music, games and apps under Looperman's terms, but NOT CC0. Fine for the spike. Before shipping, check Looperman's terms allow the raw loops to sit in a web app where players can extract them, or replace with CC0 loops.",
+  "loops": [
+    {
+      "id": "drums-shorty",
+      "file": "looperman-l-5656270-0437944-shorty-drums.wav",
+      "role": "drums",
+      "sections": ["intro", "verse", "chorus", "turnaround", "outro"],
+      "bpm": 130, "bars": 16, "key": null,
+      "estimated": true,
+      "include": true,
+      "source": { "site": "looperman", "loopId": 437944, "uploaderId": 5656270, "url": "https://www.looperman.com/loops/detail/437944", "licence": "looperman-royalty-free" }
+    },
+    {
+      "id": "drums-gunhild",
+      "file": "looperman-l-1098170-0438040-gunhild-drums.wav",
+      "role": "drums",
+      "sections": ["intro", "verse", "chorus", "turnaround", "outro"],
+      "bpm": 152, "bars": 8, "key": null,
+      "estimated": true,
+      "include": true,
+      "note": "Largest stretch in the bank (152 to 130 BPM, -14.5%). Drums only, so pitch is unaffected, but listen for smeared hits.",
+      "source": { "site": "looperman", "loopId": 438040, "uploaderId": 1098170, "url": "https://www.looperman.com/loops/detail/438040", "licence": "looperman-royalty-free" }
+    },
+    {
+      "id": "bass-dirty",
+      "file": "looperman-l-1847402-0437590-indie-dirty-bass-line.wav",
+      "role": "bass",
+      "sections": ["verse", "chorus", "turnaround", "outro"],
+      "bpm": 120, "bars": 8, "key": "E minor (notes A G F# D)",
+      "transpose": 0,
+      "estimated": true,
+      "include": true,
+      "source": { "site": "looperman", "loopId": 437590, "uploaderId": 1847402, "url": "https://www.looperman.com/loops/detail/437590", "licence": "looperman-royalty-free" }
+    },
+    {
+      "id": "bass-140",
+      "file": "looperman-l-8630321-0437723-140bpm-here-s-the-bass.wav",
+      "role": "bass",
+      "sections": ["verse", "chorus", "turnaround", "outro"],
+      "bpm": 140, "bars": 4, "key": "Eb minor",
+      "transpose": 1,
+      "estimated": true,
+      "include": true,
+      "source": { "site": "looperman", "loopId": 437723, "uploaderId": 8630321, "url": "https://www.looperman.com/loops/detail/437723", "licence": "looperman-royalty-free" }
+    },
+    {
+      "id": "gtr-slowcore",
+      "file": "looperman-l-2972529-0438124-slowcore-guitar-riff-i-wrote-in-the-fall.wav",
+      "role": "guitar",
+      "sections": ["intro", "verse", "turnaround", "outro"],
+      "bpm": 120, "bars": 8, "key": "E major",
+      "transpose": 0,
+      "estimated": true,
+      "include": true,
+      "note": "Quieter, cleaner riff: used for intros and verses. E major against the E-minor bass lines may clash (G# vs G); listen.",
+      "source": { "site": "looperman", "loopId": 438124, "uploaderId": 2972529, "url": "https://www.looperman.com/loops/detail/438124", "licence": "looperman-royalty-free" }
+    },
+    {
+      "id": "gtr-y2k",
+      "file": "looperman-l-2972529-0438178-y2k-grunge-guitar-riff.wav",
+      "role": "guitar",
+      "sections": ["verse", "chorus", "turnaround", "outro"],
+      "bpm": 120, "bars": 12, "key": "E minor",
+      "transpose": 0,
+      "estimated": true,
+      "include": true,
+      "note": "Heavier grunge riff: used for choruses. 24 s read as 12 bars at 120; could also be 16 bars at 160, which would put it off the beat grid.",
+      "source": { "site": "looperman", "loopId": 438178, "uploaderId": 2972529, "url": "https://www.looperman.com/loops/detail/438178", "licence": "looperman-royalty-free" }
+    },
+    {
+      "id": "gtr-underdark",
+      "file": "looperman-l-3453452-0437902-underdark-guitar-loops-3.wav",
+      "role": "guitar",
+      "sections": ["intro"],
+      "bpm": 100, "bars": 4, "key": "Eb major",
+      "transpose": 1,
+      "estimated": true,
+      "include": false,
+      "excludeReason": "100 BPM: reaching 130 needs a 30% stretch, over the 10% limit for pitched loops.",
+      "source": { "site": "looperman", "loopId": 437902, "uploaderId": 3453452, "url": "https://www.looperman.com/loops/detail/437902", "licence": "looperman-royalty-free" }
+    }
+  ]
+}

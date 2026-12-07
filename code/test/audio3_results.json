@@ -1,0 +1,469 @@
+{
+ "full_songs_sampled": {
+  "punk": {
+   "song_seconds": 51.3,
+   "peak": 0.97,
+   "clipped": 0,
+   "render_ms": 5614,
+   "nodes_per_s": 129,
+   "ring_db": -8.8,
+   "last_200ms_db": -74.5,
+   "sections_db": {
+    "intro": -9.3,
+    "verse": -7.6,
+    "chorus": -6.3,
+    "solo": -7.0,
+    "outro": -8.9
+   }
+  },
+  "rock": {
+   "song_seconds": 56.4,
+   "peak": 0.97,
+   "clipped": 0,
+   "render_ms": 4710,
+   "nodes_per_s": 76,
+   "ring_db": -10.1,
+   "last_200ms_db": -78.6,
+   "sections_db": {
+    "intro": -11.9,
+    "verse": -9.2,
+    "chorus": -6.7,
+    "solo": -7.3,
+    "outro": -11.1
+   }
+  },
+  "metal": {
+   "song_seconds": 57.5,
+   "peak": 0.97,
+   "clipped": 0,
+   "render_ms": 5294,
+   "nodes_per_s": 67,
+   "ring_db": -8.2,
+   "last_200ms_db": -74.7,
+   "sections_db": {
+    "intro": -9.3,
+    "verse": -7.4,
+    "chorus": -6.1,
+    "bridge": -8.5,
+    "outro": -8.1
+   }
+  },
+  "pop": {
+   "song_seconds": 46.4,
+   "peak": 0.97,
+   "clipped": 0,
+   "render_ms": 3180,
+   "nodes_per_s": 66,
+   "ring_db": -7.7,
+   "last_200ms_db": -126.1,
+   "sections_db": {
+    "intro": -10.6,
+    "verse": -7.3,
+    "chorus": -5.9,
+    "bridge": -8.7,
+    "outro": -9.4
+   }
+  },
+  "indie": {
+   "song_seconds": 57.1,
+   "peak": 0.97,
+   "clipped": 0,
+   "render_ms": 3943,
+   "nodes_per_s": 63,
+   "ring_db": -8.8,
+   "last_200ms_db": -83.6,
+   "sections_db": {
+    "intro": -10.5,
+    "verse": -8.7,
+    "chorus": -6.9,
+    "solo": -8.7,
+    "outro": -10.2
+   }
+  }
+ },
+ "clicks": {
+  "rock": {
+   "hf_at_note_starts_db": -22.4,
+   "hf_at_note_ends_max_db": -36.5,
+   "control_hard_cut_db": -13.9
+  },
+  "metal": {
+   "hf_at_note_starts_db": -15.5,
+   "hf_at_note_ends_max_db": -15.7,
+   "control_hard_cut_db": -8.1
+  },
+  "pop": {
+   "hf_at_note_starts_db": -19.3,
+   "hf_at_note_ends_max_db": -50.2,
+   "control_hard_cut_db": -13.5
+  }
+ },
+ "mix_levels_db_vs_drums": {
+  "targets": {
+   "bass": [
+    -3,
+    1
+   ],
+   "rhythm": [
+    -3,
+    1
+   ],
+   "vocals": [
+    0,
+    3
+   ],
+   "lead": [
+    -7,
+    4
+   ],
+   "keys": [
+    -8,
+    -4
+   ],
+   "backing": [
+    -8,
+    -3
+   ]
+  },
+  "punk/7": {
+   "bass": 0.5,
+   "rhythm": -1.5,
+   "keys": -6.3,
+   "vocals": 1.4,
+   "lead": 0.6,
+   "backing": -4.9
+  },
+  "punk/99": {
+   "bass": -0.3,
+   "rhythm": -1.0,
+   "keys": -5.9,
+   "vocals": 2.9,
+   "lead": 1.1,
+   "backing": -4.9
+  },
+  "rock/7": {
+   "bass": -0.2,
+   "rhythm": -1.3,
+   "keys": -5.6,
+   "vocals": 2.4,
+   "lead": 0.3,
+   "backing": -4.8
+  },
+  "rock/99": {
+   "bass": -1.0,
+   "rhythm": -0.5,
+   "keys": -5.7,
+   "vocals": 1.7,
+   "lead": 2.2,
+   "backing": -4.8
+  },
+  "metal/7": {
+   "bass": -1.5,
+   "rhythm": -1.1,
+   "keys": -6.0,
+   "vocals": 2.7,
+   "lead": -1.1,
+   "backing": -5.2
+  },
+  "metal/99": {
+   "bass": -1.3,
+   "rhythm": -1.0,
+   "keys": -5.6,
+   "vocals": 2.8,
+   "lead": -0.8,
+   "backing": -4.8
+  },
+  "pop/7": {
+   "bass": -0.3,
+   "rhythm": -1.4,
+   "keys": -5.8,
+   "vocals": 3.3,
+   "lead": -4.3,
+   "backing": -5.6
+  },
+  "pop/99": {
+   "bass": -1.0,
+   "rhythm": -0.7,
+   "keys": -5.7,
+   "vocals": 2.1,
+   "lead": 0.6,
+   "backing": -5.1
+  },
+  "indie/7": {
+   "bass": -1.0,
+   "rhythm": -1.0,
+   "keys": -6.9,
+   "vocals": 2.9,
+   "lead": -1.5,
+   "backing": -4.9
+  },
+  "indie/99": {
+   "bass": -0.5,
+   "rhythm": -0.9,
+   "keys": -5.4,
+   "vocals": 3.1,
+   "lead": 1.4,
+   "backing": -4.7
+  }
+ },
+ "vocal_presence": {
+  "rock": {
+   "round2": {
+    "vocal_vs_band_1to4k_db": -4.699999809265137,
+    "note_level_p10_p90_db": 9.3,
+    "notes": 24
+   },
+   "round3": {
+    "vocal_vs_band_1to4k_db": -6.0,
+    "note_level_p10_p90_db": 1.5,
+    "notes": 20
+   }
+  },
+  "metal": {
+   "round2": {
+    "vocal_vs_band_1to4k_db": -0.30000001192092896,
+    "note_level_p10_p90_db": 4.7,
+    "notes": 24
+   },
+   "round3": {
+    "vocal_vs_band_1to4k_db": -2.1,
+    "note_level_p10_p90_db": 2.2,
+    "notes": 14
+   }
+  },
+  "pop": {
+   "round2": {
+    "vocal_vs_band_1to4k_db": 1.2000000476837158,
+    "note_level_p10_p90_db": 8.0,
+    "notes": 24
+   },
+   "round3": {
+    "vocal_vs_band_1to4k_db": -5.2,
+    "note_level_p10_p90_db": 2.0,
+    "notes": 20
+   }
+  }
+ },
+ "genre_timbre": {
+  "round2": {
+   "punk": {
+    "mix_centroid_hz": 547,
+    "mix_low_vs_mid_db": -0.699999988079071,
+    "guitar_centroid_hz": 574,
+    "guitar_flatness": 0.022,
+    "guitar_above_2k_pct": 4.0
+   },
+   "rock": {
+    "mix_centroid_hz": 579,
+    "mix_low_vs_mid_db": -1.899999976158142,
+    "guitar_centroid_hz": 555,
+    "guitar_flatness": 0.015,
+    "guitar_above_2k_pct": 3.5
+   },
+   "metal": {
+    "mix_centroid_hz": 400,
+    "mix_low_vs_mid_db": 0.0,
+    "guitar_centroid_hz": 454,
+    "guitar_flatness": 0.027,
+    "guitar_above_2k_pct": 3.0999999046325684
+   },
+   "pop": {
+    "mix_centroid_hz": 613,
+    "mix_low_vs_mid_db": -3.299999952316284,
+    "guitar_centroid_hz": 453,
+    "guitar_flatness": 0.004,
+    "guitar_above_2k_pct": 1.7000000476837158
+   },
+   "indie": {
+    "mix_centroid_hz": 485,
+    "mix_low_vs_mid_db": -1.600000023841858,
+    "guitar_centroid_hz": 455,
+    "guitar_flatness": 0.009,
+    "guitar_above_2k_pct": 2.5
+   }
+  },
+  "round3": {
+   "punk": {
+    "mix_centroid_hz": 1356,
+    "mix_low_vs_mid_db": -4.5,
+    "guitar_centroid_hz": 1485,
+    "guitar_flatness": 0.148,
+    "guitar_above_2k_pct": 24.299999237060547
+   },
+   "rock": {
+    "mix_centroid_hz": 1141,
+    "mix_low_vs_mid_db": -4.199999809265137,
+    "guitar_centroid_hz": 1504,
+    "guitar_flatness": 0.162,
+    "guitar_above_2k_pct": 24.700000762939453
+   },
+   "metal": {
+    "mix_centroid_hz": 1392,
+    "mix_low_vs_mid_db": -5.300000190734863,
+    "guitar_centroid_hz": 1585,
+    "guitar_flatness": 0.215,
+    "guitar_above_2k_pct": 25.0
+   },
+   "pop": {
+    "mix_centroid_hz": 894,
+    "mix_low_vs_mid_db": -4.0,
+    "guitar_centroid_hz": 1140,
+    "guitar_flatness": 0.103,
+    "guitar_above_2k_pct": 11.5
+   },
+   "indie": {
+    "mix_centroid_hz": 957,
+    "mix_low_vs_mid_db": -3.799999952316284,
+    "guitar_centroid_hz": 1362,
+    "guitar_flatness": 0.115,
+    "guitar_above_2k_pct": 13.899999618530273
+   }
+  },
+  "metal_pop_distance": {
+   "round2": 1.19,
+   "round3": 2.72
+  },
+  "mean_pair_distance": {
+   "round2": 0.66,
+   "round3": 1.36
+  }
+ },
+ "bank": {
+  "files": 135,
+  "audio_seconds": 305,
+  "wav_mb": 26.9,
+  "opus_mb": 2.2,
+  "mp3_mb": 3.76,
+  "decode_headless_chrome": {
+   "opus": [
+    {
+     "ms": 535,
+     "bytes": 2198517,
+     "decodedMB": 53.8,
+     "sr": 44100
+    },
+    {
+     "ms": 572,
+     "bytes": 2198517,
+     "decodedMB": 53.8,
+     "sr": 44100
+    },
+    {
+     "ms": 430,
+     "bytes": 2198517,
+     "decodedMB": 58.6,
+     "sr": 48000
+    }
+   ],
+   "mp3": [
+    {
+     "ms": 329,
+     "bytes": 3764278,
+     "decodedMB": 53.8,
+     "sr": 44100
+    },
+    {
+     "ms": 339,
+     "bytes": 3764278,
+     "decodedMB": 53.8,
+     "sr": 44100
+    },
+    {
+     "ms": 407,
+     "bytes": 3764278,
+     "decodedMB": 58.6,
+     "sr": 48000
+    }
+   ]
+  },
+  "per_style_subset": {
+   "metal": {
+    "files": 108,
+    "opus_kb": 1595,
+    "decoded_mb_44k": 41.4
+   },
+   "punk": {
+    "files": 108,
+    "opus_kb": 1638,
+    "decoded_mb_44k": 41.4
+   },
+   "rock": {
+    "files": 108,
+    "opus_kb": 1638,
+    "decoded_mb_44k": 41.4
+   },
+   "pop": {
+    "files": 111,
+    "opus_kb": 1670,
+    "decoded_mb_44k": 42.7
+   },
+   "indie": {
+    "files": 112,
+    "opus_kb": 1674,
+    "decoded_mb_44k": 42.9
+   }
+  },
+  "bankHash": "2aff0b940b2aa39d745b9de7ce2072e00869ab8638dced81d19fcc962168c4e0"
+ },
+ "timing_sampled": {
+  "kicks": 23,
+  "kick_lag_median_ms": 26.1,
+  "kick_lag_std_ms": 0.08,
+  "note_onset_ms_by_stem": {
+   "drums": 17.51,
+   "bass": 16.87,
+   "rhythm": 21.91,
+   "vocals": -12.67
+  },
+  "stem_spread_ms": 34.6,
+  "kick_lags_ms": [
+   26.1,
+   26.1,
+   26.1,
+   26.1,
+   26.0,
+   25.9,
+   25.9,
+   26.1,
+   26.1,
+   26.0,
+   26.0,
+   26.1,
+   26.1,
+   26.0,
+   26.1,
+   26.1,
+   26.1,
+   26.1,
+   26.1,
+   26.0,
+   26.0,
+   26.0,
+   25.9
+  ]
+ },
+ "live_scheduler_sampled_metal": {
+  "cpu_x1": {
+   "bankDecodeMs": 373,
+   "steps": 69,
+   "minMarginMs": 121,
+   "late": 0,
+   "nodesPerSec": 98
+  },
+  "cpu_x4": {
+   "bankDecodeMs": 579,
+   "steps": 69,
+   "minMarginMs": 119,
+   "late": 0,
+   "nodesPerSec": 98
+  },
+  "cpu_x6": {
+   "bankDecodeMs": 552,
+   "steps": 69,
+   "minMarginMs": 112,
+   "late": 0,
+   "nodesPerSec": 98
+  }
+ },
+ "console_errors": []
+}

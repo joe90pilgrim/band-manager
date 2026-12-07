@@ -1,0 +1,2425 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Audio Check">
+<meta name="theme-color" content="#14161a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Rock Manager: phone audio check</title>
+<style>
+:root{color-scheme:dark;--bg:#14161a;--card:#1d2026;--ink:#e8eaee;--mut:#9aa1ad;--acc:#ff6b4a;--line:#2b2f37;--ok:#5ad19a;--bad:#ff5a6a}
+*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:16px 14px calc(16px + env(safe-area-inset-bottom));max-width:640px;margin-inline:auto}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:0 0 6px}p{margin:0 0 10px}.mut{color:var(--mut);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+button{font:inherit;color:var(--ink);background:#262a32;border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-height:48px;cursor:pointer}
+button.p{background:var(--acc);border-color:var(--acc);color:#111;font-weight:700;width:100%;font-size:18px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>button{flex:1}
+.big{font-size:28px;font-weight:700}.ok{color:var(--ok)}.bad{color:var(--bad)}
+.step{border-top:1px solid var(--line);padding:12px 0}.step:first-of-type{border-top:0;padding-top:0}
+.step .res{display:flex;gap:8px;margin-top:8px}.step .res button{flex:1;min-height:44px}
+.step .res button.on.pass{background:#1f3a2e;border-color:var(--ok)}.step .res button.on.fail{background:#3a1f24;border-color:var(--bad)}
+pre{white-space:pre-wrap;font-size:12px;color:var(--mut);max-height:220px;overflow:auto;margin:8px 0 0}
+textarea{width:100%;height:120px;background:#111;color:var(--ink);border:1px solid var(--line);border-radius:8px;font-size:12px}
+</style></head><body>
+<h1>Phone audio check</h1>
+<p class="mut">For Joe. About 10 minutes. You will hear a steady tick-tock. Each step below says what to do and what to listen for. Tap Worked or Didn't work after each one, then Copy results and paste them back to Claude.</p>
+
+<div class="card">
+  <button class="p" id="start">Tap to start sound</button>
+  <div class="row" style="margin-top:12px;align-items:center">
+    <div style="flex:1"><div class="mut">Audio clock</div><div class="big" id="clock">–</div></div>
+    <div style="flex:1"><div class="mut">Status</div><div class="big" id="status">not started</div></div>
+  </div>
+  <p class="mut" id="mode"></p>
+  <div class="row"><button id="resume">Resume sound</button><button id="recreate">Restart audio engine</button></div>
+  <div class="row" style="margin-top:8px"><button id="htmlaudio">Try backup player</button><button id="stop">Stop</button></div>
+  <div class="row" style="margin-top:8px" id="sessionRow" hidden><button id="session">Ignore silent switch: off</button></div>
+</div>
+
+<div class="card" id="steps"></div>
+
+<div class="card">
+  <h2>Song stability check</h2>
+  <p class="mut">Saved songs must sound the same on every phone. This rebuilds test songs with this phone's browser engine.</p>
+  <button id="gold" style="width:100%">Check songs</button>
+  <p class="big" id="goldRes" style="margin-top:8px"></p>
+</div>
+
+<div class="card">
+  <h2>Sample format check</h2>
+  <p class="mut">The new sampled band needs the phone to decode instrument samples. This tries each format.</p>
+  <button id="codecs" style="width:100%">Check sample formats</button>
+  <pre id="codecRes" style="font-size:14px;color:var(--ink)"></pre>
+</div>
+
+<div class="card">
+  <h2>Send results</h2>
+  <div class="row"><button id="copy">Copy results</button></div>
+  <textarea id="out" readonly placeholder="Results appear here if copying is blocked; select all and copy."></textarea>
+  <pre id="log"></pre>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const STEPS = [
+  ['first', 'First tap', 'Tap "Tap to start sound". Listen: tick-tock starts within a second, and the clock counts up.'],
+  ['switch', 'Switch apps', 'With sound playing, switch to another app (for example Messages) for 10 seconds, then come back here. Listen: does the tick-tock come back by itself? If not, tap "Resume sound", then "Restart audio engine", and note which one worked in the results.'],
+  ['lock', 'Lock screen', 'Press the side button to lock the phone. Wait 10 seconds. Unlock and return here. Same listening check as above.'],
+  ['interrupt', 'Interruption', 'Set a 1-minute timer in the Clock app (or ask someone to ring you). Come back here and wait for it to ring. Dismiss it. Listen: does sound come back by itself, after a tap on Resume, or not at all?'],
+  ['silent', 'Silent switch', 'iPhone only: flip the ring/silent switch to silent. Is the tick-tock still audible? (Games usually want sound even in silent mode. If the "Ignore silent switch" button appears, try it.)'],
+  ['backup', 'Backup player', 'Only if sound failed in a step above and nothing brought it back: tap "Try backup player". Do you hear a beep?'],
+  ['stable', 'Song stability', 'Tap "Check songs" below. It rebuilds 90 test songs (round 2 and round 3 generators) on this phone and compares them with the ones built on the test computer. It should say 90 of 90 identical.'],
+  ['codecs', 'Sample formats', 'Tap "Check sample formats" below. It decodes a short instrument sample in three file formats (Opus, MP3, AAC). Note which ones say OK. This decides which format the game ships its instrument samples in.'],
+  ['install', 'Installed app', 'Add this page to your Home Screen (Safari: Share, then Add to Home Screen. Chrome: menu, then Install app). Open it from the Home Screen icon and repeat steps 1 to 4 there. The grey line under the clock says "Running as installed app" when you are in the right place.'],
+];
+const results = {}; const log = []; let ctx = null, timer = null, nextT = 0, beat = 0, lastClock = 0, lastWall = 0;
+const note = (msg) => { const line = `${new Date().toISOString().slice(11, 19)}  ${msg}`; log.push(line); $('log').textContent = log.slice(-60).join('\n'); };
+const standalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+$('mode').textContent = (standalone() ? 'Running as installed app' : 'Running in the browser') + ' · ' + navigator.userAgent.replace(/^Mozilla\/5.0 /, '').slice(0, 90);
+
+$('steps').innerHTML = STEPS.map(([id, title, text], i) => `<div class="step"><h2>${i + 1}. ${title}</h2><p>${text}</p>
+  <div class="res"><button data-s="${id}" data-r="pass" class="pass">Worked</button><button data-s="${id}" data-r="fail" class="fail">Didn't work</button><button data-s="${id}" data-r="skip">Skip</button></div></div>`).join('');
+document.querySelectorAll('.res button').forEach((b) => b.onclick = () => {
+  results[b.dataset.s] = b.dataset.r + (standalone() ? ' (installed)' : ' (browser)');
+  b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); note(`result ${b.dataset.s}: ${b.dataset.r}`);
+});
+
+function tick() {                                   // lookahead scheduler, like the game's player
+  if (!ctx || ctx.state !== 'running') return;
+  while (nextT < ctx.currentTime + 0.2) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = beat % 2 ? 660 : 880; g.gain.setValueAtTime(0, nextT); g.gain.linearRampToValueAtTime(0.25, nextT + 0.005); g.gain.exponentialRampToValueAtTime(0.001, nextT + 0.12);
+    o.connect(g); g.connect(ctx.destination); o.start(nextT); o.stop(nextT + 0.14);
+    nextT += 0.5; beat++;
+  }
+}
+const hist = [];
+function watch() {                                  // is the audio clock actually moving? (compare with ~1 s ago)
+  if (!ctx) return;
+  const now = performance.now() / 1000, c = ctx.currentTime;
+  hist.push([now, c]); while (hist.length && now - hist[0][0] > 1.2) hist.shift();
+  const [w0, c0] = hist[0], span = now - w0;
+  const moving = span < 0.8 ? true : (c - c0) > span * 0.5;
+  $('clock').textContent = c.toFixed(1) + ' s';
+  const ok = ctx.state === 'running' && moving;
+  $('status').textContent = ok ? 'playing' : ctx.state === 'running' ? 'stuck' : ctx.state;
+  $('status').className = 'big ' + (ok ? 'ok' : 'bad');
+  if (ctx.state === 'running' && !moving && now - lastWall > 2) { note(`clock not moving (state running, t=${c.toFixed(2)})`); lastWall = now; }
+}
+function makeCtx() {
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  ctx.onstatechange = () => note('audio state -> ' + ctx.state);
+  hist.length = 0; nextT = ctx.currentTime + 0.1; note('audio engine created, state ' + ctx.state);
+}
+async function start() {
+  if (!ctx) makeCtx();
+  try { await ctx.resume(); } catch (e) { note('resume failed: ' + e.message); }
+  nextT = Math.max(nextT, ctx.currentTime + 0.05);
+  clearInterval(timer); timer = setInterval(() => { tick(); watch(); }, 50);
+  note('start pressed, state ' + ctx.state);
+}
+// Unlock on the gestures iOS accepts (touchend / pointerup / click), not touchstart.
+$('start').addEventListener('click', start);
+$('resume').onclick = async () => { if (!ctx) return start(); try { await ctx.resume(); note('manual resume -> ' + ctx.state); } catch (e) { note('manual resume failed ' + e.message); } };
+$('recreate').onclick = async () => { if (ctx) { try { await ctx.close(); } catch {} } ctx = null; note('engine closed; recreating'); await start(); };
+$('stop').onclick = async () => { clearInterval(timer); if (ctx) await ctx.suspend(); $('status').textContent = 'stopped'; $('status').className = 'big'; note('stopped'); };
+$('htmlaudio').onclick = () => {                     // HTML <audio> fallback with a generated WAV beep
+  const sr = 22050, n = sr / 2, b = new DataView(new ArrayBuffer(44 + n * 2)); const w = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, sr, true); b.setUint32(28, sr * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); w(36, 'data'); b.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) b.setInt16(44 + i * 2, Math.sin(2 * Math.PI * 660 * i / sr) * 8000 * Math.min(1, (n - i) / 2000), true);
+  const a = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); a.play().then(() => note('backup player: playing')).catch((e) => note('backup player failed: ' + e.message));
+};
+if (navigator.audioSession) {                        // Safari's Audio Session API, if this iOS has it
+  $('sessionRow').hidden = false;
+  $('session').onclick = () => { const on = navigator.audioSession.type !== 'playback'; navigator.audioSession.type = on ? 'playback' : 'auto'; $('session').textContent = 'Ignore silent switch: ' + (on ? 'on' : 'off'); note('audioSession.type = ' + navigator.audioSession.type); };
+}
+document.addEventListener('visibilitychange', async () => {
+  note('page ' + document.visibilityState + (ctx ? ', audio ' + ctx.state : ''));
+  if (document.visibilityState === 'visible' && ctx && ctx.state !== 'running') {   // the game will do this automatically
+    try { await ctx.resume(); note('auto-resume on return -> ' + ctx.state); } catch (e) { note('auto-resume failed ' + e.message); }
+  }
+});
+for (const ev of ['pagehide', 'pageshow', 'freeze', 'resume', 'focus', 'blur']) window.addEventListener(ev, () => note('event ' + ev + (ctx ? ', audio ' + ctx.state : '')));
+$('copy').onclick = async () => {
+  const text = ['RM phone audio check', new Date().toString(), navigator.userAgent, standalone() ? 'installed app' : 'browser', '',
+    ...STEPS.map(([id, t]) => `${t}: ${results[id] ?? 'not tested'}`), '', 'Log:', ...log].join('\n');
+  $('out').value = text;
+  try { await navigator.clipboard.writeText(text); $('copy').textContent = 'Copied ✓'; } catch { $('copy').textContent = 'Select the text below and copy'; $('out').select(); }
+};
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+window.addEventListener('note', (e) => note(e.detail));
+note('page loaded');
+</script>
+<script type="module">
+const __m1 = (() => {
+// types.mts -- the data contracts between the game, the generator and the renderer.
+
+return {  };
+})();
+const __m2 = (() => {
+// styles.mts -- style data a designer or composer would tune. Pure data.
+const STEPS_PER_BAR = 16;
+/** Melody scales (semitones from the key root). */
+const SCALES = {
+    minorPent: [0, 3, 5, 7, 10],
+    majorPent: [0, 2, 4, 7, 9],
+    minor: [0, 2, 3, 5, 7, 8, 10],
+};
+/** Parent scales used to pick chord thirds. */
+const PARENT = {
+    minor: [0, 2, 3, 5, 7, 8, 10],
+    major: [0, 2, 4, 5, 7, 9, 11],
+};
+const EIGHTHS = 'x.x.x.x.x.x.x.x.';
+const STYLES = {
+    punk: {
+        bpm: [168, 190], keys: [40, 45, 38], scale: 'minorPent', mode: 'minor', dist: 0.75, swing: 0, palm: 0.2,
+        verseProgs: [[0, 5, 7, 5], [0, 7, 5, 7]], chorusProgs: [[0, 3, 5, 7], [5, 7, 0, 0]], bridgeProgs: [[3, 5, 3, 7]],
+        verseDrums: [{ k: 'x.......x.x.....', s: '....x.......x...', h: EIGHTHS }],
+        chorusDrums: [{ k: 'x...x...x...x...', s: '..x...x...x...x.', h: EIGHTHS }],
+        bass: { verse: EIGHTHS, chorus: EIGHTHS }, guitar: { verse: EIGHTHS, chorus: EIGHTHS }, keysArp: false,
+        templates: [
+            [['intro', 4], ['verse', 16], ['chorus', 8], ['verse', 16], ['chorus', 8], ['bridge', 8], ['chorus', 8], ['chorus', 8], ['outro', 2]],
+            [['intro', 2], ['verse', 8], ['chorus', 8], ['verse', 8], ['chorus', 8], ['solo', 8], ['chorus', 8], ['chorus', 8], ['outro', 2]],
+        ],
+    },
+    rock: {
+        bpm: [108, 134], keys: [40, 45, 43], scale: 'minorPent', mode: 'minor', dist: 0.55, swing: 0.04, palm: 0.15,
+        verseProgs: [[0, 0, 5, 7], [0, 5, 3, 7]], chorusProgs: [[0, 3, 5, 7], [5, 3, 0, 7]], bridgeProgs: [[8, 10, 5, 7], [5, 5, 3, 7]],
+        verseDrums: [{ k: 'x.......x.x.....', s: '....x.......x...', h: EIGHTHS }],
+        chorusDrums: [{ k: 'x.x.....x.x...x.', s: '....x.......x...', h: EIGHTHS }],
+        bass: { verse: 'x.x...x.x.x...x.', chorus: EIGHTHS }, guitar: { verse: 'x...x.x.x...x.x.', chorus: EIGHTHS }, keysArp: false,
+        templates: [
+            [['intro', 4], ['verse', 16], ['chorus', 8], ['verse', 16], ['chorus', 8], ['solo', 8], ['chorus', 8], ['chorus', 8], ['outro', 4]],
+            [['intro', 4], ['verse', 8], ['pre', 4], ['chorus', 8], ['verse', 8], ['pre', 4], ['chorus', 8], ['bridge', 8], ['solo', 8], ['chorus', 8], ['outro', 4]],
+        ],
+    },
+    metal: {
+        bpm: [132, 168], keys: [40, 38, 35], scale: 'minor', mode: 'minor', dist: 1.0, swing: 0, palm: 0.8,
+        verseProgs: [[0, 0, 8, 7], [0, 1, 0, 6]], chorusProgs: [[0, 8, 3, 7], [8, 10, 0, 0]], bridgeProgs: [[0, 1, 0, 1]],
+        verseDrums: [{ k: 'x.x.x.x.x.x.x.x.', s: '....x.......x...', h: 'x...x...x...x...' }],
+        chorusDrums: [{ k: 'xxx.xxx.xxx.xxx.', s: '....x.......x...', h: EIGHTHS }],
+        bass: { verse: 'xx.xx.xx.xx.xx.x', chorus: EIGHTHS }, guitar: { verse: 'xx.xx.xx.xx.xx.x', chorus: EIGHTHS }, keysArp: false,
+        templates: [
+            [['intro', 8], ['verse', 16], ['chorus', 8], ['verse', 16], ['chorus', 8], ['bridge', 8], ['solo', 16], ['chorus', 8], ['outro', 4]],
+            [['intro', 4], ['verse', 16], ['pre', 4], ['chorus', 8], ['verse', 16], ['pre', 4], ['chorus', 8], ['solo', 16], ['chorus', 8], ['outro', 4]],
+        ],
+    },
+    pop: {
+        bpm: [100, 124], keys: [45, 43, 48], scale: 'majorPent', mode: 'major', dist: 0.08, swing: 0, palm: 0,
+        verseProgs: [[0, 7, 9, 5], [0, 9, 5, 7]], chorusProgs: [[5, 7, 0, 9], [0, 5, 9, 7]], bridgeProgs: [[9, 5, 0, 7]],
+        verseDrums: [{ k: 'x...x...x...x...', s: '....x.......x...', h: '..x...x...x...x.' }],
+        chorusDrums: [{ k: 'x...x...x..xx...', s: '....x.......x...', h: EIGHTHS }],
+        bass: { verse: 'x..x..x...x..x..', chorus: 'x..x..x.x.x..x..' }, guitar: { verse: 'x...x...x...x...', chorus: 'x..x..x.x..x..x.' }, keysArp: true,
+        templates: [
+            [['intro', 4], ['verse', 8], ['pre', 4], ['chorus', 8], ['verse', 8], ['pre', 4], ['chorus', 8], ['bridge', 8], ['chorus', 8], ['chorus', 8], ['outro', 4]],
+            [['intro', 4], ['verse', 8], ['chorus', 8], ['verse', 8], ['chorus', 8], ['bridge', 8], ['chorus', 8], ['outro', 4]],
+        ],
+    },
+    indie: {
+        bpm: [94, 122], keys: [45, 40, 43], scale: 'majorPent', mode: 'major', dist: 0.3, swing: 0.1, palm: 0,
+        verseProgs: [[0, 9, 5, 7], [0, 5, 9, 4]], chorusProgs: [[5, 0, 7, 9], [0, 4, 5, 7]], bridgeProgs: [[9, 7, 5, 5]],
+        verseDrums: [{ k: 'x.....x...x.....', s: '....x.......x...', h: EIGHTHS }],
+        chorusDrums: [{ k: 'x..x....x..x....', s: '....x.......x..x', h: 'x.xxx.x.x.xxx.x.' }],
+        bass: { verse: 'x...x.x.x...x.x.', chorus: EIGHTHS }, guitar: { verse: 'x..x..x.x..x..x.', chorus: 'x.xx.xx.x.xx.xx.' }, keysArp: true,
+        templates: [
+            [['intro', 8], ['verse', 8], ['chorus', 8], ['verse', 8], ['chorus', 8], ['bridge', 8], ['chorus', 8], ['outro', 8]],
+            [['intro', 4], ['verse', 8], ['pre', 4], ['chorus', 8], ['verse', 8], ['pre', 4], ['chorus', 8], ['solo', 8], ['chorus', 8], ['outro', 4]],
+        ],
+    },
+};
+/** Default layering intensity per section (section-driven mode). */
+const SECTION_INTENSITY = {
+    intro: 0.35, verse: 0.62, pre: 0.76, chorus: 1.0, bridge: 0.62, solo: 0.92, outro: 0.5,
+};
+/**
+ * Vertical layering. Each stem fades in over LAYER_WIDTH starting at `entry`.
+ * Entries are spaced so each stem is fully in before the next starts (no half-faded stems).
+ * Mix levels are NOT here: they belong to the renderer (see synth.mjs MIX), so a mix
+ * change never alters a stored song.
+ */
+const LAYER_WIDTH = 0.08;
+const STEM_KINDS = {
+    drums: { entry: -0.08, pan: 0 },
+    bass: { entry: 0.10, pan: 0 },
+    rhythm: { entry: 0.25, pan: -0.35 },
+    keys: { entry: 0.40, pan: 0.25 },
+    vocals: { entry: 0.52, pan: 0 },
+    backing: { entry: 0.66, pan: 0.2 },
+    lead: { entry: 0.80, pan: 0.35 },
+};
+
+return { STEPS_PER_BAR, SCALES, PARENT, STYLES, SECTION_INTENSITY, LAYER_WIDTH, STEM_KINDS };
+})();
+const __m3 = (() => {
+// traits.mts -- member traits as data. Add a trait by adding an entry; no code branches.
+//
+// Every trait is a set of modifiers on the performance layer only. Traits never change
+// the composition (the notes the song is made of).
+const TRAITS = {
+    reliable: { label: 'Reliable', pressureMult: 0.5, spreadMult: 0.5 },
+    unpredictable: { label: 'Unpredictable', baseSpread: 0.12, spreadMult: 1.6, upsideMult: 2.5 },
+    betterLive: { label: 'Better live', skillDelta: { live: 12 } },
+    betterStudio: { label: 'Better recording artist', skillDelta: { studio: 12 } },
+};
+/** Combine a member's traits for a context. Deltas add; multipliers multiply. Unknown ids are ignored. */
+function combineTraits(ids, ctx) {
+    const t = { skillDelta: 0, pressureMult: 1, spreadMult: 1, baseSpread: 0, upsideMult: 1, applied: [] };
+    for (const id of ids ?? []) {
+        const d = TRAITS[id];
+        if (!d)
+            continue;
+        t.applied.push(id);
+        t.skillDelta += d.skillDelta?.[ctx] ?? 0;
+        t.pressureMult *= d.pressureMult ?? 1;
+        t.spreadMult *= d.spreadMult ?? 1;
+        t.baseSpread += d.baseSpread ?? 0;
+        t.upsideMult *= d.upsideMult ?? 1;
+    }
+    return t;
+}
+
+return { TRAITS, combineTraits };
+})();
+const __m5 = (() => {
+// rng.mts -- deterministic helpers for the plan generator.
+//
+// Rule for everything in src/gen (enforced by a test): no Math.sin/cos/tan/log/exp/pow/
+// sqrt/tanh/random. ECMAScript lets engines approximate those, so V8 (Chrome, Android)
+// and JavaScriptCore (Safari, iPhone) could produce different bits. Integer ops, + - * /,
+// Math.floor/round/min/max/abs/imul and Number.prototype.toFixed are exactly specified,
+// so a plan built from them is the same on every device.
+function mulberry32(seed) {
+    let a = seed | 0;
+    return function () {
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+/** FNV-1a over the parts joined with '|'. Stable across engines. */
+function hash32(...parts) {
+    const s = parts.join('|');
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+}
+/** A named random stream. Adding a new stream never shifts an existing one. */
+const stream = (...parts) => mulberry32(hash32(...parts));
+/** Approximately standard normal (Irwin-Hall, 6 uniforms). Only + and *, so exact everywhere. */
+function gauss(r) {
+    let s = 0;
+    for (let i = 0; i < 6; i++)
+        s += r();
+    return (s - 3) * 1.4142135623730951;
+}
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+function smoothstep(a, b, x) {
+    const t = clamp((x - a) / (b - a), 0, 1);
+    return t * t * (3 - 2 * t);
+}
+const pick = (r, arr) => arr[Math.floor(r() * arr.length)];
+const round = (x, dp) => +x.toFixed(dp) || 0; // no -0: plans must survive a JSON round trip exactly
+/** Smooth bounded random walk (used for tempo flex and personal drift). */
+function walk(r, n, amp) {
+    const out = new Array(n);
+    let x = 0;
+    for (let i = 0; i < n; i++) {
+        x = clamp(x + gauss(r) * amp * 0.18, -amp, amp);
+        out[i] = x;
+    }
+    return out;
+}
+
+return { mulberry32, hash32, stream, gauss, clamp, lerp, smoothstep, pick, round, walk };
+})();
+const __m4 = (() => {
+// perform.mts -- PERFORMANCE: how well each member plays the composition tonight.
+//
+// Inputs: member skill and traits, context (live or studio), gig demand.
+// Randomness comes from streams keyed by (song seed, context kind, context id, member id),
+// so the same gig replays identically and a different gig differs.
+const { clamp, gauss, lerp, round, stream, walk } = __m5;
+const { combineTraits } = __m3;
+const { STEPS_PER_BAR } = __m2;
+/** Tuning constants for the gig pressure model. Documented in the spec. */
+const PRESSURE = {
+    meanDrop: 0.35, // skill lost per unit of pressure, every night
+    spread: 0.6, // night-to-night spread per unit of pressure
+    upside: 0.3, // good nights are this fraction of the size of bad nights
+    wobble: 0.5, // extra bar-to-bar dips per unit of pressure
+    studioTakes: 3, // studio keeps the best of N takes
+    bandShare: 0.6, // how much of tonight's form is shared by the whole band
+    ownShare: 0.8, // how much is personal
+    studioErrors: 0.5, // studio error rates are scaled by this
+    studioJitter: 0.7, // studio timing slop is scaled by this
+};
+function perfSeedParts(songSeed, ctx) {
+    return [songSeed, ctx.kind, ctx.id];
+}
+/** Effective skill for this member at this performance. Pure; no events. */
+function profile(m, songSeed, ctx) {
+    const t = combineTraits(m.traits, ctx.kind);
+    const ability = clamp(m.skill + t.skillDelta, 0, 100) / 100;
+    const demand = ctx.kind === 'live' ? clamp(ctx.demand ?? 0, 0, 1) : 0;
+    const pressure = Math.max(0, demand - ability) * t.pressureMult;
+    const spread = (t.baseSpread + PRESSURE.spread * pressure) * t.spreadMult;
+    // Tonight's form: part shared by the whole band (a good or bad night for everyone),
+    // part personal. Weights keep the overall spread at 1 (0.6^2 + 0.8^2 = 1).
+    const rb = stream(...perfSeedParts(songSeed, ctx), 'bandForm');
+    const rf = stream(...perfSeedParts(songSeed, ctx), m.id, 'form');
+    const takes = ctx.kind === 'studio' ? PRESSURE.studioTakes : 1; // studio keeps each member's best take
+    let z = -Infinity;
+    for (let k = 0; k < takes; k++)
+        z = Math.max(z, PRESSURE.bandShare * gauss(rb) + PRESSURE.ownShare * gauss(rf));
+    const form = z < 0 ? z * spread : z * spread * PRESSURE.upside * t.upsideMult;
+    const effective = clamp(ability - PRESSURE.meanDrop * pressure + form, 0, 1);
+    const wobble = PRESSURE.wobble * pressure * t.spreadMult;
+    return { ability, pressure, form, effective, wobble, traits: t.applied };
+}
+/** Error rates for a given skill (0-1). Only + - * so results are identical on every engine. */
+function rates(sk, studio) {
+    const q = 1 - sk;
+    const e = studio ? PRESSURE.studioErrors : 1;
+    return {
+        jitter: lerp(0.028, 0.002, sk) * (studio ? PRESSURE.studioJitter : 1),
+        wrong: 0.12 * q * (0.4 + 0.6 * q) * e,
+        fumble: 0.1 * q * e,
+        dropBar: 0.14 * Math.max(0, 1 - 1.6 * sk) * e,
+        velVar: lerp(0.22, 0.05, sk),
+        detune: lerp(45, 3, sk),
+    };
+}
+function perform(ideal, m, c) {
+    const base = perfSeedParts(c.songSeed, c.ctx);
+    const rEv = stream(...base, m.id, 'events');
+    const rBar = stream(...base, m.id, 'bars');
+    const rWob = stream(...base, m.id, 'wobble');
+    const studio = c.ctx.kind === 'studio';
+    const total = c.bars * STEPS_PER_BAR;
+    const personal = walk(stream(...base, m.id, 'drift'), total, lerp(0.022, 0, c.cohesion));
+    // per-bar skill: tonight's level, minus pressure dips in some bars
+    const barSkill = Array.from({ length: c.bars }, () => clamp(c.prof.effective - c.prof.wobble * Math.abs(gauss(rWob)), 0, 1));
+    const barRates = barSkill.map((s) => rates(s, studio));
+    const droppedBars = new Set();
+    if (c.kind !== 'drums')
+        for (let b = 1; b < c.bars - 1; b++)
+            if (rBar() < barRates[b].dropBar)
+                droppedBars.add(b);
+    const events = [];
+    const report = {
+        ideal: ideal.length, played: 0, dropped: 0, wrong: 0, droppedBars: [...droppedBars],
+        effectiveSkill: round(c.prof.effective * 100, 1), pressure: round(c.prof.pressure, 3), form: round(c.prof.form * 100, 1), traits: c.prof.traits,
+    };
+    const pitched = c.kind !== 'drums';
+    for (const e of ideal) {
+        const bar = Math.floor(e.s / STEPS_PER_BAR);
+        const rt = barRates[Math.min(bar, c.bars - 1)];
+        if (droppedBars.has(bar)) {
+            report.dropped++;
+            continue;
+        }
+        if (rEv() < rt.fumble) {
+            report.dropped++;
+            continue;
+        }
+        const o = { ...e };
+        const swing = e.s % 2 === 1 ? c.swing * c.stepDur : 0;
+        o.off = round(c.shared[e.s] + personal[e.s] + gauss(rEv) * rt.jitter + swing, 5);
+        o.v = round(clamp(e.v * (1 + gauss(rEv) * rt.velVar), 0.15, 1), 3);
+        if (pitched && o.n !== undefined && rEv() < rt.wrong) {
+            const sh = rEv() < 0.5 ? -1 : 1;
+            o.n = Array.isArray(o.n) ? o.n.map((x) => x + sh) : o.n + sh;
+            o.wrong = true;
+            report.wrong++;
+        }
+        if (c.kind === 'vocals' || c.kind === 'backing')
+            o.det = round(gauss(rEv) * rt.detune, 1);
+        events.push(o);
+        report.played++;
+    }
+    return { events, report };
+}
+
+return { PRESSURE, perfSeedParts, profile, rates, perform };
+})();
+const __m7 = (() => {
+// compose.mts -- COMPOSITION: the song itself. Seeded only by the song seed.
+// Nothing here looks at gigs, traits or performance context. The only member input is
+// the arrangement level (base skill and flair), which simplifies parts for weaker players
+// and is fixed for a given lineup.
+const { clamp, gauss, hash32, lerp, pick, stream } = __m5;
+const { PARENT, SCALES, SECTION_INTENSITY, STEPS_PER_BAR, STYLES } = __m2;
+const VOCAL_RHYTHMS = {
+    verse: ['..x.x.x...x.x...', 'x.x.x...x.x.....', '..x.x.x.x.x.x...', 'x...x.x.x...x...'],
+    pre: ['x.x.x.x.x.x.x...', 'x...x.x.x...x.x.'],
+    chorus: ['x...x...x.x.x...', 'x.....x.x...x...', 'x...x...x...x...'],
+    bridge: ['x.......x...x...', '..x...x.x.......'],
+};
+const PHRASE_END = ['x.......', 'x...x...', '..x.x...']; // first half of the second bar; the rest is held then breath
+function compose(seed, style) {
+    const st = STYLES[style];
+    if (!st)
+        throw new Error('Unknown style: ' + style);
+    const r = (name) => stream(seed, name);
+    const g = r('song');
+    const bpm = Math.round(lerp(st.bpm[0], st.bpm[1], g()));
+    const root = pick(g, st.keys);
+    const template = pick(r('structure'), st.templates);
+    const stepDur = 60 / bpm / 4;
+    // ---- structure
+    const sections = [];
+    let bar = 0;
+    for (const [type, n] of template) {
+        sections.push({ type, start: bar, bars: n, intensity: SECTION_INTENSITY[type] });
+        bar += n;
+    }
+    const bars = bar;
+    const barInfo = [];
+    sections.forEach((s, si) => { for (let i = 0; i < s.bars; i++)
+        barInfo.push({ type: s.type, sec: si, i, n: s.bars, last: i === s.bars - 1, final: si === sections.length - 1 && i === s.bars - 1 }); });
+    const endStep = (bars - 1) * STEPS_PER_BAR;
+    // ---- harmony: one progression per section type, so repeated sections repeat
+    const progs = {
+        verse: pick(r('prog.verse'), st.verseProgs),
+        chorus: pick(r('prog.chorus'), st.chorusProgs),
+        bridge: pick(r('prog.bridge'), st.bridgeProgs),
+        pre: st.mode === 'minor' ? [8, 10, 8, 10] : [5, 7, 5, 7],
+        intro: [], solo: [], outro: [],
+    };
+    progs.intro = progs.verse;
+    progs.solo = r('prog.solo')() < 0.5 ? progs.verse : progs.chorus;
+    progs.outro = progs.chorus;
+    const chordOffset = (b) => {
+        const bi = barInfo[Math.min(b, bars - 1)];
+        if (bi.final)
+            return 0;
+        const p = progs[bi.type];
+        return bi.type === 'bridge' ? p[Math.floor(bi.i / 2) % p.length] : p[bi.i % p.length];
+    };
+    const parent = PARENT[st.mode];
+    const inParent = (x) => parent.includes(((x % 12) + 12) % 12);
+    const chordRoot = (b) => root + chordOffset(b);
+    const third = (b) => (inParent(chordOffset(b) + 4) ? 4 : 3);
+    const fifth = (b) => (inParent(chordOffset(b) + 7) ? 7 : 6);
+    const c = { seed, style, st, bpm, root, stepDur, bars, endStep, sections, barInfo, chordOffset, chordRoot, third, fifth, vocal: [], lead: [] };
+    c.vocal = makeVocal(c, r);
+    c.lead = makeLead(c, r);
+    return c;
+}
+// ---- melody helpers --------------------------------------------------------------
+function scaleNote(c, deg) {
+    const sc = SCALES[c.st.scale], L = sc.length;
+    return c.root + 12 + Math.floor(deg / L) * 12 + sc[((deg % L) + L) % L];
+}
+function chordToneDegrees(c, bar, lo, hi) {
+    const pcs = [0, c.third(bar), c.fifth(bar)].map((x) => (((c.chordOffset(bar) + x) % 12) + 12) % 12);
+    const out = [];
+    for (let d = lo; d <= hi; d++)
+        if (pcs.includes((((scaleNote(c, d) - c.root) % 12) + 12) % 12))
+            out.push(d);
+    return out;
+}
+function nearest(list, x) {
+    let best = list[0] ?? x;
+    for (const d of list)
+        if (Math.abs(d - x) < Math.abs(best - x))
+            best = d;
+    return best;
+}
+/** One 4-bar vocal unit (two 2-bar phrases) over bars [b0, b0+4). Returns relative events. */
+function vocalUnit(c, type, b0, r, window) {
+    const L = SCALES[c.st.scale].length;
+    const [lo, hi] = window;
+    const out = [];
+    let deg = Math.floor((lo + hi) / 2);
+    const rhythms = VOCAL_RHYTHMS[type] ?? VOCAL_RHYTHMS.verse;
+    for (let ph = 0; ph < 2; ph++) {
+        const pat1 = pick(r, rhythms), pat2 = pick(r, PHRASE_END) + '........';
+        const steps = [];
+        for (let i = 0; i < 16; i++)
+            if (pat1[i] === 'x')
+                steps.push(ph * 32 + i);
+        for (let i = 0; i < 16; i++)
+            if (pat2[i] === 'x')
+                steps.push(ph * 32 + 16 + i);
+        steps.forEach((s, k) => {
+            const bar = b0 + Math.floor(s / 16);
+            const strong = s % 8 === 0 || k === steps.length - 1;
+            if (strong)
+                deg = nearest(chordToneDegrees(c, bar, lo, hi), deg + Math.round(gauss(r) * 0.8));
+            else
+                deg = clamp(deg + (r() < 0.5 ? -1 : 1) * (r() < 0.75 ? 1 : 2), lo, hi);
+            const next = steps[k + 1] ?? (ph * 32 + 32);
+            const isEnd = k === steps.length - 1;
+            const d = isEnd ? Math.max(4, ph * 32 + 30 - s) : Math.max(1, Math.min(next - s, 4));
+            const e = { s, n: scaleNote(c, deg), d, v: strong ? 0.8 : 0.7, syl: Math.floor(r() * 5) };
+            if (isEnd)
+                e.end = 1;
+            out.push(e);
+        });
+    }
+    void L;
+    return out;
+}
+function makeVocal(c, r) {
+    const L = SCALES[c.st.scale].length;
+    const windows = {
+        verse: [L, 2 * L + 1], pre: [L + 1, 2 * L + 2], chorus: [L + 2, 2 * L + 3], bridge: [L, 2 * L + 2],
+    };
+    // Units are composed once per section type and reused: every chorus is the same chorus.
+    const units = new Map();
+    const unitFor = (type, variant, b0) => {
+        const key = type + ':' + variant;
+        if (!units.has(key))
+            units.set(key, vocalUnit(c, type, b0, r('vocal.' + key), windows[type]));
+        return units.get(key);
+    };
+    const out = [];
+    for (const sec of c.sections) {
+        if (!windows[sec.type])
+            continue;
+        for (let u = 0; u * 4 < sec.bars; u++) {
+            const variant = sec.type === 'chorus' ? 0 : u % 2; // chorus: one hook; verse: A, A', A, A'
+            const unit = unitFor(sec.type, variant, sec.start + u * 4);
+            for (const e of unit) {
+                const s = (sec.start + u * 4) * STEPS_PER_BAR + e.s;
+                if (s < (sec.start + sec.bars) * STEPS_PER_BAR)
+                    out.push({ ...e, s });
+            }
+        }
+    }
+    return out;
+}
+function makeLead(c, r) {
+    const L = SCALES[c.st.scale].length;
+    const out = [];
+    for (const sec of c.sections) {
+        if (sec.type === 'chorus') {
+            // short answering fills at the end of each 4-bar unit, same every chorus
+            const rr = r('lead.fill');
+            const fill = [];
+            let deg = 2 * L;
+            for (let k = 0; k < 4; k++) {
+                deg = clamp(deg + Math.round(gauss(rr) * 1.3), L + 2, 3 * L);
+                fill.push([8 + k * 2, deg]);
+            }
+            for (let u = 0; u * 4 < sec.bars; u++) {
+                const bar = sec.start + u * 4 + 3;
+                for (const [st, d] of fill)
+                    out.push({ s: bar * 16 + st, n: scaleNote(c, d), d: 2, v: 0.7 });
+            }
+        }
+        else if (sec.type === 'solo') {
+            const rr = r('lead.solo.' + sec.start);
+            let deg = 2 * L;
+            for (let b = 0; b < sec.bars; b++) {
+                const bar = sec.start + b;
+                const phraseEnd = b % 2 === 1;
+                for (let i = 0; i < 16; i += 2) {
+                    if (phraseEnd && i > 8)
+                        break;
+                    if (rr() < 0.25)
+                        continue;
+                    const sixteenth = rr() < 0.3 && i < 14;
+                    const strong = i % 8 === 0;
+                    deg = strong ? nearest(chordToneDegrees(c, bar, L + 1, 3 * L), deg + Math.round(gauss(rr))) : clamp(deg + (rr() < 0.5 ? -1 : 1), L + 1, 3 * L);
+                    out.push({ s: bar * 16 + i, n: scaleNote(c, deg), d: sixteenth ? 1 : 2, v: strong ? 0.8 : 0.7 });
+                    if (sixteenth) {
+                        deg = clamp(deg + 1, L + 1, 3 * L);
+                        out.push({ s: bar * 16 + i + 1, n: scaleNote(c, deg), d: 1, v: 0.65 });
+                    }
+                }
+                if (phraseEnd)
+                    out.push({ s: bar * 16 + 10, n: scaleNote(c, nearest(chordToneDegrees(c, bar, L + 1, 3 * L), deg)), d: 6, v: 0.8 });
+            }
+        }
+    }
+    out.push({ s: c.endStep, n: c.root + 24, d: 16, v: 0.8 });
+    return out;
+}
+// ---- ARRANGEMENT: ideal part for one member ----------------------------------------
+function stemKind(role, idx) {
+    if (role === 'guitar')
+        return idx === 0 ? 'rhythm' : 'lead';
+    if (role === 'vocals')
+        return idx === 0 ? 'vocals' : 'backing';
+    return role;
+}
+function idealPart(kind, c, m) {
+    const ev = [];
+    const hit = (s, o) => ev.push({ s, ...o });
+    const skill = m.skill, flair = (m.flair ?? 50) / 100;
+    const { st, barInfo, bars, endStep } = c;
+    if (kind === 'drums') {
+        const r = stream(c.seed, 'drums.fill');
+        const simple = skill < 55;
+        const half = { k: 'x.........x.....', s: '........x.......', h: 'x.x.x.x.x.x.x.x.' };
+        for (let b = 0; b < bars; b++) {
+            const bi = barInfo[b];
+            if (bi.final) {
+                hit(b * 16, { drum: 'k', v: 1 });
+                hit(b * 16, { drum: 'c', v: 0.95 });
+                hit(b * 16, { drum: 't2', v: 0.8 });
+                continue;
+            }
+            let pat = bi.type === 'chorus' || bi.type === 'solo' ? st.chorusDrums[0] : bi.type === 'bridge' ? half : st.verseDrums[0];
+            if (simple && pat !== half)
+                pat = { ...pat, k: 'x.......x.......' };
+            const buildIntro = bi.type === 'intro' && bi.i < bi.n / 2;
+            const nextIsNew = bi.last && !barInfo[b + 1]?.final;
+            const fillLen = nextIsNew ? (skill >= 70 && barInfo[b + 1]?.type === 'chorus' ? 8 : 4) : bi.i % 8 === 7 ? 2 : 0;
+            for (let i = 0; i < 16 - fillLen; i++) {
+                const s = b * 16 + i;
+                if (pat.k[i] === 'x')
+                    hit(s, { drum: 'k', v: 0.9 });
+                if (pat.s[i] === 'x' && !buildIntro)
+                    hit(s, { drum: 's', v: 0.85 });
+                if (pat.h[i] === 'x')
+                    hit(s, { drum: 'h', v: i % 4 === 0 ? 0.62 : 0.45 });
+            }
+            if (bi.type === 'pre' && bi.last)
+                for (let i = 0; i < 16 - fillLen; i += 2)
+                    hit(b * 16 + i, { drum: 's', v: 0.5 + 0.03 * i });
+            if (bi.i === 0 && b > 0)
+                hit(b * 16, { drum: 'c', v: 0.85 });
+            else if ((bi.type === 'chorus' || bi.type === 'solo') && bi.i % 4 === 0)
+                hit(b * 16, { drum: 'c', v: 0.7 });
+            if (fillLen) {
+                const dens = lerp(0.45, 1, skill / 100);
+                const lanes = ['s', 's', 't1', 't1', 't2', 't2', 's', 's'];
+                for (let i = 16 - fillLen; i < 16; i++) {
+                    const lane = lanes[Math.floor(((i - (16 - fillLen)) / fillLen) * 8)];
+                    if (r() < dens || i === 16 - fillLen)
+                        hit(b * 16 + i, { drum: lane, v: 0.68 + 0.02 * (i % 8) });
+                }
+            }
+        }
+    }
+    else if (kind === 'bass') {
+        const r = stream(c.seed, 'bass.flair');
+        for (let b = 0; b < bars; b++) {
+            const bi = barInfo[b];
+            const rt = c.chordRoot(b) - 12;
+            if (bi.final) {
+                hit(b * 16, { n: rt, d: 16, v: 0.95 });
+                continue;
+            }
+            const pat = bi.type === 'bridge' ? 'x.......x.......' : bi.type === 'chorus' || bi.type === 'solo' || bi.type === 'pre' ? st.bass.chorus : st.bass.verse;
+            for (let i = 0; i < 16; i++) {
+                if (pat[i] !== 'x')
+                    continue;
+                let n = rt;
+                const roll = r();
+                if (i !== 0 && roll < flair * 0.18)
+                    n += 7;
+                else if (i !== 0 && roll < flair * 0.3)
+                    n += 12;
+                hit(b * 16 + i, { n, d: bi.type === 'bridge' ? 6 : st.palm > 0.5 ? 1 : 2, v: i % 4 === 0 ? 0.9 : 0.72 });
+            }
+        }
+    }
+    else if (kind === 'rhythm') {
+        const r = stream(c.seed, 'rhythm.palm');
+        for (let b = 0; b < bars; b++) {
+            const bi = barInfo[b];
+            const rt = c.chordRoot(b), ch = [rt, rt + 7, rt + 12];
+            if (bi.final) {
+                hit(b * 16, { n: ch, d: 16, v: 1 });
+                continue;
+            }
+            if (bi.type === 'bridge') {
+                hit(b * 16, { n: ch, d: 14, v: 0.85 });
+                continue;
+            }
+            const chorusish = bi.type === 'chorus' || bi.type === 'solo' || bi.type === 'outro';
+            const pat = chorusish ? st.guitar.chorus : bi.type === 'pre' ? 'x.x.x.x.x.x.x.x.' : st.guitar.verse;
+            const pPalm = bi.type === 'pre' ? 1 : bi.type === 'verse' ? Math.min(1, st.palm + 0.3) : st.palm;
+            for (let i = 0; i < 16; i++) {
+                if (pat[i] !== 'x')
+                    continue;
+                hit(b * 16 + i, { n: ch, d: 2, v: i === 0 ? 0.95 : 0.78, pm: i !== 0 && r() < pPalm });
+            }
+        }
+    }
+    else if (kind === 'keys') {
+        for (let b = 0; b < bars; b++) {
+            const bi = barInfo[b];
+            const rt = c.chordRoot(b) + 12, tr = [rt, rt + c.third(b), rt + c.fifth(b)];
+            if (bi.final) {
+                hit(b * 16, { n: tr, d: 16, v: 0.6 });
+                continue;
+            }
+            if (bi.type === 'intro')
+                continue;
+            if ((st.keysArp && bi.type !== 'chorus') || bi.type === 'bridge') {
+                for (let i = 0; i < 16; i += 2)
+                    hit(b * 16 + i, { n: tr[(i / 2) % 3] + (i >= 8 ? 12 : 0), d: 2, v: 0.55 });
+            }
+            else if (bi.type === 'chorus' || bi.type === 'pre') {
+                for (let i = 0; i < 16; i += 4)
+                    hit(b * 16 + i, { n: tr, d: 3, v: i === 0 ? 0.65 : 0.55 });
+            }
+            else
+                hit(b * 16, { n: tr, d: 16, v: 0.6 });
+        }
+    }
+    else if (kind === 'vocals') {
+        for (const e of c.vocal)
+            ev.push({ ...e });
+    }
+    else if (kind === 'backing') {
+        // harmony a scale-third above the lead vocal, choruses only; long "ooh" pads in pre-choruses
+        const sc = SCALES[st.scale];
+        for (const e of c.vocal) {
+            const bi = barInfo[Math.floor(e.s / 16)];
+            if (bi.type !== 'chorus')
+                continue;
+            const pc = (((e.n - c.root) % 12) + 12) % 12;
+            const idx = sc.indexOf(pc);
+            const up = idx < 0 ? 3 : (sc[(idx + 2) % sc.length] - pc + 12) % 12;
+            ev.push({ ...e, n: e.n + up, v: e.v * 0.9, syl: 3 });
+        }
+        for (let b = 0; b < bars; b++)
+            if (barInfo[b].type === 'pre' && b % 2 === 0)
+                ev.push({ s: b * 16, n: c.chordRoot(b) + 24 + c.third(b), d: 30, v: 0.6, syl: 4, end: 1 });
+    }
+    else if (kind === 'lead') {
+        for (const e of c.lead)
+            ev.push({ ...e });
+    }
+    ev.sort((a, b) => a.s - b.s);
+    void endStep;
+    void hash32;
+    return ev;
+}
+
+return { compose, stemKind, idealPart };
+})();
+const __m6 = (() => {
+// generator.mts -- generator v2 entry point. FROZEN once released: any change to the
+// output of generatePlan() for an existing input needs a new generator version
+// (copy this folder to v3, bump GENERATOR_VERSION). The golden test enforces this.
+const { clamp, round, stream, walk } = __m5;
+const { compose, idealPart, stemKind } = __m7;
+const { perform, profile, perfSeedParts } = __m4;
+const { STEPS_PER_BAR, STEM_KINDS, STYLES } = __m2;
+const GENERATOR_VERSION = 2;
+const PLAN_SCHEMA = 2;
+const DEFAULT_CTX = { kind: 'studio', id: 'default' };
+function generatePlan(song, band, ctx = DEFAULT_CTX) {
+    const c = compose(song.seed, song.style);
+    const st = STYLES[song.style];
+    const members = band.members.filter((m) => m.active !== false);
+    const total = c.bars * STEPS_PER_BAR;
+    const profs = new Map(members.map((m) => [m.id, profile(m, song.seed, ctx)]));
+    const eff = members.map((m) => profs.get(m.id).effective * 100);
+    const mean = eff.reduce((a, b) => a + b, 0) / Math.max(1, eff.length);
+    const min = eff.length ? Math.min(...eff) : 0;
+    const cohesion = clamp((0.5 * mean + 0.3 * min) / 100 + 0.2 * (band.chemistry ?? 0.5), 0, 1);
+    const shared = walk(stream(...perfSeedParts(song.seed, ctx), 'flex'), total, 0.004);
+    const count = {};
+    const stems = [];
+    const stats = {};
+    for (const m of members) {
+        const idx = (count[m.role] = (count[m.role] ?? 0) + 1) - 1;
+        const kind = stemKind(m.role, idx);
+        const ideal = idealPart(kind, c, m);
+        const { events, report } = perform(ideal, m, {
+            songSeed: song.seed, ctx, kind, bars: c.bars, stepDur: c.stepDur, swing: st.swing, cohesion, shared, prof: profs.get(m.id),
+        });
+        stats[m.id] = report;
+        const k = STEM_KINDS[kind];
+        const fl = (m.flair ?? 50) / 100;
+        stems.push({
+            id: m.id, kind, role: m.role, entry: k.entry, pan: k.pan,
+            drive: round(kind === 'rhythm' ? clamp(st.dist + fl * 0.1, 0, 1) : kind === 'bass' ? st.dist * 0.35 : kind === 'lead' ? st.dist * 0.6 : 0, 3),
+            events,
+        });
+    }
+    return {
+        schema: PLAN_SCHEMA, generator: GENERATOR_VERSION, seed: song.seed, style: song.style,
+        bpm: c.bpm, root: c.root, scale: st.scale, stepDur: c.stepDur, swing: st.swing,
+        bars: c.bars, endStep: c.endStep, sections: c.sections, cohesion: round(cohesion, 3),
+        context: { ...ctx }, stems, stats,
+    };
+}
+/** Song length in seconds, including a 2 s ring-out on the final chord. */
+const planSeconds = (p) => p.bars * STEPS_PER_BAR * p.stepDur + 2;
+
+return { GENERATOR_VERSION, PLAN_SCHEMA, generatePlan, planSeconds };
+})();
+const __m8 = (() => {
+// layering.mts -- shared by generator and renderer: intensity -> per-stem gain.
+// Works for v1 plans (no sections) and v2 plans.
+const { smoothstep } = __m5;
+const { LAYER_WIDTH, STEPS_PER_BAR } = __m2;
+/** Fade amount per stem (0 to 1; v1 plans also multiply by their stored gain). */
+function layerGains(plan, intensity, width = LAYER_WIDTH) {
+    const out = {};
+    for (const s of plan.stems)
+        out[s.id] = +((s.gain ?? 1) * smoothstep(s.entry, s.entry + width, intensity)).toFixed(4);
+    return out;
+}
+/** Intensity at a given bar under a mode. v1 plans have no sections, so they use 1. */
+function intensityAtBar(plan, bar, m) {
+    if (m.mode === 'manual')
+        return m.value;
+    const sec = plan.sections?.find((s) => bar >= s.start && bar < s.start + s.bars);
+    return sec ? sec.intensity : 1;
+}
+/** Events grouped by step, for the scheduler. */
+function indexByStep(plan) {
+    const total = plan.bars * STEPS_PER_BAR;
+    const by = Array.from({ length: total }, () => []);
+    for (const s of plan.stems)
+        for (const e of s.events)
+            by[e.s]?.push([s, e]);
+    return by;
+}
+
+return { layerGains, intensityAtBar, indexByStep };
+})();
+const __m10 = (() => {
+// bandMusic.mjs  --  PURE LOGIC. No audio, no DOM. Deterministic for (band, seed).
+//
+// Two layers, on purpose:
+//   1. COMPOSITION  - what the band is trying to play. Seeded by the song seed only,
+//                     so it does not change when a member's skill changes.
+//   2. PERFORMANCE  - how well each member plays it. Seeded per member (by id) and
+//                     scaled by that member's skill, so editing one member changes
+//                     only that member's part.
+//
+// Output is a plain JSON "music plan" that any renderer (Web Audio, Tone.js,
+// pre-rendered stems) can play.
+
+const STEPS_PER_BAR = 16;
+const PLAN_VERSION = 1;
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+function gauss(rng) {
+  let u = 0, v = 0;
+  while (u === 0) u = rng();
+  while (v === 0) v = rng();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+function hashStr(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function walk(rng, n, amp) {            // smooth bounded random walk
+  const out = new Array(n); let x = 0;
+  for (let i = 0; i < n; i++) { x = clamp(x + gauss(rng) * amp * 0.18, -amp, amp); out[i] = x; }
+  return out;
+}
+
+const SCALES = {
+  minorPent: [0, 3, 5, 7, 10],
+  majorPent: [0, 2, 4, 7, 9],
+  minor: [0, 2, 3, 5, 7, 8, 10],
+};
+
+// ---- Style data (the part a designer / composer would tune) ----------------
+const STYLES = {
+  punk: {
+    bpm: [168, 190], keys: [40, 45, 38], scale: 'minorPent', third: 3, dist: 0.75, swing: 0,
+    progs: [[0, 5, 7, 5], [0, 7, 5, 7], [0, 3, 5, 7]],
+    drums: [
+      { k: 'x.......x.x.....', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+      { k: 'x...x...x...x...', s: '..x...x...x...x.', h: 'x.x.x.x.x.x.x.x.' },
+    ],
+    bass: 'x.x.x.x.x.x.x.x.', guitar: 'x.x.x.x.x.x.x.x.', palm: 0.2,
+  },
+  rock: {
+    bpm: [108, 134], keys: [40, 45, 43], scale: 'minorPent', third: 3, dist: 0.55, swing: 0.04,
+    progs: [[0, 0, 5, 7], [0, 3, 5, 7], [0, 5, 3, 7]],
+    drums: [
+      { k: 'x.......x.x.....', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+      { k: 'x.x.....x.x...x.', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+    ],
+    bass: 'x.x...x.x.x...x.', guitar: 'x...x.x.x...x.x.', palm: 0.15,
+  },
+  metal: {
+    bpm: [132, 168], keys: [40, 38, 35], scale: 'minor', third: 3, dist: 1.0, swing: 0,
+    progs: [[0, 0, 8, 7], [0, 1, 0, 6], [0, 3, 0, 8]],
+    drums: [
+      { k: 'x.x.x.x.x.x.x.x.', s: '....x.......x...', h: 'x...x...x...x...' },
+      { k: 'xxx.xxx.xxx.xxx.', s: '....x.......x...', h: 'x...x...x...x...' },
+    ],
+    bass: 'xx.xx.xx.xx.xx.x', guitar: 'xx.xx.xx.xx.xx.x', palm: 0.8,
+  },
+  pop: {
+    bpm: [100, 124], keys: [45, 43, 48], scale: 'majorPent', third: 4, dist: 0.08, swing: 0,
+    progs: [[0, 7, 9, 5], [0, 9, 5, 7], [0, 5, 9, 7]],
+    drums: [
+      { k: 'x...x...x...x...', s: '....x.......x...', h: '..o...o...o...o.' },
+      { k: 'x...x...x..xx...', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+    ],
+    bass: 'x..x..x...x..x..', guitar: 'x...x...x...x...', palm: 0,
+  },
+  indie: {
+    bpm: [94, 122], keys: [45, 40, 43], scale: 'majorPent', third: 4, dist: 0.3, swing: 0.1,
+    progs: [[0, 9, 5, 7], [0, 5, 9, 4], [0, 4, 5, 7]],
+    drums: [
+      { k: 'x.....x...x.....', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+      { k: 'x..x....x..x....', s: '....x.......x..x', h: 'x.xxx.x.x.xxx.x.' },
+    ],
+    bass: 'x...x.x.x...x.x.', guitar: 'x..x..x.x..x..x.', palm: 0,
+  },
+};
+
+// Entry threshold + base gain per stem kind (vertical layering by "intensity")
+const STEM_KINDS = {
+  drums:   { entry: -0.12, gain: 0.90, pan: 0 },   // negative: fully in at intensity 0
+  bass:    { entry: 0.12, gain: 0.80, pan: 0 },
+  rhythm:  { entry: 0.28, gain: 0.70, pan: -0.35 },
+  keys:    { entry: 0.40, gain: 0.50, pan: 0.20 },
+  vocals:  { entry: 0.50, gain: 0.60, pan: 0 },
+  backing: { entry: 0.62, gain: 0.35, pan: 0.15 },
+  lead:    { entry: 0.72, gain: 0.50, pan: 0.35 },
+};
+
+// ---------------------------------------------------------------------------
+function composePlan(band, opts = {}) {
+  const seed = opts.seed ?? band.seed ?? 1;
+  const bars = opts.bars ?? 8;
+  const st = STYLES[band.style];
+  if (!st) throw new Error('Unknown style: ' + band.style);
+  const members = band.members.filter((m) => m.active !== false);
+  const rng = mulberry32(seed);                       // song-level choices only
+  const bpm = Math.round(lerp(st.bpm[0], st.bpm[1], rng()));
+  const root = st.keys[Math.floor(rng() * st.keys.length)];
+  const prog = st.progs[Math.floor(rng() * st.progs.length)];
+  const scale = SCALES[st.scale];
+  const total = bars * STEPS_PER_BAR;
+  const stepDur = 60 / bpm / 4;
+
+  const skills = members.map((m) => m.skill);
+  const mean = skills.reduce((a, b) => a + b, 0) / Math.max(1, skills.length);
+  const min = skills.length ? Math.min(...skills) : 0;
+  const cohesion = clamp((0.5 * mean + 0.3 * min) / 100 + 0.2 * (band.chemistry ?? 0.5), 0, 1);
+
+  const shared = walk(mulberry32(seed ^ 0x51ed), total, 0.004); // whole-band tempo flex (s)
+  const chordRoot = (bar) => root + prog[bar % prog.length];
+
+  // Shared melodic material, seeded by SONG not member (so skill never rewrites the song)
+  const melody = makeMelody(mulberry32(seed ^ 0xa11ce), bars, root, scale, chordRoot);
+  const leadLine = makeLead(mulberry32(seed ^ 0x1ead), bars, scale, chordRoot);
+
+  const count = {};
+  const stems = [];
+  const stats = {};
+  for (const m of members) {
+    const idx = (count[m.role] = (count[m.role] ?? 0) + 1) - 1;
+    const kind = stemKind(m.role, idx);
+    const ideal = idealPart(kind, { st, bars, seed, chordRoot, melody, leadLine, scale, root, member: m });
+    const { events, report } = perform(ideal, m, { seed, total, stepDur, cohesion, st, bars, kind });
+    stats[m.id] = report;
+    const k = STEM_KINDS[kind];
+    stems.push({
+      id: m.id, kind, role: m.role, skill: m.skill,
+      entry: k.entry, gain: k.gain, pan: k.pan,
+      drive: kind === 'rhythm' ? clamp(st.dist + (m.flair ?? 50) / 100 * 0.1, 0, 1)
+           : kind === 'bass' ? st.dist * 0.35 : kind === 'lead' ? st.dist * 0.6 : 0,
+      events,
+    });
+  }
+
+  return {
+    version: PLAN_VERSION, seed, style: band.style, bars, bpm, root, scale: st.scale,
+    progression: prog, cohesion: +cohesion.toFixed(3), swing: st.swing, stepDur,
+    stems, stats,
+  };
+}
+
+function stemKind(role, idx) {
+  if (role === 'guitar') return idx === 0 ? 'rhythm' : 'lead';
+  if (role === 'vocals') return idx === 0 ? 'vocals' : 'backing';
+  return role; // drums, bass, keys
+}
+
+// ---- COMPOSITION: ideal parts, no mistakes ---------------------------------
+function idealPart(kind, c) {
+  const { st, bars, chordRoot } = c;
+  const ev = [];
+  const hit = (s, o) => ev.push({ s, ...o });
+  if (kind === 'drums') {
+    const r = mulberry32(c.seed ^ 0xd7a);
+    let pat = st.drums[r() < 0.5 ? 0 : 1];
+    if (c.member.skill < 55 && st.drums[0]) pat = st.drums[0];      // simpler beat if unskilled
+    for (let b = 0; b < bars; b++) {
+      const fillBar = b % 4 === 3;
+      for (let i = 0; i < 16; i++) {
+        const s = b * 16 + i;
+        if (fillBar && i >= 12) continue;                           // fill replaces the groove
+        if (pat.k[i] === 'x') hit(s, { drum: 'k', v: 0.9 });
+        if (pat.s[i] === 'x') hit(s, { drum: 's', v: 0.85 });
+        if (pat.h[i] === 'x') hit(s, { drum: 'h', v: i % 4 === 0 ? 0.62 : 0.45 });
+        if (pat.h[i] === 'o') hit(s, { drum: 'o', v: 0.55 });
+      }
+      if (b % 4 === 0) hit(b * 16, { drum: 'c', v: 0.8 });
+      if (fillBar) {                                                 // fill, density scales with skill
+        const dens = lerp(0.45, 1, c.member.skill / 100);
+        const lanes = ['s', 't1', 't2', 's'];
+        for (let i = 12; i < 16; i++) {
+          if (r() < dens) hit(b * 16 + i, { drum: lanes[i - 12], v: 0.7 + 0.04 * (i - 12) });
+          else if (i === 12) hit(b * 16 + i, { drum: 's', v: 0.8 });
+        }
+      }
+    }
+  } else if (kind === 'bass') {
+    const r = mulberry32(c.seed ^ 0xba55);
+    for (let b = 0; b < bars; b++) for (let i = 0; i < 16; i++) {
+      if (st.bass[i] !== 'x') continue;
+      let n = chordRoot(b) - 12;
+      const roll = r(), fl = (c.member.flair ?? 50) / 100;
+      if (roll < fl * 0.18) n += 7; else if (roll < fl * 0.3) n += 12;
+      hit(b * 16 + i, { n, d: st.palm > 0.5 ? 1 : 2, v: i % 4 === 0 ? 0.9 : 0.72 });
+    }
+  } else if (kind === 'rhythm') {
+    const r = mulberry32(c.seed ^ 0x6a17);
+    for (let b = 0; b < bars; b++) for (let i = 0; i < 16; i++) {
+      if (st.guitar[i] !== 'x') continue;
+      const rt = chordRoot(b);
+      hit(b * 16 + i, { n: [rt, rt + 7, rt + 12], d: 2, v: i === 0 ? 0.95 : 0.78, pm: i !== 0 && r() < st.palm });
+    }
+  } else if (kind === 'lead') {
+    for (const e of c.leadLine) hit(e.s, { n: e.n, d: e.d, v: e.v });
+  } else if (kind === 'keys') {
+    for (let b = 0; b < bars; b++) {
+      const rt = chordRoot(b) + 12, tr = [rt, rt + st.third, rt + 7];
+      if (st === STYLES.pop || st === STYLES.indie) {
+        for (let i = 0; i < 16; i += 2) hit(b * 16 + i, { n: tr[(i / 2) % 3], d: 2, v: 0.55 });
+      } else hit(b * 16, { n: tr, d: 16, v: 0.6 });
+    }
+  } else if (kind === 'vocals') {
+    for (const e of c.melody) hit(e.s, { n: e.n, d: e.d, v: e.v });
+  } else if (kind === 'backing') {
+    for (const e of c.melody) hit(e.s, { n: e.n + c.st.third + 0, d: e.d, v: e.v * 0.9 });
+  }
+  return ev;
+}
+
+function makeMelody(r, bars, root, scale, chordRoot) {
+  const out = []; let deg = 2;
+  for (let b = 0; b < bars; b++) {
+    if (b % 4 === 3 && r() < 0.6) continue;                         // breath
+    const slots = [0, 4, 6, 8, 12].filter(() => r() < 0.75);
+    for (const i of slots) {
+      deg = clamp(deg + Math.round(gauss(r) * 1.4), 0, scale.length * 2 - 1);
+      const oct = Math.floor(deg / scale.length), pc = scale[deg % scale.length];
+      out.push({ s: b * 16 + i, n: root + 24 + oct * 12 + pc, d: 2 + Math.floor(r() * 3), v: 0.75 });
+    }
+  }
+  return out;
+}
+function makeLead(r, bars, scale, chordRoot) {
+  const out = [];
+  for (let b = 0; b < bars; b++) {
+    if (r() > 0.65) continue;
+    const n = 3 + Math.floor(r() * 3);
+    let deg = Math.floor(r() * scale.length);
+    for (let k = 0; k < n; k++) {
+      deg = clamp(deg + Math.round(gauss(r) * 1.2), 0, scale.length * 2 - 1);
+      const oct = Math.floor(deg / scale.length);
+      out.push({ s: b * 16 + 2 + k * 2 + (r() < 0.3 ? 1 : 0), n: chordRoot(b) + 24 + oct * 12 + scale[deg % scale.length], d: 2, v: 0.7 });
+    }
+  }
+  return out;
+}
+
+// ---- PERFORMANCE: skill turns ideal into actual -----------------------------
+function perform(ideal, m, c) {
+  const rngM = mulberry32(c.seed ^ hashStr(m.id));                  // member-local randomness
+  const sk = clamp(m.skill / 100, 0, 1);
+  const jit = lerp(0.028, 0.002, sk);
+  const personal = walk(rngM, c.total, lerp(0.022, 0, c.cohesion));
+  const velVar = lerp(0.22, 0.05, sk);
+  const pWrong = lerp(0.12, 0, Math.pow(sk, 0.7));
+  const pFumble = lerp(0.10, 0, sk);
+  const pDropBar = lerp(0.14, 0, Math.min(1, sk * 1.6));
+  const droppedBars = new Set();
+  if (c.kind !== 'drums') for (let b = 1; b < c.bars; b++) if (rngM() < pDropBar) droppedBars.add(b);
+  const shared = walk(mulberry32(c.seed ^ 0x51ed), c.total, 0.004);
+  const events = [];
+  const report = { ideal: ideal.length, played: 0, dropped: 0, wrong: 0, droppedBars: [...droppedBars] };
+  const pitched = c.kind !== 'drums';
+  for (const e of ideal) {
+    const bar = Math.floor(e.s / 16);
+    if (droppedBars.has(bar)) { report.dropped++; continue; }
+    if (rngM() < pFumble) { report.dropped++; continue; }
+    const o = { ...e };
+    const swing = e.s % 2 === 1 ? c.st.swing * c.stepDur : 0;
+    o.off = +(shared[e.s] + personal[e.s] + gauss(rngM) * jit + swing).toFixed(5);
+    o.v = +clamp(e.v * (1 + gauss(rngM) * velVar), 0.15, 1).toFixed(3);
+    if (pitched && o.n !== undefined && rngM() < pWrong) {
+      const sh = rngM() < 0.5 ? -1 : 1;
+      o.n = Array.isArray(o.n) ? o.n.map((x) => x + sh) : o.n + sh;
+      o.wrong = true; report.wrong++;
+    }
+    if (c.kind === 'vocals' || c.kind === 'backing') o.det = +(gauss(rngM) * lerp(45, 3, sk)).toFixed(1);
+    events.push(o); report.played++;
+  }
+  return { events, report };
+}
+
+// ---- Vertical layering --------------------------------------------------------
+function layerGains(plan, intensity) {
+  const out = {};
+  for (const s of plan.stems) out[s.id] = +(s.gain * smoothstep(s.entry, s.entry + 0.12, intensity)).toFixed(4);
+  return out;
+}
+
+function indexByStep(plan) {
+  const total = plan.bars * STEPS_PER_BAR;
+  const by = Array.from({ length: total }, () => []);
+  for (const s of plan.stems) for (const e of s.events) by[e.s]?.push([s, e]);
+  return by;
+}
+
+function describePlan(plan) {
+  const names = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  return `${plan.style} · ${plan.bpm} bpm · key ${names[plan.root % 12]} (${plan.scale}) · cohesion ${plan.cohesion}`;
+}
+
+return { STEPS_PER_BAR, PLAN_VERSION, mulberry32, clamp, lerp, STYLES, STEM_KINDS, composePlan, layerGains, indexByStep, describePlan };
+})();
+const __m13 = (() => {
+// styles3.mts -- generator v3 style data: genre idioms, not just tempos.
+// Part of generator v3: once v3 is released, editing this file means a new generator version.
+const STEPS = 16;
+/** Parent scales (chord qualities come from these). */
+const MODES = {
+    major: [0, 2, 4, 5, 7, 9, 11],
+    minor: [0, 2, 3, 5, 7, 8, 10],
+    mixolydian: [0, 2, 4, 5, 7, 9, 10],
+    phrygian: [0, 1, 3, 5, 7, 8, 10],
+};
+const E8 = 'x.x.x.x.x.x.x.x.', Q = 'x...x...x...x...', S16 = 'xxxxxxxxxxxxxxxx', NONE = '................';
+const STYLES3 = {
+    punk: {
+        bpm: [172, 196], roots: [40, 45, 43], mode: 'major', melodyScale: [0, 2, 4, 7, 9],
+        progs: { verse: [[0, 5, 7, 5], [0, 7, 5, 5]], chorus: [[5, 7, 0, 0], [0, 5, 7, 7]], turn: [[9, 5, 0, 7]] },
+        grooves: {
+            intro: { k: 'x.....x.x.......', s: NONE, c: Q },
+            verse: { k: 'x.....x.x.......', s: '....x.......x...', h: E8 }, // d-beat
+            chorus: { k: Q, s: '..x...x...x...x.', c: Q }, // two-beat "polka" with crashes
+            turn: { k: 'x.......x.......', s: '....x.......x...', r: E8 },
+        },
+        riffs: { verse: 'M.M.M.M.M.M.M.M.', chorus: 'P.P.P.P.P.P.P.P.', turn: 'P.P.P.P.P.P.P.P.' },
+        lick: [4, 3, 2, 0], bass: { verse: 'R.R.R.R.R.R.R.R.', chorus: 'R.R.R.R.R.R.R.R.', turn: 'R.R.R.R.R.R.R.A.' }, bassOctave: 12,
+        keys: { mode: 'stabs', octave: 12, add: [] }, turn: 'solo', swing: 0,
+        voice: { lo: 9, hi: 21, held: 0.15, sync: 0.15, glide: 0.1, restBars: 1, behind: 0, sylls: [0, 3, 1] },
+        drive: 0.75,
+    },
+    rock: {
+        bpm: [120, 144], roots: [40, 45, 43], mode: 'mixolydian', melodyScale: [0, 2, 4, 7, 9, 10],
+        progs: { verse: [[0, 10, 5, 0], [0, 0, 10, 5]], chorus: [[5, 0, 10, 7], [0, 10, 5, 5]], turn: [[9, 5, 10, 7]] },
+        grooves: {
+            intro: { k: 'x.......x.x.....', s: '....x.......x...', h: E8 },
+            verse: { k: 'x.......x.x.....', s: '....x.......x...', h: E8 },
+            chorus: { k: 'x.x.....x.x...x.', s: '....x.......x...', r: E8, c: 'x...............' },
+            turn: { k: 'x.x.....x.x...x.', s: '....x.......x...', c: Q },
+        },
+        riffs: { verse: 'P-..NNN.P-..NN..', chorus: 'P-P-P-P-P-P-P-P-', turn: 'P.P.P.P.P.P.P.P.' },
+        lick: [3, 4, 2, 0, 5], bass: { verse: 'R...R.R.R.....A.', chorus: 'R.R.R.R.R.R.R.R.', turn: 'R.R.R.R.R.R.R.A.' }, bassOctave: 12,
+        keys: { mode: 'organ', octave: 12, add: [] }, turn: 'solo', swing: 0.03,
+        voice: { lo: 7, hi: 19, held: 0.3, sync: 0.35, glide: 0.25, restBars: 2, behind: 0.004, sylls: [0, 3, 2, 1] },
+        drive: 0.55,
+    },
+    metal: {
+        bpm: [150, 178], roots: [40, 38], mode: 'phrygian', melodyScale: [0, 1, 3, 5, 7, 8, 10],
+        progs: { verse: [[0, 0, 1, 0], [0, 0, 8, 6]], chorus: [[0, 8, 3, 1], [8, 10, 0, 0]], turn: [[0, 1, 0, 6]] },
+        grooves: {
+            intro: { k: 'x.xx..x.x.xx..x.', s: NONE, c: Q },
+            verse: { k: 'x.xxx.xxx.xxx.xx', s: '....x.......x...', h: Q }, // gallop kicks locked to the riff
+            chorus: { k: S16, s: '........x.......', c: Q }, // double kick, half-time snare
+            turn: { k: 'x..x..x...x..x..', s: '........x.......', c: 'x.......x.......' }, // breakdown
+        },
+        riffs: { verse: 'm.mmm.mmm.mmP-..', chorus: 'P-------P-------', turn: 'm..m..m...m..mP-' },
+        lick: [0, 1, 0, 3, 1, 5], bass: { verse: 'R.RRR.RRR.RRR.RR', chorus: 'R.R.R.R.R.R.R.R.', turn: 'R..R..R...R..R..' }, bassOctave: 12,
+        keys: { mode: 'pad', octave: 24, add: [] }, turn: 'bridge', swing: 0,
+        voice: { lo: 12, hi: 24, held: 0.55, sync: 0.2, glide: 0.35, restBars: 2, behind: 0, sylls: [0, 3, 4] },
+        drive: 1.0,
+    },
+    pop: {
+        bpm: [100, 122], roots: [45, 43, 48], mode: 'major', melodyScale: [0, 2, 4, 5, 7, 9, 11],
+        progs: { verse: [[0, 7, 9, 5], [9, 5, 0, 7]], chorus: [[5, 0, 7, 9], [0, 7, 9, 5]], turn: [[9, 5, 2, 7]] },
+        grooves: {
+            intro: { k: Q, s: NONE, h: '..x...x...x...x.' },
+            verse: { k: 'x...x...x...x...', s: '....x.......x...', h: 'x.xxx.xxx.xxx.xx' }, // four on the floor
+            chorus: { k: 'x...x...x..xx...', s: '....x.......x...', h: S16, o: '..x...x...x...x.' },
+            turn: { k: 'x.......x.......', s: '....x.......x...', h: E8 },
+        },
+        riffs: { verse: '.x.x.x.x.x.x.x.x', chorus: 'C..C..C.C..C..C.', turn: 'C-------C-------' },
+        lick: [4, 2, 0], bass: { verse: 'R..O..R...R..O..', chorus: 'R..O..R.R.O..O..', turn: 'R.......R.......' }, bassOctave: 12,
+        keys: { mode: 'piano', octave: 12, add: [2] }, turn: 'bridge', swing: 0,
+        voice: { lo: 7, hi: 19, held: 0.25, sync: 0.55, glide: 0.2, restBars: 1, behind: 0, sylls: [0, 4, 3, 1] },
+        drive: 0.0,
+    },
+    indie: {
+        bpm: [126, 152], roots: [45, 40, 43], mode: 'major', melodyScale: [0, 2, 4, 7, 9],
+        progs: { verse: [[0, 5, 9, 5], [0, 4, 5, 5]], chorus: [[5, 0, 9, 7], [9, 5, 0, 7]], turn: [[2, 5, 9, 7]] },
+        grooves: {
+            intro: { k: Q, s: NONE, t: E8 },
+            verse: { k: Q, s: '....x.......x...', o: '..x...x...x...x.' }, // motorik, open hats off the beat
+            chorus: { k: 'x..x..x.x..x....', s: '....x.......x...', h: S16, o: '..x...x...x...x.' },
+            turn: { k: Q, s: '....x.......x...', t: E8 },
+        },
+        riffs: { verse: 'A.A.A.A.A.A.A.A.', chorus: 'C.AAC.AAC.AAC.AA', turn: 'A.A.A.A.A.A.A.A.' },
+        lick: [0, 2, 4, 3, 1], bass: { verse: 'R.F.O.F.R.F.W.A.', chorus: 'R.R.F.F.O.O.F.A.', turn: 'R...F...O...W...' }, bassOctave: 12,
+        keys: { mode: 'arp', octave: 12, add: [11] }, turn: 'solo', swing: 0.05,
+        voice: { lo: 5, hi: 16, held: 0.35, sync: 0.45, glide: 0.4, restBars: 2, behind: 0.018, sylls: [0, 4, 3] },
+        drive: 0.15,
+    },
+};
+/** Section templates [type, bars]. 'turn' becomes the style's solo or bridge. The final 1-bar outro is the held chord. */
+const TEMPLATES = [
+    [['intro', 4], ['verse', 8], ['chorus', 8], ['turn', 8], ['chorus', 8], ['outro', 1]], // 37
+    [['intro', 2], ['verse', 8], ['chorus', 8], ['turn', 4], ['chorus', 8], ['outro', 1]], // 31
+    [['intro', 2], ['verse', 8], ['chorus', 8], ['turn', 2], ['chorus', 8], ['outro', 1]], // 29
+    [['intro', 2], ['verse', 4], ['chorus', 8], ['turn', 4], ['chorus', 8], ['outro', 1]], // 27
+    [['intro', 1], ['verse', 4], ['chorus', 8], ['turn', 2], ['chorus', 4], ['outro', 1]], // 20 (safety net)
+];
+/** Hard ceiling including the ring-out of the final chord. */
+const MAX_SECONDS = 60;
+const RING_SECONDS = 2;
+const SECTION_INTENSITY3 = {
+    intro: 0.35, verse: 0.62, pre: 0.76, chorus: 1.0, bridge: 0.62, solo: 0.92, outro: 0.5,
+};
+const STEM_ENTRY3 = {
+    drums: { entry: -0.08, pan: 0 }, bass: { entry: 0.1, pan: 0 }, rhythm: { entry: 0.25, pan: -0.45 },
+    keys: { entry: 0.4, pan: 0.4 }, vocals: { entry: 0.52, pan: 0 }, backing: { entry: 0.66, pan: 0.25 }, lead: { entry: 0.8, pan: 0.5 },
+};
+
+return { STEPS, MODES, STYLES3, TEMPLATES, MAX_SECONDS, RING_SECONDS, SECTION_INTENSITY3, STEM_ENTRY3 };
+})();
+const __m12 = (() => {
+// compose3.mts -- generator v3 COMPOSITION and ARRANGEMENT.
+// Changes from v2: songs fit in 60 s, each style plays its own idioms (grooves, riffs,
+// bass lines, harmony), and the vocal is an independent, wordless, meandering line that
+// leaves space, with the lead guitar answering in the gaps instead of playing over it.
+const { clamp, gauss, lerp, pick, stream } = __m5;
+const { MAX_SECONDS, MODES, RING_SECONDS, SECTION_INTENSITY3, STEPS, STYLES3, TEMPLATES } = __m13;
+const mod12 = (x) => ((x % 12) + 12) % 12;
+function compose3(seed, style) {
+    const st = STYLES3[style];
+    if (!st)
+        throw new Error('Unknown style: ' + style);
+    const r = (name) => stream(seed, 'v3', name);
+    const g = r('song');
+    const bpm = Math.round(lerp(st.bpm[0], st.bpm[1], g()));
+    const root = pick(g, st.roots);
+    const stepDur = 60 / bpm / 4;
+    const barSec = stepDur * STEPS;
+    // ---- structure: the longest templates that fit under the ceiling; the seed picks between the top two
+    const fits = TEMPLATES.filter((t) => t.reduce((a, [, n]) => a + n, 0) * barSec + RING_SECONDS <= MAX_SECONDS);
+    const template = fits.length > 1 && r('structure')() < 0.5 ? fits[1] : fits[0];
+    const sections = [];
+    let bar = 0;
+    for (const [t, n] of template) {
+        const type = t === 'turn' ? st.turn : t;
+        sections.push({ type, start: bar, bars: n, intensity: SECTION_INTENSITY3[type] });
+        bar += n;
+    }
+    const bars = bar;
+    const barInfo = [];
+    template.forEach(([t, n], si) => {
+        for (let i = 0; i < n; i++)
+            barInfo.push({ type: sections[si].type, i, n, last: i === n - 1, final: si === template.length - 1, part: t });
+    });
+    // ---- harmony
+    const progs = { verse: pick(r('prog.verse'), st.progs.verse), chorus: pick(r('prog.chorus'), st.progs.chorus), turn: pick(r('prog.turn'), st.progs.turn) };
+    const chordOffset = (b) => {
+        const bi = barInfo[Math.min(b, bars - 1)];
+        if (bi.final)
+            return 0;
+        const p = bi.part === 'chorus' ? progs.chorus : bi.part === 'turn' ? progs.turn : progs.verse;
+        return p[bi.i % p.length];
+    };
+    const parent = MODES[st.mode];
+    const third = (b) => (parent.includes(mod12(chordOffset(b) + 4)) ? 4 : 3);
+    const fifth = (b) => (parent.includes(mod12(chordOffset(b) + 7)) ? 7 : 6);
+    const c = {
+        seed, style, st, bpm, root, stepDur, bars, endStep: (bars - 1) * STEPS, sections, barInfo,
+        chordOffset, third, fifth, vocal: [], lead: [], backing: [], vocalBusy: new Set(),
+    };
+    c.vocal = makeVocal(c, r);
+    for (const e of c.vocal)
+        for (let k = 0; k < (e.d ?? 1); k++)
+            c.vocalBusy.add(e.s + k);
+    c.lead = makeLead(c, r);
+    c.backing = makeBacking(c);
+    return c;
+}
+// ---- melody helpers ------------------------------------------------------------------
+function noteOf(c, scale, deg, base) {
+    const L = scale.length;
+    return c.root + base + Math.floor(deg / L) * 12 + scale[((deg % L) + L) % L];
+}
+function chordDegs(c, scale, bar, lo, hi, base) {
+    const pcs = [0, c.third(bar), c.fifth(bar)].map((x) => mod12(c.chordOffset(bar) + x));
+    const out = [];
+    for (let d = lo; d <= hi; d++)
+        if (pcs.includes(mod12(noteOf(c, scale, d, base) - c.root)))
+            out.push(d);
+    return out;
+}
+const nearest = (list, x) => list.reduce((b, d) => (Math.abs(d - x) < Math.abs(b - x) ? d : b), list[0] ?? x);
+// ---- VOCALS: independent, wordless, meandering ----------------------------------------
+// Each 4-bar unit: the singer takes 2 or 3 bars, then rests (the band answers). Rhythm is
+// built from its own cells (syncopated pickups, held notes), not from any instrument's part.
+// Pitch is a walk with momentum: it keeps going one way, steps mostly, lands on chord
+// tones when it holds a note, and glides between close notes.
+const CELLS = {
+    short: [[0, 2], [0, 2, 4], [0, 3, 6], [0, 2, 3]],
+    sync: [[2, 4], [3, 6], [1, 3, 6], [3, 4, 6]],
+    held: [[0], [2], [0, 6]],
+};
+function vocalUnit(c, type, b0, singBars, r) {
+    const st = c.st, sc = st.melodyScale, L = sc.length, v = st.voice;
+    const chorus = type === 'chorus';
+    const base = 12;
+    // register window in scale degrees from semitone limits
+    const lo = Math.ceil(((v.lo + (chorus ? 2 : 0)) / 12) * L), hi = Math.floor(((v.hi + (chorus ? 3 : 0)) / 12) * L);
+    let deg = Math.round((lo + hi) / 2) + (r() < 0.5 ? -1 : 1);
+    let dir = r() < 0.5 ? -1 : 1;
+    const out = [];
+    let syl = Math.floor(r() * v.sylls.length);
+    for (let b = 0; b < singBars; b++) {
+        for (let half = 0; half < 2; half++) {
+            const lastHalf = b === singBars - 1 && half === 1;
+            const kind = lastHalf || r() < v.held * (chorus ? 1.3 : 1) ? 'held' : r() < v.sync ? 'sync' : 'short';
+            const cell = pick(r, CELLS[kind]);
+            cell.forEach((off, k) => {
+                const s = b * 16 + half * 8 + off;
+                const next = cell[k + 1] !== undefined ? b * 16 + half * 8 + cell[k + 1] : b * 16 + half * 8 + 8;
+                const held = kind === 'held' && k === cell.length - 1;
+                // meander: momentum, mostly steps, an occasional leap followed by a step back
+                if (r() < 0.3)
+                    dir = -dir;
+                let step = r() < 0.78 ? 1 : 2;
+                if (r() < 0.08) {
+                    step = 3;
+                }
+                deg += dir * step;
+                if (deg > hi) {
+                    deg = hi - 1;
+                    dir = -1;
+                }
+                if (deg < lo) {
+                    deg = lo + 1;
+                    dir = 1;
+                }
+                const bar = b0 + b;
+                if (held || off === 0)
+                    deg = nearest(chordDegs(c, sc, bar, lo, hi, base), deg);
+                const prev = out[out.length - 1];
+                const n = noteOf(c, sc, deg, base);
+                const e = { s, n, d: held ? Math.max(1, Math.min(7 - off, Math.max(3, 7 - off))) : Math.max(1, Math.min(next - s, 3)), v: held ? 0.82 : 0.72 };
+                e.syl = v.sylls[(syl = (syl + (r() < 0.6 ? 0 : 1)) % v.sylls.length)];
+                if (prev && Math.abs(prev.n - n) <= 4 && r() < v.glide)
+                    e.gl = 1;
+                if (lastHalf && k === cell.length - 1)
+                    e.end = 1;
+                out.push(e);
+            });
+        }
+    }
+    void L;
+    return out;
+}
+function makeVocal(c, r) {
+    const units = new Map();
+    const out = [];
+    for (const sec of c.sections) {
+        const t = sec.type;
+        if (t !== 'verse' && t !== 'chorus' && t !== 'bridge')
+            continue;
+        for (let u = 0; u * 4 < sec.bars; u++) {
+            const unitBars = Math.min(4, sec.bars - u * 4);
+            const sing = t === 'chorus' ? Math.min(unitBars, 4 - Math.min(1, c.st.voice.restBars)) : Math.max(1, unitBars - c.st.voice.restBars);
+            const variant = t === 'chorus' ? 0 : u % 2; // every chorus is the same hook
+            const key = `${t}:${variant}:${sing}`;
+            if (!units.has(key))
+                units.set(key, vocalUnit(c, t, sec.start + u * 4, sing, r('vocal.' + key)));
+            for (const e of units.get(key))
+                out.push({ ...e, s: (sec.start + u * 4) * STEPS + e.s });
+        }
+    }
+    return out;
+}
+// ---- LEAD GUITAR: answers the vocal in its rests, then takes the solo -----------------
+function makeLead(c, r) {
+    const st = c.st, sc = st.melodyScale, L = sc.length, base = 24;
+    const out = [];
+    const rr = r('lead');
+    const lo = L, hi = 3 * L;
+    let deg = 2 * L;
+    for (let b = 0; b < c.bars - 1; b++) {
+        const bi = c.barInfo[b];
+        const solo = bi.type === 'solo';
+        const answering = (bi.part === 'verse' || bi.part === 'chorus') && ![...Array(16).keys()].some((i) => c.vocalBusy.has(b * 16 + i));
+        if (!solo && !answering)
+            continue;
+        const density = solo ? 0.8 : 0.55;
+        for (let i = 0; i < 16; i += 2) {
+            if (!solo && i < 2)
+                continue; // leave a breath after the vocal
+            if (rr() > density)
+                continue;
+            const strong = i % 8 === 0;
+            deg = strong ? nearest(chordDegs(c, sc, b, lo, hi, base), deg + Math.round(gauss(rr))) : clamp(deg + (rr() < 0.5 ? -1 : 1), lo, hi);
+            const sixteen = solo && rr() < 0.35 && i < 14;
+            out.push({ s: b * 16 + i, n: noteOf(c, sc, deg, base), d: sixteen ? 1 : 2, v: strong ? 0.82 : 0.7 });
+            if (sixteen)
+                out.push({ s: b * 16 + i + 1, n: noteOf(c, sc, clamp(deg + 1, lo, hi), base), d: 1, v: 0.66 });
+        }
+    }
+    out.push({ s: c.endStep, n: c.root + 24, d: 16, v: 0.8 });
+    return out;
+}
+// ---- BACKING: long "ooh" pads on chord thirds in choruses (never doubles the lead vocal rhythm)
+function makeBacking(c) {
+    const out = [];
+    for (let b = 0; b < c.bars - 1; b++) {
+        const bi = c.barInfo[b];
+        if (bi.part !== 'chorus')
+            continue;
+        const n = c.root + 12 + c.chordOffset(b) + c.third(b);
+        out.push({ s: b * 16, n: n < c.root + 19 ? n + 12 : n, d: 14, v: 0.6, syl: 4 });
+    }
+    return out;
+}
+// ---- ARRANGEMENT -----------------------------------------------------------------------
+function stemKind3(role, idx) {
+    if (role === 'guitar')
+        return idx === 0 ? 'rhythm' : 'lead';
+    if (role === 'vocals')
+        return idx === 0 ? 'vocals' : 'backing';
+    return role;
+}
+function grooveFor(c, b) {
+    const bi = c.barInfo[b];
+    return bi.part === 'intro' ? c.st.grooves.intro : bi.part === 'chorus' ? c.st.grooves.chorus : bi.part === 'turn' ? c.st.grooves.turn : c.st.grooves.verse;
+}
+const partKey = (bi) => (bi.part === 'chorus' ? 'chorus' : bi.part === 'turn' ? 'turn' : 'verse');
+function idealPart3(kind, c, m) {
+    const ev = [];
+    const hit = (s, o) => ev.push({ s, ...o });
+    const st = c.st, skill = m.skill, flair = (m.flair ?? 50) / 100;
+    if (kind === 'drums') {
+        const r = stream(c.seed, 'v3', 'drums.fill');
+        for (let b = 0; b < c.bars; b++) {
+            const bi = c.barInfo[b];
+            if (bi.final) {
+                hit(b * 16, { drum: 'k', v: 1 });
+                hit(b * 16, { drum: 'c', v: 1 });
+                hit(b * 16, { drum: 't2', v: 0.85 });
+                continue;
+            }
+            let gr = grooveFor(c, b);
+            if (skill < 45 && gr.k.split('x').length > 6)
+                gr = { ...gr, k: 'x.......x.......' }; // weak drummers can't play double kick
+            const fill = bi.last && !c.barInfo[b + 1]?.final ? (skill >= 70 ? 8 : 4) : 0;
+            const lanes = [['k', 'k', 0.92], ['s', 's', 0.88], ['h', 'h', 0.5], ['o', 'o', 0.5], ['r', 'h', 0.55], ['c', 'c', 0.7], ['t', 't2', 0.6]];
+            for (let i = 0; i < 16 - fill; i++)
+                for (const [lane, id, v] of lanes) {
+                    const p = gr[lane];
+                    if (!p || p[i] !== 'x')
+                        continue;
+                    hit(b * 16 + i, { drum: lane === 'r' ? 'r' : id, v: lane === 'h' && i % 4 === 0 ? v + 0.12 : lane === 'r' ? 0.42 : v });
+                }
+            if (bi.i === 0 && b > 0)
+                hit(b * 16, { drum: 'c', v: 0.9 });
+            if (fill) {
+                const dens = lerp(0.5, 1, skill / 100), seq = ['s', 's', 't1', 't1', 't2', 't2', 's', 'k'];
+                for (let i = 16 - fill; i < 16; i++)
+                    if (r() < dens || i === 16 - fill)
+                        hit(b * 16 + i, { drum: seq[Math.floor(((i - (16 - fill)) / fill) * 8)], v: 0.72 + 0.02 * (i % 8) });
+            }
+        }
+    }
+    else if (kind === 'bass') {
+        for (let b = 0; b < c.bars; b++) {
+            const bi = c.barInfo[b], rt = c.root + c.chordOffset(b) - st.bassOctave;
+            if (bi.final) {
+                hit(b * 16, { n: rt, d: 16, v: 1 });
+                continue;
+            }
+            const pat = bi.part === 'intro' ? st.bass.verse : st.bass[partKey(bi)];
+            const nextRt = c.root + c.chordOffset(b + 1) - st.bassOctave;
+            for (let i = 0; i < 16; i++) {
+                const t = pat[i];
+                if (t === '.' || t === '-')
+                    continue;
+                let n = t === 'O' ? rt + 12 : t === 'F' ? rt + c.fifth(b) : t === 'W' ? rt + (flair > 0.5 ? 9 : 5) : t === 'A' ? nextRt + (nextRt > rt ? -1 : 1) : rt;
+                if (st.mode === 'phrygian' && t === 'R' && i % 4 !== 0 && flair > 0.7 && i === 14)
+                    n = rt + 1;
+                let d = 1;
+                while (i + d < 16 && pat[i + d] === '.') {
+                    if (d >= 3)
+                        break;
+                    d++;
+                }
+                hit(b * 16 + i, { n, d: style(c) === 'metal' ? 1 : d, v: i % 4 === 0 ? 0.92 : 0.74 });
+            }
+        }
+    }
+    else if (kind === 'rhythm') {
+        let li = 0;
+        for (let b = 0; b < c.bars; b++) {
+            const bi = c.barInfo[b], rt = c.root + c.chordOffset(b);
+            const power = [rt, rt + 7, rt + 12];
+            const open = [rt, rt + c.third(b) + 12, rt + 7, rt + 12];
+            if (bi.final) {
+                hit(b * 16, { n: style(c) === 'pop' || style(c) === 'indie' ? open : power, d: 16, v: 1 });
+                continue;
+            }
+            const riff = bi.part === 'intro' ? st.riffs.verse : st.riffs[partKey(bi)];
+            const arp = [rt + 12, rt + c.third(b) + 12, rt + 19, rt + 14, rt + 7]; // kept below the vocal register
+            for (let i = 0; i < 16; i++) {
+                const t = riff[i];
+                if (t === '.' || t === '-')
+                    continue;
+                let d = 1;
+                while (i + d < 16 && riff[i + d] === '-')
+                    d++;
+                if (t === 'P')
+                    hit(b * 16 + i, { n: power, d: Math.max(d, 2), v: i % 4 === 0 ? 0.96 : 0.84 });
+                else if (t === 'M')
+                    hit(b * 16 + i, { n: power, d: 1, v: 0.82, pm: true });
+                else if (t === 'm')
+                    hit(b * 16 + i, { n: rt, d: 1, v: 0.86, pm: true });
+                else if (t === 'N')
+                    hit(b * 16 + i, { n: c.root + 12 + st.melodyScale[st.lick[li++ % st.lick.length] % st.melodyScale.length], d: Math.max(d, 1), v: 0.8 });
+                else if (t === 'C')
+                    hit(b * 16 + i, { n: open, d: Math.max(d, 2), v: i % 8 === 0 ? 0.9 : 0.74 });
+                else if (t === 'x')
+                    hit(b * 16 + i, { n: open, d: 1, v: 0.5, pm: true });
+                else if (t === 'A')
+                    hit(b * 16 + i, { n: arp[(i / 2) % arp.length | 0], d: 2, v: 0.7 });
+            }
+        }
+    }
+    else if (kind === 'keys') {
+        for (let b = 0; b < c.bars; b++) {
+            const bi = c.barInfo[b], rt = c.root + c.chordOffset(b) + st.keys.octave;
+            const chord = [rt, rt + c.third(b), rt + c.fifth(b), ...st.keys.add.map((a) => rt + a)];
+            if (bi.final) {
+                hit(b * 16, { n: chord, d: 16, v: 0.6 });
+                continue;
+            }
+            if (bi.part === 'intro')
+                continue;
+            const busy = (i) => c.vocalBusy.has(b * 16 + i);
+            switch (st.keys.mode) {
+                case 'piano':
+                    for (const i of bi.part === 'chorus' ? [0, 3, 6, 10] : [0, 6, 10])
+                        hit(b * 16 + i, { n: chord, d: 3, v: i === 0 ? 0.7 : 0.6 });
+                    break;
+                case 'pad':
+                case 'organ':
+                    hit(b * 16, { n: chord, d: 16, v: 0.55 });
+                    break;
+                case 'stabs':
+                    for (const i of [2, 6, 10, 14])
+                        hit(b * 16 + i, { n: chord, d: 1, v: 0.6 });
+                    break;
+                case 'arp':
+                    for (let i = 0; i < 16; i += 2)
+                        if (!busy(i) || i % 4 === 0)
+                            hit(b * 16 + i, { n: chord[(i / 2) % chord.length], d: 2, v: 0.5 });
+                    break;
+            }
+        }
+    }
+    else if (kind === 'vocals')
+        for (const e of c.vocal)
+            ev.push({ ...e });
+    else if (kind === 'backing')
+        for (const e of c.backing)
+            ev.push({ ...e });
+    else if (kind === 'lead')
+        for (const e of c.lead)
+            ev.push({ ...e });
+    ev.sort((a, b) => a.s - b.s);
+    return ev;
+}
+const style = (c) => c.style;
+
+return { compose3, stemKind3, idealPart3 };
+})();
+const __m11 = (() => {
+// generator3.mts -- generator v3 entry point. FROZEN once released (see SPEC section 8).
+// Reuses the v2 performance layer and trait registry unchanged (they are frozen too).
+const { clamp, round, stream, walk } = __m5;
+const { perform, profile, perfSeedParts } = __m4;
+const { compose3, idealPart3, stemKind3 } = __m12;
+const { RING_SECONDS, STEM_ENTRY3, STEPS, STYLES3 } = __m13;
+const GENERATOR_VERSION_3 = 3;
+function generatePlan3(song, band, ctx = { kind: 'studio', id: 'default' }) {
+    const c = compose3(song.seed, song.style);
+    const st = STYLES3[song.style];
+    const members = band.members.filter((m) => m.active !== false);
+    const total = c.bars * STEPS;
+    const profs = new Map(members.map((m) => [m.id, profile(m, song.seed, ctx)]));
+    const eff = members.map((m) => profs.get(m.id).effective * 100);
+    const mean = eff.reduce((a, b) => a + b, 0) / Math.max(1, eff.length);
+    const min = eff.length ? Math.min(...eff) : 0;
+    const cohesion = clamp((0.5 * mean + 0.3 * min) / 100 + 0.2 * (band.chemistry ?? 0.5), 0, 1);
+    const shared = walk(stream(...perfSeedParts(song.seed, ctx), 'flex'), total, 0.004);
+    const count = {};
+    const stems = [];
+    const stats = {};
+    for (const m of members) {
+        const idx = (count[m.role] = (count[m.role] ?? 0) + 1) - 1;
+        const kind = stemKind3(m.role, idx);
+        const ideal = idealPart3(kind, c, m);
+        const { events, report } = perform(ideal, m, { songSeed: song.seed, ctx, kind, bars: c.bars, stepDur: c.stepDur, swing: st.swing, cohesion, shared, prof: profs.get(m.id) });
+        // indie singers sit a touch behind the beat (style feel, not a mistake)
+        if ((kind === 'vocals' || kind === 'backing') && st.voice.behind)
+            for (const e of events)
+                e.off = round((e.off ?? 0) + st.voice.behind, 5);
+        stats[m.id] = report;
+        const k = STEM_ENTRY3[kind];
+        stems.push({ id: m.id, kind, role: m.role, entry: k.entry, pan: k.pan, drive: round(kind === 'rhythm' ? st.drive : kind === 'lead' ? Math.max(0.3, st.drive) : kind === 'bass' ? st.drive * 0.3 : 0, 3), events });
+    }
+    return {
+        schema: 2, generator: GENERATOR_VERSION_3, seed: song.seed, style: song.style, bpm: c.bpm, root: c.root, scale: st.mode,
+        stepDur: c.stepDur, swing: st.swing, bars: c.bars, endStep: c.endStep, sections: c.sections, cohesion: round(cohesion, 3),
+        context: { ...ctx }, stems, stats,
+    };
+}
+const planSeconds3 = (p) => p.bars * STEPS * p.stepDur + RING_SECONDS;
+
+return { GENERATOR_VERSION_3, generatePlan3, planSeconds3 };
+})();
+const __m14 = (() => {
+// sha256.mts -- small synchronous SHA-256 (UTF-8 input, hex output). Same on every engine.
+const K = new Uint32Array([
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
+    0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,
+    0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
+    0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+]);
+function sha256(text) {
+    const bytes = new TextEncoder().encode(text);
+    const len = bytes.length, bitLen = len * 8;
+    const n = ((len + 9 + 63) >> 6) << 6;
+    const m = new Uint8Array(n);
+    m.set(bytes);
+    m[len] = 0x80;
+    const dv = new DataView(m.buffer);
+    dv.setUint32(n - 8, Math.floor(bitLen / 4294967296));
+    dv.setUint32(n - 4, bitLen >>> 0);
+    const H = new Uint32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
+    const W = new Uint32Array(64);
+    const rotr = (x, r) => (x >>> r) | (x << (32 - r));
+    for (let off = 0; off < n; off += 64) {
+        for (let i = 0; i < 16; i++)
+            W[i] = dv.getUint32(off + i * 4);
+        for (let i = 16; i < 64; i++) {
+            const s0 = rotr(W[i - 15], 7) ^ rotr(W[i - 15], 18) ^ (W[i - 15] >>> 3);
+            const s1 = rotr(W[i - 2], 17) ^ rotr(W[i - 2], 19) ^ (W[i - 2] >>> 10);
+            W[i] = (W[i - 16] + s0 + W[i - 7] + s1) | 0;
+        }
+        let [a, b, c, d, e, f, g, h] = H;
+        for (let i = 0; i < 64; i++) {
+            const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+            const t1 = (h + S1 + ((e & f) ^ (~e & g)) + K[i] + W[i]) | 0;
+            const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+            const t2 = (S0 + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+            h = g;
+            g = f;
+            f = e;
+            e = (d + t1) | 0;
+            d = c;
+            c = b;
+            b = a;
+            a = (t1 + t2) | 0;
+        }
+        H[0] += a;
+        H[1] += b;
+        H[2] += c;
+        H[3] += d;
+        H[4] += e;
+        H[5] += f;
+        H[6] += g;
+        H[7] += h;
+    }
+    return Array.from(H, (x) => x.toString(16).padStart(8, '0')).join('');
+}
+
+return { sha256 };
+})();
+const __m17 = (() => {
+const LOOP_BANKS = {
+    "rm-loops-indie@1#134ada3420f8": { "ref": "rm-loops-indie@1#134ada3420f8", "genre": "indie", "bpm": 130, "beatsPerBar": 4, "loops": [{ "id": "drums-shorty", "role": "drums", "sections": ["intro", "verse", "chorus", "turnaround", "outro"], "bars": 16 }, { "id": "drums-gunhild", "role": "drums", "sections": ["intro", "verse", "chorus", "turnaround", "outro"], "bars": 8 }, { "id": "bass-dirty", "role": "bass", "sections": ["verse", "chorus", "turnaround", "outro"], "bars": 8 }, { "id": "bass-140", "role": "bass", "sections": ["verse", "chorus", "turnaround", "outro"], "bars": 4 }, { "id": "gtr-slowcore", "role": "guitar", "sections": ["intro", "verse", "turnaround", "outro"], "bars": 8 }, { "id": "gtr-y2k", "role": "guitar", "sections": ["verse", "chorus", "turnaround", "outro"], "bars": 12 }] },
+};
+const DEFAULT_LOOP_BANK = "rm-loops-indie@1#134ada3420f8";
+
+return { LOOP_BANKS, DEFAULT_LOOP_BANK };
+})();
+const __m16 = (() => {
+// compose4.mts -- the ARRANGEMENT of a v4 song: which loop each stem plays, beat by beat.
+// FROZEN once released. Depends on the song seed and the loop bank only, never on the band.
+//
+// Same rules as v1-v3 (see rng.mts): + - * / and the seeded streams only, so a song is the
+// same on every device.
+const { pick, round, stream } = __m5;
+const { LOOP_BANKS } = __m17;
+const MAX_SECONDS4 = 60;
+const MIN_SECONDS4 = 45;
+const RING4 = 2; // the final hit rings this long
+const RATE_RANGE = 0.05; // +-5% tempo; pitch moves with it (under a semitone)
+const PART_ROLES = ['drums', 'bass', 'guitar'];
+/** Song shapes in bars. The last section is always a one-bar final hit that rings out. */
+const TEMPLATES4 = [
+    ['I2 V8 C8 T4 C8', [['intro', 2], ['verse', 8], ['chorus', 8], ['turnaround', 4], ['chorus', 8], ['final', 1]]],
+    ['I4 V8 C8 T2 C8', [['intro', 4], ['verse', 8], ['chorus', 8], ['turnaround', 2], ['chorus', 8], ['final', 1]]],
+    ['I4 V8 C4 T4 C8', [['intro', 4], ['verse', 8], ['chorus', 4], ['turnaround', 4], ['chorus', 8], ['final', 1]]],
+    ['I2 V8 C8 T2 C8', [['intro', 2], ['verse', 8], ['chorus', 8], ['turnaround', 2], ['chorus', 8], ['final', 1]]],
+    ['I4 V4 C8 T4 C8', [['intro', 4], ['verse', 4], ['chorus', 8], ['turnaround', 4], ['chorus', 8], ['final', 1]]],
+    ['I2 V4 C8 T4 C8', [['intro', 2], ['verse', 4], ['chorus', 8], ['turnaround', 4], ['chorus', 8], ['final', 1]]],
+    ['I4 V8 C8 T4 C4', [['intro', 4], ['verse', 8], ['chorus', 8], ['turnaround', 4], ['chorus', 4], ['final', 1]]],
+];
+const SECTION_DB = { intro: -3, verse: -2, chorus: 0, turnaround: -2, final: 0 };
+const INTROS = ['guitarAlone', 'drumsFirst', 'band', 'riffBuild'];
+const VERSES = ['full', 'drumsBassFirst', 'guitarBassFirst'];
+const TURNS = ['breakdown', 'guitarAlone', 'chop', 'stopTime'];
+function bankIndex(ref) {
+    const b = LOOP_BANKS[ref];
+    if (!b)
+        throw new Error(`Loop bank ${ref} is not in this build`);
+    return b;
+}
+const ids = (bank, role, tag) => bank.loops.filter((l) => l.role === role && l.sections.includes(tag)).map((l) => l.id);
+function choose(r, list) { return list.length ? pick(r, list) : null; }
+function compose4(seed, ref) {
+    const bank = bankIndex(ref);
+    const bpb = bank.beatsPerBar;
+    const r = stream(seed, 'v4', 'arrange');
+    const rate = round(1 - RATE_RANGE + 2 * RATE_RANGE * r(), 3);
+    const bpm = round(bank.bpm * rate, 2);
+    const barSec = (bpb * 60) / bpm;
+    const fits = TEMPLATES4.filter(([, t]) => { const s = t.reduce((a, [, n]) => a + n, 0) * barSec + RING4; return s <= MAX_SECONDS4 && s >= MIN_SECONDS4; });
+    const [tplName, tpl] = pick(r, fits.length ? fits : TEMPLATES4.slice(-1));
+    // loops for this song
+    const drums = choose(r, ids(bank, 'drums', 'verse'));
+    const bass = choose(r, ids(bank, 'bass', 'verse'));
+    const verseG = choose(r, ids(bank, 'guitar', 'verse'));
+    const chorusList = ids(bank, 'guitar', 'chorus');
+    const chorusG = choose(r, chorusList.filter((x) => x !== verseG)) ?? choose(r, chorusList) ?? verseG;
+    const introList = ids(bank, 'guitar', 'intro');
+    const introG = verseG && introList.includes(verseG) ? verseG : (choose(r, introList) ?? verseG);
+    const intro = pick(r, INTROS), verse = pick(r, VERSES), turn = pick(r, TURNS);
+    const loopBars = (id) => (id ? bank.loops.find((l) => l.id === id).bars : 1);
+    const sections = [];
+    let bar = 0;
+    for (const [type, n] of tpl) {
+        sections.push({ type, start: bar, bars: n, db: SECTION_DB[type] });
+        bar += n;
+    }
+    const bars = bar;
+    // where in each loop a section starts (choruses share theirs so the hook repeats)
+    const phase = {};
+    const phaseFor = (sec, role, loop) => {
+        const key = sec.type + ':' + role + ':' + loop;
+        if (phase[key] === undefined)
+            phase[key] = loopBars(loop) >= 2 * sec.bars && r() < 0.5 ? sec.bars : 0;
+        return phase[key];
+    };
+    const fillAt = [];
+    for (const sec of sections)
+        if (sec.type !== 'final' && sec.type !== 'turnaround' && sec.bars >= 4 && r() < 0.45)
+            fillAt.push(sec.start + sec.bars - 1);
+    const fillKind = {};
+    for (const b of fillAt)
+        fillKind[b] = r() < 0.6 ? 'stutter' : 'stop';
+    const parts = {};
+    const loopFor = {
+        drums: () => drums,
+        bass: () => bass,
+        guitar: (sec) => (sec.type === 'intro' ? introG : sec.type === 'chorus' || sec.type === 'final' ? chorusG : verseG),
+    };
+    for (const role of PART_ROLES) {
+        const out = [];
+        for (const sec of sections) {
+            const loop = loopFor[role](sec);
+            if (!loop)
+                continue;
+            const lb = loopBars(loop), ph = phaseFor(sec, role, loop);
+            for (let k = 0; k < sec.bars; k++) {
+                const b = sec.start + k, half = k < sec.bars / 2;
+                if (!plays(role, sec.type, k, sec.bars, half, intro, verse, turn))
+                    continue;
+                const srcBar = (ph + k) % lb;
+                if (sec.type === 'final') { // one hit, held and faded by the renderer
+                    const hold = role === 'drums' ? 1.6 : round(barSec * 0.5 + RING4, 3);
+                    out.push({ i: b * bpb, l: loop, s: 0, h: hold });
+                    continue;
+                }
+                for (let q = 0; q < bpb; q++) {
+                    let sq = q;
+                    if (sec.type === 'turnaround' && turn === 'chop' && k < sec.bars - 1 && role !== 'bass')
+                        sq = q % 2; // half-bar chop
+                    if (sec.type === 'turnaround' && turn === 'stopTime' && k < sec.bars - 1 && q > 0)
+                        continue; // hits on 1 only
+                    if (fillKind[b] === 'stutter' && q === bpb - 1 && role !== 'bass')
+                        sq = q - 1; // repeat beat 3
+                    if (fillKind[b] === 'stop' && q === bpb - 1)
+                        continue; // everyone stops on 4
+                    const sl = { i: b * bpb + q, l: loop, s: srcBar * bpb + sq };
+                    if (sec.type === 'turnaround' && turn === 'stopTime' && k < sec.bars - 1)
+                        sl.h = round((60 / bpm) * 1.5, 3);
+                    out.push(sl);
+                }
+            }
+        }
+        if (out.length)
+            parts[role] = out;
+    }
+    const arrangement = { template: tplName, drums, bass, verseGuitar: verseG, chorusGuitar: chorusG, intro, verse, turnaround: turn, fills: fillAt.length };
+    return { bank, rate, bpm, bars, sections, arrangement, parts };
+}
+/** Which stems play in a bar. The drop-outs are what make a verse feel like a verse. */
+function plays(role, type, k, n, half, intro, verse, turn) {
+    if (type === 'intro') {
+        if (intro === 'guitarAlone')
+            return role === 'guitar';
+        if (intro === 'drumsFirst')
+            return role === 'drums' || (role === 'guitar' && !half);
+        if (intro === 'riffBuild')
+            return role === 'guitar' || !half;
+        return true;
+    }
+    if (type === 'verse') {
+        if (verse === 'drumsBassFirst')
+            return role !== 'guitar' || !half;
+        if (verse === 'guitarBassFirst')
+            return role !== 'drums' || k >= 2;
+        return true;
+    }
+    if (type === 'turnaround') {
+        if (turn === 'breakdown')
+            return role !== 'guitar' || k === n - 1;
+        if (turn === 'guitarAlone')
+            return role === 'guitar' || k === n - 1;
+        return true;
+    }
+    return true;
+}
+
+return { MAX_SECONDS4, MIN_SECONDS4, RING4, RATE_RANGE, PART_ROLES, TEMPLATES4, bankIndex, compose4 };
+})();
+const __m15 = (() => {
+// generator4.mts -- generator v4 / engine "loop-v1". FROZEN once released.
+//
+// Song (arrangement) from compose4, then the PERFORMANCE: each member plays their loop part
+// beat by beat with tonight's timing, tuning and missed beats. Reuses the frozen v2 skill,
+// trait and gig-pressure model (perform.mts `profile` and `rates`) unchanged, so a member
+// means the same thing in every generator. Then the TONE: how the room and the desk sound.
+const { clamp, gauss, lerp, round, stream, walk } = __m5;
+const { perfSeedParts, profile, rates } = __m4;
+const { compose4, PART_ROLES, RING4 } = __m16;
+const { DEFAULT_LOOP_BANK } = __m17;
+const GENERATOR_VERSION_4 = 4;
+const ENGINE_4 = 'loop-v1';
+/** How the loop performance reads the shared skill model. Documented in the spec. */
+const LOOP_PERF = {
+    jitter: 0.5, // x rates().jitter: per-beat timing scatter
+    drift: 0.02, // personal drift (s) at zero cohesion and zero skill
+    flex: [0.012, 0.002], // shared band push/drag (s), low to high cohesion
+    missBeat: 0.5, // x rates().fumble: chance a beat is missed (bass, guitar)
+    studioMiss: 0.25, // studio misses are mostly punched in again
+    flub: 0.4, // x rates().fumble: drummer loses the place and repeats a beat
+    tune: 0.4, // x rates().detune: slow tuning wander (cents), bass and guitar
+    tuneJitter: 0.15, // x rates().detune: beat-to-beat pitch scatter
+    studioTune: 0.5, // studio tuning is checked between takes
+    slipSec: 0.03, // a beat this far off the band counts as an audible slip
+    slipCents: 20, // ...or this far out of tune
+    liveDynDb: [2.5, 0.3], // bar-to-bar level wobble live, low to high skill
+};
+/** The sound of each venue (live only). Sloppy bands add mud and harshness on top. */
+const VENUE_TONE = {
+    pub: { room: 0.22, mud: 3, harsh: 1 },
+    rockClub: { room: 0.28, mud: 2, harsh: 2 },
+    indieVenue: { room: 0.25, mud: 1.5, harsh: 1 },
+    punkSquat: { room: 0.18, mud: 3.5, harsh: 4 },
+    metalClub: { room: 0.3, mud: 2, harsh: 3 },
+    metalFest: { room: 0.12, mud: 1, harsh: 2.5 },
+    popArena: { room: 0.4, mud: 0.5, harsh: 0.5 },
+};
+const DEFAULT_TONE = { room: 0.25, mud: 2, harsh: 2 };
+const PART_OF = { drums: 'drums', bass: 'bass', guitar: 'guitar', keys: null, vocals: null };
+function generatePlan4(song, band, ctx = { kind: 'studio', id: 'default' }) {
+    const ref = song.loopBank ?? DEFAULT_LOOP_BANK;
+    const c = compose4(song.seed, ref);
+    if (song.style !== c.bank.genre)
+        throw new Error(`Loop bank ${ref} only plays ${c.bank.genre}; song is ${song.style}`);
+    const bpb = c.bank.beatsPerBar, total = c.bars * bpb, beatSec = 60 / c.bpm;
+    const studio = ctx.kind === 'studio';
+    const base = perfSeedParts(song.seed, ctx);
+    // who plays which part: the first active member of each role (keys and vocals have no loops in this bank)
+    const players = [];
+    for (const role of PART_ROLES) {
+        const m = band.members.find((x) => x.active !== false && PART_OF[x.role] === role);
+        if (m && c.parts[role])
+            players.push([role, m]);
+    }
+    const profs = new Map(players.map(([, m]) => [m.id, profile(m, song.seed, ctx)]));
+    const eff = players.map(([, m]) => profs.get(m.id).effective);
+    const mean = eff.reduce((a, b) => a + b, 0) / Math.max(1, eff.length);
+    const min = eff.length ? Math.min(...eff) : 0;
+    const cohesion = clamp(0.5 * mean + 0.3 * min + 0.2 * (band.chemistry ?? 0.5), 0, 1);
+    const shared = walk(stream(...base, 'v4flex'), total, lerp(LOOP_PERF.flex[0], LOOP_PERF.flex[1], cohesion));
+    const stems = [];
+    const stats = {};
+    for (const [role, m] of players) {
+        const prof = profs.get(m.id);
+        const rBar = stream(...base, m.id, 'v4bars'), rBeat = stream(...base, m.id, 'v4beats'), rWob = stream(...base, m.id, 'v4wobble');
+        const personal = walk(stream(...base, m.id, 'v4drift'), total, LOOP_PERF.drift * (1 - cohesion) * (1 - prof.effective));
+        const pitched = role !== 'drums';
+        const tuneAmp = rates(prof.effective, studio).detune * LOOP_PERF.tune * (studio ? LOOP_PERF.studioTune : 1);
+        const tune = pitched ? walk(stream(...base, m.id, 'v4tune'), total, tuneAmp) : null;
+        const barRates = Array.from({ length: c.bars }, () => rates(clamp(prof.effective - prof.wobble * Math.abs(gauss(rWob)), 0, 1), studio));
+        const dropped = new Set();
+        if (pitched)
+            for (let b = 1; b < c.bars - 1; b++)
+                if (rBar() < barRates[b].dropBar)
+                    dropped.add(b);
+        const barDb = Array.from({ length: c.bars }, () => (studio ? 0 : round(gauss(rBar) * lerp(LOOP_PERF.liveDynDb[0], LOOP_PERF.liveDynDb[1], prof.effective), 2)));
+        const report = { ideal: 0, played: 0, dropped: 0, wrong: 0, droppedBars: [...dropped], effectiveSkill: round(prof.effective * 100, 1), pressure: round(prof.pressure, 3), form: round(prof.form * 100, 1), traits: prof.traits };
+        const slices = [];
+        let prevSrc = -1;
+        for (const ideal of c.parts[role]) {
+            const s = { ...ideal };
+            const bar = Math.floor(s.i / bpb), rt = barRates[bar];
+            report.ideal++;
+            const ending = s.h !== undefined;
+            if (!ending && (dropped.has(bar) || (pitched && rBeat() < rt.fumble * LOOP_PERF.missBeat * (studio ? LOOP_PERF.studioMiss : 1)))) {
+                s.m = 1;
+                report.dropped++;
+                slices.push(s);
+                prevSrc = -1;
+                continue;
+            }
+            if (!ending && !pitched && prevSrc >= 0 && rBeat() < rt.fumble * LOOP_PERF.flub) {
+                s.p = prevSrc;
+                s.x = 1;
+            } // drummer loses the place and repeats a beat
+            const off = clamp(shared[s.i] + personal[s.i] + gauss(rBeat) * rt.jitter * LOOP_PERF.jitter, -0.06, 0.06);
+            s.off = round(off, 4);
+            if (tune)
+                s.det = round(clamp(tune[s.i] + gauss(rBeat) * rt.detune * LOOP_PERF.tuneJitter, -60, 60), 1);
+            if (Math.abs(off - shared[s.i]) > LOOP_PERF.slipSec || Math.abs(s.det ?? 0) > LOOP_PERF.slipCents)
+                s.x = 1;
+            if (s.x)
+                report.wrong++;
+            report.played++;
+            prevSrc = s.p ?? s.s;
+            slices.push(s);
+        }
+        stems.push({ id: m.id, role, slices, barDb });
+        stats[m.id] = report;
+    }
+    const sloppy = 1 - mean;
+    const vt = ctx.venue ? VENUE_TONE[ctx.venue] ?? DEFAULT_TONE : DEFAULT_TONE;
+    const tone = studio
+        ? { context: 'studio', venue: null, room: 0.06, mud: 0, harsh: 0, glue: 0.6 }
+        : { context: 'live', venue: ctx.venue ?? null, room: round(vt.room, 3), mud: round(vt.mud + 3 * sloppy, 2), harsh: round(vt.harsh + 3 * sloppy, 2), glue: 0.2 };
+    return {
+        schema: 4, generator: GENERATOR_VERSION_4, engine: ENGINE_4, loopBank: c.bank.ref, seed: song.seed, style: song.style,
+        bankBpm: c.bank.bpm, rate: c.rate, bpm: c.bpm, beatsPerBar: bpb, bars: c.bars, ring: RING4,
+        sections: c.sections, arrangement: c.arrangement, context: { ...ctx }, tone, stems, stats,
+    };
+}
+/** Song length in seconds: every bar plus the ring-out of the final hit. */
+const planSeconds4 = (p) => (p.bars * p.beatsPerBar * 60) / p.bpm + p.ring;
+
+return { GENERATOR_VERSION_4, ENGINE_4, LOOP_PERF, VENUE_TONE, generatePlan4, planSeconds4 };
+})();
+const __m9 = (() => {
+// songs.mts -- song and recording records, and the registry of frozen generators.
+//
+// The game stores records, never generator code. To play a song, look up the generator
+// the song was made with and run it. Old generators are never edited, only added to.
+const { composePlan: composeV1 } = __m10;
+const { generatePlan, planSeconds } = __m6;
+const { GENERATOR_VERSION_3, generatePlan3 } = __m11;
+const { sha256 } = __m14;
+const { GENERATOR_VERSION_4, generatePlan4, planSeconds4 } = __m15;
+const { DEFAULT_LOOP_BANK } = __m17;
+const { STYLES } = __m2;
+const GENERATORS = {
+    // v1: round 1 spike, frozen. One 8-bar loop, no gig or context support.
+    1: { generate: (song, band) => composeV1({ ...band, style: song.style }, { seed: song.seed }) },
+    2: { generate: (song, band, ctx) => generatePlan(song, band, ctx) },
+    // v3: round 3. Songs <= 60 s, genre idioms, independent wordless vocals.
+    3: { generate: (song, band, ctx) => generatePlan3(song, band, ctx) },
+    // v4: round 4, engine 'loop-v1'. Arrangements of real loops from a versioned loop bank.
+    4: { generate: (song, band, ctx) => generatePlan4(song, band, ctx) },
+};
+/** The loop engine. Becomes CURRENT_GENERATOR once Joe signs round 4 off by ear. */
+const LOOP_GENERATOR = GENERATOR_VERSION_4;
+const CURRENT_GENERATOR = GENERATOR_VERSION_3;
+function regenerate(song, band, ctx) {
+    const g = GENERATORS[song.generatorVersion];
+    if (!g)
+        throw new Error(`Song needs generator v${song.generatorVersion}, which this build does not include`);
+    return g.generate(song, band, ctx);
+}
+/** The reference band used to fingerprint a composition: everyone, perfect skill, no traits. */
+function referenceBand(style) {
+    const roles = [['drums1', 'drums'], ['bass1', 'bass'], ['gtr1', 'guitar'], ['keys1', 'keys'], ['vox1', 'vocals'], ['gtr2', 'guitar'], ['vox2', 'vocals']];
+    return { style, chemistry: 1, members: roles.map(([id, role]) => ({ id, role, skill: 100, flair: 50 })) };
+}
+/** Hash of what makes the song this song: tempo, key, structure and every ideal note. */
+function fingerprint(plan) {
+    if (plan.schema === 4) {
+        const q = plan; // the arrangement: bank, tempo, structure and every beat's loop and source beat
+        return sha256(JSON.stringify({ bank: q.loopBank, rate: q.rate, sections: q.sections, stems: q.stems.map((s) => [s.role, s.slices.map((x) => [x.i, x.l, x.s, x.h ?? 0])]) }));
+    }
+    const p = plan;
+    const core = {
+        bpm: p.bpm, root: p.root, bars: p.bars, sections: p.sections ?? null,
+        stems: p.stems.map((s) => [s.kind, s.events.map((e) => [e.s, e.n ?? e.drum, e.d ?? 0])]),
+    };
+    return sha256(JSON.stringify(core));
+}
+function createSong(opts) {
+    const generatorVersion = opts.generatorVersion ?? CURRENT_GENERATOR;
+    if (!STYLES[opts.style])
+        throw new Error('Unknown style ' + opts.style);
+    if (generatorVersion === GENERATOR_VERSION_4) {
+        const loopBank = opts.loopBank ?? DEFAULT_LOOP_BANK;
+        const ref4 = generatePlan4({ seed: opts.seed >>> 0, style: opts.style, loopBank }, referenceBand(opts.style), { kind: 'studio', id: 'fingerprint' });
+        return {
+            recordSchema: 1, id: opts.id, title: opts.title, seed: opts.seed >>> 0, style: opts.style, generatorVersion, loopBank,
+            bars: ref4.bars, bpm: ref4.bpm, durationSec: Math.round(planSeconds4(ref4)),
+            structure: ref4.sections.map((s) => s.type[0].toUpperCase() + s.bars).join(' '), fingerprint: fingerprint(ref4),
+        };
+    }
+    const ref = regenerate({ seed: opts.seed, style: opts.style, generatorVersion }, referenceBand(opts.style), { kind: 'studio', id: 'fingerprint' });
+    return {
+        recordSchema: 1, id: opts.id, title: opts.title, seed: opts.seed >>> 0, style: opts.style, generatorVersion,
+        bars: ref.bars, bpm: ref.bpm, durationSec: Math.round(planSeconds(ref)),
+        structure: ref.sections ? ref.sections.map((s) => s.type[0].toUpperCase() + s.bars).join(' ') : 'loop8',
+        fingerprint: fingerprint(ref),
+    };
+}
+/** Check a stored song still regenerates as the same composition. */
+function verifySong(song) {
+    const ref = regenerate(song, referenceBand(song.style), { kind: 'studio', id: 'fingerprint' });
+    return fingerprint(ref) === song.fingerprint;
+}
+function createRecording(song, lineup, takeId, soundBank) {
+    if (song.loopBank)
+        soundBank = undefined; // v4: the loop bank is part of the song, recorded below
+    const context = { kind: 'studio', id: takeId };
+    const snap = JSON.parse(JSON.stringify({ ...lineup, style: song.style }));
+    const plan = regenerate(song, snap, context);
+    return {
+        plan,
+        record: { recordSchema: 1, id: `${song.id}:${takeId}`, songId: song.id, generatorVersion: song.generatorVersion, context, lineup: snap, planHash: sha256(JSON.stringify(plan)), ...(soundBank ? { soundBank } : {}), ...(song.loopBank ? { loopBank: song.loopBank } : {}) },
+    };
+}
+/** Replays a recording. Throws if the regenerated plan no longer matches what was recorded. */
+function playRecording(song, rec) {
+    const plan = regenerate(song, rec.lineup, rec.context);
+    if (sha256(JSON.stringify(plan)) !== rec.planHash)
+        throw new Error(`Recording ${rec.id} no longer regenerates identically`);
+    return plan;
+}
+function livePerformance(song, band, gig) {
+    return regenerate(song, { ...band, style: song.style }, { kind: 'live', id: gig.id, demand: gig.demand, ...(gig.venue ? { venue: gig.venue } : {}) });
+}
+// ---- round 3: sample banks -----------------------------------------------------------
+/** A recording's bank reference: 'bankId@version#first-12-of-bankHash'. */
+function bankRef(m) { return `${m.bankId}@${m.version}#${m.bankHash.slice(0, 12)}`; }
+function parseBankRef(ref) {
+    const m = /^([\w-]+)@(\d+)#([0-9a-f]{12})$/.exec(ref);
+    return m ? { bankId: m[1], version: +m[2], hash: m[3] } : null;
+}
+/** Which of the banks shipped in this build can play a recording exactly? null = none (fall back and flag it). */
+function resolveBank(ref, available) {
+    if (!ref)
+        return null;
+    const p = parseBankRef(ref);
+    return (p && available.find((b) => b.bankId === p.bankId && b.version === p.version && b.bankHash.startsWith(p.hash))) || null;
+}
+
+return { GENERATORS, LOOP_GENERATOR, CURRENT_GENERATOR, regenerate, referenceBand, fingerprint, createSong, verifySong, createRecording, playRecording, livePerformance, bankRef, parseBankRef, resolveBank };
+})();
+const __m18 = (() => {
+// review.mts -- gig reviews: how well the band PLAYED, and how well the band FIT the room.
+//
+// Playing quality comes from the plan's performance report (skill, pressure, traits).
+// Style fit comes from the distance between the band's style and the venue's crowd.
+// The two are kept separate on purpose: a tight set doesn't erase a genre clash, and a
+// perfect fit doesn't hide a sloppy set. Pure and deterministic. Not part of any frozen
+// generator version: review tuning can change without changing a song.
+/** Style as a point on four axes (0 to 1). Designers tune these. */
+const STYLE_AXES = {
+    punk: { heavy: 0.6, energy: 0.95, polish: 0.15, alt: 0.6 },
+    rock: { heavy: 0.55, energy: 0.65, polish: 0.5, alt: 0.35 },
+    metal: { heavy: 1.0, energy: 0.85, polish: 0.1, alt: 0.3 },
+    pop: { heavy: 0.05, energy: 0.55, polish: 1.0, alt: 0.1 },
+    indie: { heavy: 0.3, energy: 0.55, polish: 0.45, alt: 0.95 },
+};
+/**
+ * Distance between styles, 0 (same) to 1 (furthest pair). Derived once from STYLE_AXES
+ * (Euclidean distance, scaled by the largest pair) and stored as a table so every device
+ * gets exactly the same numbers (no square roots at run time). Regenerate if the axes change.
+ */
+const STYLE_DISTANCE = {
+    punk: { punk: 0, rock: 0.388, metal: 0.377, pop: 0.883, indie: 0.501 },
+    rock: { punk: 0.388, rock: 0, metal: 0.469, pop: 0.557, indie: 0.486 },
+    metal: { punk: 0.377, rock: 0.469, metal: 0, pop: 1, indie: 0.781 },
+    pop: { punk: 0.883, rock: 0.557, metal: 1, pop: 0, indie: 0.768 },
+    indie: { punk: 0.501, rock: 0.486, metal: 0.781, pop: 0.768, indie: 0 },
+};
+function styleDistance(a, b) { return STYLE_DISTANCE[a][b]; }
+const VENUES = [
+    { id: 'pub', name: 'Local pub', crowd: { rock: 0.3, pop: 0.2, punk: 0.2, indie: 0.2, metal: 0.1 }, openness: 0.8 },
+    { id: 'rockClub', name: 'Rock club', crowd: { rock: 0.6, punk: 0.2, metal: 0.2 }, openness: 0.4 },
+    { id: 'indieVenue', name: 'Indie venue', crowd: { indie: 0.7, rock: 0.2, punk: 0.1 }, openness: 0.4 },
+    { id: 'punkSquat', name: 'Punk squat', crowd: { punk: 0.9, metal: 0.1 }, openness: 0.2 },
+    { id: 'metalClub', name: 'Metal club', crowd: { metal: 1 }, openness: 0.1 },
+    { id: 'metalFest', name: 'Metal festival', crowd: { metal: 0.8, rock: 0.2 }, openness: 0.55 },
+    { id: 'popArena', name: 'Pop arena', crowd: { pop: 0.8, indie: 0.2 }, openness: 0.5 },
+];
+/** Tuning. Calibrated so a near-flawless pop band at a metal festival tops out at 8/10 (Joe, 6 Dec). */
+const REVIEW = {
+    opennessRelief: 0.8, // how much openness forgives a mismatch
+    capK: 7.7, // review ceiling = 10 - capK * mismatch^2
+    crowdLoss: 0.5, // crowd enthusiasm lost at full mismatch
+    techWeight: 0.6, // final = techWeight * technical + (1 - techWeight) * crowd, then capped
+    errorsForZero: 0.25, // error rate (wrong + missed notes) that scores 0 for playing
+};
+const r1 = (x) => Math.round(x * 10) / 10;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+function styleFit(style, venue) {
+    let w = 0, sim = 0;
+    for (const [g, wt] of Object.entries(venue.crowd)) {
+        w += wt;
+        sim += wt * (1 - styleDistance(style, g));
+    }
+    const fit = w ? sim / w : 0;
+    const mismatch = clamp((1 - fit) * (1 - REVIEW.opennessRelief * venue.openness), 0, 1);
+    return { fit, mismatch };
+}
+function reviewGig({ plan, venue, fame = 0 }) {
+    const reports = Object.entries(plan.stats);
+    let wrong = 0, dropped = 0, ideal = 0;
+    for (const [, s] of reports) {
+        wrong += s.wrong;
+        dropped += s.dropped;
+        ideal += s.ideal;
+    }
+    const errRate = ideal ? (wrong + dropped) / ideal : 1;
+    const technicalScore = clamp(10 * (1 - errRate / REVIEW.errorsForZero), 0, 10);
+    const { fit, mismatch } = styleFit(plan.style, venue);
+    const styleFitScore = 10 * clamp(1 - mismatch, 0, 1);
+    const crowdScore = clamp(technicalScore * (1 - REVIEW.crowdLoss * mismatch) + fame, 0, 10);
+    const reviewCap = 10 - REVIEW.capK * mismatch * mismatch;
+    const raw = REVIEW.techWeight * technicalScore + (1 - REVIEW.techWeight) * crowdScore;
+    const finalReviewOutOf10 = Math.min(reviewCap, raw);
+    const flags = [];
+    if (technicalScore >= 8.5)
+        flags.push('tight');
+    if (technicalScore < 5)
+        flags.push('sloppy');
+    if (mismatch < 0.1 && fit > 0.85)
+        flags.push('homeCrowd');
+    if (mismatch >= 0.45)
+        flags.push('styleClash');
+    else if (mismatch >= 0.2)
+        flags.push('styleMismatch');
+    if (raw > reviewCap)
+        flags.push('capped');
+    if (reports.some(([, s]) => s.pressure > 0.15))
+        flags.push('nerves');
+    const forms = reports.map(([, s]) => s.form);
+    if (forms.length && forms.reduce((a, b) => a + b, 0) / forms.length < -8)
+        flags.push('offNight');
+    if (forms.length && forms.reduce((a, b) => a + b, 0) / forms.length > 4)
+        flags.push('greatNight');
+    const byEff = [...reports].sort((a, b) => b[1].effectiveSkill - a[1].effectiveSkill || (a[0] < b[0] ? -1 : 1));
+    const spread = byEff.length > 1 ? byEff[0][1].effectiveSkill - byEff[byEff.length - 1][1].effectiveSkill : 0;
+    return {
+        technicalScore: r1(technicalScore), styleFitScore: r1(styleFitScore), crowdScore: r1(crowdScore), reviewCap: r1(reviewCap),
+        finalReviewOutOf10: r1(finalReviewOutOf10), mismatch: Math.round(mismatch * 1000) / 1000, flags,
+        standout: spread >= 10 ? byEff[0][0] : null, weakLink: spread >= 10 ? byEff[byEff.length - 1][0] : null,
+    };
+}
+
+return { STYLE_AXES, STYLE_DISTANCE, styleDistance, VENUES, REVIEW, styleFit, reviewGig };
+})();
+const __m0 = (() => {
+// index.mts -- public surface of the music generator.
+
+const { STYLES, STEPS_PER_BAR, STEM_KINDS, SECTION_INTENSITY } = __m2;
+const { TRAITS, combineTraits } = __m3;
+const { PRESSURE, profile, rates } = __m4;
+const { generatePlan, planSeconds, GENERATOR_VERSION, PLAN_SCHEMA } = __m6;
+const { layerGains, intensityAtBar, indexByStep } = __m8;
+const { bankRef, parseBankRef, resolveBank, GENERATORS, CURRENT_GENERATOR, LOOP_GENERATOR, regenerate, createSong, verifySong, fingerprint, createRecording, playRecording, livePerformance, referenceBand } = __m9;
+const { sha256 } = __m14;
+const { generatePlan3, planSeconds3, GENERATOR_VERSION_3 } = __m11;
+const { STYLES3, MAX_SECONDS } = __m13;
+const { compose3 } = __m12;
+const { reviewGig, styleFit, styleDistance, VENUES, STYLE_AXES, STYLE_DISTANCE, REVIEW } = __m18;
+const { generatePlan4, planSeconds4, GENERATOR_VERSION_4, ENGINE_4, LOOP_PERF, VENUE_TONE } = __m15;
+const { compose4, TEMPLATES4, MAX_SECONDS4, MIN_SECONDS4 } = __m16;
+const { LOOP_BANKS, DEFAULT_LOOP_BANK } = __m17;
+return { ...__m1, STYLES, STEPS_PER_BAR, STEM_KINDS, SECTION_INTENSITY, TRAITS, combineTraits, PRESSURE, profile, rates, generatePlan, planSeconds, GENERATOR_VERSION, PLAN_SCHEMA, layerGains, intensityAtBar, indexByStep, bankRef, parseBankRef, resolveBank, GENERATORS, CURRENT_GENERATOR, LOOP_GENERATOR, regenerate, createSong, verifySong, fingerprint, createRecording, playRecording, livePerformance, referenceBand, sha256, generatePlan3, planSeconds3, GENERATOR_VERSION_3, STYLES3, MAX_SECONDS, compose3, reviewGig, styleFit, styleDistance, VENUES, STYLE_AXES, STYLE_DISTANCE, REVIEW, generatePlan4, planSeconds4, GENERATOR_VERSION_4, ENGINE_4, LOOP_PERF, VENUE_TONE, compose4, TEMPLATES4, MAX_SECONDS4, MIN_SECONDS4, LOOP_BANKS, DEFAULT_LOOP_BANK };
+})();
+
+const G = __m0;
+const GOLDEN = {"2": {
+ "punk/1/studio:take1": "8f73318bb96a876ae54bc0b32e2229eacff62dc6c61cab85e1dc1b94f458e99b",
+ "punk/1/live:gig1": "138e4d95df8c12d49b67c742c108da8100b76baf1234c80bd32d8b1d4c580542",
+ "punk/1/live:gig2": "1eebc69ccafc2b510e191669b6393558db870aa40b248bd1d3278333a9ace5c6",
+ "punk/42/studio:take1": "59db17ab8f94ce8153a14deb78a87716fe7e183ac3756364c9e7dd2422bbf137",
+ "punk/42/live:gig1": "e32a7e33fdb5c127734a703b5d5d5ef5b399eb56153996a83a9604f86ca4616f",
+ "punk/42/live:gig2": "92a62b09d1bcbd824611b0bef80998432d84c342dd0f6211d77af97c515fa68c",
+ "punk/90210/studio:take1": "b305fbf3b9d7b9ca97cc5202f0b3536fd83fab288cead5a1716c591ecb119c65",
+ "punk/90210/live:gig1": "9a4e4d90f959a905d5934b9095b2d42be088e3bbb2835cd198998ae18f2f96c8",
+ "punk/90210/live:gig2": "6a78766dc77de98162f5bc794bf88371d1306de0fb1680cb8afc0402aecfcda5",
+ "rock/1/studio:take1": "57ee1d94312fa25934d816311160f338734d41b4280a3d400da709f152913014",
+ "rock/1/live:gig1": "557e33a8f1342a0cfaeccdc00cccc0007116b3a4821ce725d1d84218e3ff1647",
+ "rock/1/live:gig2": "e33ae8f86b371cdebd0f94b4d53ce622a9cbec9dde7a90344e0213c68a5da0e7",
+ "rock/42/studio:take1": "368cd090b1a45530521e417e3dfed1b2d33d49ee61b1834886041851d507c953",
+ "rock/42/live:gig1": "fe2159c0b352e142736eb3a332df11873cb923859f9a265b50e7419e612eacd3",
+ "rock/42/live:gig2": "8ffb572315a2c70ff9aa38e8bbe7b39ba6a33b462530ddc93f5c4b8388cc24ed",
+ "rock/90210/studio:take1": "9d354b590da710c9dac7eaab56ddbc49d894fd362d15336370326768d608826c",
+ "rock/90210/live:gig1": "4285ae3851f6cdf2034cb69d0f12a41d0bb214cf65d86035c2d11bbeaec6d57d",
+ "rock/90210/live:gig2": "4078f6323d39f9ac2a5b0dc7b84c9706cbb50cf4325f01017760003df74e81af",
+ "metal/1/studio:take1": "46512b8754a733b2dae5f3ac3e71624ca061efd49e3a893d67423dd5afa70f24",
+ "metal/1/live:gig1": "0d341cb92e5d30943af1fc84cf05710f47ed1528f2dc43e9e7552452b4c005fb",
+ "metal/1/live:gig2": "7fe0f3376ea2d4b4bfde7b560416c3135c6f922e3ed31aa53973f9592007ae90",
+ "metal/42/studio:take1": "040b382c52b73e36dc1a21e25f6258775e0ba7727f4ac65abed2103935dc0da4",
+ "metal/42/live:gig1": "cbbf6e98528cacc19430421c8b0e29b5951aa1d3111269f26c4767e411922dfc",
+ "metal/42/live:gig2": "3da770e987560035b6ee7b7819cba9d542afb4a561606ee09b9e57a8a2b6e2e5",
+ "metal/90210/studio:take1": "363f3d7619ef5babb9da431e667f55f30dbd576104f668a2422e3dac37ddfc8e",
+ "metal/90210/live:gig1": "fa33149e8f2a894fadf5fd79d706eb9b571dfd873ecb40c74481ecc7690f5043",
+ "metal/90210/live:gig2": "e0300e58c690b0a7eb94aebd1de50dec48a1012da9f7dbe161428b97a9b4230e",
+ "pop/1/studio:take1": "a99d288232ce6a9ecbf43569b871082a3075197c4ba5cf2066408d64710db27a",
+ "pop/1/live:gig1": "fbe31ee5e18a5339d20c73880ff506238fa75ce169fa7e78ffe5ca86076da30e",
+ "pop/1/live:gig2": "0dfc7332f9633e7121bd37af636aad929ffb4a7deaa28a47f7d3b0607d955a61",
+ "pop/42/studio:take1": "8fe06b9d39a3e10410b2ee4e39194afe984c571b6057491e672dfd296e40e06f",
+ "pop/42/live:gig1": "81855223f04007e00cac6aa93590f58135ff7cd6b47c8d764267260bd6520a21",
+ "pop/42/live:gig2": "f0dcbe163a33169c45cc42701187d107d7045b022b87e42ec73ec1d7f33ab9fd",
+ "pop/90210/studio:take1": "d5ded8f1791c53c83e59dc2b5a23093b44b416057b8043280b956268192d8fd0",
+ "pop/90210/live:gig1": "57aee3246558fd50a9f623ed5f61563a9df6f09b74a9ff6b8e3e0e2b72714331",
+ "pop/90210/live:gig2": "54cfd89d2f9981ddf0af021be0cc4727bc6c2dc0e4e12561f42e2d54a9e437d8",
+ "indie/1/studio:take1": "1ac9215f498f7c547e7fbbc2dc87abcd91aac9c49c832e955f1ce186d8a35c7c",
+ "indie/1/live:gig1": "55e6cc6cc77979387c8e10dc0d76bbc8a5936e1f722c382a5865fd4b2f280f9c",
+ "indie/1/live:gig2": "24ce20b2b0ebf44cd0138847926ed81b61cbe1e496a38715172268e95ee4718e",
+ "indie/42/studio:take1": "425b0c40ce6245e5f8be4527d16ef4f03978c8085f28664b5744b119ffc3e4e3",
+ "indie/42/live:gig1": "f71c60c6f07524a2c881bc7ed6b4627c5b0db35548e85537bda6f16d836ff0de",
+ "indie/42/live:gig2": "b23102c5cea3e8b8d4bfafa6058b2ff9345cc55a928d27623ab2bd8952a21642",
+ "indie/90210/studio:take1": "2c07bafba985511db502d41e90ba10b84b88d907cbdefc2c3cca52033370bcc9",
+ "indie/90210/live:gig1": "192983ff06b0c3f64a79f40a890ed837335d0536ab45c562892b1670b413f6f2",
+ "indie/90210/live:gig2": "dbcd386e8910b44e81f90ec28974bc1af90dcdbbb96b261ef066f636dc8c20a0"
+}, "3": {
+ "punk/1/studio:take1": "c0fe01faa27db983baa968a7387219da028b5b52d4fe35d27ab47bc5d6744fe3",
+ "punk/1/live:gig1": "521073c92ec68602648b2c57f537eb46253d5abc87ee81a7ad91e25685f45a02",
+ "punk/1/live:gig2": "c56a35c441e06fe021904b0d04082ab69ff6190589c9659a8d2cbfd79b55117a",
+ "punk/42/studio:take1": "58e9be47aed69f8d2f9e3fa5ce83e4f5292b1796cdb260d5dd71f97d6cf342c0",
+ "punk/42/live:gig1": "1d095c17476f077f5495b25df1df70dfd39cb7c9b359e6475a1937a11e6d7a2d",
+ "punk/42/live:gig2": "a0e112c1b0f86830e794974f9af0846a2a1fb7433a7c91e2be2e51d2c05410b5",
+ "punk/90210/studio:take1": "0e3ce2c84732c3c6239693d83ae26c942efae2803d57ec49029f2e7fd1f43c1e",
+ "punk/90210/live:gig1": "8dd5db402fa2d3b605a478b13dc48287fe71956b0dccde3f07db26a2e06d2fb6",
+ "punk/90210/live:gig2": "e0b7788afd517f9bc70dfae14f84e6b128425142d3710f5584ad400775a20024",
+ "rock/1/studio:take1": "9e28e8c2d3d24510b869c9c72ae6a698e9c1f532d143d4cb05367b0cca943859",
+ "rock/1/live:gig1": "b3437cd7161259377a3214ae28e9632c521c66a446a87b53718eaf79a0594ee5",
+ "rock/1/live:gig2": "a28dd506e6efb72d9089694ecb9957b2713aa881b38481db3b99248487b94c27",
+ "rock/42/studio:take1": "baf9d6019ebdc642b9ba926328235bc81187ee26e862ecc5bdfae930c2204afc",
+ "rock/42/live:gig1": "ccf6012d2e7c0f548667707061dad36bf84c4abddd0febb51c6cda8b9d6e44f6",
+ "rock/42/live:gig2": "211eddfdbf055eb9d8d58942e72fe3148aaf906d660714328c833b180095d387",
+ "rock/90210/studio:take1": "a6da031a82c961441926ff97f33e915d1c935da22e381f0c59c5caa444b8af45",
+ "rock/90210/live:gig1": "c96cd7e78b9a101eeae0fb346695c48d549cedc81dbdc1f20bd6e36992af89c6",
+ "rock/90210/live:gig2": "4790a9491a40d428d3b2db6e116e14949e013b6a46868c391d6fd745024bf06f",
+ "metal/1/studio:take1": "577507336b2602254967aca6bb3d0e094b5fae11063b600f36e9b41579418ef1",
+ "metal/1/live:gig1": "3c93a2f8be3c5d33cca5583d2927d0076d9b4b21eb5264264f6e62a26b06b72b",
+ "metal/1/live:gig2": "77887ebbd5ec0f55b62e62e72f4906322955c5c24b283b6b1863f0986f38e607",
+ "metal/42/studio:take1": "eb15fb95a74fc8194e57077af51464042b5a32a1d05f341656d541567a2c5bab",
+ "metal/42/live:gig1": "525e783de0e6388d0d74a5aab84053a7f56919a12d9cd59a006737883d5df358",
+ "metal/42/live:gig2": "7e4ee6a85decbe863746c82a40453e8bcb3fd382c33ece6f72d1499e1ef651fa",
+ "metal/90210/studio:take1": "6446de9eef72b72e8493bbaf2cd7a326e7deb2b2f3d7a0b77033abac9241e928",
+ "metal/90210/live:gig1": "0c4b950c5e0d73e8b1ce5ce4983c682aec3f8fbc8743eb3c20d58fb5d96ba49d",
+ "metal/90210/live:gig2": "e8198c9db4473d7057f437ee8d719b5f4349781708cf2b109f3f9f1077d234b7",
+ "pop/1/studio:take1": "69f13cccb19fd0a5b4d89c2e2e9b507eca1b893a98b6ff6069066f3f7f4474c2",
+ "pop/1/live:gig1": "818fe6ecec8071e35beff14fbe7458d55fce1171290a3033fc113071f520b8c0",
+ "pop/1/live:gig2": "0c3d2e39f5347390310beffdee6b74754030b3c1057de70acf25c7d28f9760b5",
+ "pop/42/studio:take1": "5da697a358ebf4a103aa7a9a6db19d8560039504ce0446e078d842878274365f",
+ "pop/42/live:gig1": "82e869559f8113a81adbfe10202b87d8b7a2726f800152e42306b759171f41a0",
+ "pop/42/live:gig2": "6113d6ef42ff3c30e39fac82ada53c1b0769abe2959a164e9ecb8b585bb127a5",
+ "pop/90210/studio:take1": "37a057d7960f26517ca8842bd0fea792df094f0c99ec635a1801e04dbdab81fd",
+ "pop/90210/live:gig1": "9db995ee12216e003a9978e604974371f0d190448bb4ee9bb83ad7addddf131f",
+ "pop/90210/live:gig2": "c27af6049739eb6b82ef557e8573c04c73ed21d120a753631f238c190f3749ca",
+ "indie/1/studio:take1": "3631e170c5bcb7557dfd7b7b42756a149a0b932773013ba69a5f63f1586229d6",
+ "indie/1/live:gig1": "15c3e76ed2fe6256e5da9d818b18c0c5cce3e7a0ab2617f0d72fba68345bf9e8",
+ "indie/1/live:gig2": "1e3ee0589a2de20ee8a4c07b35750a7d81b40d964fb7fc6749792a8b106d5826",
+ "indie/42/studio:take1": "caab586bc981b3e7a87fb41da656e307f6a707642957c2dd48a910c3f08f79d4",
+ "indie/42/live:gig1": "ac2a0d084d2db9bed8aeb32af089703803dd7ca60a5499c7368ccd24f47b4385",
+ "indie/42/live:gig2": "536012ad85c9ff17dbbd038bcdaf47e5a361e4a5b49ea96ae305f96456edb40f",
+ "indie/90210/studio:take1": "0e85aecf7e162a434eded80ab225e1eecf7e21112201635872222ad85aba3231",
+ "indie/90210/live:gig1": "f1ab6058a560a8bc30534b2b368af1e580cd3f525f888cf54efeaea4ab48ffd0",
+ "indie/90210/live:gig2": "c2ccea1633b8ddf5e89c26decb92fe21021dfd36680b304d7f31ba180bb5cd19"
+}};   // {version: {fixture: sha256}}
+const CLIPS = {"opus": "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", "mp3": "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", "aac": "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"};  // {format: base64}
+// Same fixtures as code/test/golden.test.mjs (keep in step).
+const ROLES = [['drums1', 'drums'], ['bass1', 'bass'], ['gtr1', 'guitar'], ['keys1', 'keys'], ['vox1', 'vocals'], ['gtr2', 'guitar'], ['vox2', 'vocals']];
+const TRAITS = [['reliable'], ['unpredictable'], ['betterLive'], ['betterStudio'], [], ['reliable', 'betterLive'], []];
+const band = (style) => ({ style, chemistry: 0.6, members: ROLES.map(([id, role], i) => ({ id, role, skill: 35 + i * 9, flair: 20 + i * 10, traits: TRAITS[i] })) });
+const CONTEXTS = [{ kind: 'studio', id: 'take1' }, { kind: 'live', id: 'gig1', demand: 0.3 }, { kind: 'live', id: 'gig2', demand: 0.85 }];
+document.getElementById('gold').onclick = () => {
+  const t0 = performance.now(); let same = 0, n = 0; const diff = [];
+  for (const v of Object.keys(GOLDEN)) for (const style of Object.keys(G.STYLES)) for (const seed of [1, 42, 90210]) for (const ctx of CONTEXTS) {
+    const key = `${style}/${seed}/${ctx.kind}:${ctx.id}`; n++;
+    const h = G.sha256(JSON.stringify(G.regenerate({ seed, style, generatorVersion: +v }, band(style), ctx)));
+    if (h === GOLDEN[v][key]) same++; else diff.push('v' + v + ' ' + key);
+  }
+  const ms = Math.round(performance.now() - t0);
+  const el = document.getElementById('goldRes');
+  el.textContent = `${same} of ${n} identical (${ms} ms)`; el.className = 'big ' + (same === n ? 'ok' : 'bad');
+  window.dispatchEvent(new CustomEvent('note', { detail: `song stability: ${same}/${n} identical in ${ms} ms${diff.length ? '; differ: ' + diff.slice(0, 5).join(', ') : ''}` }));
+};
+document.getElementById('codecs').onclick = async () => {
+  const ac = new (window.AudioContext || window.webkitAudioContext)(); const lines = [];
+  for (const [fmt, b64] of Object.entries(CLIPS)) {
+    const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    const t0 = performance.now();
+    try { const buf = await new Promise((res, rej) => { const p = ac.decodeAudioData(u.buffer, res, rej); if (p && p.then) p.then(res, rej); });
+      lines.push(`${fmt.padEnd(5)} OK  ${buf.duration.toFixed(2)} s, ${Math.round(performance.now() - t0)} ms`); }
+    catch (e) { lines.push(`${fmt.padEnd(5)} FAILED (${(e && e.message) || e})`); }
+  }
+  lines.push(`device sample rate ${ac.sampleRate} Hz`);
+  document.getElementById('codecRes').textContent = lines.join('\n'); ac.close();
+  window.dispatchEvent(new CustomEvent('note', { detail: 'sample formats: ' + lines.join('; ') }));
+};
+window.__goldenReady = true;
+</script></body></html>

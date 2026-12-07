@@ -1,0 +1,44 @@
+{
+  "app": {
+    "title": "Rock Manager"
+  },
+  "status": {
+    "week": "Wk",
+    "cash": "Cash",
+    "hype": "Hype",
+    "chart": "Chart",
+    "objectives": "Goals",
+    "objectivesLabel": "Open objectives"
+  },
+  "tabs": {
+    "band": "Band",
+    "studio": "Studio",
+    "release": "Release",
+    "gigs": "Gigs",
+    "prFixer": "PR & Fixer",
+    "navLabel": "Main sections"
+  },
+  "screens": {
+    "band": {
+      "title": "Band",
+      "blurb": "Your lovable shower of musicians will live here."
+    },
+    "studio": {
+      "title": "Studio",
+      "blurb": "Songs, faders and questionable takes will live here."
+    },
+    "release": {
+      "title": "Release",
+      "blurb": "Labels, cover art and the charts will live here."
+    },
+    "gigs": {
+      "title": "Gigs",
+      "blurb": "Venues that may or may not have a roof will live here."
+    },
+    "prFixer": {
+      "title": "PR & Fixer",
+      "blurb": "Spin, bribes and bad ideas will live here."
+    },
+    "soon": "Coming soon"
+  }
+}

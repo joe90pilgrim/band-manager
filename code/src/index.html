@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rock Manager music spike, round 3</title>
+<style>
+:root{color-scheme:dark;--bg:#14161a;--card:#1d2026;--ink:#e8eaee;--mut:#9aa1ad;--acc:#ff6b4a;--line:#2b2f37;--ok:#5ad19a}
+*{box-sizing:border-box}body{margin:0;font:15px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:14px;max-width:640px;margin-inline:auto}
+h1{font-size:18px;margin:0 0 4px}p.s{color:var(--mut);margin:0 0 12px;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+label,.lbl{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
+select,button,input[type=number]{font:inherit;color:var(--ink);background:#262a32;border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:40px}
+button.p{background:var(--acc);border-color:var(--acc);color:#111;font-weight:600}
+.row{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.row>*{flex:1}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{flex:1;border:0;border-radius:0;background:#262a32}.seg button.on{background:#3a2a25;color:var(--ink);box-shadow:inset 0 -2px 0 var(--acc)}
+.m{padding:8px 0;border-top:1px solid var(--line)}.m:first-of-type{border-top:0}
+.mh{display:grid;grid-template-columns:24px 1fr 34px;gap:8px;align-items:center}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.tr{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 0 32px}
+.chip{font-size:12px;padding:4px 9px;border-radius:99px;background:#262a32;border:1px solid var(--line);color:var(--mut);cursor:pointer;min-height:auto}
+.chip.on{background:#3a2a25;border-color:var(--acc);color:var(--ink)}
+.timeline{display:flex;height:26px;border-radius:6px;overflow:hidden;margin-top:10px;position:relative;font-size:11px}
+.timeline div{display:flex;align-items:center;justify-content:center;color:#111;border-right:1px solid var(--bg);overflow:hidden;white-space:nowrap}
+.timeline i{position:absolute;top:0;bottom:0;width:2px;background:#fff;left:0}
+pre{white-space:pre-wrap;font-size:12px;color:var(--mut);margin:8px 0 0;overflow-x:auto}
+.list button{margin:4px 4px 0 0;font-size:13px;padding:6px 9px;min-height:34px}
+small{color:var(--mut)}
+</style></head><body>
+<h1>Rock Manager: music spike, round 3</h1>
+<p class="s">Songs are now under a minute, each style plays its own grooves and riffs, the singer has a line of their own, the band plays sampled instruments, and venues judge how well the band fits the crowd. Changes land at the next bar.</p>
+
+<div class="card">
+  <div class="row">
+    <div><label for="style">Style</label><select id="style"></select></div>
+    <div><label for="seed">Song seed</label><input id="seed" type="number" value="42"></div>
+    <div><button id="reseed">New song</button></div>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <div><label for="gen">Generator</label><select id="gen"><option value="3">Round 3 (60 s, genre idioms)</option><option value="2">Round 2 (long songs)</option></select></div>
+    <div><label for="engine">Sound</label><select id="engine"><option value="samples">Round 3: sampled band</option><option value="synth">Round 2: synth</option></select></div>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button class="p" id="play">▶ Play</button><button id="loop" class="chip">Loop: off</button><button id="wav">Download WAV</button>
+  </div>
+  <div class="timeline" id="timeline"></div>
+  <pre id="info"></pre>
+</div>
+
+<div class="card">
+  <span class="lbl">Performance</span>
+  <div class="seg" id="ctxSeg"><button data-v="live" class="on">Live gig</button><button data-v="studio">Studio</button></div>
+  <div id="gigBox" style="margin-top:10px">
+    <label for="demand">Gig size: <b id="demandLbl"></b></label>
+    <input id="demand" type="range" min="0" max="100" value="30">
+    <div class="row"><div><small id="gigInfo"></small></div><div style="flex:0 0 auto"><button id="newGig">New gig</button></div></div>
+  </div>
+</div>
+
+<div class="card">
+  <span class="lbl">Venue and review</span>
+  <div class="row"><div><label for="venue">Venue (crowd style)</label><select id="venue"></select></div>
+    <div><label for="fame">Band fame: <b id="fameLbl">0</b></label><input id="fame" type="range" min="0" max="100" value="0"></div></div>
+  <pre id="review"></pre>
+</div>
+
+<div class="card"><span class="lbl">Band (tick to include · slider = skill · tap traits)</span><div id="members"></div></div>
+
+<div class="card">
+  <span class="lbl">Layering</span>
+  <div class="seg" id="intSeg"><button data-v="section" class="on">Follow the song</button><button data-v="manual">Manual</button></div>
+  <input id="int" type="range" min="0" max="100" value="80" style="margin-top:10px" disabled>
+  <div class="tr" id="chips" style="margin-left:0"></div>
+</div>
+
+<div class="card">
+  <span class="lbl">Round 2 synth options (only for the synth sound)</span>
+  <div class="row">
+    <div><label for="vocal">Vocal</label><select id="vocal"><option value="formant">A: formant singer</option><option value="chip">B: chip voice</option></select></div>
+    <div><label for="guitar">Rhythm guitar</label><select id="guitar"><option value="r1">Round 1 drive</option><option value="crunch">Crunch (less fuzz)</option></select></div>
+  </div>
+</div>
+
+<div class="card">
+  <span class="lbl">Songs and recordings (saved on this device)</span>
+  <div class="row"><button id="save">Save this song</button><button id="record">Record a single</button></div>
+  <div class="list" id="saved"></div>
+  <pre id="persistInfo"></pre>
+</div>
+
+<div class="card"><span class="lbl">Performance report</span><pre id="report"></pre></div>
+
+<script type="module">
+import * as G from '../dist/gen/index.mjs';
+import { LivePlayer, renderOffline, toWav } from './render/synth.mjs';
+import { createSampleEngine, loadBank, pickRR } from './render/sampler.mjs';
+import { BANK_MANIFEST, BANK_OPUS } from '../dist/bank/bank_data.mjs';
+
+const MEMBERS = [
+  ['drums1','drums','Drums',75],['bass1','bass','Bass',65],['gtr1','guitar','Rhythm gtr',70],
+  ['keys1','keys','Keys',55],['vox1','vocals','Vocals',60],['gtr2','guitar','Lead gtr',50],['vox2','vocals','Backing vox',45]];
+const TRAIT_SHORT = { reliable: 'Reliable', unpredictable: 'Unpredictable', betterLive: 'Better live', betterStudio: 'Better in studio' };
+const VENUES = [[0,'Rehearsal room'],[15,'Pub back room'],[30,'Club'],[50,'Theatre'],[70,'Arena'],[88,'Stadium']];
+const COLORS = { intro:'#7a8699', verse:'#5aa9e6', pre:'#9b8cf0', chorus:'#ff6b4a', bridge:'#e6b45a', solo:'#5ad19a', outro:'#7a8699' };
+const $ = (id) => document.getElementById(id);
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+
+const state = { gen: 3, engine: 'samples', ctx: 'live', gig: 1, traits: Object.fromEntries(MEMBERS.map(m => [m[0], []])), intMode: 'section', loop: false, playingRecording: null };
+for (const s of Object.keys(G.STYLES)) $('style').add(new Option(s, s)); $('style').value = 'rock';
+for (const v of G.VENUES) $('venue').add(new Option(v.name, v.id)); $('venue').value = 'pub';
+
+$('members').innerHTML = MEMBERS.map(([id,,name,sk]) => `<div class="m"><div class="mh"><input type="checkbox" id="c_${id}" checked aria-label="${name}"><label for="s_${id}" style="margin:0;color:var(--ink);font-size:14px">${name}</label><span id="v_${id}">${sk}</span></div>
+  <input type="range" id="s_${id}" min="0" max="100" value="${sk}" style="margin-left:32px;width:calc(100% - 32px)">
+  <div class="tr">${Object.keys(G.TRAITS).map(t => `<button class="chip" data-m="${id}" data-t="${t}">${TRAIT_SHORT[t] ?? t}</button>`).join('')}</div></div>`).join('');
+
+const band = () => ({ style: $('style').value, chemistry: 0.5,
+  members: MEMBERS.map(([id, role]) => ({ id, role, skill: +$('s_'+id).value, flair: 50, active: $('c_'+id).checked, traits: state.traits[id] })) });
+const demand = () => +$('demand').value / 100;
+const perfCtx = () => state.ctx === 'live' ? { kind: 'live', id: 'gig' + state.gig, demand: demand() } : { kind: 'studio', id: 'take1' };
+const song = () => ({ seed: +$('seed').value >>> 0, style: $('style').value });
+const makePlan = () => G.regenerate({ ...song(), generatorVersion: state.gen }, band(), perfCtx());
+const intensity = () => state.intMode === 'section' ? { mode: 'section' } : { mode: 'manual', value: +$('int').value / 100 };
+const voices = () => ({ kit: 'r2', vocal: $('vocal').value, guitar: $('guitar').value });
+const name = (id) => MEMBERS.find(m => m[0] === id)?.[2] ?? id;
+const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+
+let ctx = null, player = null, current = makePlan(), curBar = 0;
+function venue() { const d = +$('demand').value; return VENUES.filter(v => v[0] <= d).pop()[1]; }
+function refresh() {
+  state.playingRecording = null;
+  current = makePlan(); show();
+  if (player) player.setPlan(current);
+}
+// ---- sample bank: decoded once per sample rate (phones often run at 48 kHz) ----
+const banks = new Map();
+const b64 = (s) => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
+async function bankFor(ac) {
+  if (!banks.has(ac.sampleRate)) banks.set(ac.sampleRate, loadBank(ac, BANK_MANIFEST, async (fid) => b64(BANK_OPUS[fid])));
+  return banks.get(ac.sampleRate);
+}
+const bankRef = () => `${BANK_MANIFEST.bankId}@${BANK_MANIFEST.version}#${BANK_MANIFEST.bankHash.slice(0, 12)}`;
+async function engineFactory(ac) {
+  if (state.engine !== 'samples') return null;
+  try { const bk = await bankFor(ac); return (c) => createSampleEngine(c, bk); }
+  catch (e) { $('persistInfo').textContent = 'Samples could not be decoded on this browser (' + e.message + '); using the synth.'; return null; }
+}
+function reviewText() {
+  const v = G.VENUES.find((x) => x.id === $('venue').value);
+  const r = G.reviewGig({ plan: current, venue: v, fame: +$('fame').value / 100 });
+  const why = { tight: 'tight set', sloppy: 'sloppy set', homeCrowd: 'home crowd', styleMismatch: 'style mismatch', styleClash: 'style clash', capped: 'capped by style fit', nerves: 'nerves', offNight: 'off night', greatNight: 'great night' };
+  return `Review ${r.finalReviewOutOf10}/10   (cap ${r.reviewCap} at this venue)\nPlaying ${r.technicalScore} · Style fit ${r.styleFitScore} · Crowd ${r.crowdScore}\n${r.flags.map((f) => why[f] ?? f).join(' · ') || '—'}` +
+    (r.standout ? `\nStandout: ${name(r.standout)} · Weak link: ${name(r.weakLink)}` : '');
+}
+function show() {
+  const p = current;
+  $('fameLbl').textContent = $('fame').value;
+  $('review').textContent = reviewText();
+  $('demandLbl').textContent = `${venue()} (${demand().toFixed(2)})`;
+  $('gigInfo').textContent = `Gig #${state.gig}. Same gig replays the same; a new gig is a new night.`;
+  $('info').textContent = `${p.style} · ${p.bpm} bpm · ${p.bars} bars · ${fmt(G.planSeconds(p))} · cohesion ${p.cohesion}` + (state.playingRecording ? `\nPlaying recording: ${state.playingRecording}` : '');
+  $('timeline').innerHTML = p.sections.map(s => `<div style="flex:${s.bars};background:${COLORS[s.type]}">${s.type}</div>`).join('') + '<i id="ph"></i>';
+  $('report').textContent = p.stems.map(s => { const r = p.stats[s.id];
+    return `${name(s.id)}${r.traits.length ? ' [' + r.traits.join(', ') + ']' : ''}\n  skill ${Math.round(r.effectiveSkill)}${r.form ? ` (form ${r.form > 0 ? '+' : ''}${Math.round(r.form)})` : ''} · wrong ${r.wrong} · bars dropped ${r.droppedBars.length}`; }).join('\n');
+  chips();
+}
+function chips() {
+  const x = G.intensityAtBar(current, curBar, intensity());
+  const g = G.layerGains(current, x, 0.08);
+  $('chips').innerHTML = current.stems.map(s => `<span class="chip ${g[s.id] > 0.05 ? 'on' : ''}">${name(s.id)}</span>`).join('') + `<small style="margin-left:6px">intensity ${x.toFixed(2)}</small>`;
+}
+MEMBERS.forEach(([id]) => { $('s_'+id).oninput = () => { $('v_'+id).textContent = $('s_'+id).value; refresh(); }; $('c_'+id).onchange = refresh; });
+document.querySelectorAll('.tr .chip[data-t]').forEach(b => b.onclick = () => {
+  const list = state.traits[b.dataset.m], t = b.dataset.t, i = list.indexOf(t);
+  if (i < 0) list.push(t); else list.splice(i, 1); b.classList.toggle('on', i < 0); refresh(); });
+$('style').onchange = refresh; $('seed').onchange = refresh;
+$('gen').onchange = () => { state.gen = +$('gen').value; refresh(); };
+$('engine').onchange = async () => { state.engine = $('engine').value; if (player && player.timer) { player.stop(); await startPlayer(current); } };
+$('venue').onchange = show; $('fame').oninput = show;
+$('reseed').onclick = () => { $('seed').value = Math.floor(Math.random() * 99999); refresh(); };
+$('demand').oninput = refresh;
+$('newGig').onclick = () => { state.gig++; refresh(); };
+for (const [segId, key] of [['ctxSeg', 'ctx'], ['intSeg', 'intMode']]) $(segId).querySelectorAll('button').forEach(b => b.onclick = () => {
+  state[key] = b.dataset.v; $(segId).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  $('gigBox').style.display = state.ctx === 'live' ? '' : 'none'; $('int').disabled = state.intMode === 'section';
+  if (key === 'intMode' && player) player.setIntensity(intensity()); if (key === 'ctx') refresh(); else chips(); });
+$('int').oninput = () => { if (player) player.setIntensity(intensity()); chips(); };
+$('loop').onclick = () => { state.loop = !state.loop; $('loop').textContent = 'Loop: ' + (state.loop ? 'on' : 'off'); $('loop').classList.toggle('on', state.loop); if (player) player.loop = state.loop; };
+for (const id of ['vocal', 'guitar']) $(id).onchange = async () => { if (player && player.timer) { player.stop(); await startPlayer(current); } };
+
+async function startPlayer(plan) {
+  const eng = await engineFactory(ctx);
+  player = new LivePlayer(ctx, voices(), eng); player.loop = state.loop; player.setIntensity(intensity());
+  player.onstep = (s) => { const ph = $('ph'); if (ph) ph.style.left = (100 * s / (current.bars * 16)) + '%'; const b = Math.floor(s / 16); if (b !== curBar) { curBar = b; chips(); } };
+  player.onend = () => { $('play').textContent = '▶ Play'; };
+  player.start(plan); $('play').textContent = '■ Stop';
+}
+$('play').onclick = async () => {                       // user gesture: required to start audio on iOS/Safari
+  if (player && player.timer) { player.stop(); await ctx.suspend(); $('play').textContent = '▶ Play'; return; }
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+  await ctx.resume(); $('play').textContent = 'Loading…'; await startPlayer(current);
+};
+$('wav').onclick = async () => {
+  $('wav').textContent = 'Rendering…';
+  const bk = state.engine === 'samples' ? await bankFor({ sampleRate: 44100, decodeAudioData: (ab) => new OfflineAudioContext(1, 1, 44100).decodeAudioData(ab) }) : null;
+  const { buf } = await renderOffline(current, { intensity: intensity(), voices: voices(), engine: bk ? (c) => createSampleEngine(c, bk) : undefined });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(toWav(buf)); a.download = `rock-manager-${current.style}-${current.seed}.wav`; a.click();
+  $('wav').textContent = 'Download WAV';
+};
+
+// ---- persistence: song records and recordings ----
+function savedList() {
+  const songs = store.get('rm.songs', []), recs = store.get('rm.recordings', []);
+  $('saved').innerHTML = songs.map(s => `<button data-song="${s.id}">♪ ${s.title} · ${s.style} · ${fmt(s.durationSec)}</button>`).join('') +
+    recs.map(r => `<button data-rec="${r.id}">● ${r.id}</button>`).join('');
+  $('saved').querySelectorAll('[data-song]').forEach(b => b.onclick = () => { const s = songs.find(x => x.id === b.dataset.song);
+    $('style').value = s.style; $('seed').value = s.seed; refresh(); $('persistInfo').textContent = `Loaded ${s.title}. Fingerprint check: ${G.verifySong(s) ? 'same song ✓' : 'CHANGED ✗'}`; });
+  $('saved').querySelectorAll('[data-rec]').forEach(b => b.onclick = () => { const r = recs.find(x => x.id === b.dataset.rec), s = songs.find(x => x.id === r.songId);
+    try { current = G.playRecording(s, r);
+      if (r.soundBank && r.soundBank !== bankRef()) $('persistInfo').textContent = `Note: recorded with ${r.soundBank}; this build has ${bankRef()}.`; state.playingRecording = r.id; show(); if (player) player.setPlan(current);
+      $('persistInfo').textContent = `Recording ${r.id} regenerated identically ✓ (lineup and take frozen at recording time)`; }
+    catch (e) { $('persistInfo').textContent = String(e.message); } });
+}
+$('save').onclick = () => {
+  const songs = store.get('rm.songs', []);
+  const rec = G.createSong({ id: 'song' + Date.now().toString(36), title: `Song ${songs.length + 1}`, ...song(), generatorVersion: state.gen });
+  songs.push(rec); store.set('rm.songs', songs); savedList();
+  $('persistInfo').textContent = `Saved: ${JSON.stringify(rec).length} bytes\n` + JSON.stringify(rec, null, 1);
+};
+$('record').onclick = () => {
+  const songs = store.get('rm.songs', []);
+  let s = songs.find(x => x.seed === song().seed && x.style === song().style);
+  if (!s) { $('save').onclick(); s = store.get('rm.songs', []).at(-1); }
+  const recs = store.get('rm.recordings', []);
+  const { record } = G.createRecording(s, band(), 'take' + (recs.filter(r => r.songId === s.id).length + 1), state.engine === 'samples' ? bankRef() : undefined);
+  recs.push(record); store.set('rm.recordings', recs); savedList();
+  $('persistInfo').textContent = `Recorded ${record.id}: ${JSON.stringify(record).length} bytes (song record plus lineup snapshot and plan hash)`;
+};
+savedList(); show();
+window.__spike = { G, renderOffline, LivePlayer, toWav, loadBank, createSampleEngine, pickRR, BANK_MANIFEST, BANK_OPUS, b64 };   // test hook
+</script></body></html>

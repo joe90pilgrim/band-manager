@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Build output (rebuilt by `python3 build.py` and `npm run build`)
+code/dist/
+game/dist/
+
+# Test output
+game/test-results/
+game/playwright-report/
+
+# Python
+__pycache__/
+*.pyc
+
+# Local and OS files
+.claude/settings.local.json
+.env
+.env.*
+.DS_Store
+Thumbs.db

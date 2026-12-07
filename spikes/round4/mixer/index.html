@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Band level mixer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a sound engineer's desk at a small gig: practical, tactile, no fuss.
+   IDEA: a mixing console; each player is a channel strip with a fader, mute, solo and meter.
+   PICTURE: the console itself, full width, faders tall enough to grab.
+   COLOUR and TYPE: graphite desk, cream scribble-strip labels, per-instrument cap colours; Barlow Condensed like console legends.
+   LAYOUT: song picker and transport on top, the desk below, your levels to copy at the end. */
+:root{color-scheme:light dark;--bg:light-dark(#e9e6df,#121316);--desk:light-dark(#2a2c31,#1b1d21);--strip:light-dark(#34373d,#24272c);--ink:light-dark(#1c1d20,#ecebe6);--dink:#ecebe6;--mut:light-dark(#5d5f66,#9a9ca3);--dmut:#a4a6ad;--tape:#f1ead7;--acc:#ff5a36;--line:#3d4047}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.leg{font-family:"Barlow Condensed",Barlow,sans-serif}
+button,select{font:inherit}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{padding:24px max(4vw,16px) 12px;max-width:1240px;margin:auto}
+.top h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+.top p{margin:0;color:var(--mut);max-width:68ch}
+.songs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 0}
+.songs button{min-height:44px;padding:6px 14px;border-radius:8px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);background:transparent;color:var(--ink);cursor:pointer;text-align:left;line-height:1.2}
+.songs button b{display:block;font-family:"Barlow Condensed";font-size:20px;text-transform:capitalize}
+.songs button small{color:var(--mut);font-size:13px}
+.songs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}.songs button[aria-pressed=true] small{color:inherit;opacity:.75}
+</style>
+<header class="top">
+  <h1>Mix the round 3 band with real drums and vocals</h1>
+  <p>Pick a song, press play and set each player's level. Switch the drums between the real loop and round 3's sampled kit, and the vocals between the real singer and round 3's synth voice, at any time. When it sounds right, copy your levels at the bottom and paste them back to Claude.</p>
+  <div class="songs" id="songs" role="group" aria-label="Song"></div>
+</header>
+
+<style>
+.desk{background:var(--desk);color:var(--dink);margin:0 auto;max-width:1240px;border-radius:14px;padding:14px;box-shadow:0 14px 30px -18px #000}
+@media(max-width:1272px){.desk{border-radius:0}}
+.transport{display:grid;grid-template-columns:auto auto auto 1fr auto;gap:12px;align-items:center;padding:4px 4px 14px}
+.tb{min-height:44px;min-width:44px;border-radius:10px;border:0;background:var(--acc);color:#140a06;font-weight:600;padding:0 16px;cursor:pointer}
+.tb.ghost{background:var(--strip);color:var(--dink)}
+.ab{display:flex;border-radius:10px;overflow:hidden;border:1px solid var(--line)}.ab button{min-height:44px;border:0;background:transparent;color:var(--dmut);padding:0 12px;cursor:pointer}.ab button[aria-pressed=true]{background:var(--tape);color:#1c1d20;font-weight:600}
+.time{font-variant-numeric:tabular-nums;color:var(--dmut);font-size:14px;white-space:nowrap}
+.seek{grid-column:1/-1;position:relative;height:38px;border-radius:8px;background:var(--strip);cursor:pointer;overflow:hidden;touch-action:none}
+.seek .sec{position:absolute;top:0;bottom:0;border-left:1px solid #0006;font-size:12px;color:var(--dmut);padding:3px 6px;white-space:nowrap;overflow:hidden;text-transform:capitalize}
+.seek .ph{position:absolute;top:0;bottom:0;width:2px;background:var(--acc);left:0}
+.seek .done{position:absolute;inset:0 auto 0 0;background:#ffffff10;width:0}
+@media(max-width:900px){.transport{grid-template-columns:auto 1fr}.transport>span:not(.time){display:none}.ab{grid-column:1/-1}.time{grid-column:2;justify-self:end;grid-row:1}}
+.loading{color:var(--dmut);font-size:14px;padding:0 4px 10px}
+</style>
+<section class="desk" aria-label="Mixing desk">
+  <div class="transport">
+    <button class="tb" id="play" aria-label="Play">▶ Play</button>
+    <div class="ab" role="group" aria-label="Drums"><button id="abLoop" aria-pressed="true">Real drum loop</button><button id="abKit" aria-pressed="false">Round 3 kit</button></div>
+    <div class="ab" role="group" aria-label="Vocals"><button id="abReal" aria-pressed="true">Real vocals</button><button id="abSynth" aria-pressed="false">Round 3 synth voice</button></div>
+    <span></span>
+    <span class="time" id="time">0:00 / 0:00</span>
+    <div class="seek" id="seek" role="slider" aria-label="Position" tabindex="0"><div class="done" id="done"></div><div class="ph" id="ph"></div></div>
+  </div>
+  <div class="loading" id="loading">Loading…</div>
+
+<style>
+.strips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x proximity}
+.strip{flex:1 0 92px;max-width:140px;background:var(--strip);border-radius:10px;padding:10px 8px;display:grid;grid-template-rows:auto auto 1fr auto auto;gap:8px;justify-items:center;scroll-snap-align:start}
+.strip.master{background:#2f2a27;flex-basis:100px}
+.strip .tape{background:var(--tape);color:#1c1d20;border-radius:3px;padding:2px 6px;font:600 14px/1.25 "Barlow Condensed";text-align:center;width:100%;min-height:36px;display:grid;place-items:center}
+.strip .cap{width:22px;height:6px;border-radius:3px}
+.fwrap{display:grid;grid-template-columns:auto auto;gap:6px;height:230px;align-items:stretch}
+.fader{writing-mode:vertical-lr;direction:rtl;width:36px;height:100%;margin:0;accent-color:var(--tape);cursor:ns-resize}
+.meter{width:8px;background:#0007;border-radius:4px;position:relative;overflow:hidden}
+.meter i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(to top,#3fc27a 0 65%,#e6c84a 65% 88%,#ff5a36 88%)}
+.db{font:600 15px/1 "Barlow Condensed";font-variant-numeric:tabular-nums;color:var(--dink);background:#0004;border:1px solid var(--line);border-radius:6px;width:64px;text-align:center;padding:6px 0;cursor:pointer}
+.ms{display:flex;gap:6px}.ms button{min-width:40px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:#0003;color:var(--dmut);font-weight:600;cursor:pointer}
+.ms .m[aria-pressed=true]{background:#d9483b;color:#fff;border-color:#d9483b}.ms .s[aria-pressed=true]{background:#e6c84a;color:#1c1d20;border-color:#e6c84a}
+.strip.off{opacity:.45}
+.clip{font-size:12px;color:var(--dmut)}.clip.hot{color:#ff5a36;font-weight:600}
+</style>
+  <div class="strips" id="strips"></div>
+</section>
+
+<style>
+.out{padding:20px max(4vw,16px) 40px;max-width:1240px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+@media(max-width:760px){.out{grid-template-columns:minmax(0,1fr)}}
+.out h2{font-size:26px;line-height:1.1;margin:0 0 8px}
+.out p{margin:0 0 10px;color:var(--mut)}
+textarea{width:100%;min-height:200px;font:13px/1.45 ui-monospace,Menlo,monospace;border-radius:10px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);background:transparent;color:var(--ink);padding:10px;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}.btn.ghost{background:transparent;color:var(--ink)}
+.out ul{margin:0;padding-left:18px;color:var(--mut)}.out li{margin:4px 0}
+.status{font-size:14px;color:var(--mut);min-height:1.5em}
+</style>
+<section class="out">
+  <div>
+    <h2>Your levels</h2>
+    <p>Fader positions for every song you've touched, in dB relative to how Claude rendered them. Copy this and paste it into the chat.</p>
+    <textarea id="json" readonly aria-label="Your levels"></textarea>
+    <div class="row"><button class="btn" id="copy">Copy levels</button><button class="btn ghost" id="reset">Reset this song</button></div>
+    <div class="status" id="status" aria-live="polite"></div>
+  </div>
+  <div>
+    <h2>How it works</h2>
+    <ul>
+      <li>Every fader starts at 0 dB: that's the level each part was rendered at. The drum loop starts matched to round 3's drums, section by section.</li>
+      <li>Your earlier levels are kept. The new real vocal faders start where you left round 3's singer. At 0 dB the real voice matches the synth voice's level, and backing vocals sit 9 dB under it.</li>
+      <li>The faders now go up to +18 dB, because several of yours were at the old +12 dB limit.</li>
+      <li>Here the loop has no limiter, so it hits harder than in the earlier "b" files.</li>
+      <li>A safety limiter on the master stops the mix from clipping. The clip light shows when it's working hard.</li>
+      <li>Double-click a dB box to put that fader back to 0. Use M to mute a part and S to solo it.</li>
+      <li>Your levels are remembered in this browser only.</li>
+    </ul>
+  </div>
+</section>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const CAP = { loop: '#ff5a36', drums1: '#ff8a5b', bass1: '#4c8dff', gtr1: '#f2c94c', gtr2: '#f29e4c', keys1: '#9b7bff', vox1: '#3fc27a', vox2: '#7bd8a6', rvox: '#2ee0c0', rback: '#8ff0dc' };
+const MIN = -30, MAX = 18;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const store = { get() { try { return JSON.parse(localStorage.getItem('rm-mix') || '{}'); } catch (e) { return {}; } }, set(v) { try { localStorage.setItem('rm-mix', JSON.stringify(v)); } catch (e) {} } };
+
+let songs = [], cur = null, ac = null, master = null, limiter = null, mAn = null;
+let buffers = {}, chans = {}, sources = [], playing = false, startAt = 0, offset = 0, drumsMode = 'loop', vocalMode = 'real', raf = 0;
+let mix = store.get();   // { style: { stemId: { db, mute, solo } , master: db } }
+
+function ensureAudio() {
+  if (ac) return;
+  ac = new (window.AudioContext || window.webkitAudioContext)();
+  master = ac.createGain();
+  limiter = ac.createDynamicsCompressor();
+  limiter.threshold.value = -2; limiter.knee.value = 0; limiter.ratio.value = 20; limiter.attack.value = 0.002; limiter.release.value = 0.12;
+  mAn = ac.createAnalyser(); mAn.fftSize = 1024;
+  master.connect(limiter); limiter.connect(mAn); mAn.connect(ac.destination);
+}
+const state = (sid) => { const m = (mix[cur.style] ||= {}); const st = cur.stems.find((x) => x.id === sid); return (m[sid] ||= { db: st && st.defaultDb != null ? st.defaultDb : 0, mute: false, solo: false }); };
+const masterDb = () => (mix[cur.style] ||= {}).master ?? 0;
+
+function drawSongs() {
+  $('songs').innerHTML = songs.map((s, i) => `<button aria-pressed="${s === cur}" data-i="${i}"><b>${esc(s.style)}</b><small>${esc(s.bpm)} BPM · loop ${esc(loopName(s.loop))}</small></button>`).join('');
+  for (const b of $('songs').children) b.onclick = () => pick(songs[+b.dataset.i]);
+}
+const loopName = (f) => (f.match(/bpm-(.+)\.wav$/) || [, f])[1].replace(/-/g, ' ');
+
+async function pick(s) {
+  stop(); offset = 0; cur = s; drawSongs(); ensureAudio();
+  $('loading').hidden = false; $('loading').textContent = 'Loading stems…'; $('strips').innerHTML = '';
+  let done = 0; buffers = {};
+  await Promise.all(s.stems.map(async (st) => {
+    const r = await fetch(st.file); const ab = await r.arrayBuffer();
+    buffers[st.id] = await ac.decodeAudioData(ab);
+    $('loading').textContent = `Loading stems… ${++done} of ${s.stems.length}`;
+  }));
+  if (cur !== s) return;
+  $('loading').hidden = true;
+  buildDesk(); drawSeek(); render();
+}
+
+function buildDesk() {
+  chans = {};
+  const html = cur.stems.map((st) => `
+    <div class="strip" id="st-${st.id}">
+      <div class="cap" style="background:${CAP[st.id] || '#ccc'}"></div>
+      <div class="tape leg">${esc(st.name)}</div>
+      <div class="fwrap"><input class="fader" type="range" min="${MIN}" max="${MAX}" step="0.5" aria-label="${esc(st.name)} level" data-id="${st.id}"><div class="meter"><i></i></div></div>
+      <button class="db" data-id="${st.id}" title="Double-click to reset"></button>
+      <div class="ms"><button class="m" data-id="${st.id}" aria-label="Mute ${esc(st.name)}">M</button><button class="s" data-id="${st.id}" aria-label="Solo ${esc(st.name)}">S</button></div>
+    </div>`).join('') + `
+    <div class="strip master"><div class="cap" style="background:var(--tape)"></div><div class="tape leg">Master</div>
+      <div class="fwrap"><input class="fader" type="range" min="${MIN}" max="${MAX}" step="0.5" aria-label="Master level" data-id="master"><div class="meter"><i></i></div></div>
+      <button class="db" data-id="master"></button><span class="clip" id="clip">limiter</span></div>`;
+  $('strips').innerHTML = html;
+  for (const st of cur.stems) {
+    const g = ac.createGain(), an = ac.createAnalyser(); an.fftSize = 1024; g.connect(an); an.connect(master);
+    chans[st.id] = { g, an, el: $('st-' + st.id) };
+  }
+  for (const f of document.querySelectorAll('.fader')) f.oninput = () => { setDb(f.dataset.id, +f.value); };
+  for (const b of document.querySelectorAll('.db')) b.ondblclick = () => setDb(b.dataset.id, 0);
+  for (const b of document.querySelectorAll('.ms .m')) b.onclick = () => { const s = state(b.dataset.id); s.mute = !s.mute; render(); };
+  for (const b of document.querySelectorAll('.ms .s')) b.onclick = () => { const s = state(b.dataset.id); s.solo = !s.solo; render(); };
+}
+
+function setDb(id, v) {
+  if (id === 'master') mix[cur.style].master = v; else state(id).db = v;
+  render();
+}
+
+function audible(id) {
+  if (!audibleDrum(id)) return false;
+  const anySolo = cur.stems.some((st) => state(st.id).solo && audibleDrum(st.id));
+  const s = state(id);
+  return !s.mute && (!anySolo || s.solo);
+}
+const audibleDrum = (id) => !(id === 'loop' && drumsMode !== 'loop') && !(id === 'drums1' && drumsMode !== 'kit')
+  && !((id === 'rvox' || id === 'rback') && vocalMode !== 'real') && !((id === 'vox1' || id === 'vox2') && vocalMode !== 'synth');
+
+function render() {
+  if (!cur) return;
+  const t = ac ? ac.currentTime : 0;
+  for (const st of cur.stems) {
+    const s = state(st.id), c = chans[st.id]; if (!c) continue;
+    const on = audible(st.id);
+    c.g.gain.setTargetAtTime(on ? Math.pow(10, s.db / 20) : 0, t, 0.015);
+    c.el.classList.toggle('off', !on);
+    c.el.querySelector('.fader').value = s.db;
+    c.el.querySelector('.db').textContent = (s.db > 0 ? '+' : '') + s.db.toFixed(1) + ' dB';
+    c.el.querySelector('.m').setAttribute('aria-pressed', s.mute); c.el.querySelector('.s').setAttribute('aria-pressed', s.solo);
+  }
+  const md = masterDb();
+  if (master) master.gain.setTargetAtTime(Math.pow(10, md / 20), t, 0.015);
+  const mf = document.querySelector('.fader[data-id=master]'); if (mf) { mf.value = md; document.querySelector('.db[data-id=master]').textContent = (md > 0 ? '+' : '') + md.toFixed(1) + ' dB'; }
+  $('abLoop').setAttribute('aria-pressed', drumsMode === 'loop'); $('abKit').setAttribute('aria-pressed', drumsMode === 'kit');
+  $('abReal').setAttribute('aria-pressed', vocalMode === 'real'); $('abSynth').setAttribute('aria-pressed', vocalMode === 'synth');
+  store.set(mix); writeJson();
+}
+
+function writeJson() {
+  const out = {};
+  for (const s of songs) {
+    const m = mix[s.style]; if (!m) continue;
+    const lv = {};
+    for (const st of s.stems) { const x = m[st.id]; if (x) lv[st.id] = { db: x.db, ...(x.mute ? { muted: true } : {}) }; else if (st.defaultDb != null) lv[st.id] = { db: st.defaultDb }; }
+    out[s.style] = { seed: s.seed, levelsDb: lv, masterDb: m.master ?? 0 };
+  }
+  $('json').value = JSON.stringify({ mixer: 'round3-with-real-drum-loop', relativeTo: 'stems as rendered', songs: out }, null, 1);
+}
+
+function play() {
+  ensureAudio(); if (ac.state === 'suspended') ac.resume();
+  if (!cur || !Object.keys(buffers).length) return;
+  sources = [];
+  startAt = ac.currentTime + 0.05;
+  for (const st of cur.stems) {
+    const src = ac.createBufferSource(); src.buffer = buffers[st.id]; src.connect(chans[st.id].g);
+    src.start(startAt, offset); sources.push(src);
+  }
+  playing = true; $('play').textContent = '❚❚ Pause'; $('play').setAttribute('aria-label', 'Pause');
+  cancelAnimationFrame(raf); tick();
+}
+function stop(keep) {
+  for (const s of sources) { try { s.stop(); } catch (e) {} }
+  sources = [];
+  if (playing && keep) offset = Math.min(cur.seconds, offset + (ac.currentTime - startAt));
+  playing = false; $('play').textContent = '▶ Play'; $('play').setAttribute('aria-label', 'Play');
+}
+const pos = () => (playing ? Math.max(0, offset + ac.currentTime - startAt) : offset);
+
+const buf1 = new Float32Array(1024);
+function level(an) { an.getFloatTimeDomainData(buf1); let p = 0; for (let i = 0; i < buf1.length; i++) p = Math.max(p, Math.abs(buf1[i])); return p; }
+function tick() {
+  if (!cur) return;
+  const t = pos();
+  if (playing && t >= cur.seconds) { stop(); offset = 0; }
+  const f = Math.min(1, t / cur.seconds);
+  $('ph').style.left = f * 100 + '%'; $('done').style.width = f * 100 + '%';
+  $('time').textContent = `${fmt(t)} / ${fmt(cur.seconds)}`;
+  for (const st of cur.stems) { const c = chans[st.id]; if (!c) continue; const p = playing ? level(c.an) : 0; c.el.querySelector('.meter i').style.height = Math.min(100, Math.max(0, (20 * Math.log10(p + 1e-6) + 48) / 48 * 100)) + '%'; }
+  const mp = playing ? level(mAn) : 0, mi = document.querySelector('.master .meter i');
+  if (mi) mi.style.height = Math.min(100, Math.max(0, (20 * Math.log10(mp + 1e-6) + 48) / 48 * 100)) + '%';
+  const red = limiter ? limiter.reduction : 0, cl = $('clip');
+  if (cl) { cl.textContent = red < -1 ? `limiting ${(-red).toFixed(1)} dB` : 'limiter'; cl.classList.toggle('hot', red < -3); }
+  if (playing) raf = requestAnimationFrame(tick);
+}
+
+function drawSeek() {
+  const sk = $('seek');
+  for (const e of sk.querySelectorAll('.sec')) e.remove();
+  for (const s of cur.sections) {
+    const d = document.createElement('div'); d.className = 'sec';
+    d.style.left = (s.start / cur.seconds * 100) + '%'; d.textContent = s.type === 'outro' ? 'end' : s.type;
+    sk.insertBefore(d, $('ph'));
+  }
+  tick();
+}
+function seekTo(x) {
+  const r = $('seek').getBoundingClientRect(); const was = playing;
+  stop(); offset = Math.max(0, Math.min(cur.seconds - 0.1, (x - r.left) / r.width * cur.seconds));
+  if (was) play(); else tick();
+}
+$('seek').onpointerdown = (e) => { $('seek').setPointerCapture(e.pointerId); seekTo(e.clientX); };
+$('seek').onpointermove = (e) => { if (e.buttons) seekTo(e.clientX); };
+$('seek').onkeydown = (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const was = playing; stop(true); offset = Math.max(0, Math.min(cur.seconds - 0.1, offset + (e.key === 'ArrowRight' ? 5 : -5))); if (was) play(); else tick(); e.preventDefault(); } };
+$('play').onclick = () => { if (playing) { stop(true); tick(); } else play(); };
+$('abLoop').onclick = () => { drumsMode = 'loop'; render(); };
+$('abKit').onclick = () => { drumsMode = 'kit'; render(); };
+$('abReal').onclick = () => { vocalMode = 'real'; render(); };
+$('abSynth').onclick = () => { vocalMode = 'synth'; render(); };
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('json').value); $('status').textContent = 'Copied. Paste it into the chat.'; } catch (e) { $('json').select(); $('status').textContent = 'Copy was blocked here: the text is selected, so press Ctrl+C or ⌘C.'; } };
+$('reset').onclick = () => { if (!cur) return; delete mix[cur.style]; render(); $('status').textContent = `Reset ${cur.style}.`; };
+document.addEventListener('keydown', (e) => { if (e.code === 'Space' && !/INPUT|TEXTAREA|BUTTON/.test(document.activeElement.tagName)) { e.preventDefault(); $('play').click(); } });
+
+fetch('stems.json').then((r) => r.json()).then((d) => { songs = d; const want = songs.find((s) => s.style === 'rock') || songs[0]; drawSongs(); writeJson(); pick(want); })
+  .catch(() => { $('loading').textContent = 'Could not load the song list.'; });
+}
+</script>
+</body></html>

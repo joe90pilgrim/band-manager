@@ -1,0 +1,39 @@
+{
+ "sizes": {
+  "punk": {
+   "seconds": 51,
+   "songRecordBytes": 246,
+   "recordingBytes": 766,
+   "planJsonBytes": 67161,
+   "planGzipBytes": 12209
+  },
+  "rock": {
+   "seconds": 60,
+   "songRecordBytes": 246,
+   "recordingBytes": 766,
+   "planJsonBytes": 51958,
+   "planGzipBytes": 9890
+  },
+  "metal": {
+   "seconds": 58,
+   "songRecordBytes": 249,
+   "recordingBytes": 769,
+   "planJsonBytes": 47142,
+   "planGzipBytes": 9006
+  },
+  "pop": {
+   "seconds": 46,
+   "songRecordBytes": 243,
+   "recordingBytes": 763,
+   "planJsonBytes": 40847,
+   "planGzipBytes": 7820
+  },
+  "indie": {
+   "seconds": 57,
+   "songRecordBytes": 249,
+   "recordingBytes": 769,
+   "planJsonBytes": 68342,
+   "planGzipBytes": 12999
+  }
+ }
+}

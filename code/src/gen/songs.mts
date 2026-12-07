@@ -1,0 +1,121 @@
+// songs.mts -- song and recording records, and the registry of frozen generators.
+//
+// The game stores records, never generator code. To play a song, look up the generator
+// the song was made with and run it. Old generators are never edited, only added to.
+
+import { composePlan as composeV1 } from './v1/bandMusic.mjs';
+import { generatePlan, planSeconds } from './generator.mjs';
+import { GENERATOR_VERSION_3, generatePlan3 } from './v3/generator3.mjs';
+import { sha256 } from './sha256.mjs';
+import { GENERATOR_VERSION_4, generatePlan4, planSeconds4 } from './v4/generator4.mjs';
+import { DEFAULT_LOOP_BANK } from './v4/bankIndex4.mjs';
+import type { LoopPlan } from './v4/types4.mjs';
+import { STYLES } from './styles.mjs';
+import type { Band, PerformanceContext, Plan, RecordingRecord, SongRecord, StyleId } from './types.mjs';
+
+/** A plan from any generator version. v1 plans have `version: 1` and no sections. */
+export type AnyPlan = Plan | LoopPlan | (Record<string, unknown> & { version: 1; bars: number; stepDur: number; stems: Plan['stems'] });
+
+interface GeneratorEntry { generate: (song: { seed: number; style: StyleId; loopBank?: string }, band: Band, ctx: PerformanceContext) => AnyPlan }
+
+export const GENERATORS: Record<number, GeneratorEntry> = {
+  // v1: round 1 spike, frozen. One 8-bar loop, no gig or context support.
+  1: { generate: (song, band) => composeV1({ ...band, style: song.style }, { seed: song.seed }) as AnyPlan },
+  2: { generate: (song, band, ctx) => generatePlan(song, band, ctx) },
+  // v3: round 3. Songs <= 60 s, genre idioms, independent wordless vocals.
+  3: { generate: (song, band, ctx) => generatePlan3(song, band, ctx) },
+  // v4: round 4, engine 'loop-v1'. Arrangements of real loops from a versioned loop bank.
+  4: { generate: (song, band, ctx) => generatePlan4(song, band, ctx) },
+};
+/** The loop engine. Becomes CURRENT_GENERATOR once Joe signs round 4 off by ear. */
+export const LOOP_GENERATOR = GENERATOR_VERSION_4;
+export const CURRENT_GENERATOR = GENERATOR_VERSION_3;
+
+export function regenerate(song: Pick<SongRecord, 'seed' | 'style' | 'generatorVersion' | 'loopBank'>, band: Band, ctx: PerformanceContext): AnyPlan {
+  const g = GENERATORS[song.generatorVersion];
+  if (!g) throw new Error(`Song needs generator v${song.generatorVersion}, which this build does not include`);
+  return g.generate(song, band, ctx);
+}
+
+/** The reference band used to fingerprint a composition: everyone, perfect skill, no traits. */
+export function referenceBand(style: StyleId): Band {
+  const roles: Array<[string, Band['members'][number]['role']]> = [['drums1', 'drums'], ['bass1', 'bass'], ['gtr1', 'guitar'], ['keys1', 'keys'], ['vox1', 'vocals'], ['gtr2', 'guitar'], ['vox2', 'vocals']];
+  return { style, chemistry: 1, members: roles.map(([id, role]) => ({ id, role, skill: 100, flair: 50 })) };
+}
+
+/** Hash of what makes the song this song: tempo, key, structure and every ideal note. */
+export function fingerprint(plan: AnyPlan): string {
+  if ((plan as LoopPlan).schema === 4) {
+    const q = plan as LoopPlan;   // the arrangement: bank, tempo, structure and every beat's loop and source beat
+    return sha256(JSON.stringify({ bank: q.loopBank, rate: q.rate, sections: q.sections, stems: q.stems.map((s) => [s.role, s.slices.map((x) => [x.i, x.l, x.s, x.h ?? 0])]) }));
+  }
+  const p = plan as Plan;
+  const core = {
+    bpm: p.bpm, root: p.root, bars: p.bars, sections: p.sections ?? null,
+    stems: p.stems.map((s) => [s.kind, s.events.map((e) => [e.s, e.n ?? e.drum, e.d ?? 0])]),
+  };
+  return sha256(JSON.stringify(core));
+}
+
+export function createSong(opts: { id: string; title: string; seed: number; style: StyleId; generatorVersion?: number; loopBank?: string }): SongRecord {
+  const generatorVersion = opts.generatorVersion ?? CURRENT_GENERATOR;
+  if (!STYLES[opts.style]) throw new Error('Unknown style ' + opts.style);
+  if (generatorVersion === GENERATOR_VERSION_4) {
+    const loopBank = opts.loopBank ?? DEFAULT_LOOP_BANK;
+    const ref4 = generatePlan4({ seed: opts.seed >>> 0, style: opts.style, loopBank }, referenceBand(opts.style), { kind: 'studio', id: 'fingerprint' });
+    return {
+      recordSchema: 1, id: opts.id, title: opts.title, seed: opts.seed >>> 0, style: opts.style, generatorVersion, loopBank,
+      bars: ref4.bars, bpm: ref4.bpm, durationSec: Math.round(planSeconds4(ref4)),
+      structure: ref4.sections.map((s) => s.type[0].toUpperCase() + s.bars).join(' '), fingerprint: fingerprint(ref4),
+    };
+  }
+  const ref = regenerate({ seed: opts.seed, style: opts.style, generatorVersion }, referenceBand(opts.style), { kind: 'studio', id: 'fingerprint' }) as Plan;
+  return {
+    recordSchema: 1, id: opts.id, title: opts.title, seed: opts.seed >>> 0, style: opts.style, generatorVersion,
+    bars: ref.bars, bpm: ref.bpm, durationSec: Math.round(planSeconds(ref)),
+    structure: ref.sections ? ref.sections.map((s) => s.type[0].toUpperCase() + s.bars).join(' ') : 'loop8',
+    fingerprint: fingerprint(ref),
+  };
+}
+
+/** Check a stored song still regenerates as the same composition. */
+export function verifySong(song: SongRecord): boolean {
+  const ref = regenerate(song, referenceBand(song.style), { kind: 'studio', id: 'fingerprint' });
+  return fingerprint(ref) === song.fingerprint;
+}
+
+export function createRecording(song: SongRecord, lineup: Band, takeId: string, soundBank?: string): { record: RecordingRecord; plan: AnyPlan } {
+  if (song.loopBank) soundBank = undefined;   // v4: the loop bank is part of the song, recorded below
+  const context: PerformanceContext = { kind: 'studio', id: takeId };
+  const snap: Band = JSON.parse(JSON.stringify({ ...lineup, style: song.style }));
+  const plan = regenerate(song, snap, context);
+  return {
+    plan,
+    record: { recordSchema: 1, id: `${song.id}:${takeId}`, songId: song.id, generatorVersion: song.generatorVersion, context, lineup: snap, planHash: sha256(JSON.stringify(plan)), ...(soundBank ? { soundBank } : {}), ...(song.loopBank ? { loopBank: song.loopBank } : {}) },
+  };
+}
+
+/** Replays a recording. Throws if the regenerated plan no longer matches what was recorded. */
+export function playRecording(song: SongRecord, rec: RecordingRecord): AnyPlan {
+  const plan = regenerate(song, rec.lineup, rec.context);
+  if (sha256(JSON.stringify(plan)) !== rec.planHash) throw new Error(`Recording ${rec.id} no longer regenerates identically`);
+  return plan;
+}
+
+export function livePerformance(song: SongRecord, band: Band, gig: { id: string; demand: number; venue?: string }): AnyPlan {
+  return regenerate(song, { ...band, style: song.style }, { kind: 'live', id: gig.id, demand: gig.demand, ...(gig.venue ? { venue: gig.venue } : {}) } as PerformanceContext);
+}
+
+// ---- round 3: sample banks -----------------------------------------------------------
+/** A recording's bank reference: 'bankId@version#first-12-of-bankHash'. */
+export function bankRef(m: { bankId: string; version: number; bankHash: string }): string { return `${m.bankId}@${m.version}#${m.bankHash.slice(0, 12)}`; }
+export function parseBankRef(ref: string): { bankId: string; version: number; hash: string } | null {
+  const m = /^([\w-]+)@(\d+)#([0-9a-f]{12})$/.exec(ref);
+  return m ? { bankId: m[1], version: +m[2], hash: m[3] } : null;
+}
+/** Which of the banks shipped in this build can play a recording exactly? null = none (fall back and flag it). */
+export function resolveBank<T extends { bankId: string; version: number; bankHash: string }>(ref: string | undefined, available: T[]): T | null {
+  if (!ref) return null;
+  const p = parseBankRef(ref);
+  return (p && available.find((b) => b.bankId === p.bankId && b.version === p.version && b.bankHash.startsWith(p.hash))) || null;
+}

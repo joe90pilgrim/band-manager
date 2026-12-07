@@ -1,0 +1,5 @@
+{"metal":{"loop":12,"bass1":-12.5,"gtr1":12,"keys1":-20,"vox1":0,"gtr2":12,"vox2":0},
+ "punk":{"loop":0,"bass1":12,"gtr1":12,"keys1":0,"vox1":12,"gtr2":0,"vox2":0},
+ "rock":{"loop":12,"bass1":-8,"gtr1":1.5,"keys1":-1,"vox1":12,"gtr2":-2.5,"vox2":0},
+ "indie":{"loop":9,"bass1":10.5,"gtr1":12,"keys1":-17,"vox1":12,"gtr2":12,"vox2":3.5},
+ "pop":{"loop":-4.5,"bass1":-9.5,"gtr1":4,"keys1":2,"vox1":12,"gtr2":0,"vox2":12}}

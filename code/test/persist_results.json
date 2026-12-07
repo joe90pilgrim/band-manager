@@ -1,0 +1,51 @@
+{
+ "roundTrip": {
+  "songs": 10,
+  "identicalAfterRestart": true
+ },
+ "sizes": {
+  "punk": {
+   "durationSec": 109,
+   "planJsonBytes": 143529,
+   "planGzipBytes": 24514,
+   "songRecordBytes": 263,
+   "recordingRecordBytes": 789,
+   "recordingWithStoredPlanBytes": 33492
+  },
+  "rock": {
+   "durationSec": 166,
+   "planJsonBytes": 140848,
+   "planGzipBytes": 24051,
+   "songRecordBytes": 263,
+   "recordingRecordBytes": 789,
+   "recordingWithStoredPlanBytes": 32872
+  },
+  "metal": {
+   "durationSec": 155,
+   "planJsonBytes": 168074,
+   "planGzipBytes": 28632,
+   "songRecordBytes": 267,
+   "recordingRecordBytes": 792,
+   "recordingWithStoredPlanBytes": 38983
+  },
+  "pop": {
+   "durationSec": 162,
+   "planJsonBytes": 117987,
+   "planGzipBytes": 20875,
+   "songRecordBytes": 264,
+   "recordingRecordBytes": 786,
+   "recordingWithStoredPlanBytes": 28637
+  },
+  "indie": {
+   "durationSec": 151,
+   "planJsonBytes": 118996,
+   "planGzipBytes": 20842,
+   "songRecordBytes": 261,
+   "recordingRecordBytes": 792,
+   "recordingWithStoredPlanBytes": 28599
+  },
+  "v1Loop": {
+   "planJsonBytes": 17551
+  }
+ }
+}

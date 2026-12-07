@@ -1,0 +1,593 @@
+{
+ "songSeconds": {
+  "punk": {
+   "min": 41.2,
+   "max": 53.3,
+   "mean": 47.7
+  },
+  "rock": {
+   "min": 52.4,
+   "max": 59.7,
+   "mean": 56.5
+  },
+  "metal": {
+   "min": 45.5,
+   "max": 59.7,
+   "mean": 51.6
+  },
+  "pop": {
+   "min": 43.4,
+   "max": 59.3,
+   "mean": 47.3
+  },
+  "indie": {
+   "min": 50,
+   "max": 59.7,
+   "mean": 54.7
+  }
+ },
+ "genreSeparation": {
+  "v2": {
+   "accuracy": 1,
+   "pair": {
+    "punk-rock": 2.4,
+    "metal-punk": 4.36,
+    "metal-rock": 4.53,
+    "metal-pop": 5.47,
+    "pop-punk": 4.59,
+    "pop-rock": 3.94,
+    "indie-punk": 3.12,
+    "indie-rock": 2.65,
+    "indie-metal": 4.47,
+    "indie-pop": 2.82
+   }
+  },
+  "v3": {
+   "accuracy": 1,
+   "pair": {
+    "punk-rock": 4.2,
+    "metal-punk": 9.05,
+    "metal-rock": 7.29,
+    "metal-pop": 8.16,
+    "pop-punk": 7.1,
+    "pop-rock": 5.24,
+    "indie-punk": 5.25,
+    "indie-rock": 4.05,
+    "indie-metal": 7.75,
+    "indie-pop": 4.76
+   }
+  },
+  "v3FeatureMeans": {
+   "punk": {
+    "bpm": 180.2,
+    "kicksPerBar": 3.28,
+    "snaresPerBar": 3,
+    "cymbalsPerBar": 5.45,
+    "offbeat16th": 0.02,
+    "offbeat8th": 0.42,
+    "bassPitch": -7.78,
+    "bassPerBar": 7.99,
+    "palmMuted": 0.33,
+    "chordSize": 3,
+    "guitarPerBar": 7.99,
+    "keysPerBar": 3.66,
+    "semitoneHarmony": 0,
+    "vocalHeld": 0.49
+   },
+   "rock": {
+    "bpm": 128.2,
+    "kicksPerBar": 4.13,
+    "snaresPerBar": 2.25,
+    "cymbalsPerBar": 7.8,
+    "offbeat16th": 0.04,
+    "offbeat8th": 0.41,
+    "bassPitch": -6.98,
+    "bassPerBar": 7.02,
+    "palmMuted": 0,
+    "chordSize": 2.57,
+    "guitarPerBar": 7.67,
+    "keysPerBar": 0.96,
+    "semitoneHarmony": 0.05,
+    "vocalHeld": 0.53
+   },
+   "metal": {
+    "bpm": 159.5,
+    "kicksPerBar": 12.09,
+    "snaresPerBar": 1.43,
+    "cymbalsPerBar": 3.62,
+    "offbeat16th": 0.27,
+    "offbeat8th": 0.28,
+    "bassPitch": -9.18,
+    "bassPerBar": 8.89,
+    "palmMuted": 0.71,
+    "chordSize": 1.58,
+    "guitarPerBar": 5.32,
+    "keysPerBar": 0.95,
+    "semitoneHarmony": 1,
+    "vocalHeld": 0.62
+   },
+   "pop": {
+    "bpm": 107.5,
+    "kicksPerBar": 4.24,
+    "snaresPerBar": 2.32,
+    "cymbalsPerBar": 15.2,
+    "offbeat16th": 0.35,
+    "offbeat8th": 0.28,
+    "bassPitch": -1.29,
+    "bassPerBar": 5.33,
+    "palmMuted": 0.34,
+    "chordSize": 4,
+    "guitarPerBar": 6.11,
+    "keysPerBar": 3.51,
+    "semitoneHarmony": 0.1,
+    "vocalHeld": 0.5
+   },
+   "indie": {
+    "bpm": 134.8,
+    "kicksPerBar": 4.42,
+    "snaresPerBar": 2.15,
+    "cymbalsPerBar": 12.03,
+    "offbeat16th": 0.22,
+    "offbeat8th": 0.37,
+    "bassPitch": -2.07,
+    "bassPerBar": 7.58,
+    "palmMuted": 0,
+    "chordSize": 1.67,
+    "guitarPerBar": 10.24,
+    "keysPerBar": 5.51,
+    "semitoneHarmony": 0.1,
+    "vocalHeld": 0.52
+   }
+  },
+  "v2FeatureMeans": {
+   "punk": {
+    "bpm": 181.25,
+    "kicksPerBar": 3.3,
+    "snaresPerBar": 3.13,
+    "cymbalsPerBar": 7.79,
+    "offbeat16th": 0.01,
+    "offbeat8th": 0.47,
+    "bassPitch": -7,
+    "bassPerBar": 7.6,
+    "palmMuted": 0.28,
+    "chordSize": 3,
+    "guitarPerBar": 7.55,
+    "keysPerBar": 2.79,
+    "semitoneHarmony": 0.15,
+    "vocalHeld": 0.67
+   },
+   "rock": {
+    "bpm": 123.9,
+    "kicksPerBar": 3.76,
+    "snaresPerBar": 2.15,
+    "cymbalsPerBar": 7.8,
+    "offbeat16th": 0.01,
+    "offbeat8th": 0.46,
+    "bassPitch": -6.96,
+    "bassPerBar": 6.85,
+    "palmMuted": 0.25,
+    "chordSize": 3,
+    "guitarPerBar": 6.9,
+    "keysPerBar": 2.53,
+    "semitoneHarmony": 0.1,
+    "vocalHeld": 0.63
+   },
+   "metal": {
+    "bpm": 154.1,
+    "kicksPerBar": 9.1,
+    "snaresPerBar": 2.09,
+    "cymbalsPerBar": 5.94,
+    "offbeat16th": 0.21,
+    "offbeat8th": 0.33,
+    "bassPitch": -7.47,
+    "bassPerBar": 9.03,
+    "palmMuted": 0.8,
+    "chordSize": 3,
+    "guitarPerBar": 8.89,
+    "keysPerBar": 2.21,
+    "semitoneHarmony": 0.9,
+    "vocalHeld": 0.61
+   },
+   "pop": {
+    "bpm": 114.7,
+    "kicksPerBar": 4,
+    "snaresPerBar": 2.1,
+    "cymbalsPerBar": 6.16,
+    "offbeat16th": 0.16,
+    "offbeat8th": 0.31,
+    "bassPitch": -5.64,
+    "bassPerBar": 5.13,
+    "palmMuted": 0.14,
+    "chordSize": 3,
+    "guitarPerBar": 4.87,
+    "keysPerBar": 5.71,
+    "semitoneHarmony": 0.1,
+    "vocalHeld": 0.67
+   },
+   "indie": {
+    "bpm": 111.05,
+    "kicksPerBar": 3.3,
+    "snaresPerBar": 2.44,
+    "cymbalsPerBar": 8.65,
+    "offbeat16th": 0.18,
+    "offbeat8th": 0.37,
+    "bassPitch": -6.33,
+    "bassPerBar": 6.64,
+    "palmMuted": 0.09,
+    "chordSize": 3,
+    "guitarPerBar": 7.77,
+    "keysPerBar": 5.66,
+    "semitoneHarmony": 0.15,
+    "vocalHeld": 0.65
+   }
+  }
+ },
+ "vocals": {
+  "v2": {
+   "leadOnsetShare": 0,
+   "leadSoundingOverlap": 0.051,
+   "leadPitchCorr": 0,
+   "keysOnsetShare": 0.678,
+   "keysSoundingOverlap": 0.874,
+   "keysPitchCorr": -0.018,
+   "rhythmOnsetShare": 0.754,
+   "rhythmSoundingOverlap": 0.897,
+   "rhythmPitchCorr": 0.03,
+   "stepwise": 0.869,
+   "repeatedNote": 0.229,
+   "unitsWithBarRest": 0.001,
+   "glides": 0,
+   "syllables": 5
+  },
+  "v3": {
+   "leadOnsetShare": 0,
+   "leadSoundingOverlap": 0,
+   "leadPitchCorr": 0,
+   "keysOnsetShare": 0.314,
+   "keysSoundingOverlap": 0.696,
+   "keysPitchCorr": 0.06,
+   "rhythmOnsetShare": 0.732,
+   "rhythmSoundingOverlap": 0.854,
+   "rhythmPitchCorr": 0.042,
+   "stepwise": 0.874,
+   "repeatedNote": 0.232,
+   "unitsWithBarRest": 1,
+   "glides": 0.205,
+   "syllables": 3.4
+  }
+ },
+ "vocalRegister": {
+  "punk": {
+   "vocal": 68.2,
+   "rhythmTop": 56.7
+  },
+  "rock": {
+   "vocal": 70,
+   "rhythmTop": 57.2
+  },
+  "metal": {
+   "vocal": 72.7,
+   "rhythmTop": 46.4
+  },
+  "pop": {
+   "vocal": 74,
+   "rhythmTop": 66.2
+  },
+  "indie": {
+   "vocal": 68.2,
+   "rhythmTop": 64.7
+  }
+ },
+ "popAtMetalFest": {
+  "technicalScore": 9.7,
+  "styleFitScore": 4.9,
+  "crowdScore": 7.3,
+  "reviewCap": 8,
+  "finalReviewOutOf10": 8,
+  "mismatch": 0.51,
+  "flags": [
+   "tight",
+   "styleClash",
+   "capped"
+  ],
+  "standout": null,
+  "weakLink": null
+ },
+ "popAtMetalClub": {
+  "technicalScore": 9.7,
+  "styleFitScore": 0.8,
+  "crowdScore": 5.3,
+  "reviewCap": 3.5,
+  "finalReviewOutOf10": 3.5,
+  "mismatch": 0.92,
+  "flags": [
+   "tight",
+   "styleClash",
+   "capped"
+  ],
+  "standout": null,
+  "weakLink": null
+ },
+ "reviewGrid": [
+  {
+   "style": "punk",
+   "venue": "pub",
+   "mismatch": 0.155,
+   "cap": 9.8,
+   "final": 9.1,
+   "technical": 9.4
+  },
+  {
+   "style": "punk",
+   "venue": "rockClub",
+   "mismatch": 0.21,
+   "cap": 9.7,
+   "final": 9,
+   "technical": 9.4
+  },
+  {
+   "style": "punk",
+   "venue": "indieVenue",
+   "mismatch": 0.291,
+   "cap": 9.3,
+   "final": 8.8,
+   "technical": 9.4
+  },
+  {
+   "style": "punk",
+   "venue": "punkSquat",
+   "mismatch": 0.032,
+   "cap": 10,
+   "final": 9.3,
+   "technical": 9.4
+  },
+  {
+   "style": "punk",
+   "venue": "metalClub",
+   "mismatch": 0.347,
+   "cap": 9.1,
+   "final": 8.7,
+   "technical": 9.4
+  },
+  {
+   "style": "punk",
+   "venue": "metalFest",
+   "mismatch": 0.212,
+   "cap": 9.7,
+   "final": 9,
+   "technical": 9.4
+  },
+  {
+   "style": "punk",
+   "venue": "popArena",
+   "mismatch": 0.484,
+   "cap": 8.2,
+   "final": 8.2,
+   "technical": 9.4
+  },
+  {
+   "style": "rock",
+   "venue": "pub",
+   "mismatch": 0.12,
+   "cap": 9.9,
+   "final": 9.2,
+   "technical": 9.4
+  },
+  {
+   "style": "rock",
+   "venue": "rockClub",
+   "mismatch": 0.117,
+   "cap": 9.9,
+   "final": 9.2,
+   "technical": 9.4
+  },
+  {
+   "style": "rock",
+   "venue": "indieVenue",
+   "mismatch": 0.258,
+   "cap": 9.5,
+   "final": 8.9,
+   "technical": 9.4
+  },
+  {
+   "style": "rock",
+   "venue": "punkSquat",
+   "mismatch": 0.333,
+   "cap": 9.1,
+   "final": 8.8,
+   "technical": 9.4
+  },
+  {
+   "style": "rock",
+   "venue": "metalClub",
+   "mismatch": 0.431,
+   "cap": 8.6,
+   "final": 8.6,
+   "technical": 9.4
+  },
+  {
+   "style": "rock",
+   "venue": "metalFest",
+   "mismatch": 0.21,
+   "cap": 9.7,
+   "final": 9,
+   "technical": 9.4
+  },
+  {
+   "style": "rock",
+   "venue": "popArena",
+   "mismatch": 0.326,
+   "cap": 9.2,
+   "final": 8.8,
+   "technical": 9.4
+  },
+  {
+   "style": "metal",
+   "venue": "pub",
+   "mismatch": 0.206,
+   "cap": 9.7,
+   "final": 9,
+   "technical": 9.4
+  },
+  {
+   "style": "metal",
+   "venue": "rockClub",
+   "mismatch": 0.243,
+   "cap": 9.5,
+   "final": 8.9,
+   "technical": 9.4
+  },
+  {
+   "style": "metal",
+   "venue": "indieVenue",
+   "mismatch": 0.461,
+   "cap": 8.4,
+   "final": 8.4,
+   "technical": 9.4
+  },
+  {
+   "style": "metal",
+   "venue": "punkSquat",
+   "mismatch": 0.285,
+   "cap": 9.4,
+   "final": 8.8,
+   "technical": 9.4
+  },
+  {
+   "style": "metal",
+   "venue": "metalClub",
+   "mismatch": 0,
+   "cap": 10,
+   "final": 9.4,
+   "technical": 9.4
+  },
+  {
+   "style": "metal",
+   "venue": "metalFest",
+   "mismatch": 0.053,
+   "cap": 10,
+   "final": 9.3,
+   "technical": 9.4
+  },
+  {
+   "style": "metal",
+   "venue": "popArena",
+   "mismatch": 0.574,
+   "cap": 7.5,
+   "final": 7.5,
+   "technical": 9.4
+  },
+  {
+   "style": "pop",
+   "venue": "pub",
+   "mismatch": 0.215,
+   "cap": 9.6,
+   "final": 9,
+   "technical": 9.4
+  },
+  {
+   "style": "pop",
+   "venue": "rockClub",
+   "mismatch": 0.483,
+   "cap": 8.2,
+   "final": 8.2,
+   "technical": 9.4
+  },
+  {
+   "style": "pop",
+   "venue": "indieVenue",
+   "mismatch": 0.501,
+   "cap": 8.1,
+   "final": 8.1,
+   "technical": 9.4
+  },
+  {
+   "style": "pop",
+   "venue": "punkSquat",
+   "mismatch": 0.752,
+   "cap": 5.7,
+   "final": 5.7,
+   "technical": 9.4
+  },
+  {
+   "style": "pop",
+   "venue": "metalClub",
+   "mismatch": 0.92,
+   "cap": 3.5,
+   "final": 3.5,
+   "technical": 9.4
+  },
+  {
+   "style": "pop",
+   "venue": "metalFest",
+   "mismatch": 0.51,
+   "cap": 8,
+   "final": 8,
+   "technical": 9.4
+  },
+  {
+   "style": "pop",
+   "venue": "popArena",
+   "mismatch": 0.092,
+   "cap": 9.9,
+   "final": 9.2,
+   "technical": 9.4
+  },
+  {
+   "style": "indie",
+   "venue": "pub",
+   "mismatch": 0.172,
+   "cap": 9.8,
+   "final": 9.1,
+   "technical": 9.4
+  },
+  {
+   "style": "indie",
+   "venue": "rockClub",
+   "mismatch": 0.373,
+   "cap": 8.9,
+   "final": 8.7,
+   "technical": 9.4
+  },
+  {
+   "style": "indie",
+   "venue": "indieVenue",
+   "mismatch": 0.1,
+   "cap": 9.9,
+   "final": 9.2,
+   "technical": 9.4
+  },
+  {
+   "style": "indie",
+   "venue": "punkSquat",
+   "mismatch": 0.444,
+   "cap": 8.5,
+   "final": 8.5,
+   "technical": 9.4
+  },
+  {
+   "style": "indie",
+   "venue": "metalClub",
+   "mismatch": 0.719,
+   "cap": 6,
+   "final": 6,
+   "technical": 9.4
+  },
+  {
+   "style": "indie",
+   "venue": "metalFest",
+   "mismatch": 0.404,
+   "cap": 8.7,
+   "final": 8.6,
+   "technical": 9.4
+  },
+  {
+   "style": "indie",
+   "venue": "popArena",
+   "mismatch": 0.369,
+   "cap": 9,
+   "final": 8.7,
+   "technical": 9.4
+  }
+ ]
+}

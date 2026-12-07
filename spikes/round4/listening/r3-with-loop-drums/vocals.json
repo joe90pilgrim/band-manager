@@ -1,0 +1,41 @@
+{
+ "metal": {
+  "lead": "rock",
+  "shiftSemitones": 2,
+  "backing": [],
+  "why": "D phrygian shares Bb major notes; Ab major +2 = Bb major"
+ },
+ "punk": {
+  "lead": "rock",
+  "shiftSemitones": -1,
+  "backing": [],
+  "why": "G major"
+ },
+ "rock": {
+  "lead": "rock",
+  "shiftSemitones": 1,
+  "backing": [],
+  "why": "A mixolydian; Ab +1 = A"
+ },
+ "indie": {
+  "lead": "rock",
+  "shiftSemitones": -1,
+  "backing": [
+   [
+    "chops",
+    -3
+   ],
+   [
+    "gib",
+    0
+   ]
+  ],
+  "why": "G major; chops Bb -3 = G; gibberish centres on B, the 3rd of G"
+ },
+ "pop": {
+  "lead": "chops",
+  "shiftSemitones": 2,
+  "backing": [],
+  "why": "C major; chops Bb major +2 = C major"
+ }
+}

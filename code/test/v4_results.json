@@ -1,0 +1,79 @@
+{
+ "manifest validates and every bank file matches its hash": {
+  "ref": "rm-loops-indie@1#134ada3420f8",
+  "loops": 6
+ },
+ "300 songs are complete and 45 to 60 seconds long, tempo within 5%": {
+  "shortest": 49.5,
+  "longest": 59.9
+ },
+ "seeds give distinct arrangements from the same loop pool": {
+  "distinctSongs": 50,
+  "loopCombos": 8,
+  "distinctShapes": 43
+ },
+ "deterministic and JSON-safe; v4 sources use only exact maths": {
+  "planKB": 17.1
+ },
+ "playing gets worse with lower skill and higher gig pressure; studio is tighter than live": {
+  "skill 90 studio": 10,
+  "skill 90 live 0.5": 9.8,
+  "skill 60 live 0.7": 8.2,
+  "skill 35 studio": 8.8,
+  "skill 35 live 0.3": 6.8,
+  "skill 35 live 0.9": 1.4
+ },
+ "traits work through the shared model (reliable, better live, better in studio)": {
+  "plain_bigGig": 4.3,
+  "reliable_bigGig": 7.3,
+  "plain_live": 7.7,
+  "betterLive_live": 8.8,
+  "plain_studio": 8.6,
+  "betterStudio_studio": 9.1
+ },
+ "live tone: venue shapes the room; sloppy bands sound muddier; studio is clean": {
+  "studio": {
+   "context": "studio",
+   "venue": null,
+   "room": 0.06,
+   "mud": 0,
+   "harsh": 0,
+   "glue": 0.6
+  },
+  "pubTight": {
+   "context": "live",
+   "venue": "pub",
+   "room": 0.22,
+   "mud": 3.3,
+   "harsh": 1.3,
+   "glue": 0.2
+  },
+  "pubSloppy": {
+   "context": "live",
+   "venue": "pub",
+   "room": 0.22,
+   "mud": 5.52,
+   "harsh": 3.52,
+   "glue": 0.2
+  }
+ },
+ "style fit: reviews never improve as the crowd gets further from indie; cap holds": {
+  "indieVenue": 9.4,
+  "pub": 9.3,
+  "popArena": 8.9,
+  "rockClub": 8.9,
+  "metalFest": 8.7,
+  "punkSquat": 8.5,
+  "metalClub": 6
+ },
+ "style fit: skill never changes fit; reviewing as another style reproduces round 3 (pop band at a metal festival is 8.0)": {
+  "indieAtMetalClub_skill30": 5.9,
+  "indieAtMetalClub_skill95": 6,
+  "popBandAtMetalFest": 8
+ },
+ "songs and recordings survive JSON, a fresh process and reload, with the bank resolved": {
+  "songRecordBytes": 290,
+  "recordingRecordBytes": 459,
+  "unknownBank": "Loop bank rm-loops-indie@9#000000000000 is not in this build"
+ }
+}

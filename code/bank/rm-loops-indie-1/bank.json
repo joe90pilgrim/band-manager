@@ -1,0 +1,245 @@
+{
+ "bank": "rm-loops-indie",
+ "version": 1,
+ "genre": "indie",
+ "bpm": 130,
+ "key": "E",
+ "beatsPerBar": 4,
+ "sampleRate": 44100,
+ "loops": [
+  {
+   "id": "drums-shorty",
+   "role": "drums",
+   "sections": [
+    "intro",
+    "verse",
+    "chorus",
+    "turnaround",
+    "outro"
+   ],
+   "bars": 16,
+   "samples": 1302646,
+   "pad": 882,
+   "stretch": 0.0,
+   "transpose": 0,
+   "rmsDb": -15.0,
+   "peakDb": -6.3,
+   "seamJump": 0.0117,
+   "files": {
+    "opus": {
+     "path": "opus/drums-shorty.ogg",
+     "bytes": 313406,
+     "sha256": "4ec1feaa64a0209c5fac3c30267c5d5252b332fab3655373a28656f54ba12d24"
+    },
+    "mp3": {
+     "path": "mp3/drums-shorty.mp3",
+     "bytes": 592999,
+     "sha256": "66fdef3f8a9f4a2669556cc376930563f0e28f1f860ae6c305838f1b7759da1c"
+    }
+   }
+  },
+  {
+   "id": "drums-gunhild",
+   "role": "drums",
+   "sections": [
+    "intro",
+    "verse",
+    "chorus",
+    "turnaround",
+    "outro"
+   ],
+   "bars": 8,
+   "samples": 651323,
+   "pad": 882,
+   "stretch": -0.1447,
+   "transpose": 0,
+   "rmsDb": -16.99,
+   "peakDb": -1.01,
+   "seamJump": 0.0006,
+   "files": {
+    "opus": {
+     "path": "opus/drums-gunhild.ogg",
+     "bytes": 137588,
+     "sha256": "7dbca6cba7b5c8e57415de053e8c98f9f4b4b0bbb069f4dc383363412046e672"
+    },
+    "mp3": {
+     "path": "mp3/drums-gunhild.mp3",
+     "bytes": 297293,
+     "sha256": "ef4bcf24542aab10adb89eae195ddf46acd408f23374a3cf9008063b77774928"
+    }
+   }
+  },
+  {
+   "id": "bass-dirty",
+   "role": "bass",
+   "sections": [
+    "verse",
+    "chorus",
+    "turnaround",
+    "outro"
+   ],
+   "bars": 8,
+   "samples": 651323,
+   "pad": 882,
+   "stretch": 0.0833,
+   "transpose": 0,
+   "rmsDb": -19.0,
+   "peakDb": -6.03,
+   "seamJump": 0.0528,
+   "files": {
+    "opus": {
+     "path": "opus/bass-dirty.ogg",
+     "bytes": 163683,
+     "sha256": "bdf16f6d9d594ba713a76a1015f8d2f7b6f968d3319ee24f40d3ed879137ebbd"
+    },
+    "mp3": {
+     "path": "mp3/bass-dirty.mp3",
+     "bytes": 297293,
+     "sha256": "c7391811a545200d0d76cb49ae0833fcb31ef2459db1a721760c29d20dbc9dbf"
+    }
+   }
+  },
+  {
+   "id": "bass-140",
+   "role": "bass",
+   "sections": [
+    "verse",
+    "chorus",
+    "turnaround",
+    "outro"
+   ],
+   "bars": 4,
+   "samples": 325662,
+   "pad": 882,
+   "stretch": -0.0714,
+   "transpose": 1,
+   "rmsDb": -19.0,
+   "peakDb": -8.19,
+   "seamJump": 0.0237,
+   "files": {
+    "opus": {
+     "path": "opus/bass-140.ogg",
+     "bytes": 68637,
+     "sha256": "2b0d088185d93c9f95cd585548842d278aab8ed34341be087a3bb6ea2513a42b"
+    },
+    "mp3": {
+     "path": "mp3/bass-140.mp3",
+     "bytes": 149962,
+     "sha256": "5431e153d90d0a0507780a9bb68102fc23ab08602f140e230d002c18e756a9f0"
+    }
+   }
+  },
+  {
+   "id": "gtr-slowcore",
+   "role": "guitar",
+   "sections": [
+    "intro",
+    "verse",
+    "turnaround",
+    "outro"
+   ],
+   "bars": 8,
+   "samples": 651323,
+   "pad": 882,
+   "stretch": 0.0833,
+   "transpose": 0,
+   "rmsDb": -19.0,
+   "peakDb": -2.81,
+   "seamJump": 0.0614,
+   "files": {
+    "opus": {
+     "path": "opus/gtr-slowcore.ogg",
+     "bytes": 196110,
+     "sha256": "10738913e2803637735eb49eb7b9359f7119b55ab38aa53336ffb1f0bd5c7acf"
+    },
+    "mp3": {
+     "path": "mp3/gtr-slowcore.mp3",
+     "bytes": 297293,
+     "sha256": "fead78e524198c3d91223ab8a0f157a349c83703e2841730ea496577e713d9bc"
+    }
+   }
+  },
+  {
+   "id": "gtr-y2k",
+   "role": "guitar",
+   "sections": [
+    "verse",
+    "chorus",
+    "turnaround",
+    "outro"
+   ],
+   "bars": 12,
+   "samples": 976985,
+   "pad": 882,
+   "stretch": 0.0833,
+   "transpose": 0,
+   "rmsDb": -19.0,
+   "peakDb": -4.36,
+   "seamJump": 0.0173,
+   "files": {
+    "opus": {
+     "path": "opus/gtr-y2k.ogg",
+     "bytes": 285765,
+     "sha256": "791d9c888f8d7a9139ffc304260bd460b64276b24d7e397879b253b5746031a6"
+    },
+    "mp3": {
+     "path": "mp3/gtr-y2k.mp3",
+     "bytes": 445146,
+     "sha256": "e4a10ea91af06a696c71323116b68fcf998d6f17ec97c08ac496d8e0f30195d3"
+    }
+   }
+  }
+ ],
+ "bankHash": "134ada3420f8cd9011e6e966dc584e6696634c24b8148e0839d19490447d6f1d",
+ "ref": "rm-loops-indie@1#134ada3420f8",
+ "licenceNote": "Looperman user uploads: royalty-free, free for commercial use in music, games and apps under Looperman's terms, but NOT CC0. Fine for the spike. Before shipping, check Looperman's terms allow the raw loops to sit in a web app where players can extract them, or replace with CC0 loops.",
+ "sources": {
+  "drums-shorty": {
+   "site": "looperman",
+   "loopId": 437944,
+   "uploaderId": 5656270,
+   "url": "https://www.looperman.com/loops/detail/437944",
+   "licence": "looperman-royalty-free"
+  },
+  "drums-gunhild": {
+   "site": "looperman",
+   "loopId": 438040,
+   "uploaderId": 1098170,
+   "url": "https://www.looperman.com/loops/detail/438040",
+   "licence": "looperman-royalty-free"
+  },
+  "bass-dirty": {
+   "site": "looperman",
+   "loopId": 437590,
+   "uploaderId": 1847402,
+   "url": "https://www.looperman.com/loops/detail/437590",
+   "licence": "looperman-royalty-free"
+  },
+  "bass-140": {
+   "site": "looperman",
+   "loopId": 437723,
+   "uploaderId": 8630321,
+   "url": "https://www.looperman.com/loops/detail/437723",
+   "licence": "looperman-royalty-free"
+  },
+  "gtr-slowcore": {
+   "site": "looperman",
+   "loopId": 438124,
+   "uploaderId": 2972529,
+   "url": "https://www.looperman.com/loops/detail/438124",
+   "licence": "looperman-royalty-free"
+  },
+  "gtr-y2k": {
+   "site": "looperman",
+   "loopId": 438178,
+   "uploaderId": 2972529,
+   "url": "https://www.looperman.com/loops/detail/438178",
+   "licence": "looperman-royalty-free"
+  }
+ },
+ "totals": {
+  "opusBytes": 1165189,
+  "mp3Bytes": 2079986,
+  "decodedBytesAll": 36558768
+ }
+}

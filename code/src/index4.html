@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rock Manager music spike, round 4 (real loops)</title>
+<style>
+:root{color-scheme:dark;--bg:#14161a;--card:#1d2026;--ink:#e8eaee;--mut:#9aa1ad;--acc:#ff6b4a;--line:#2b2f37;--ok:#5ad19a;--warn:#f2b950;--bad:#ff5d5d}
+*{box-sizing:border-box}body{margin:0;font:15px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:14px;max-width:680px;margin-inline:auto}
+h1{font-size:18px;margin:0 0 4px}p.s{color:var(--mut);margin:0 0 12px;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+label,.lbl{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
+select,button,input[type=number]{font:inherit;color:var(--ink);background:#262a32;border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:40px}
+button{cursor:pointer}button.p{background:var(--acc);border-color:var(--acc);color:#111;font-weight:600}
+.row{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.row>*{flex:1}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{flex:1;border:0;border-radius:0;background:#262a32}.seg button.on{background:#3a2a25;box-shadow:inset 0 -2px 0 var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.m{display:grid;grid-template-columns:70px 1fr 34px 130px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.m:first-child{border-top:0}
+.m select{min-height:34px;padding:5px 6px;font-size:13px}
+.big{font-size:34px;font-weight:700;line-height:1}.big small{font-size:14px;color:var(--mut);font-weight:400}
+.scores{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.scores div{background:#262a32;border-radius:8px;padding:8px}.scores b{display:block;font-size:18px}.scores span{font-size:11px;color:var(--mut)}
+.flags{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}.flags span{font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);background:#262a32}
+.tl{position:relative;margin-top:10px}.tl .sec{display:flex;height:22px;font-size:11px;border-radius:6px 6px 0 0;overflow:hidden}
+.tl .sec div{display:flex;align-items:center;justify-content:center;color:#111;border-right:1px solid var(--bg);white-space:nowrap;overflow:hidden}
+.tl canvas{display:block;width:100%;height:66px;background:#262a32;border-radius:0 0 6px 6px}
+.tl i{position:absolute;top:0;bottom:0;width:2px;background:#fff;left:0;pointer-events:none;display:none}
+.key{font-size:11px;color:var(--mut);margin-top:4px}.key b{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 3px 0 8px;vertical-align:-1px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}td,th{text-align:left;padding:4px 6px;border-top:1px solid var(--line)}th{color:var(--mut);font-weight:400;font-size:12px}
+pre{white-space:pre-wrap;font-size:12px;color:var(--mut);margin:8px 0 0}
+small{color:var(--mut)}
+</style></head><body>
+<h1>Rock Manager: music spike, round 4</h1>
+<p class="s">Real recorded loops (one indie/grunge test bank), arranged into songs under a minute. The band's skill, traits and gig pressure decide how tightly they play them; the venue decides how it sounds and how the crowd takes it.</p>
+
+<div class="card">
+  <div class="row">
+    <div><label for="seed">Song seed</label><input id="seed" type="number" value="42"></div>
+    <div style="flex:0 0 auto"><button id="reseed">New song</button></div>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button class="p" id="play">▶ Play</button><button id="wav">Download WAV</button>
+  </div>
+  <div class="tl" id="tl"><div class="sec" id="secs"></div><canvas id="cv" width="1200" height="132"></canvas><i id="head"></i></div>
+  <div class="key">Each row is a player, each column a beat. <b style="background:#5ad19a"></b>played <b style="background:#f2b950"></b>slip (off time or out of tune) <b style="background:#ff5d5d"></b>missed</div>
+  <pre id="song"></pre>
+</div>
+
+<div class="card">
+  <span class="lbl">Band</span>
+  <div class="row" style="margin-bottom:6px"><div><label for="all">Everyone's skill: <b id="allLbl">70</b></label><input id="all" type="range" min="0" max="100" value="70"></div>
+    <div><label for="chem">Chemistry: <b id="chemLbl">60</b></label><input id="chem" type="range" min="0" max="100" value="60"></div></div>
+  <div id="members"></div>
+</div>
+
+<div class="card">
+  <span class="lbl">Performance</span>
+  <div class="row"><div class="seg" id="ctxSeg"><button data-v="live" class="on">Live gig</button><button data-v="studio">Studio recording</button></div><div style="flex:0 0 auto"><button id="night">Another night</button></div></div>
+  <div id="gigBox" style="margin-top:10px">
+    <div class="row">
+      <div><label for="venue">Venue</label><select id="venue"></select></div>
+      <div><label for="demand">Gig pressure: <b id="demandLbl"></b></label><input id="demand" type="range" min="0" max="100" value="40"></div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div><label for="fame">Band fame: <b id="fameLbl">0</b></label><input id="fame" type="range" min="0" max="100" value="0"></div>
+      <div><label for="as">Review the band as</label><select id="as"><option value="indie">Indie (what you hear)</option><option value="punk">Punk</option><option value="rock">Rock</option><option value="metal">Metal</option><option value="pop">Pop</option></select></div>
+    </div>
+  </div>
+</div>
+
+<div class="card" id="reviewCard">
+  <span class="lbl">Review</span>
+  <div class="big" id="final"></div>
+  <div class="scores"><div><b id="tech"></b><span>Playing</span></div><div><b id="fit"></b><span>Style fit</span></div><div><b id="crowd"></b><span>Crowd</span></div><div><b id="cap"></b><span>Review cap</span></div></div>
+  <div class="flags" id="flags"></div>
+  <table id="players"></table>
+</div>
+
+<div class="card"><span class="lbl">Under the hood</span><pre id="tech2"></pre></div>
+
+<script type="module">
+import * as G from '../dist/gen/index.mjs';
+import { loadLoops, loopsUsed, schedulePlan, renderOffline } from './render/loopRenderer.mjs';
+import { toWav } from './render/synth.mjs';
+import { LOOP_BANK, LOOP_FILES } from '../dist/bank/loop_data.mjs';
+
+const $ = (id) => document.getElementById(id);
+const b64 = (s) => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+const getBytes = async (p) => b64(LOOP_FILES[p]);
+const FORMAT = (() => { try { return new Audio().canPlayType('audio/ogg; codecs=opus') ? 'opus' : 'mp3'; } catch (e) { return 'mp3'; } })();
+const SEC_COL = { intro: '#7aa2f7', verse: '#9ece6a', chorus: '#ff9e64', turnaround: '#bb9af7', final: '#e0af68' };
+const ROLE_NAME = { drums: 'Drums', bass: 'Bass', guitar: 'Guitar' };
+const TRAIT_OPTS = [['', 'No trait'], ['reliable', 'Reliable'], ['unpredictable', 'Unpredictable'], ['betterLive', 'Better live'], ['betterStudio', 'Better in studio']];
+
+const state = { seed: 42, ctx: 'live', night: 1, chem: 60, members: [['drums1', 'drums'], ['bass1', 'bass'], ['gtr1', 'guitar']].map(([id, role]) => ({ id, role, skill: 70, trait: '' })) };
+let actx = null, cache = {}, playing = null, plan = null, loadInfo = null;
+
+for (const v of G.VENUES) $('venue').add(new Option(v.name, v.id));
+$('venue').value = 'indieVenue';
+
+function band() { return { style: 'indie', chemistry: state.chem / 100, members: state.members.map((m) => ({ id: m.id, role: m.role, skill: m.skill, traits: m.trait ? [m.trait] : [] })) }; }
+function context() {
+  return state.ctx === 'studio' ? { kind: 'studio', id: 'take' + state.night }
+    : { kind: 'live', id: 'gig' + state.night, demand: +$('demand').value / 100, venue: $('venue').value };
+}
+function drawMembers() {
+  $('members').innerHTML = '';
+  for (const m of state.members) {
+    const row = document.createElement('div'); row.className = 'm';
+    row.innerHTML = `<span>${ROLE_NAME[m.role]}</span><input type="range" min="0" max="100" value="${m.skill}"><b>${m.skill}</b><select>${TRAIT_OPTS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
+    const [r, b, s] = [row.children[1], row.children[2], row.children[3]]; s.value = m.trait;
+    r.oninput = () => { m.skill = +r.value; b.textContent = r.value; update(); };
+    s.onchange = () => { m.trait = s.value; update(); };
+    $('members').append(row);
+  }
+}
+
+function update() {
+  plan = G.generatePlan4({ seed: state.seed >>> 0, style: 'indie' }, band(), context());
+  const secs = G.planSeconds4(plan);
+  $('secs').innerHTML = plan.sections.map((s) => `<div style="flex:${s.bars};background:${SEC_COL[s.type]}">${s.type === 'turnaround' ? 'turn' : s.type}</div>`).join('');
+  drawGrid();
+  const a = plan.arrangement;
+  $('song').textContent = `${a.template} · ${plan.bpm} BPM · ${secs.toFixed(1)} s · loops: drums ${a.drums}, bass ${a.bass}, guitar ${a.verseGuitar} / ${a.chorusGuitar}\n` +
+    `intro: ${a.intro} · verse: ${a.verse} · turnaround: ${a.turnaround} · fills: ${a.fills} · tempo x${plan.rate}`;
+  // review: live only (a studio take has no crowd); studio shows the playing score
+  const venue = G.VENUES.find((v) => v.id === $('venue').value);
+  const rv = G.reviewGig({ plan: { ...plan, style: $('as').value }, venue, fame: +$('fame').value / 100 * 2 });
+  const live = state.ctx === 'live';
+  $('reviewCard').style.opacity = 1;
+  $('final').innerHTML = live ? `${rv.finalReviewOutOf10.toFixed(1)}<small> / 10 at ${venue.name}</small>` : `${rv.technicalScore.toFixed(1)}<small> / 10 for the playing (studio take: no crowd)</small>`;
+  $('tech').textContent = rv.technicalScore.toFixed(1); $('fit').textContent = live ? rv.styleFitScore.toFixed(1) : '–';
+  $('crowd').textContent = live ? rv.crowdScore.toFixed(1) : '–'; $('cap').textContent = live ? rv.reviewCap.toFixed(1) : '–';
+  $('flags').innerHTML = (live ? rv.flags : rv.flags.filter((f) => ['tight', 'sloppy'].includes(f))).map((f) => `<span>${f}</span>`).join('');
+  $('players').innerHTML = '<tr><th>Player</th><th>Tonight</th><th>Missed beats</th><th>Slips</th><th>Form</th></tr>' + plan.stems.map((s) => {
+    const r = plan.stats[s.id];
+    return `<tr><td>${ROLE_NAME[s.role]}${rv.standout === s.id ? ' ★' : rv.weakLink === s.id ? ' ▼' : ''}</td><td>${r.effectiveSkill}</td><td>${r.dropped} / ${r.ideal}</td><td>${r.wrong}</td><td>${r.form > 0 ? '+' : ''}${r.form}</td></tr>`;
+  }).join('');
+  $('tech2').textContent = `bank ${plan.loopBank} · engine ${plan.engine} · generator v${plan.generator} · format ${FORMAT}\n` +
+    `tone: ${plan.tone.context}${plan.tone.venue ? ' @ ' + plan.tone.venue : ''}, room ${plan.tone.room}, mud +${plan.tone.mud} dB, harsh +${plan.tone.harsh} dB\n` +
+    `plan ${(JSON.stringify(plan).length / 1024).toFixed(1)} KB` + (loadInfo ? ` · last load: ${loadInfo.n} loops decoded in ${loadInfo.ms.toFixed(0)} ms, ${(loadInfo.bytes / 1e6).toFixed(1)} MB decoded` : '');
+}
+
+function drawGrid() {
+  const cv = $('cv'), g = cv.getContext('2d'), W = cv.width, H = cv.height, n = plan.bars * plan.beatsPerBar, rows = plan.stems.length || 1;
+  g.clearRect(0, 0, W, H);
+  const bw = W / n, rh = H / 3;
+  plan.stems.forEach((s, r) => {
+    for (const x of s.slices) {
+      g.fillStyle = x.m ? '#ff5d5d' : x.x ? '#f2b950' : '#3c8a66';
+      g.fillRect(x.i * bw + 0.5, r * rh + 3, x.h ? Math.min(W - x.i * bw, bw * 4) : bw - 1, rh - 6);
+    }
+  });
+  g.fillStyle = '#14161a'; for (let b = 1; b < plan.bars; b++) g.fillRect(b * 4 * bw - 1, 0, 2, H);
+}
+
+async function ensureLoops(ids) {
+  if (!actx) actx = new AudioContext();
+  const need = ids.filter((id) => !cache[id]);
+  if (need.length) { const r = await loadLoops(actx, LOOP_BANK, need, getBytes, FORMAT); Object.assign(cache, r.buffers); }
+  // keep only this song's loops decoded (memory)
+  for (const id of Object.keys(cache)) if (!ids.includes(id)) delete cache[id];
+  let bytes = 0; for (const id of ids) bytes += cache[id].length * cache[id].numberOfChannels * 4;
+  loadInfo = { n: ids.length, ms: 0, bytes };
+}
+
+async function play() {
+  if (playing) { playing.stop(); playing = null; $('play').textContent = '▶ Play'; $('head').style.display = 'none'; return; }
+  const t0 = performance.now();
+  await ensureLoops(loopsUsed(plan)); loadInfo.ms = performance.now() - t0; update();
+  if (actx.state === 'suspended') await actx.resume();
+  const when = actx.currentTime + 0.15, p = plan;
+  playing = schedulePlan(actx, p, cache, { when });
+  $('play').textContent = '■ Stop';
+  const total = p.bars * p.beatsPerBar * 60 / p.bpm, head = $('head'); head.style.display = 'block';
+  const tick = () => {
+    if (!playing) return;
+    const t = actx.currentTime - when;
+    head.style.left = (Math.max(0, Math.min(1, t / total)) * 100) + '%';
+    if (actx.currentTime > playing.end) { playing = null; $('play').textContent = '▶ Play'; head.style.display = 'none'; return; }
+    requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+async function download() {
+  $('wav').disabled = true; $('wav').textContent = 'Rendering…';
+  try {
+    const oc = new OfflineAudioContext(2, 44100, 44100);
+    const { buffers } = await loadLoops(oc, LOOP_BANK, loopsUsed(plan), getBytes, FORMAT);
+    const { buf } = await renderOffline(plan, buffers, { tail: 1.5 });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(toWav(buf));
+    a.download = `rm-r4-seed${state.seed}-${state.ctx}${state.ctx === 'live' ? '-' + $('venue').value : ''}.wav`; a.click();
+  } finally { $('wav').disabled = false; $('wav').textContent = 'Download WAV'; }
+}
+
+const restart = () => { if (playing) { playing.stop(); playing = null; play(); } };
+$('seed').onchange = () => { state.seed = +$('seed').value; update(); restart(); };
+$('reseed').onclick = () => { state.seed = Math.floor(Math.random() * 1e6); $('seed').value = state.seed; update(); restart(); };
+$('play').onclick = play; $('wav').onclick = download;
+$('all').oninput = () => { $('allLbl').textContent = $('all').value; for (const m of state.members) m.skill = +$('all').value; drawMembers(); update(); };
+$('chem').oninput = () => { state.chem = +$('chem').value; $('chemLbl').textContent = state.chem; update(); };
+$('demand').oninput = () => { $('demandLbl').textContent = $('demand').value + '%'; update(); };
+$('fame').oninput = () => { $('fameLbl').textContent = $('fame').value; update(); };
+$('venue').onchange = update; $('as').onchange = update;
+$('night').onclick = () => { state.night++; update(); restart(); };
+for (const b of $('ctxSeg').children) b.onclick = () => { state.ctx = b.dataset.v; for (const x of $('ctxSeg').children) x.classList.toggle('on', x === b); $('gigBox').style.display = state.ctx === 'live' ? '' : 'none'; $('night').textContent = state.ctx === 'live' ? 'Another night' : 'Another take'; update(); restart(); };
+$('demandLbl').textContent = $('demand').value + '%';
+drawMembers(); update();
+window.__spike4 = { G, LOOP_BANK, LOOP_FILES, loadLoops, loopsUsed, renderOffline, b64, FORMAT };   // test hook
+</script>
+</body></html>

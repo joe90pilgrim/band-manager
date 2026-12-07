@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target": "ES2020", "module": "ESNext", "moduleResolution": "Bundler",
+    "strict": true, "noUnusedLocals": false, "declaration": true,
+    "rootDir": "src/gen", "outDir": "dist/gen", "lib": ["ES2020", "DOM"], "skipLibCheck": true
+  },
+  "include": ["src/gen/**/*.mts"]
+}

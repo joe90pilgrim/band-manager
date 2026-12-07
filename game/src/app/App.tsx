@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from 'preact/hooks';
 import en from '../content/en.json';
+import credits from '../content/credits.json';
 import tuning from '../content/tuning.json';
 import scenario from '../content/scenarios/first-steps.json';
 import { StatusBar } from './StatusBar';
@@ -51,7 +52,7 @@ function pickSeed(): number {
   return (Date.now() % 1_000_000_000) + 1;
 }
 
-type Phase = 'title' | 'loadMenu' | 'briefing' | 'game' | 'summary' | 'ending';
+type Phase = 'title' | 'loadMenu' | 'credits' | 'briefing' | 'game' | 'summary' | 'ending';
 interface Review { summary: Summary; before: GameState }
 
 /** Actions the player could still spend this week, on the tabs they can see. */
@@ -59,7 +60,7 @@ function unusedActions(s: GameState): number {
   return visibleTabs().reduce((n, t) => n + (s.actionsLeft[t.id] ?? 0), 0);
 }
 
-function Title(props: { canContinue: boolean; onContinue: () => void; onNew: () => void; onLoad: () => void }) {
+function Title(props: { canContinue: boolean; onContinue: () => void; onNew: () => void; onLoad: () => void; onCredits: () => void }) {
   const t = en.frame.title;
   return (
     <section class="frame-screen title-screen">
@@ -70,6 +71,7 @@ function Title(props: { canContinue: boolean; onContinue: () => void; onNew: () 
         {!props.canContinue && <p class="why">{t.noSave}</p>}
         <button type="button" class="btn" onClick={props.onNew}>{t.newGame}</button>
         <button type="button" class="btn" onClick={props.onLoad}>{t.load}</button>
+        <button type="button" class="btn" onClick={props.onCredits}>{t.credits}</button>
       </div>
     </section>
   );
@@ -116,6 +118,25 @@ export function App() {
   const unused = unusedActions(state);
   const startAdvance = () => (unused > 0 ? setConfirming(true) : advance());
 
+  if (phase === 'credits') {
+    const c = en.frame.credits;
+    return (
+      <div class="shell">
+        <main class="screen">
+          <section class="frame-screen">
+            <h1 class="stamp">{c.title}</h1>
+            <h2>{c.audioHeading}</h2>
+            <p class="blurb">{c.audioIntro}</p>
+            <ul class="credits-list">
+              {(credits as string[]).map((line) => <li key={line}>{line}</li>)}
+            </ul>
+            <div class="frame-actions"><button type="button" class="btn" onClick={() => setPhase('title')}>{c.back}</button></div>
+          </section>
+        </main>
+      </div>
+    );
+  }
+
   if (phase === 'title' || phase === 'loadMenu') {
     return (
       <div class="shell">
@@ -126,6 +147,7 @@ export function App() {
               onContinue={() => void getSaves().then((s) => s.continueGame()).then((r) => { if (r.ok) begin(r.state); })}
               onNew={() => startNew(pickSeed())}
               onLoad={() => setPhase('loadMenu')}
+              onCredits={() => setPhase('credits')}
             />
           ) : (
             <section class="frame-screen">

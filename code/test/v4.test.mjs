@@ -34,6 +34,19 @@ t('manifest validates and every bank file matches its hash', () => {
   assert.equal(G.DEFAULT_LOOP_BANK, BANK.ref);
   return { ref: BANK.ref, loops: BANK.loops.length };
 });
+t('every bank file traces back to a manifest entry with a known licence', () => {
+  const man = JSON.parse(fs.readFileSync(ROOT + 'assets/loops/manifest.json', 'utf8'));
+  const byId = new Map(man.loops.map((L) => [L.id, L]));
+  const listed = new Set();
+  for (const L of BANK.loops) {
+    const e = byId.get(L.id);
+    assert.ok(e && e.include, L.id + ' is not an included manifest entry');
+    assert.notEqual(e.source.licence, 'unknown', L.id + ' has no confirmed licence');
+    for (const f of ['opus', 'mp3']) listed.add(L.files[f].path);
+  }
+  for (const sub of ['opus', 'mp3']) for (const name of fs.readdirSync(ROOT + 'bank/rm-loops-indie-1/' + sub)) assert.ok(listed.has(sub + '/' + name), sub + '/' + name + ' is in no bank loop');
+  return { bankLoops: BANK.loops.length, manifestEntries: man.loops.length };
+});
 t('the bank hash is frozen (a released bank is never rebuilt differently)', () => {
   const f = ROOT + 'test/golden/loopbank-rm-loops-indie-1.json';
   if (!fs.existsSync(f)) fs.writeFileSync(f, JSON.stringify({ ref: BANK.ref, bankHash: BANK.bankHash }));

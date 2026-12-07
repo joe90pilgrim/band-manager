@@ -1385,6 +1385,12 @@
     }
   },
   "frame": {
+    "credits": {
+      "title": "Credits",
+      "audioHeading": "Audio",
+      "audioIntro": "Sounds used in the game, with thanks to everyone who shared them.",
+      "back": "Back"
+    },
     "update": {
       "message": "New version ready.",
       "reload": "Reload",
@@ -1400,6 +1406,7 @@
       "newGame": "New game",
       "newGameHint": "Scenario 1: First Steps.",
       "load": "Load a game",
+      "credits": "Credits",
       "noSave": "Nothing to continue yet.",
       "menu": "Menu"
     },

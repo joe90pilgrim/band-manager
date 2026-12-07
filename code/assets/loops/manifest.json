@@ -11,90 +11,405 @@
     "notes": "Every loop is stretched (pitch kept) to 130 BPM and moved into E at build time, so any drum, bass and guitar loop can play together. Tempo and key of each source loop were estimated by tools/analyse_loops.py from the audio, not read from Looperman: Joe to correct any that are wrong."
   },
   "limits": {
-    "maxStretchPitched": 0.10,
+    "maxStretchPitched": 0.1,
     "maxStretchDrums": 0.15,
     "maxSemitones": 2
   },
-  "licenceNote": "Looperman user uploads: royalty-free, free for commercial use in music, games and apps under Looperman's terms, but NOT CC0. Fine for the spike. Before shipping, check Looperman's terms allow the raw loops to sit in a web app where players can extract them, or replace with CC0 loops.",
+  "licenceNote": "Looperman user uploads: royalty-free, free for commercial use in music, games and apps under Looperman's terms, but NOT CC0. Fine for the spike. Before shipping, check Looperman's terms allow the raw loops to sit in a web app where players can extract them, or replace with CC0 loops. Every entry carries shipSafe: true only for CC0-1.0 and CC-BY-4.0. Freesound uploader names come from the file names.",
   "loops": [
     {
       "id": "drums-shorty",
       "file": "looperman-l-5656270-0437944-shorty-drums.wav",
       "role": "drums",
-      "sections": ["intro", "verse", "chorus", "turnaround", "outro"],
-      "bpm": 130, "bars": 16, "key": null,
+      "sections": [
+        "intro",
+        "verse",
+        "chorus",
+        "turnaround",
+        "outro"
+      ],
+      "bpm": 130,
+      "bars": 16,
+      "key": null,
       "estimated": true,
       "include": true,
-      "source": { "site": "looperman", "loopId": 437944, "uploaderId": 5656270, "url": "https://www.looperman.com/loops/detail/437944", "licence": "looperman-royalty-free" }
+      "source": {
+        "site": "looperman",
+        "loopId": 437944,
+        "uploaderId": 5656270,
+        "url": "https://www.looperman.com/loops/detail/437944",
+        "licence": "looperman-royalty-free"
+      },
+      "shipSafe": false
     },
     {
       "id": "drums-gunhild",
       "file": "looperman-l-1098170-0438040-gunhild-drums.wav",
       "role": "drums",
-      "sections": ["intro", "verse", "chorus", "turnaround", "outro"],
-      "bpm": 152, "bars": 8, "key": null,
+      "sections": [
+        "intro",
+        "verse",
+        "chorus",
+        "turnaround",
+        "outro"
+      ],
+      "bpm": 152,
+      "bars": 8,
+      "key": null,
       "estimated": true,
       "include": true,
       "note": "Largest stretch in the bank (152 to 130 BPM, -14.5%). Drums only, so pitch is unaffected, but listen for smeared hits.",
-      "source": { "site": "looperman", "loopId": 438040, "uploaderId": 1098170, "url": "https://www.looperman.com/loops/detail/438040", "licence": "looperman-royalty-free" }
+      "source": {
+        "site": "looperman",
+        "loopId": 438040,
+        "uploaderId": 1098170,
+        "url": "https://www.looperman.com/loops/detail/438040",
+        "licence": "looperman-royalty-free"
+      },
+      "shipSafe": false
     },
     {
       "id": "bass-dirty",
       "file": "looperman-l-1847402-0437590-indie-dirty-bass-line.wav",
       "role": "bass",
-      "sections": ["verse", "chorus", "turnaround", "outro"],
-      "bpm": 120, "bars": 8, "key": "E minor (notes A G F# D)",
+      "sections": [
+        "verse",
+        "chorus",
+        "turnaround",
+        "outro"
+      ],
+      "bpm": 120,
+      "bars": 8,
+      "key": "E minor (notes A G F# D)",
       "transpose": 0,
       "estimated": true,
       "include": true,
-      "source": { "site": "looperman", "loopId": 437590, "uploaderId": 1847402, "url": "https://www.looperman.com/loops/detail/437590", "licence": "looperman-royalty-free" }
+      "source": {
+        "site": "looperman",
+        "loopId": 437590,
+        "uploaderId": 1847402,
+        "url": "https://www.looperman.com/loops/detail/437590",
+        "licence": "looperman-royalty-free"
+      },
+      "shipSafe": false
     },
     {
       "id": "bass-140",
       "file": "looperman-l-8630321-0437723-140bpm-here-s-the-bass.wav",
       "role": "bass",
-      "sections": ["verse", "chorus", "turnaround", "outro"],
-      "bpm": 140, "bars": 4, "key": "Eb minor",
+      "sections": [
+        "verse",
+        "chorus",
+        "turnaround",
+        "outro"
+      ],
+      "bpm": 140,
+      "bars": 4,
+      "key": "Eb minor",
       "transpose": 1,
       "estimated": true,
       "include": true,
-      "source": { "site": "looperman", "loopId": 437723, "uploaderId": 8630321, "url": "https://www.looperman.com/loops/detail/437723", "licence": "looperman-royalty-free" }
+      "source": {
+        "site": "looperman",
+        "loopId": 437723,
+        "uploaderId": 8630321,
+        "url": "https://www.looperman.com/loops/detail/437723",
+        "licence": "looperman-royalty-free"
+      },
+      "shipSafe": false
     },
     {
       "id": "gtr-slowcore",
       "file": "looperman-l-2972529-0438124-slowcore-guitar-riff-i-wrote-in-the-fall.wav",
       "role": "guitar",
-      "sections": ["intro", "verse", "turnaround", "outro"],
-      "bpm": 120, "bars": 8, "key": "E major",
+      "sections": [
+        "intro",
+        "verse",
+        "turnaround",
+        "outro"
+      ],
+      "bpm": 120,
+      "bars": 8,
+      "key": "E major",
       "transpose": 0,
       "estimated": true,
       "include": true,
       "note": "Quieter, cleaner riff: used for intros and verses. E major against the E-minor bass lines may clash (G# vs G); listen.",
-      "source": { "site": "looperman", "loopId": 438124, "uploaderId": 2972529, "url": "https://www.looperman.com/loops/detail/438124", "licence": "looperman-royalty-free" }
+      "source": {
+        "site": "looperman",
+        "loopId": 438124,
+        "uploaderId": 2972529,
+        "url": "https://www.looperman.com/loops/detail/438124",
+        "licence": "looperman-royalty-free"
+      },
+      "shipSafe": false
     },
     {
       "id": "gtr-y2k",
       "file": "looperman-l-2972529-0438178-y2k-grunge-guitar-riff.wav",
       "role": "guitar",
-      "sections": ["verse", "chorus", "turnaround", "outro"],
-      "bpm": 120, "bars": 12, "key": "E minor",
+      "sections": [
+        "verse",
+        "chorus",
+        "turnaround",
+        "outro"
+      ],
+      "bpm": 120,
+      "bars": 12,
+      "key": "E minor",
       "transpose": 0,
       "estimated": true,
       "include": true,
       "note": "Heavier grunge riff: used for choruses. 24 s read as 12 bars at 120; could also be 16 bars at 160, which would put it off the beat grid.",
-      "source": { "site": "looperman", "loopId": 438178, "uploaderId": 2972529, "url": "https://www.looperman.com/loops/detail/438178", "licence": "looperman-royalty-free" }
+      "source": {
+        "site": "looperman",
+        "loopId": 438178,
+        "uploaderId": 2972529,
+        "url": "https://www.looperman.com/loops/detail/438178",
+        "licence": "looperman-royalty-free"
+      },
+      "shipSafe": false
     },
     {
       "id": "gtr-underdark",
       "file": "looperman-l-3453452-0437902-underdark-guitar-loops-3.wav",
       "role": "guitar",
-      "sections": ["intro"],
-      "bpm": 100, "bars": 4, "key": "Eb major",
+      "sections": [
+        "intro"
+      ],
+      "bpm": 100,
+      "bars": 4,
+      "key": "Eb major",
       "transpose": 1,
       "estimated": true,
       "include": false,
       "excludeReason": "100 BPM: reaching 130 needs a 30% stretch, over the 10% limit for pitched loops.",
-      "source": { "site": "looperman", "loopId": 437902, "uploaderId": 3453452, "url": "https://www.looperman.com/loops/detail/437902", "licence": "looperman-royalty-free" }
+      "source": {
+        "site": "looperman",
+        "loopId": 437902,
+        "uploaderId": 3453452,
+        "url": "https://www.looperman.com/loops/detail/437902",
+        "licence": "looperman-royalty-free"
+      },
+      "shipSafe": false
+    },
+    {
+      "id": "voc-karolist",
+      "file": "378695__karolist__rock-vocal.wav",
+      "role": "vocal",
+      "include": false,
+      "excludeReason": "Not in rm-loops-indie-1. The vocal bank (m3) decides whether it is used.",
+      "source": {
+        "site": "freesound",
+        "soundId": 378695,
+        "url": "https://freesound.org/s/378695/",
+        "uploader": "karolist",
+        "licence": "CC0-1.0"
+      },
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07",
+      "shipSafe": true,
+      "title": "Rock Vocal"
+    },
+    {
+      "id": "voc-f-r-a-g-i-l-e",
+      "file": "478625__f-r-a-g-i-l-e__vocal-chops-dry-female.m4a",
+      "role": "vocal",
+      "include": false,
+      "excludeReason": "Not in rm-loops-indie-1. The vocal bank (m3) decides whether it is used.",
+      "source": {
+        "site": "freesound",
+        "soundId": 478625,
+        "url": "https://freesound.org/s/478625/",
+        "uploader": "f-r-a-g-i-l-e",
+        "licence": "CC0-1.0"
+      },
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07",
+      "shipSafe": true,
+      "title": "Vocal Chops Dry Female"
+    },
+    {
+      "id": "voc-liquid-tribal",
+      "file": "649429__liquid_tribal__gibberish-vocal-loop-118.wav",
+      "role": "vocal",
+      "include": false,
+      "excludeReason": "Not in rm-loops-indie-1. The vocal bank (m3) decides whether it is used.",
+      "source": {
+        "site": "freesound",
+        "soundId": 649429,
+        "url": "https://freesound.org/s/649429/",
+        "uploader": "liquid_tribal",
+        "licence": "CC0-1.0"
+      },
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07",
+      "shipSafe": true,
+      "note": "Tempo 118 from the file name.",
+      "title": "Gibberish Vocal Loop 118"
+    },
+    {
+      "id": "voc-aptbr",
+      "file": "362116__aptbr__vocal-loop.wav",
+      "role": "vocal",
+      "include": false,
+      "excludeReason": "Not in rm-loops-indie-1. The vocal bank (m3) decides whether it is used.",
+      "source": {
+        "site": "freesound",
+        "soundId": 362116,
+        "url": "https://freesound.org/s/362116/",
+        "uploader": "aptbr",
+        "licence": "CC0-1.0"
+      },
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07",
+      "shipSafe": true,
+      "title": "Vocal Loop"
+    },
+    {
+      "id": "voc-szegvari",
+      "file": "523227__szegvari__morning-country-female-vocal-loop-mastered-_01-20200621.wav",
+      "role": "vocal",
+      "include": false,
+      "excludeReason": "Not in rm-loops-indie-1. The vocal bank (m3) decides whether it is used.",
+      "source": {
+        "site": "freesound",
+        "soundId": 523227,
+        "url": "https://freesound.org/s/523227/",
+        "uploader": "szegvari",
+        "licence": "CC0-1.0"
+      },
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07",
+      "shipSafe": true,
+      "title": "Morning Country Female Vocal Loop Mastered 01 20200621"
+    },
+    {
+      "id": "voc-dpath",
+      "file": "785311__dpath__vocal-scat-160bpm-billyguiro-jazzy.wav",
+      "role": "vocal",
+      "include": false,
+      "excludeReason": "Not in rm-loops-indie-1. The vocal bank (m3) decides whether it is used.",
+      "source": {
+        "site": "freesound",
+        "soundId": 785311,
+        "url": "https://freesound.org/s/785311/",
+        "uploader": "Dpath",
+        "licence": "CC0-1.0"
+      },
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07",
+      "shipSafe": true,
+      "bpm": 160,
+      "title": "Vocal Scat 160bpm - BillyGuiro - Jazzy"
+    },
+    {
+      "id": "drums-scm-kick-groove",
+      "file": "729896__hardcore-scm__2023-09-26-277-119-bpm-kick-groove.wav",
+      "role": "drums",
+      "bpm": 119,
+      "include": false,
+      "excludeReason": "Licence not confirmed yet. Set it from the Freesound page, then m2 can include it.",
+      "source": {
+        "site": "freesound",
+        "soundId": 729896,
+        "url": "https://freesound.org/s/729896/",
+        "uploader": "hardcore-scm",
+        "licence": "unknown"
+      },
+      "shipSafe": false
+    },
+    {
+      "id": "drums-scm-funky-rock",
+      "file": "729962__hardcore-scm__2023-12-01-343-96-bpm-funky-rock.wav",
+      "role": "drums",
+      "bpm": 96,
+      "include": false,
+      "excludeReason": "Licence not confirmed yet. Set it from the Freesound page, then m2 can include it.",
+      "source": {
+        "site": "freesound",
+        "soundId": 729962,
+        "url": "https://freesound.org/s/729962/",
+        "uploader": "hardcore-scm",
+        "licence": "unknown"
+      },
+      "shipSafe": false
+    },
+    {
+      "id": "drums-scm-metal-ish",
+      "file": "729980__hardcore-scm__2023-12-19-361-158-bpm-metal-ish.wav",
+      "role": "drums",
+      "bpm": 158,
+      "include": false,
+      "excludeReason": "Licence not confirmed yet. Set it from the Freesound page, then m2 can include it.",
+      "source": {
+        "site": "freesound",
+        "soundId": 729980,
+        "url": "https://freesound.org/s/729980/",
+        "uploader": "hardcore-scm",
+        "licence": "unknown"
+      },
+      "shipSafe": false
+    },
+    {
+      "id": "drums-scm-punk-y",
+      "file": "729981__hardcore-scm__2023-12-20-362-156-bpm-punk-y.wav",
+      "role": "drums",
+      "bpm": 156,
+      "include": false,
+      "excludeReason": "Licence not confirmed yet. Set it from the Freesound page, then m2 can include it.",
+      "source": {
+        "site": "freesound",
+        "soundId": 729981,
+        "url": "https://freesound.org/s/729981/",
+        "uploader": "hardcore-scm",
+        "licence": "unknown"
+      },
+      "shipSafe": false
+    },
+    {
+      "id": "drums-scm-break-y-rock-ish",
+      "file": "729985__hardcore-scm__2023-12-24-366-148-bpm-break-y-rock-ish.wav",
+      "role": "drums",
+      "bpm": 148,
+      "include": false,
+      "excludeReason": "Licence not confirmed yet. Set it from the Freesound page, then m2 can include it.",
+      "source": {
+        "site": "freesound",
+        "soundId": 729985,
+        "url": "https://freesound.org/s/729985/",
+        "uploader": "hardcore-scm",
+        "licence": "unknown"
+      },
+      "shipSafe": false
+    },
+    {
+      "id": "acapella-ancient-melody",
+      "file": "looperman-a-0766141-0024982-ancient-melody.mp3",
+      "role": "vocal",
+      "include": false,
+      "excludeReason": "Looperman acapellas are not royalty-free",
+      "source": {
+        "site": "looperman",
+        "loopId": 24982,
+        "url": "https://www.looperman.com/acapellas",
+        "licence": "looperman-acapella-not-royalty-free"
+      },
+      "shipSafe": false
+    },
+    {
+      "id": "acapella-closer",
+      "file": "looperman-a-4409727-0024983-closer.mp3",
+      "role": "vocal",
+      "include": false,
+      "excludeReason": "Looperman acapellas are not royalty-free",
+      "source": {
+        "site": "looperman",
+        "loopId": 24983,
+        "url": "https://www.looperman.com/acapellas",
+        "licence": "looperman-acapella-not-royalty-free"
+      },
+      "shipSafe": false
     }
   ]
 }

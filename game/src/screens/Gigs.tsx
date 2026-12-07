@@ -92,6 +92,8 @@ export function Gigs({ store = defaultStore }: { store?: Store } = {}) {
         {openVenues(rules).map((v) => {
           const price = priceOf(v);
           const dry = bookRefusal(state, { venueId: v.id, week, price }, rules);
+          // said on the card itself: the note at the top is usually scrolled out of sight by now
+          const bookedHere = upcoming.filter((b) => b.venueId === v.id);
           return (
             <VenueCard key={v.id} venue={v} forecast={forecast(state, v, price, rules)} price={price}
               priceMin={rules.price.min} priceMax={rules.price.max} priceStep={rules.price.step}
@@ -103,6 +105,9 @@ export function Gigs({ store = defaultStore }: { store?: Store } = {}) {
                     {en.gigs.book}
                   </button>
                   {dry && <span class="why">{refusalText(dry)}</span>}
+                  {bookedHere.map((b) => (
+                    <p class="booked-here" key={b.id}>{fmt(en.gigs.done.booked, { venue: v.name, week: b.week })}</p>
+                  ))}
                 </>
               )} />
           );

@@ -55,6 +55,7 @@
 .btn.step { min-width: 44px; min-height: 44px; padding: 0; font-size: 1.4rem; line-height: 1; }
 .price-value { min-width: 3.5em; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; }
 .venue-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.booked-here { flex-basis: 100%; margin: 0; font-weight: 700; }
 
 .booked-list { display: grid; gap: 8px; margin-top: 8px; padding: 0; list-style: none; }
 .booked-list li { border: 2px solid var(--ink); padding: 8px 10px; background: var(--paper); overflow-wrap: anywhere; }

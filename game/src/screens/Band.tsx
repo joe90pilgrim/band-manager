@@ -27,14 +27,15 @@ const giftName = (id: string): { name: string; blurb: string } => en.gifts.find(
 
 const DEV_SEED = 2001;
 
-function startingGame(): GameState {
-  const r = gameStream(DEV_SEED, 1, 'band-name');
+/** A fresh Scenario 1 game for the given seed (g10's New game and Retry use this). */
+export function startingGame(seed: number = DEV_SEED): GameState {
+  const r = gameStream(seed, 1, 'band-name');
   const n = en.names.band;
   const bandName = n.patterns[intIn(r, 0, n.patterns.length - 1)]
     .replace('{a}', n.a[intIn(r, 0, n.a.length - 1)])
     .replace('{b}', n.b[intIn(r, 0, n.b.length - 1)]);
   const base = newGame({
-    seed: DEV_SEED, scenarioId: scenario.id, bandName, style: 'rock', cash: scenario.startingCash, actionsPerHub: 0,
+    seed, scenarioId: scenario.id, bandName, style: 'rock', cash: scenario.startingCash, actionsPerHub: 0,
   });
   const roster = { roles: scenario.startingRoster.roles, skillRange: scenario.startingRoster.skillRange as [number, number] };
   return startBand({ ...base, actionsLeft: { ...tuning.week.actionsPerHub } }, roster, rules);

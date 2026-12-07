@@ -1,0 +1,188 @@
+// WeekSummary.tsx -- the week in review as a stack of zine cards, one per group of events.
+// Tap or swipe to move on. With reduced motion the stack becomes one plain list. It only shows the
+// events the resolver wrote down (sim/events.ts); it works nothing out.
+
+import { useRef, useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+import en from '../content/en.json';
+import scenario from '../content/scenarios/first-steps.json';
+import { GigReport } from '../components/GigReport';
+import { fmt, money } from '../components/MemberCard';
+import { objectiveFraction, objectiveLabel, textAt } from '../components/objectives';
+import { GIG_RULES, venueById } from '../sim/gigs';
+import type { WeekEvent, WeekSummary as Summary } from '../sim/events';
+import type { GameState } from '../state/types';
+
+const t = en.frame.summary;
+
+interface Card { id: string; title: string; body: ComponentChildren }
+
+const labelName = (id: string): string => en.labels.find((l) => l.id === id)?.name ?? id;
+const magazineName = (id: string): string => en.magazines.find((m) => m.id === id)?.name ?? id;
+const lineText = (id: string): string => en.songReviews.find((l) => l.id === id)?.text ?? '';
+const signed = (n: number): string => (n > 0 ? `+${money(n)}` : n < 0 ? `-${money(-n)}` : money(0));
+
+function chartLine(e: Extract<WeekEvent, { type: 'chartMove' }>): string {
+  const v = { title: e.title, from: e.from ?? 0, to: e.to ?? 0 };
+  if (e.to === null) return fmt(t.chartOut, v);
+  if (e.from === null) return fmt(t.chartNew, v);
+  if (e.to < e.from) return fmt(t.chartUp, v);
+  if (e.to > e.from) return fmt(t.chartDown, v);
+  return fmt(t.chartSame, v);
+}
+
+/** Splits the week's events into the cards, leaving out any card with nothing in it. */
+export function buildCards(sum: Summary, before: GameState, after: GameState): Card[] {
+  const ev = sum.events;
+  const of = <T extends WeekEvent['type']>(type: T) => ev.filter((e): e is Extract<WeekEvent, { type: T }> => e.type === type);
+  const nameOf = (id: string): string => before.band.members.find((m) => m.id === id)?.name ?? after.band.members.find((m) => m.id === id)?.name ?? '';
+  const cards: Card[] = [];
+
+  const gigs = of('gigReview');
+  if (gigs.length > 0) {
+    cards.push({
+      id: 'gigs', title: t.gigs,
+      body: gigs.map((g) => (
+        <GigReport key={g.bookingId} result={g.review} venueName={venueById(GIG_RULES, g.venueId)?.name ?? g.venueId} week={sum.week} members={before.band.members} />
+      )),
+    });
+  }
+
+  const chartLines: string[] = [];
+  for (const e of of('releaseLive')) chartLines.push(fmt(t.live, { title: e.title }));
+  for (const e of of('chartMove')) chartLines.push(chartLine(e));
+  for (const e of of('sale')) chartLines.push(fmt(t.salesLine, { title: e.title, copies: e.copies.toLocaleString('en-GB') }));
+  for (const e of of('magazineReview')) chartLines.push(fmt(t.reviewLine, { magazine: magazineName(e.magazineId), title: e.title, stars: e.stars, text: lineText(e.lineId) }));
+  for (const e of of('releaseEnded')) chartLines.push(fmt(t.ended, { title: e.title }));
+  if (chartLines.length > 0) cards.push({ id: 'chart', title: t.chart, body: <ul class="line-list">{chartLines.map((l, i) => <li key={i}>{l}</li>)}</ul> });
+
+  const postLines: string[] = [];
+  for (const e of of('songWritten')) postLines.push(fmt(t.songWritten, { title: e.title }));
+  for (const e of of('recordingMade')) postLines.push(fmt(e.auto ? t.recordedAuto : t.recorded, { title: e.title }));
+  for (const e of of('labelOffer')) postLines.push(fmt(t.labelOffer, { label: labelName(e.labelId), title: e.title, advance: money(e.advanceCash) }));
+  for (const e of of('labelReject')) postLines.push(fmt(t.labelReject, { label: labelName(e.labelId), title: e.title }));
+  for (const e of of('dealEnded')) postLines.push(fmt(t.dealEnded, { label: labelName(e.labelId) }));
+  if (postLines.length > 0) cards.push({ id: 'studio', title: t.studio, body: <ul class="line-list">{postLines.map((l, i) => <li key={i}>{l}</li>)}</ul> });
+
+  const wage = of('wage')[0];
+  const gigNet = gigs.reduce((n, g) => n + g.review.netProfit, 0);
+  const paid = of('sale').reduce((n, e) => n + (e.paid ?? 0), 0);
+  const rows: [string, string][] = [[t.cashBefore, money(sum.cashBefore)]];
+  if (wage) {
+    rows.push([t.wages, signed(-wage.wages)]);
+    rows.push([t.overheads, signed(-(wage.overheads + wage.loanInterest))]);
+  }
+  if (gigs.length > 0) rows.push([t.gigNet, signed(gigNet)]);
+  if (paid !== 0) rows.push([t.sales, signed(paid)]);
+  rows.push([t.cashAfter, money(sum.cashAfter)]);
+  cards.push({
+    id: 'money', title: t.money,
+    body: (
+      <dl class="money-rows" data-negative={sum.cashAfter < 0}>
+        {rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+        <div class="total"><dt>{t.change}</dt><dd>{signed(sum.cashAfter - sum.cashBefore)}</dd></div>
+      </dl>
+    ),
+  });
+
+  const moodLines: string[] = [];
+  for (const e of of('hypeChange')) {
+    if (e.from !== e.to) moodLines.push(fmt(t.hypeLine, { dir: e.to > e.from ? t.hypeUp : t.hypeDown, from: e.from, to: e.to }));
+  }
+  for (const e of of('moodChange')) {
+    if (e.from !== e.to) moodLines.push(fmt(t.moodLine, { name: nameOf(e.memberId), from: e.from, to: e.to, reason: textAt(e.reasonKey) }));
+  }
+  for (const e of of('memberQuit')) moodLines.push(fmt(t.quitLine, { name: e.name, reason: textAt(e.reasonKey) }));
+  for (const e of of('gossip')) {
+    const id = e.textKey.replace(/^gossip\./, '');
+    const text = en.gossip.find((g) => g.id === id)?.text ?? textAt(e.textKey);
+    moodLines.push(fmt(text, { name: e.memberId ? nameOf(e.memberId) : '' }));
+  }
+  if (moodLines.length > 0) cards.push({ id: 'mood', title: t.mood, body: <ul class="line-list">{moodLines.map((l, i) => <li key={i}>{l}</li>)}</ul> });
+
+  const objs = of('objective');
+  if (objs.length > 0) {
+    cards.push({
+      id: 'objectives', title: t.objectives,
+      body: (
+        <ul class="objective-list">
+          {objs.map((o) => {
+            const def = [...scenario.objectives, ...scenario.secondaryObjectives].find((d) => d.id === o.objectiveId);
+            const frac = def ? objectiveFraction(after, def) : 0;
+            return (
+              <li class="objective" key={o.objectiveId}>
+                <h3>{def ? objectiveLabel(def) : o.objectiveId}</h3>
+                <div class="bar" role="progressbar" aria-label={def ? objectiveLabel(def) : o.objectiveId}
+                  aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(frac * 100)}><span style={{ width: `${Math.round(frac * 100)}%` }} /></div>
+                <span class="chip">{o.done ? t.objectiveDone : t.objectiveGoing}</span>
+              </li>
+            );
+          })}
+        </ul>
+      ),
+    });
+  }
+  return cards;
+}
+
+const prefersReducedMotion = (): boolean =>
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export function WeekSummary(props: { summary: Summary; before: GameState; after: GameState; onDone: () => void }) {
+  const { summary, before, after, onDone } = props;
+  const cards = buildCards(summary, before, after);
+  const [i, setI] = useState(0);
+  const reduced = useRef(prefersReducedMotion()).current;
+  const startX = useRef<number | null>(null);
+  const ended = summary.outcome !== null;
+  const doneLabel = ended ? t.finish : fmt(t.done, { week: after.week });
+
+  const heading = <h1 class="stamp">{fmt(t.title, { week: summary.week })}</h1>;
+
+  if (reduced) {
+    return (
+      <section class="frame-screen summary list" aria-label={fmt(t.title, { week: summary.week })}>
+        {heading}
+        {cards.map((c) => (
+          <article class="zine-card" key={c.id} data-card={c.id}>
+            <h2>{c.title}</h2>
+            {c.body}
+          </article>
+        ))}
+        <button type="button" class="btn primary big" onClick={onDone}>{doneLabel}</button>
+      </section>
+    );
+  }
+
+  const card = cards[i];
+  const last = i === cards.length - 1;
+  const go = (d: number) => setI((n) => Math.min(cards.length - 1, Math.max(0, n + d)));
+  return (
+    <section class="frame-screen summary stack" aria-label={fmt(t.title, { week: summary.week })}>
+      {heading}
+      <p class="card-count" aria-live="polite">{fmt(t.card, { n: i + 1, total: cards.length })}</p>
+      <article
+        class="zine-card" key={card.id} data-card={card.id}
+        style={{ '--tilt': `${i % 2 === 0 ? -1 : 1}deg` }}
+        onClick={() => { if (!last) go(1); }}
+        onPointerDown={(e) => { startX.current = e.clientX; }}
+        onPointerUp={(e) => {
+          if (startX.current === null) return;
+          const dx = e.clientX - startX.current;
+          startX.current = null;
+          if (dx < -40) go(1); else if (dx > 40) go(-1);
+        }}
+      >
+        <h2>{card.title}</h2>
+        {card.body}
+      </article>
+      <p class="why">{t.swipeHint}</p>
+      <div class="frame-actions">
+        <button type="button" class="btn" disabled={i === 0} onClick={() => go(-1)}>{t.prev}</button>
+        {last
+          ? <button type="button" class="btn primary big" onClick={onDone}>{doneLabel}</button>
+          : <button type="button" class="btn primary big" onClick={() => go(1)}>{t.next}</button>}
+      </div>
+    </section>
+  );
+}

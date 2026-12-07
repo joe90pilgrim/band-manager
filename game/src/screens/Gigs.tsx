@@ -18,7 +18,6 @@ import {
   GIG_RULES, bookGig, bookRefusal, forecast, leadSong, openVenues, playedGigs, upcomingGigs, venueById,
   type GigRefusal, type GigVenue,
 } from '../sim/gigs';
-import { advanceWeek, type ObjectiveDef, type WeekContext, type WeekTuning } from '../sim/advanceWeek';
 import './band.css';
 import './studio.css';
 import './release.css';
@@ -28,11 +27,6 @@ const rules = GIG_RULES;
 const refusalText = (e: GigRefusal): string => (en.gigs.refusal as Record<string, string>)[e] ?? e;
 const REPORTS_SHOWN = 3;
 
-/** The week the stand-in Advance week button runs, built from the content files. g10 replaces this. */
-const WEEK_CONTEXT: WeekContext = {
-  tuning: tuning.week as WeekTuning,
-  scenario: { turnLimitWeeks: scenario.turnLimitWeeks, objectives: scenario.objectives as ObjectiveDef[] },
-};
 
 const dateLabel = (state: GameState, week: number): string =>
   week === state.week ? fmt(en.gigs.dateThis, { week }) : fmt(en.gigs.dateLater, { week });
@@ -61,12 +55,6 @@ export function Gigs({ store = defaultStore }: { store?: Store } = {}) {
     setNote(fmt(en.gigs.done.booked, { venue: v.name, week }));
   }
 
-  function advance() {
-    const next = advanceWeek(store.get(), WEEK_CONTEXT).state;
-    store.replace(next);
-    setDate(null);
-    setNote(fmt(en.gigs.done.advanced, { week: next.week }));
-  }
 
   return (
     <section class="gigs-screen band-screen">
@@ -142,10 +130,6 @@ export function Gigs({ store = defaultStore }: { store?: Store } = {}) {
         ))}
       </div>
 
-      <div class="dev-advance">
-        <button type="button" class="btn big" onClick={advance}>{en.gigs.advanceWeek}</button>
-        <p class="why">{en.gigs.advanceHint}</p>
-      </div>
     </section>
   );
 }

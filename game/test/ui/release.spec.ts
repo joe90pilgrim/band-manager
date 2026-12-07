@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { startGame, advanceWeek } from './helpers';
 
 // g07: record a song, pitch it, advance a week, read the offers, sign one, schedule the single and play it,
 // on a 390 px screen.
@@ -7,7 +8,7 @@ test('release: pitch, advance, sign, schedule and play the single', async ({ pag
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
 
-  await page.goto('/');
+  await startGame(page);
 
   // A recording to work with: buy the first song, book the Indie Basement and print the master
   await page.getByRole('tab', { name: 'Studio' }).click();
@@ -39,7 +40,7 @@ test('release: pitch, advance, sign, schedule and play the single', async ({ pag
   await expect(page.getByText('No offers yet.')).toBeVisible();
 
   // Advance a week: offers (and perhaps a polite no) appear, and the action is back
-  await page.getByRole('button', { name: 'Advance week' }).click();
+  await advanceWeek(page);
   await expect(actions).toHaveText('1');
   const offers = page.locator('article.offer-card');
   await expect.poll(async () => offers.count()).toBeGreaterThan(0);
@@ -82,7 +83,7 @@ test('release: pitch, advance, sign, schedule and play the single', async ({ pag
   await expect(actions).toHaveText('0');
 
   // Next week it is out, and it plays
-  await page.getByRole('button', { name: 'Advance week' }).click();
+  await advanceWeek(page);
   await expect(single).toHaveAttribute('data-phase', 'live');
   await expect(single.getByText(/^Out now/)).toBeVisible();
   await single.getByRole('button', { name: `Play ${title}` }).click();

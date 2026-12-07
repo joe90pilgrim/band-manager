@@ -1,11 +1,27 @@
-import { useState } from 'preact/hooks';
+// App.tsx -- the frame of a run: title, briefing, the game, the week summary and the ending.
+// The game state lives in the one shared store (screens/Band.tsx's defaultStore), which every tab already reads.
+
+import { useEffect, useState } from 'preact/hooks';
+import en from '../content/en.json';
+import tuning from '../content/tuning.json';
+import scenario from '../content/scenarios/first-steps.json';
 import { StatusBar } from './StatusBar';
-import { TabBar, type TabId } from './TabBar';
-import { Band } from '../screens/Band';
+import { TabBar, visibleTabs, type TabId } from './TabBar';
+import { Band, Sheet, defaultStore, startingGame } from '../screens/Band';
 import { Studio } from '../screens/Studio';
 import { Release } from '../screens/Release';
 import { Gigs } from '../screens/Gigs';
 import { PrFixer } from '../screens/PrFixer';
+import { Briefing } from '../screens/Briefing';
+import { WeekSummary } from '../screens/WeekSummary';
+import { Ending } from '../screens/Ending';
+import { Saves } from '../screens/Saves';
+import { fmt } from '../components/MemberCard';
+import { advanceWeek, type ObjectiveDef, type WeekContext, type WeekTuning } from '../sim/advanceWeek';
+import type { WeekSummary as Summary } from '../sim/events';
+import { createSaves, memoryBackend, openBackend, type Saves as SavesApi } from '../state/save';
+import type { GameState } from '../state/types';
+import './frame.css';
 
 const SCREENS: Record<TabId, () => preact.JSX.Element> = {
   band: Band,
@@ -15,16 +31,198 @@ const SCREENS: Record<TabId, () => preact.JSX.Element> = {
   prFixer: PrFixer,
 };
 
+const WEEK_CONTEXT: WeekContext = {
+  tuning: tuning.week as WeekTuning,
+  scenario: { turnLimitWeeks: scenario.turnLimitWeeks, objectives: scenario.objectives as ObjectiveDef[] },
+};
+
+const store = defaultStore;
+
+// ---- Saves: opened once, on first use ----
+
+let savesPromise: Promise<SavesApi> | null = null;
+const getSaves = (): Promise<SavesApi> => (savesPromise ??= openBackend().then(createSaves).catch(() => createSaves(memoryBackend())));
+
+// ---- The seed for a new game: ?seed=N makes a run repeatable (tests use it); otherwise it is different each time ----
+
+function pickSeed(): number {
+  const fromUrl = Number(new URLSearchParams(window.location.search).get('seed'));
+  if (Number.isInteger(fromUrl) && fromUrl > 0) return fromUrl;
+  return (Date.now() % 1_000_000_000) + 1;
+}
+
+type Phase = 'title' | 'loadMenu' | 'briefing' | 'game' | 'summary' | 'ending';
+interface Review { summary: Summary; before: GameState }
+
+/** Actions the player could still spend this week, on the tabs they can see. */
+function unusedActions(s: GameState): number {
+  return visibleTabs().reduce((n, t) => n + (s.actionsLeft[t.id] ?? 0), 0);
+}
+
+function Title(props: { canContinue: boolean; onContinue: () => void; onNew: () => void; onLoad: () => void }) {
+  const t = en.frame.title;
+  return (
+    <section class="frame-screen title-screen">
+      <h1 class="stamp big-stamp">{en.app.title}</h1>
+      <p class="blurb">{t.tagline}</p>
+      <div class="title-buttons">
+        <button type="button" class="btn primary" disabled={!props.canContinue} onClick={props.onContinue}>{t.continue}</button>
+        {!props.canContinue && <p class="why">{t.noSave}</p>}
+        <button type="button" class="btn" onClick={props.onNew}>{t.newGame}</button>
+        <button type="button" class="btn" onClick={props.onLoad}>{t.load}</button>
+      </div>
+    </section>
+  );
+}
+
 export function App() {
+  const [phase, setPhase] = useState<Phase>('title');
   const [tab, setTab] = useState<TabId>('band');
+  const [review, setReview] = useState<Review | null>(null);
+  const [canContinue, setCanContinue] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [menu, setMenu] = useState<null | 'menu' | 'save' | 'load'>(null);
+  const [seed, setSeed] = useState(0);
+  const state = store.state.value;
+
+  useEffect(() => {
+    void getSaves().then((s) => s.list()).then((l) => setCanContinue(l.some((x) => x.slot === 'auto' && x.meta !== null && !x.problem)));
+  }, []);
+
+  function begin(s: GameState) {
+    store.replace(s);
+    setTab('band');
+    setMenu(null);
+    setPhase(s.outcome ? 'ending' : 'game');
+  }
+
+  function startNew(withSeed: number) {
+    setSeed(withSeed);
+    store.replace(startingGame(withSeed));
+    setPhase('briefing');
+  }
+
+  function advance() {
+    setConfirming(false);
+    const before = store.get();
+    const res = advanceWeek(before, WEEK_CONTEXT);
+    store.replace(res.state);
+    void getSaves().then((s) => s.autosave(res.state));
+    setCanContinue(true);
+    setReview({ summary: res.summary, before });
+    setPhase('summary');
+  }
+
+  const unused = unusedActions(state);
+  const startAdvance = () => (unused > 0 ? setConfirming(true) : advance());
+
+  if (phase === 'title' || phase === 'loadMenu') {
+    return (
+      <div class="shell">
+        <main class="screen">
+          {phase === 'title' ? (
+            <Title
+              canContinue={canContinue}
+              onContinue={() => void getSaves().then((s) => s.continueGame()).then((r) => { if (r.ok) begin(r.state); })}
+              onNew={() => startNew(pickSeed())}
+              onLoad={() => setPhase('loadMenu')}
+            />
+          ) : (
+            <section class="frame-screen">
+              <h1 class="stamp">{en.frame.saves.loadTitle}</h1>
+              <SavesLoader onLoad={begin} />
+              <div class="frame-actions"><button type="button" class="btn" onClick={() => setPhase('title')}>{en.frame.saves.back}</button></div>
+            </section>
+          )}
+        </main>
+      </div>
+    );
+  }
+
+  if (phase === 'briefing') {
+    return (
+      <div class="shell"><main class="screen">
+        <Briefing onStart={() => begin(store.get())} onBack={() => setPhase('title')} />
+      </main></div>
+    );
+  }
+
+  if (phase === 'summary' && review) {
+    return (
+      <div class="shell"><main class="screen">
+        <WeekSummary summary={review.summary} before={review.before} after={state}
+          onDone={() => setPhase(state.outcome ? 'ending' : 'game')} />
+      </main></div>
+    );
+  }
+
+  if (phase === 'ending') {
+    return (
+      <div class="shell"><main class="screen">
+        <Ending state={state} onRetry={() => { store.replace(startingGame(state.seed)); setSeed(state.seed); begin(store.get()); }} onTitle={() => setPhase('title')} />
+      </main></div>
+    );
+  }
+
   const Screen = SCREENS[tab];
   return (
-    <div class="shell">
-      <StatusBar />
+    <div class="shell" data-seed={seed || undefined}>
+      <StatusBar state={state} />
       <main class="screen" role="tabpanel">
         <Screen />
       </main>
+      <div class="advance-bar">
+        <button type="button" class="btn menu-btn" onClick={() => setMenu('menu')}>{en.frame.title.menu}</button>
+        <button type="button" class="stamp-btn" onClick={startAdvance}>{en.frame.advance.button}</button>
+      </div>
       <TabBar active={tab} onSelect={setTab} />
+
+      {confirming && (
+        <Sheet title={en.frame.advance.confirmTitle} onClose={() => setConfirming(false)}>
+          <p>{unused === 1 ? en.frame.advance.unusedOne : fmt(en.frame.advance.unused, { n: unused })}</p>
+          <div class="frame-actions">
+            <button type="button" class="btn" onClick={() => setConfirming(false)}>{en.frame.advance.keep}</button>
+            <button type="button" class="btn primary big" onClick={advance}>{en.frame.advance.go}</button>
+          </div>
+        </Sheet>
+      )}
+
+      {menu === 'menu' && (
+        <Sheet title={en.frame.saves.menuTitle} onClose={() => setMenu(null)}>
+          <div class="menu-list">
+            <button type="button" class="btn" onClick={() => setMenu('save')}>{en.frame.saves.saveTitle}</button>
+            <button type="button" class="btn" onClick={() => setMenu('load')}>{en.frame.saves.loadAnother}</button>
+            <button type="button" class="btn" onClick={() => { setMenu(null); setPhase('title'); }}>{en.frame.saves.toTitle}</button>
+          </div>
+        </Sheet>
+      )}
+      {menu === 'save' && (
+        <Sheet title={en.frame.saves.saveTitle} onClose={() => setMenu('menu')}>
+          <SavesSaver state={state} />
+        </Sheet>
+      )}
+      {menu === 'load' && (
+        <Sheet title={en.frame.saves.loadTitle} onClose={() => setMenu('menu')}>
+          <SavesLoader onLoad={begin} />
+        </Sheet>
+      )}
     </div>
   );
+}
+
+/** Waits for the saves to open, then shows the slots. */
+function useSaves(): SavesApi | null {
+  const [saves, setSaves] = useState<SavesApi | null>(null);
+  useEffect(() => { void getSaves().then(setSaves); }, []);
+  return saves;
+}
+
+function SavesLoader({ onLoad }: { onLoad: (s: GameState) => void }) {
+  const saves = useSaves();
+  return saves ? <Saves mode="load" saves={saves} onLoad={onLoad} /> : null;
+}
+
+function SavesSaver({ state }: { state: GameState }) {
+  const saves = useSaves();
+  return saves ? <Saves mode="save" saves={saves} state={state} /> : null;
 }

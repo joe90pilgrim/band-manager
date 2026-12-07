@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { startGame, advanceWeek } from './helpers';
 
 // g06: license a song, book Indie, move faders, preview, record, on a 390 px screen.
 test('studio: license, book Indie, mix, preview and record', async ({ page }) => {
@@ -6,7 +7,7 @@ test('studio: license, book Indie, mix, preview and record', async ({ page }) =>
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
 
-  await page.goto('/');
+  await startGame(page);
   await page.getByRole('tab', { name: 'Studio' }).click();
   await expect(page.getByRole('heading', { name: 'Studio', level: 1 })).toBeVisible();
   const cash = page.getByText('Cash', { exact: true }).locator('xpath=..').locator('strong');

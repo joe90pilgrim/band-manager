@@ -23,7 +23,6 @@ import {
   RELEASE_RULES, isSelfRelease, releasePhase, scheduleRelease, scheduleRefusal, termsFor, weekOnSale,
 } from '../sim/release';
 import { STUDIO_RULES, songById } from '../sim/studio';
-import { advanceWeek, type ObjectiveDef, type WeekContext, type WeekTuning } from '../sim/advanceWeek';
 import {
   onStatus, playRecording, stopPreview, unlock, type AudioStatus, type PreviewHandle,
 } from '../audio/preview';
@@ -36,11 +35,6 @@ const labelName = (id: string): string => LABEL_RULES.names[id] ?? en.release.se
 const labelInfo = (id: string) => en.labels.find((l) => l.id === id);
 const PREVIEW_SECONDS = 60;
 
-/** The week the stand-in Advance week button runs, built from the content files. g10 replaces this. */
-const WEEK_CONTEXT: WeekContext = {
-  tuning: tuning.week as WeekTuning,
-  scenario: { turnLimitWeeks: scenario.turnLimitWeeks, objectives: scenario.objectives as ObjectiveDef[] },
-};
 
 function bylineFor(s: GameState, songId: string): string {
   if (s.songInfo?.[songId]?.source === 'original') return en.studio.bandOriginal;
@@ -200,12 +194,6 @@ export function Release({ store = defaultStore }: { store?: Store } = {}) {
     );
   };
 
-  function advance() {
-    const next = advanceWeek(store.get(), WEEK_CONTEXT).state;
-    store.replace(next);
-    setSchedulingId(null);
-    setNote(fmt(en.release.done.advanced, { week: next.week }));
-  }
 
   const noteLine = note && <p class="note" role="status">{note}</p>;
 
@@ -356,10 +344,6 @@ export function Release({ store = defaultStore }: { store?: Store } = {}) {
         </>
       )}
 
-      <div class="dev-advance">
-        <button type="button" class="btn big" onClick={advance}>{en.release.advanceWeek}</button>
-        <p class="why">{en.release.advanceHint}</p>
-      </div>
     </section>
   );
 }

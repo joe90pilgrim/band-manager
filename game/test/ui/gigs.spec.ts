@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { startGame, advanceWeek } from './helpers';
 
 // g08: buy a song, book a gig with a ticket price, advance the week and read the gig report, on a 390 px screen.
 test('gigs: book a gig, advance, read the report', async ({ page }) => {
@@ -6,7 +7,7 @@ test('gigs: book a gig, advance, read the report', async ({ page }) => {
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
 
-  await page.goto('/');
+  await startGame(page);
 
   // Something to play: buy the first song in the catalogue
   await page.getByRole('tab', { name: 'Studio' }).click();
@@ -55,7 +56,7 @@ test('gigs: book a gig, advance, read the report', async ({ page }) => {
   await expect(page.getByText('No gigs played yet.')).toBeVisible();
 
   // Advance the week: the gig is played and the report card appears
-  await page.getByRole('button', { name: 'Advance week' }).click();
+  await advanceWeek(page);
   await expect(actions).toHaveText('2');
   const report = page.locator('article.gig-report');
   await expect(report).toHaveCount(1);

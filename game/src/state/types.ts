@@ -138,6 +138,23 @@ export interface WeekLogEntry {
   notes: string[];
 }
 
+/** How a run ended. Set by the week resolver (g03); a game with an outcome takes no more weeks. */
+export interface GameOutcome {
+  result: 'won' | 'lost';
+  cause: 'objective' | 'bankrupt' | 'timeout' | 'bandCollapse';
+  /** the week that was being resolved when it ended */
+  week: number;
+  /** for a win: which objective did it */
+  objectiveId?: string;
+}
+
+/** Tracks the "band below the minimum size for N weeks running" loss. */
+export interface BandCheck {
+  /** true once the band has reached the minimum size; before that a small band isn't a collapse */
+  formed: boolean;
+  weeksShort: number;
+}
+
 export interface GameState {
   saveSchema: number;
   scenarioId: string;
@@ -156,4 +173,8 @@ export interface GameState {
   objectives: Record<string, ObjectiveProgress>;
   log: WeekLogEntry[];
   actionsLeft: Record<Hub, number>;
+  // Added by g03. Optional so schema-1 saves stay valid: a missing key means "still playing" and
+  // "band not formed yet". Never written as undefined.
+  outcome?: GameOutcome;
+  bandCheck?: BandCheck;
 }

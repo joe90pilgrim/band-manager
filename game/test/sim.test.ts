@@ -1,0 +1,208 @@
+import { describe, it, expect } from 'vitest';
+import { performance } from 'node:perf_hooks';
+import { newGame, addMember } from '../src/state/store';
+import type { BandMember, GameState, Release } from '../src/state/types';
+import {
+  advanceWeek, runSteps, STEP_ORDER, WEEK_STEPS,
+  type WeekContext, type WeekStep,
+} from '../src/sim/advanceWeek';
+
+// Test numbers only. The real ones come from content/tuning.json and the scenario (g04, tuned in g11).
+const CTX: WeekContext = {
+  tuning: {
+    actionsPerHub: { band: 2, studio: 1, release: 1, gigs: 1, prFixer: 0 },
+    overheadsPerWeek: 10,
+    hypeDecayPerWeek: 2,
+    minBandMembers: 3,
+    bandCollapseWeeks: 2,
+  },
+  scenario: { turnLimitWeeks: 24, objectives: [{ id: 'top10', kind: 'CHART_PEAK', target: 10 }] },
+};
+
+const member = (id: string, wage: number): BandMember => ({
+  id, name: `Member ${id}`, role: 'guitar', primaryStyle: 'rock', skill: 50, starQuality: 40, ego: 30,
+  stamina: 70, mood: 60, weeklyWage: wage, traits: [], favoriteGift: 'coffee',
+});
+
+const release = (id: string, peak: number | null, sales = 0): Release => ({
+  id, recordingIds: [], type: 'single', title: `Song ${id}`, labelId: 'l1', coverAppeal: 50, releaseWeek: 1,
+  totalSales: sales, weeklySales: 0, peakChartPos: peak, currentChartPos: peak, hype: 0,
+});
+
+function game(cash = 5000, members = 3): GameState {
+  let s = newGame({ seed: 42, scenarioId: 'scenario-1', bandName: 'The Test Pilots', style: 'rock', cash, actionsPerHub: 0 });
+  for (let i = 0; i < members; i++) s = addMember(s, { member: member(`m${i}`, 20) });
+  return { ...s, band: { ...s.band, hype: 30 } };
+}
+
+function deepFreeze<T>(o: T): T {
+  if (o && typeof o === 'object' && !Object.isFrozen(o)) {
+    Object.freeze(o);
+    for (const v of Object.values(o)) deepFreeze(v);
+  }
+  return o;
+}
+
+describe('step order', () => {
+  it('is the fixed order from the spec', () => {
+    expect(STEP_ORDER).toEqual([
+      'payUpkeep', 'runStudioSessions', 'runGigs', 'mediaAndHype',
+      'salesAndChart', 'moodsAndEvents', 'checkObjectives', 'endWeek',
+    ]);
+    expect(WEEK_STEPS.map((s) => s.id)).toEqual([...STEP_ORDER]);
+  });
+
+  it('runs each step once, in order, on the state the one before left', () => {
+    const calls: string[] = [];
+    const seen: number[] = [];
+    const spy = (id: string): WeekStep => (state, ctx) => {
+      calls.push(id);
+      seen.push(state.cash);
+      expect(ctx.start.cash).toBe(5000);   // every step also sees where the week began
+      return { state: { ...state, cash: state.cash + 1 }, events: [{ type: 'gossip', textKey: id }] };
+    };
+    const { state, summary } = runSteps(game(), CTX, STEP_ORDER.map((id) => ({ run: spy(id) })));
+    expect(calls).toEqual([...STEP_ORDER]);
+    expect(seen).toEqual([5000, 5001, 5002, 5003, 5004, 5005, 5006, 5007]);
+    expect(state.cash).toBe(5008);
+    expect(summary.events.map((e) => (e.type === 'gossip' ? e.textKey : ''))).toEqual([...STEP_ORDER]);
+  });
+
+  it('pays upkeep before it checks for bankruptcy, and ends the week last', () => {
+    const { state, summary } = advanceWeek(game(), CTX);
+    expect(summary.events[0]).toEqual({ type: 'wage', wages: 60, loanInterest: 0, overheads: 10, total: 70, cashAfter: 4930 });
+    expect(summary.events.map((e) => e.type)).toEqual(['wage', 'hypeChange', 'objective']);
+    expect(state.cash).toBe(4930);
+    expect(state.band.hype).toBe(28);
+    expect(state.week).toBe(2);
+    expect(state.actionsLeft).toEqual(CTX.tuning.actionsPerHub);
+    expect(state.log).toEqual([{ week: 1, cashBefore: 5000, cashAfter: 4930, wagesPaid: 60, hypeDelta: -2, notes: [] }]);
+    expect(summary).toMatchObject({ week: 1, cashBefore: 5000, cashAfter: 4930, outcome: null });
+  });
+});
+
+describe('determinism', () => {
+  it('gives the same result for the same state, and never changes its input', () => {
+    const s = deepFreeze(game());
+    const a = advanceWeek(s, CTX);
+    const b = advanceWeek(s, CTX);
+    expect(a).toEqual(b);
+    expect(JSON.parse(JSON.stringify(a))).toEqual(a);   // the result is plain, saveable data
+  });
+
+  it('gives the same 24-week run twice', () => {
+    const run = () => {
+      let s = game(100000);
+      const summaries = [];
+      while (!s.outcome) {
+        const out = advanceWeek(s, CTX);
+        s = out.state;
+        summaries.push(out.summary);
+      }
+      return { s, summaries };
+    };
+    expect(run()).toEqual(run());
+  });
+});
+
+describe('losing', () => {
+  it('goes bankrupt when cash ends the week below 0', () => {
+    const { state, summary } = advanceWeek(game(50), CTX);   // upkeep is 70
+    expect(state.cash).toBe(-20);
+    expect(state.outcome).toEqual({ result: 'lost', cause: 'bankrupt', week: 1 });
+    expect(summary.outcome).toEqual(state.outcome);
+  });
+
+  it('runs out of time once the last week is resolved without a win', () => {
+    let s = game(100000);
+    for (let w = 1; w < 24; w++) {
+      s = advanceWeek(s, CTX).state;
+      expect(s.outcome).toBeUndefined();
+    }
+    s = advanceWeek(s, CTX).state;
+    expect(s.outcome).toEqual({ result: 'lost', cause: 'timeout', week: 24 });
+  });
+
+  it('collapses after 2 weeks running below 3 members', () => {
+    let s = advanceWeek(game(), CTX).state;   // formed with 3
+    s = { ...s, band: { ...s.band, members: s.band.members.slice(0, 2) } };
+    s = advanceWeek(s, CTX).state;
+    expect(s.outcome).toBeUndefined();
+    expect(s.bandCheck).toEqual({ formed: true, weeksShort: 1 });
+    s = advanceWeek(s, CTX).state;
+    expect(s.outcome).toEqual({ result: 'lost', cause: 'bandCollapse', week: 3 });
+  });
+
+  it('resets the count when the band is back to full size', () => {
+    let s = advanceWeek(game(), CTX).state;
+    const three = s.band.members;
+    s = advanceWeek({ ...s, band: { ...s.band, members: three.slice(0, 2) } }, CTX).state;
+    s = advanceWeek({ ...s, band: { ...s.band, members: three } }, CTX).state;
+    expect(s.bandCheck).toEqual({ formed: true, weeksShort: 0 });
+    s = advanceWeek({ ...s, band: { ...s.band, members: three.slice(0, 2) } }, CTX).state;
+    expect(s.outcome).toBeUndefined();
+  });
+
+  it('does not count a band that is still being put together', () => {
+    let s = game(5000, 0);
+    for (let w = 0; w < 5; w++) s = advanceWeek(s, CTX).state;
+    expect(s.outcome).toBeUndefined();
+    expect(s.bandCheck).toEqual({ formed: false, weeksShort: 0 });
+  });
+});
+
+describe('winning', () => {
+  it('wins when a stubbed run reaches the chart objective', () => {
+    let s = game();
+    for (let w = 0; w < 3; w++) s = advanceWeek(s, CTX).state;
+    expect(s.objectives.top10).toEqual({ progress: 0, done: false });
+
+    // stand-in for g07/g09: a single has charted at 14, then 7
+    s = { ...s, releases: [release('r1', 14)] };
+    s = advanceWeek(s, CTX).state;
+    expect(s.objectives.top10).toEqual({ progress: 14, done: false });
+    expect(s.outcome).toBeUndefined();
+
+    s = { ...s, releases: [release('r1', 7)] };
+    const { state, summary } = advanceWeek(s, CTX);
+    expect(state.outcome).toEqual({ result: 'won', cause: 'objective', week: 5, objectiveId: 'top10' });
+    expect(summary.events).toContainEqual({ type: 'objective', objectiveId: 'top10', progress: 7, target: 10, done: true });
+  });
+
+  it('a win beats bankruptcy in the same week', () => {
+    const s = { ...game(50), releases: [release('r1', 1)] };
+    expect(advanceWeek(s, CTX).state.outcome).toMatchObject({ result: 'won' });
+  });
+
+  it('measures cash and sales objectives too', () => {
+    const ctx: WeekContext = {
+      ...CTX,
+      scenario: { turnLimitWeeks: 24, objectives: [{ id: 'cash', kind: 'CASH_TARGET', target: 10000 }, { id: 'sales', kind: 'SALES_TARGET', target: 500 }] },
+    };
+    expect(advanceWeek({ ...game(), releases: [release('r1', null, 499)] }, ctx).state.outcome).toBeUndefined();
+    expect(advanceWeek({ ...game(), releases: [release('r1', null, 500)] }, ctx).state.outcome).toMatchObject({ objectiveId: 'sales' });
+    expect(advanceWeek(game(10070), ctx).state.outcome).toMatchObject({ objectiveId: 'cash' });
+  });
+
+  it('takes no more weeks once the game is over', () => {
+    const over = advanceWeek(game(50), CTX).state;
+    const again = advanceWeek(over, CTX);
+    expect(again.state).toBe(over);
+    expect(again.summary.events).toEqual([]);
+  });
+});
+
+describe('speed', () => {
+  it('resolves 52 weeks in under 50 ms', () => {
+    const ctx: WeekContext = { ...CTX, scenario: { ...CTX.scenario, turnLimitWeeks: 52 } };
+    advanceWeek(game(), ctx);   // warm up
+    let s = game(1_000_000);
+    const t0 = performance.now();
+    for (let w = 0; w < 52; w++) s = advanceWeek(s, ctx).state;
+    const ms = performance.now() - t0;
+    expect(s.week).toBe(53);
+    expect(s.outcome).toMatchObject({ cause: 'timeout', week: 52 });
+    console.log(`52 weeks resolved in ${ms.toFixed(2)} ms`);
+    expect(ms).toBeLessThan(50);
+  });
+});

@@ -1,0 +1,107 @@
+// events.ts -- what happened in a week, as typed events for the week summary (g10 draws the cards).
+//
+// Events carry numbers and ids, plus content keys for any words. The words themselves live in
+// content/en.json (CLAUDE.md rule 8), never here.
+
+import type { GameOutcome, GigReviewResult } from '../state/types';
+
+/** Step 1: wages, loan interest and overheads, all as positive amounts paid out. */
+export interface WageEvent {
+  type: 'wage';
+  wages: number;
+  loanInterest: number;
+  overheads: number;
+  total: number;
+  cashAfter: number;
+}
+
+/** Step 3: one played gig. */
+export interface GigReviewEvent {
+  type: 'gigReview';
+  bookingId: string;
+  venueId: string;
+  review: GigReviewResult;
+}
+
+/** Step 4: hype moved (the slice has weekly decay only). */
+export interface HypeChangeEvent {
+  type: 'hypeChange';
+  from: number;
+  to: number;
+  reason: 'decay';
+}
+
+/** Step 5: copies sold this week for one release. */
+export interface SaleEvent {
+  type: 'sale';
+  releaseId: string;
+  title: string;
+  copies: number;
+  revenue: number;
+}
+
+/** Step 5: a release moved in, up, down or out of the Top 40. null = not in the chart. */
+export interface ChartMoveEvent {
+  type: 'chartMove';
+  releaseId: string;
+  title: string;
+  from: number | null;
+  to: number | null;
+}
+
+/** Step 6: one member's mood changed. reasonKey points into en.json. */
+export interface MoodChangeEvent {
+  type: 'moodChange';
+  memberId: string;
+  from: number;
+  to: number;
+  reasonKey: string;
+}
+
+/** Step 6: a member walked out. */
+export interface MemberQuitEvent {
+  type: 'memberQuit';
+  memberId: string;
+  name: string;
+  reasonKey: string;
+}
+
+/** Step 6: a backstage story. textKey points into en.json. */
+export interface GossipEvent {
+  type: 'gossip';
+  textKey: string;
+  memberId?: string;
+}
+
+/** Step 7: progress on one scenario objective. */
+export interface ObjectiveEvent {
+  type: 'objective';
+  objectiveId: string;
+  progress: number;
+  target: number;
+  done: boolean;
+}
+
+export type WeekEvent =
+  | WageEvent
+  | GigReviewEvent
+  | HypeChangeEvent
+  | SaleEvent
+  | ChartMoveEvent
+  | MoodChangeEvent
+  | MemberQuitEvent
+  | GossipEvent
+  | ObjectiveEvent;
+
+export type WeekEventType = WeekEvent['type'];
+
+/** Everything the week summary needs, in the order it happened. */
+export interface WeekSummary {
+  /** the week that was resolved (the state's week before Advance Week) */
+  week: number;
+  cashBefore: number;
+  cashAfter: number;
+  events: WeekEvent[];
+  /** set when this week ended the run */
+  outcome: GameOutcome | null;
+}

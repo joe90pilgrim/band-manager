@@ -226,7 +226,7 @@
       "file": "378695__karolist__rock-vocal.wav",
       "role": "vocal",
       "include": false,
-      "excludeReason": "Not in rm-loops-indie-1. The vocal bank (m3) decides whether it is used.",
+      "excludeReason": "Not in rm-loops-indie-1. Used by the vocal bank rm-vocals-1 (m3), not by the loop bank.",
       "source": {
         "site": "freesound",
         "soundId": 378695,
@@ -244,7 +244,7 @@
       "file": "478625__f-r-a-g-i-l-e__vocal-chops-dry-female.m4a",
       "role": "vocal",
       "include": false,
-      "excludeReason": "Not in rm-loops-indie-1. The vocal bank (m3) decides whether it is used.",
+      "excludeReason": "Not in rm-loops-indie-1. Used by the vocal bank rm-vocals-1 (m3), not by the loop bank.",
       "source": {
         "site": "freesound",
         "soundId": 478625,
@@ -262,7 +262,7 @@
       "file": "649429__liquid_tribal__gibberish-vocal-loop-118.wav",
       "role": "vocal",
       "include": false,
-      "excludeReason": "Not in rm-loops-indie-1. The vocal bank (m3) decides whether it is used.",
+      "excludeReason": "Not in rm-loops-indie-1. Used by the vocal bank rm-vocals-1 (m3), not by the loop bank.",
       "source": {
         "site": "freesound",
         "soundId": 649429,
@@ -281,7 +281,7 @@
       "file": "362116__aptbr__vocal-loop.wav",
       "role": "vocal",
       "include": false,
-      "excludeReason": "Not in rm-loops-indie-1. The vocal bank (m3) decides whether it is used.",
+      "excludeReason": "Not in rm-loops-indie-1. Used by the vocal bank rm-vocals-1 (m3), not by the loop bank.",
       "source": {
         "site": "freesound",
         "soundId": 362116,
@@ -299,7 +299,7 @@
       "file": "523227__szegvari__morning-country-female-vocal-loop-mastered-_01-20200621.wav",
       "role": "vocal",
       "include": false,
-      "excludeReason": "Not in rm-loops-indie-1. The vocal bank (m3) decides whether it is used.",
+      "excludeReason": "Not in rm-loops-indie-1. Used by the vocal bank rm-vocals-1 (m3), not by the loop bank.",
       "source": {
         "site": "freesound",
         "soundId": 523227,
@@ -317,7 +317,7 @@
       "file": "785311__dpath__vocal-scat-160bpm-billyguiro-jazzy.wav",
       "role": "vocal",
       "include": false,
-      "excludeReason": "Not in rm-loops-indie-1. The vocal bank (m3) decides whether it is used.",
+      "excludeReason": "Not in rm-loops-indie-1. Used by the vocal bank rm-vocals-1 (m3), not by the loop bank.",
       "source": {
         "site": "freesound",
         "soundId": 785311,
@@ -760,6 +760,314 @@
             "feel": "any",
             "startBar": 11,
             "bars": 2
+          }
+        ]
+      }
+    ]
+  },
+  "vocalBank": {
+    "about": "Vocal phrase bank (m3). Each voice is one Freesound CC0 file, cut into items at the recorded cut points (seconds in the source), then pre-shifted -3 to +3 semitones with formants kept, so the phone never pitch shifts. Cut points are recorded here, never detected by the build (\"detect\" notes how they were first proposed). keyCentre and tonality are measured from the audio (tools/build_vocalbank.py --analyse); a minor key also fits its relative major, and tonality \"open\" means there is no clear third, so it fits either. tuningCents is how far the source sits from concert pitch (negative is flat); tuneCents is the correction the build applies.",
+    "bank": "rm-vocals",
+    "version": 1,
+    "shifts": [
+      -3,
+      -2,
+      -1,
+      0,
+      1,
+      2,
+      3
+    ],
+    "targetActiveRmsDb": -19,
+    "voices": [
+      {
+        "voice": "male-rock-1",
+        "source": "voc-karolist",
+        "kind": "phrase",
+        "detect": "phrases",
+        "keyCentre": "Ab",
+        "tonality": "major",
+        "tuningCents": 10.7,
+        "genres": [
+          "rock",
+          "metal",
+          "punk",
+          "indie"
+        ],
+        "bpm": null,
+        "channels": 1,
+        "cuts": [
+          {
+            "id": "ph1",
+            "start": 0.873,
+            "end": 2.759
+          },
+          {
+            "id": "ph2",
+            "start": 4.34,
+            "end": 6.226
+          },
+          {
+            "id": "ph3",
+            "start": 7.498,
+            "end": 9.399
+          },
+          {
+            "id": "ph4",
+            "start": 10.895,
+            "end": 13.16
+          }
+        ]
+      },
+      {
+        "voice": "female-chops-1",
+        "source": "voc-f-r-a-g-i-l-e",
+        "kind": "chop",
+        "detect": "chops",
+        "maxCuts": 24,
+        "keyCentre": "Bb",
+        "tonality": "major",
+        "tuningCents": 2.5,
+        "genres": [
+          "pop",
+          "indie"
+        ],
+        "bpm": null,
+        "channels": 1,
+        "cuts": [
+          {
+            "id": "ch1",
+            "start": 1.109,
+            "end": 1.236
+          },
+          {
+            "id": "ch2",
+            "start": 9.108,
+            "end": 9.236
+          },
+          {
+            "id": "ch3",
+            "start": 5.985,
+            "end": 6.235
+          },
+          {
+            "id": "ch4",
+            "start": 13.984,
+            "end": 14.234
+          },
+          {
+            "id": "ch5",
+            "start": 5.422,
+            "end": 5.735
+          },
+          {
+            "id": "ch6",
+            "start": 9.741,
+            "end": 9.985
+          },
+          {
+            "id": "ch7",
+            "start": 1.741,
+            "end": 1.985
+          },
+          {
+            "id": "ch8",
+            "start": 4.301,
+            "end": 4.487
+          },
+          {
+            "id": "ch9",
+            "start": 9.485,
+            "end": 9.741
+          },
+          {
+            "id": "ch10",
+            "start": 1.486,
+            "end": 1.741
+          },
+          {
+            "id": "ch11",
+            "start": 12.301,
+            "end": 12.487
+          },
+          {
+            "id": "ch12",
+            "start": 6.484,
+            "end": 6.934
+          },
+          {
+            "id": "ch13",
+            "start": 14.483,
+            "end": 14.933
+          },
+          {
+            "id": "ch14",
+            "start": 9.985,
+            "end": 10.333
+          },
+          {
+            "id": "ch15",
+            "start": 1.985,
+            "end": 2.334
+          },
+          {
+            "id": "ch16",
+            "start": 12.487,
+            "end": 12.707
+          },
+          {
+            "id": "ch17",
+            "start": 4.487,
+            "end": 4.708
+          },
+          {
+            "id": "ch18",
+            "start": 7.988,
+            "end": 8.139
+          },
+          {
+            "id": "ch19",
+            "start": 7.367,
+            "end": 7.483
+          },
+          {
+            "id": "ch20",
+            "start": 0.029,
+            "end": 0.279
+          },
+          {
+            "id": "ch21",
+            "start": 3.175,
+            "end": 3.477
+          },
+          {
+            "id": "ch22",
+            "start": 11.175,
+            "end": 11.476
+          },
+          {
+            "id": "ch23",
+            "start": 13.05,
+            "end": 13.5
+          },
+          {
+            "id": "ch24",
+            "start": 9.363,
+            "end": 9.485
+          }
+        ]
+      },
+      {
+        "voice": "loop-gibberish-1",
+        "source": "voc-liquid-tribal",
+        "kind": "chop",
+        "detect": "whole",
+        "keyCentre": "B",
+        "tonality": "open",
+        "tuningCents": 38.7,
+        "genres": [
+          "indie",
+          "pop"
+        ],
+        "bpm": 118,
+        "channels": 1,
+        "cuts": [
+          {
+            "id": "loop1",
+            "start": 0.0,
+            "end": 2.0339,
+            "loop": true
+          }
+        ]
+      },
+      {
+        "voice": "female-sung-1",
+        "source": "voc-szegvari",
+        "kind": "phrase",
+        "detect": "breaths",
+        "parts": 4,
+        "keyCentre": "E",
+        "tonality": "minor",
+        "tuningCents": -2.8,
+        "genres": [
+          "indie",
+          "pop"
+        ],
+        "bpm": null,
+        "channels": 2,
+        "cuts": [
+          {
+            "id": "ph1",
+            "start": 0.0,
+            "end": 3.08
+          },
+          {
+            "id": "ph2",
+            "start": 3.08,
+            "end": 9.56
+          },
+          {
+            "id": "ph3",
+            "start": 9.56,
+            "end": 16.48
+          },
+          {
+            "id": "ph4",
+            "start": 16.48,
+            "end": 18.611
+          }
+        ]
+      },
+      {
+        "voice": "pad-ooh-1",
+        "source": "voc-aptbr",
+        "kind": "texture",
+        "detect": "whole",
+        "keyCentre": "C",
+        "tonality": "open",
+        "tuningCents": -1.9,
+        "genres": [
+          "indie",
+          "pop",
+          "rock"
+        ],
+        "bpm": null,
+        "channels": 1,
+        "cuts": [
+          {
+            "id": "loop1",
+            "start": 0.0,
+            "end": 12.0,
+            "loop": true
+          }
+        ]
+      },
+      {
+        "voice": "scat-jazz-1",
+        "source": "voc-dpath",
+        "kind": "texture",
+        "detect": "bars",
+        "barsPer": 4,
+        "keyCentre": "F#",
+        "tonality": "minor",
+        "tuningCents": -39.5,
+        "tuneCents": 39.5,
+        "genres": [
+          "punk",
+          "rock"
+        ],
+        "bpm": 160,
+        "channels": 1,
+        "cuts": [
+          {
+            "id": "bar1",
+            "start": 0.0,
+            "end": 6.0
+          },
+          {
+            "id": "bar2",
+            "start": 6.0,
+            "end": 12.0
           }
         ]
       }

@@ -1,0 +1,203 @@
+{
+ "bank": "rm-drums-punk",
+ "version": 1,
+ "genre": "punk",
+ "bpm": 156,
+ "beatsPerBar": 4,
+ "sampleRate": 44100,
+ "source": "drums-scm-punk-y",
+ "parts": [
+  {
+   "id": "groove-1",
+   "role": "drums",
+   "part": "groove",
+   "feel": "any",
+   "startBar": 0,
+   "bars": 2,
+   "samples": 135692,
+   "pad": 882,
+   "rmsDb": -17.66,
+   "peakDb": -1.1,
+   "seamJump": 0.0384,
+   "files": {
+    "opus": {
+     "path": "opus/groove-1.ogg",
+     "bytes": 36640,
+     "sha256": "618a88ffefd465e39e1330866a0e507419abdf9f80cb54d7e150546645d2355f"
+    },
+    "mp3": {
+     "path": "mp3/groove-1.mp3",
+     "bytes": 63758,
+     "sha256": "121ab502d93d801b0a8e7a65132ae74d64a5d8c2e2002b1dcf9b98c4e58d83ee"
+    }
+   }
+  },
+  {
+   "id": "groove-2",
+   "role": "drums",
+   "part": "groove",
+   "feel": "any",
+   "startBar": 4,
+   "bars": 2,
+   "samples": 135692,
+   "pad": 882,
+   "rmsDb": -17.89,
+   "peakDb": -1.1,
+   "seamJump": 0.2218,
+   "files": {
+    "opus": {
+     "path": "opus/groove-2.ogg",
+     "bytes": 36539,
+     "sha256": "06e11a90b18d6e303133c62dca39c6cda17897656c775713b3c10c7fb291d5fc"
+    },
+    "mp3": {
+     "path": "mp3/groove-2.mp3",
+     "bytes": 63758,
+     "sha256": "d7e418d0346b00f6a6f61a2aab1e92b5abaf7e7ac50dee288fcf1992346281a7"
+    }
+   }
+  },
+  {
+   "id": "groove-3",
+   "role": "drums",
+   "part": "groove",
+   "feel": "any",
+   "startBar": 8,
+   "bars": 2,
+   "samples": 135693,
+   "pad": 882,
+   "rmsDb": -17.81,
+   "peakDb": -1.01,
+   "seamJump": 0.0827,
+   "files": {
+    "opus": {
+     "path": "opus/groove-3.ogg",
+     "bytes": 35953,
+     "sha256": "478a0d2d25b65dbd941e5e036f45f08c9588a7cf13687407381256462432db86"
+    },
+    "mp3": {
+     "path": "mp3/groove-3.mp3",
+     "bytes": 63758,
+     "sha256": "804eb398e6259de9f90b4a192fd25b2b51ee21b2cff7dcdaf77227000f10c814"
+    }
+   }
+  },
+  {
+   "id": "intro-1",
+   "role": "drums",
+   "part": "intro",
+   "feel": "any",
+   "startBar": 0,
+   "bars": 1,
+   "samples": 67846,
+   "pad": 882,
+   "rmsDb": -17.44,
+   "peakDb": -1.1,
+   "seamJump": 0.0172,
+   "files": {
+    "opus": {
+     "path": "opus/intro-1.ogg",
+     "bytes": 19020,
+     "sha256": "2b071ac3903841e7be6a03390bbad0fecfd33113632fad9a842a62424e2ba8f4"
+    },
+    "mp3": {
+     "path": "mp3/intro-1.mp3",
+     "bytes": 32934,
+     "sha256": "355d91ad2993bf78ccb5766dbacc59829d6ae034cfccc195b280c29e81d65cd4"
+    }
+   }
+  },
+  {
+   "id": "fill-1",
+   "role": "drums",
+   "part": "fill",
+   "feel": "any",
+   "startBar": 9,
+   "bars": 1,
+   "samples": 67847,
+   "pad": 882,
+   "rmsDb": -17.64,
+   "peakDb": -1.01,
+   "seamJump": 0.0555,
+   "files": {
+    "opus": {
+     "path": "opus/fill-1.ogg",
+     "bytes": 19028,
+     "sha256": "4f680880343fca1cf32e7517565068ba5fae02bc31b583e67ad7ee79b4a93d51"
+    },
+    "mp3": {
+     "path": "mp3/fill-1.mp3",
+     "bytes": 32934,
+     "sha256": "0ed3f940c5cfd3cb031c8f95ebb37a99b4d46bbbe0935689e29bc0bad5552e91"
+    }
+   }
+  },
+  {
+   "id": "fill-2",
+   "role": "drums",
+   "part": "fill",
+   "feel": "any",
+   "startBar": 5,
+   "bars": 1,
+   "samples": 67846,
+   "pad": 882,
+   "rmsDb": -18.02,
+   "peakDb": -1.1,
+   "seamJump": 0.2065,
+   "files": {
+    "opus": {
+     "path": "opus/fill-2.ogg",
+     "bytes": 18954,
+     "sha256": "0aa1a364e56b98a04b24e25c21bd2bbf4d0ea68fe30b53d19e75937bd7ac2130"
+    },
+    "mp3": {
+     "path": "mp3/fill-2.mp3",
+     "bytes": 32934,
+     "sha256": "a4bbe785b214e744d985a4e80caba4e6d809702e9ad015743dcce88a0e92867f"
+    }
+   }
+  },
+  {
+   "id": "ending-1",
+   "role": "drums",
+   "part": "ending",
+   "feel": "any",
+   "startBar": 11,
+   "bars": 2,
+   "samples": 135692,
+   "pad": 882,
+   "rmsDb": -20.67,
+   "peakDb": -1.17,
+   "seamJump": 0.0722,
+   "files": {
+    "opus": {
+     "path": "opus/ending-1.ogg",
+     "bytes": 39549,
+     "sha256": "459bcefc3ed571d4e1100614fe50d2521b9df2fed98267755bd560b4853dbb63"
+    },
+    "mp3": {
+     "path": "mp3/ending-1.mp3",
+     "bytes": 63758,
+     "sha256": "8f30351d545e3226e66963cb718e4920efb2d1db2e15978c3ec14c248557e1b8"
+    }
+   }
+  }
+ ],
+ "bankHash": "21a0ef52f6b92df092ac4e7226bcb02286dfbee7d19f826d8cc15da986e6e901",
+ "ref": "rm-drums-punk@1#21a0ef52f6b9",
+ "licenceNote": "CC0-1.0 loops by hardcore scm (Freesound).",
+ "sources": {
+  "drums-scm-punk-y": {
+   "site": "freesound",
+   "soundId": 729981,
+   "url": "https://freesound.org/s/729981/",
+   "uploader": "hardcore scm",
+   "licence": "CC0-1.0"
+  }
+ },
+ "totals": {
+  "opusBytes": 205683,
+  "mp3Bytes": 353834,
+  "decodedBytesAll": 6069248
+ }
+}

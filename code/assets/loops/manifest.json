@@ -454,5 +454,315 @@
       },
       "shipSafe": false
     }
-  ]
+  ],
+  "drumBanks": {
+    "about": "Drum banks for the hybrid engine (m2). Every cut is a whole number of bars at the source loop's own tempo, counted from bar 0 of the file. Cut points were picked once by analysis (busiest last beat of a bar for fills) and are fixed here: nothing is detected at build time. Joe approves or moves them by listening to spikes/round4/listening/drum-cuts/. Every part is feel \"any\" until Joe tags it by ear.",
+    "banks": [
+      {
+        "bank": "rm-drums-rock",
+        "version": 1,
+        "genre": "rock",
+        "source": "drums-scm-break-y-rock-ish",
+        "bpm": 148,
+        "beatsPerBar": 4,
+        "sourceBars": 16,
+        "note": "Fills at bars 3 and 7. Ending is bars 11 to 13: the last bar of the pattern, then the closing hit and its ring-out.",
+        "parts": [
+          {
+            "id": "groove-1",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 0,
+            "bars": 2
+          },
+          {
+            "id": "groove-2",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 4,
+            "bars": 2
+          },
+          {
+            "id": "groove-3",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 8,
+            "bars": 2
+          },
+          {
+            "id": "intro-1",
+            "part": "intro",
+            "feel": "any",
+            "startBar": 0,
+            "bars": 1
+          },
+          {
+            "id": "fill-1",
+            "part": "fill",
+            "feel": "any",
+            "startBar": 3,
+            "bars": 1
+          },
+          {
+            "id": "fill-2",
+            "part": "fill",
+            "feel": "any",
+            "startBar": 7,
+            "bars": 1
+          },
+          {
+            "id": "ending-1",
+            "part": "ending",
+            "feel": "any",
+            "startBar": 11,
+            "bars": 2
+          }
+        ]
+      },
+      {
+        "bank": "rm-drums-metal",
+        "version": 1,
+        "genre": "metal",
+        "source": "drums-scm-metal-ish",
+        "bpm": 158,
+        "beatsPerBar": 4,
+        "sourceBars": 16,
+        "note": "Fills at bars 7 and 3.",
+        "parts": [
+          {
+            "id": "groove-1",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 0,
+            "bars": 2
+          },
+          {
+            "id": "groove-2",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 4,
+            "bars": 2
+          },
+          {
+            "id": "groove-3",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 8,
+            "bars": 2
+          },
+          {
+            "id": "intro-1",
+            "part": "intro",
+            "feel": "any",
+            "startBar": 0,
+            "bars": 1
+          },
+          {
+            "id": "fill-1",
+            "part": "fill",
+            "feel": "any",
+            "startBar": 7,
+            "bars": 1
+          },
+          {
+            "id": "fill-2",
+            "part": "fill",
+            "feel": "any",
+            "startBar": 3,
+            "bars": 1
+          },
+          {
+            "id": "ending-1",
+            "part": "ending",
+            "feel": "any",
+            "startBar": 11,
+            "bars": 2
+          }
+        ]
+      },
+      {
+        "bank": "rm-drums-punk",
+        "version": 1,
+        "genre": "punk",
+        "source": "drums-scm-punk-y",
+        "bpm": 156,
+        "beatsPerBar": 4,
+        "sourceBars": 20,
+        "note": "Flat playing, so the fills are the busiest last beats, not phrase ends (bars 9 and 5). Likely to need Joe to move them.",
+        "parts": [
+          {
+            "id": "groove-1",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 0,
+            "bars": 2
+          },
+          {
+            "id": "groove-2",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 4,
+            "bars": 2
+          },
+          {
+            "id": "groove-3",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 8,
+            "bars": 2
+          },
+          {
+            "id": "intro-1",
+            "part": "intro",
+            "feel": "any",
+            "startBar": 0,
+            "bars": 1
+          },
+          {
+            "id": "fill-1",
+            "part": "fill",
+            "feel": "any",
+            "startBar": 9,
+            "bars": 1
+          },
+          {
+            "id": "fill-2",
+            "part": "fill",
+            "feel": "any",
+            "startBar": 5,
+            "bars": 1
+          },
+          {
+            "id": "ending-1",
+            "part": "ending",
+            "feel": "any",
+            "startBar": 11,
+            "bars": 2
+          }
+        ]
+      },
+      {
+        "bank": "rm-drums-pop",
+        "version": 1,
+        "genre": "pop",
+        "source": "drums-scm-kick-groove",
+        "bpm": 119,
+        "beatsPerBar": 4,
+        "sourceBars": 16,
+        "note": "Fills at bars 7 and 3.",
+        "parts": [
+          {
+            "id": "groove-1",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 0,
+            "bars": 2
+          },
+          {
+            "id": "groove-2",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 4,
+            "bars": 2
+          },
+          {
+            "id": "groove-3",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 8,
+            "bars": 2
+          },
+          {
+            "id": "intro-1",
+            "part": "intro",
+            "feel": "any",
+            "startBar": 0,
+            "bars": 1
+          },
+          {
+            "id": "fill-1",
+            "part": "fill",
+            "feel": "any",
+            "startBar": 7,
+            "bars": 1
+          },
+          {
+            "id": "fill-2",
+            "part": "fill",
+            "feel": "any",
+            "startBar": 3,
+            "bars": 1
+          },
+          {
+            "id": "ending-1",
+            "part": "ending",
+            "feel": "any",
+            "startBar": 11,
+            "bars": 2
+          }
+        ]
+      },
+      {
+        "bank": "rm-drums-indie",
+        "version": 1,
+        "genre": "indie",
+        "source": "drums-scm-funky-rock",
+        "bpm": 96,
+        "beatsPerBar": 4,
+        "sourceBars": 14,
+        "note": "Fills at bars 7 and 3. The source is 14 bars long, so the ending ends exactly at the end of the file.",
+        "parts": [
+          {
+            "id": "groove-1",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 0,
+            "bars": 2
+          },
+          {
+            "id": "groove-2",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 4,
+            "bars": 2
+          },
+          {
+            "id": "groove-3",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 8,
+            "bars": 2
+          },
+          {
+            "id": "intro-1",
+            "part": "intro",
+            "feel": "any",
+            "startBar": 0,
+            "bars": 1
+          },
+          {
+            "id": "fill-1",
+            "part": "fill",
+            "feel": "any",
+            "startBar": 7,
+            "bars": 1
+          },
+          {
+            "id": "fill-2",
+            "part": "fill",
+            "feel": "any",
+            "startBar": 3,
+            "bars": 1
+          },
+          {
+            "id": "ending-1",
+            "part": "ending",
+            "feel": "any",
+            "startBar": 11,
+            "bars": 2
+          }
+        ]
+      }
+    ]
+  }
 }

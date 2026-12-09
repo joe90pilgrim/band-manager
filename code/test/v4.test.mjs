@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import * as G from '../dist/gen/index.mjs';
+import { DRUM_BANKS } from '../dist/gen/v4/bankIndex4.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const BANK = JSON.parse(fs.readFileSync(ROOT + 'bank/rm-loops-indie-1/bank.json', 'utf8'));
@@ -51,6 +52,58 @@ t('the bank hash is frozen (a released bank is never rebuilt differently)', () =
   const f = ROOT + 'test/golden/loopbank-rm-loops-indie-1.json';
   if (!fs.existsSync(f)) fs.writeFileSync(f, JSON.stringify({ ref: BANK.ref, bankHash: BANK.bankHash }));
   assert.equal(JSON.parse(fs.readFileSync(f, 'utf8')).bankHash, BANK.bankHash);
+});
+
+// ---- A2. drum banks per genre (m2) ---------------------------------------------------------
+const DRUM_GENRES = ['rock', 'metal', 'punk', 'pop', 'indie'];
+const drumBank = (g) => JSON.parse(fs.readFileSync(ROOT + `bank/rm-drums-${g}-1/bank.json`, 'utf8'));
+t('each genre has a drum bank with a groove, a fill and an ending, and files that match their hashes', () => {
+  const out = {};
+  for (const g of DRUM_GENRES) {
+    const b = drumBank(g);
+    const kinds = new Set(b.parts.map((p) => p.part));
+    for (const k of ['groove', 'fill', 'ending']) assert.ok(kinds.has(k), g + ' has no ' + k);
+    for (const p of b.parts) for (const f of ['opus', 'mp3']) {
+      const buf = fs.readFileSync(ROOT + `bank/rm-drums-${g}-1/` + p.files[f].path);
+      assert.equal(crypto.createHash('sha256').update(buf).digest('hex'), p.files[f].sha256, g + ' ' + p.id + ' ' + f);
+    }
+    assert.ok(DRUM_BANKS[b.ref], g + ' is in the generator index');
+    assert.equal(DRUM_BANKS[b.ref].parts.length, b.parts.length);
+    out[g] = b.ref;
+  }
+  assert.equal(Object.keys(DRUM_BANKS).length, DRUM_GENRES.length);
+  return out;
+});
+t('drum banks stay under 15 MB decoded, and every part is a whole number of bars at the source tempo', () => {
+  const mb = {};
+  for (const g of DRUM_GENRES) {
+    const b = drumBank(g); let bytes = 0;
+    for (const p of b.parts) {
+      assert.ok(Math.abs(p.samples / (b.beatsPerBar * 60 / b.bpm * b.sampleRate) - p.bars) < 0.001, g + ' ' + p.id + ' is not ' + p.bars + ' bar(s)');
+      bytes += (p.samples + 2 * p.pad) * 2 * 4;
+    }
+    assert.equal(bytes, b.totals.decodedBytesAll);
+    assert.ok(bytes < 15e6, g + ' decodes to ' + bytes);
+    mb[g] = +(bytes / 1e6).toFixed(1) + ' MB';
+  }
+  return mb;
+});
+t('every drum bank traces to a shippable manifest entry', () => {
+  const man = JSON.parse(fs.readFileSync(ROOT + 'assets/loops/manifest.json', 'utf8'));
+  const byId = new Map(man.loops.map((L) => [L.id, L]));
+  for (const g of DRUM_GENRES) {
+    const b = drumBank(g); const e = byId.get(b.source);
+    assert.ok(e && e.shipSafe && ['CC0-1.0', 'CC-BY-4.0'].includes(e.source.licence), g + ' source is not shippable');
+    const listed = new Set(b.parts.flatMap((p) => [p.files.opus.path, p.files.mp3.path]));
+    for (const sub of ['opus', 'mp3']) for (const name of fs.readdirSync(ROOT + `bank/rm-drums-${g}-1/` + sub)) assert.ok(listed.has(sub + '/' + name), sub + '/' + name + ' is in no part');
+  }
+});
+t('the drum bank hashes are frozen', () => {
+  for (const g of DRUM_GENRES) {
+    const b = drumBank(g), f = ROOT + `test/golden/drumbank-rm-drums-${g}-1.json`;
+    if (!fs.existsSync(f)) fs.writeFileSync(f, JSON.stringify({ ref: b.ref, bankHash: b.bankHash }));
+    assert.equal(JSON.parse(fs.readFileSync(f, 'utf8')).bankHash, b.bankHash, g);
+  }
 });
 
 // ---- B. arrangement ------------------------------------------------------------------------

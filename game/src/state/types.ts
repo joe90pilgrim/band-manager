@@ -299,6 +299,9 @@ export interface BandCheck {
   weeksShort: number;
 }
 
+/** How forgiving the game is. Picked on the new-game screen; a missing value means normal. */
+export type Difficulty = 'easy' | 'normal' | 'hard';
+
 export interface GameState {
   saveSchema: number;
   scenarioId: string;
@@ -329,4 +332,6 @@ export interface GameState {
   pitches?: LabelPitch[];
   offers?: LabelOffer[];
   rejections?: LabelRejection[];
+  // Added by g13, optional for the same reason: a missing key means normal.
+  difficulty?: Difficulty;
 }

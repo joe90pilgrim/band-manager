@@ -46,8 +46,15 @@ test('flow: title to briefing to three weeks to save, reload, continue and a los
   await expect(page.getByRole('button', { name: 'Continue' })).toBeDisabled();
   await shot(page, '1-title');
 
-  // Briefing: the patron's letter and the goals
+  // New game: name the band, pick a difficulty (Normal is the default)
   await page.getByRole('button', { name: 'New game' }).click();
+  await expect(page.getByRole('radio', { name: /Normal/ })).toHaveAttribute('aria-checked', 'true');
+  await page.getByLabel('Band name').fill('The Loud Pigeons');
+  await shot(page, '1b-setup');
+  await noSideScroll(page);
+  await page.getByRole('button', { name: 'Next' }).click();
+
+  // Briefing: the patron's letter and the goals
   await expect(page.getByText('Derek Plumley', { exact: false }).first()).toBeVisible();
   await expect(page.getByText('Get a single into the Top 20')).toBeVisible();
   await shot(page, '2-briefing');

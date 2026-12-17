@@ -9,6 +9,11 @@
   "unlockedSystems": {
     "prFixer": false
   },
+  "difficulty": {
+    "easy": { "startingCash": 1.6, "wages": 0.75, "overheadsPerWeek": 0.5, "gigPay": 1.3, "salesUnits": 1.3 },
+    "normal": { "startingCash": 1, "wages": 1, "overheadsPerWeek": 1, "gigPay": 1, "salesUnits": 1 },
+    "hard": { "startingCash": 0.8, "wages": 1.15, "overheadsPerWeek": 1, "gigPay": 0.9, "salesUnits": 0.9 }
+  },
   "week": {
     "actionsPerHub": {
       "band": 2,

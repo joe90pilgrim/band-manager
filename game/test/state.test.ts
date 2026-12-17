@@ -8,6 +8,10 @@ import {
 import { gameStream, streamFor } from '../src/state/rng';
 import { HUBS, SAVE_SCHEMA } from '../src/state/types';
 import type { BandMember } from '../src/state/types';
+import tuning from '../src/content/tuning.json';
+import scenario from '../src/content/scenarios/first-steps.json';
+import { tuningFor, startingCashFor, difficultyOf, type Tunable } from '../src/sim/difficulty';
+import { startingGame, randomBandName, cleanBandName } from '../src/screens/Band';
 
 const START = {
   scenarioId: 'scenario-1', bandName: 'The Test Pilots', style: 'rock' as const,
@@ -184,5 +188,50 @@ describe('the no-built-in-random guard', () => {
     expect(files.length).toBeGreaterThan(0);
     const offenders = files.filter((f) => usesBuiltInRandom(readFileSync(f, 'utf8')));
     expect(offenders).toEqual([]);
+  });
+});
+
+describe('difficulty (g13)', () => {
+  const base = tuning as Tunable & typeof tuning;
+
+  it('normal leaves every number alone', () => {
+    expect(tuningFor(base, 'normal')).toStrictEqual(base);
+    expect(startingCashFor(base, 'normal', scenario.startingCash)).toBe(scenario.startingCash);
+  });
+
+  it('easy and hard adjust the numbers, and never change the input', () => {
+    const before = JSON.stringify(base);
+    const easy = tuningFor(base, 'easy');
+    const hard = tuningFor(base, 'hard');
+    expect(easy.week.overheadsPerWeek).toBe(Math.round(base.week.overheadsPerWeek * 0.5));
+    expect(hard.week.overheadsPerWeek).toBe(base.week.overheadsPerWeek);
+    expect(easy.wages.bySkill[0].weekly).toBe(Math.round(base.wages.bySkill[0].weekly * 0.75));
+    expect(hard.wages.bySkill[0].weekly).toBe(Math.round(base.wages.bySkill[0].weekly * 1.15));
+    expect(easy.chart.unitsPerHypePoint).toBe(Math.round(base.chart.unitsPerHypePoint * 1.3));
+    expect(hard.venues[0].baseFee).toBe(Math.round(base.venues[0].baseFee * 0.9));
+    expect(startingCashFor(base, 'easy', scenario.startingCash)).toBe(Math.round(scenario.startingCash * 1.6));
+    expect(startingCashFor(base, 'hard', scenario.startingCash)).toBe(Math.round(scenario.startingCash * 0.8));
+    expect(JSON.stringify(base)).toBe(before);
+  });
+
+  it('a normal new game is the game it always was; an old game with no difficulty is normal', () => {
+    const normal = startingGame(2001);
+    expect(normal).toStrictEqual(startingGame(2001, { difficulty: 'normal' }));
+    expect(normal).not.toHaveProperty('difficulty');
+    expect(normal.band.name).toBe(randomBandName(2001));
+    expect(normal.cash).toBe(scenario.startingCash);
+    expect(difficultyOf(normal)).toBe('normal');
+    const hard = startingGame(2001, { difficulty: 'hard' });
+    expect(hard.difficulty).toBe('hard');
+    expect(hard.cash).toBe(Math.round(scenario.startingCash * 0.8));
+  });
+
+  it('names: trimmed, cut at 32, blank falls back; shuffle gives a different name', () => {
+    expect(cleanBandName('  The Test Pilots  ', 'x')).toBe('The Test Pilots');
+    expect(cleanBandName('a'.repeat(40), 'x')).toBe('a'.repeat(32));
+    expect(cleanBandName('   ', 'Fallback')).toBe('Fallback');
+    expect(startingGame(2001, { name: '  Loud Pigeons ' }).band.name).toBe('Loud Pigeons');
+    const names = new Set([0, 1, 2, 3, 4].map((n) => randomBandName(2001, n)));
+    expect(names.size).toBeGreaterThan(1);
   });
 });

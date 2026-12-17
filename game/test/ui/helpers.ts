@@ -4,6 +4,7 @@ import { expect, type Page } from '@playwright/test';
 export async function startGame(page: Page, seed = 2001): Promise<void> {
   await page.goto(`/?seed=${seed}`);
   await page.getByRole('button', { name: 'New game' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Start the band' }).click();
   await expect(page.getByRole('button', { name: 'Advance week' })).toBeVisible();
 }

@@ -14,6 +14,8 @@ import { Release } from '../screens/Release';
 import { Gigs } from '../screens/Gigs';
 import { PrFixer } from '../screens/PrFixer';
 import { Briefing } from '../screens/Briefing';
+import { NewGame } from '../screens/NewGame';
+import { tuningFor, difficultyOf, type Tunable } from '../sim/difficulty';
 import { WeekSummary } from '../screens/WeekSummary';
 import { Ending } from '../screens/Ending';
 import { Saves } from '../screens/Saves';
@@ -21,7 +23,7 @@ import { fmt } from '../components/MemberCard';
 import { advanceWeek, type ObjectiveDef, type WeekContext, type WeekTuning } from '../sim/advanceWeek';
 import type { WeekSummary as Summary } from '../sim/events';
 import { createSaves, memoryBackend, openBackend, type Saves as SavesApi } from '../state/save';
-import type { GameState } from '../state/types';
+import type { Difficulty, GameState } from '../state/types';
 import './frame.css';
 
 const SCREENS: Record<TabId, () => preact.JSX.Element> = {
@@ -32,10 +34,11 @@ const SCREENS: Record<TabId, () => preact.JSX.Element> = {
   prFixer: PrFixer,
 };
 
-const WEEK_CONTEXT: WeekContext = {
-  tuning: tuning.week as WeekTuning,
+/** The week's context for a game: the tuning is adjusted for that game's difficulty (Normal is untouched). */
+const weekContextFor = (s: GameState): WeekContext => ({
+  tuning: tuningFor(tuning as Tunable & typeof tuning, difficultyOf(s)).week as WeekTuning,
   scenario: { turnLimitWeeks: scenario.turnLimitWeeks, objectives: scenario.objectives as ObjectiveDef[] },
-};
+});
 
 const store = defaultStore;
 
@@ -52,7 +55,7 @@ function pickSeed(): number {
   return (Date.now() % 1_000_000_000) + 1;
 }
 
-type Phase = 'title' | 'loadMenu' | 'credits' | 'briefing' | 'game' | 'summary' | 'ending';
+type Phase = 'title' | 'loadMenu' | 'credits' | 'setup' | 'briefing' | 'game' | 'summary' | 'ending';
 interface Review { summary: Summary; before: GameState }
 
 /** Actions the player could still spend this week, on the tabs they can see. */
@@ -100,14 +103,18 @@ export function App() {
 
   function startNew(withSeed: number) {
     setSeed(withSeed);
-    store.replace(startingGame(withSeed));
+    setPhase('setup');
+  }
+
+  function setUp(name: string, difficulty: Difficulty) {
+    store.replace(startingGame(seed, { name, difficulty }));
     setPhase('briefing');
   }
 
   function advance() {
     setConfirming(false);
     const before = store.get();
-    const res = advanceWeek(before, WEEK_CONTEXT);
+    const res = advanceWeek(before, weekContextFor(before));
     store.replace(res.state);
     void getSaves().then((s) => s.autosave(res.state));
     setCanContinue(true);
@@ -161,6 +168,14 @@ export function App() {
     );
   }
 
+  if (phase === 'setup') {
+    return (
+      <div class="shell"><main class="screen">
+        <NewGame seed={seed} onNext={setUp} onBack={() => setPhase('title')} />
+      </main></div>
+    );
+  }
+
   if (phase === 'briefing') {
     return (
       <div class="shell"><main class="screen">
@@ -181,7 +196,7 @@ export function App() {
   if (phase === 'ending') {
     return (
       <div class="shell"><main class="screen">
-        <Ending state={state} onRetry={() => { store.replace(startingGame(state.seed)); setSeed(state.seed); begin(store.get()); }} onTitle={() => setPhase('title')} />
+        <Ending state={state} onRetry={() => { store.replace(startingGame(state.seed, { name: state.band.name, difficulty: difficultyOf(state) })); setSeed(state.seed); begin(store.get()); }} onTitle={() => setPhase('title')} />
       </main></div>
     );
   }

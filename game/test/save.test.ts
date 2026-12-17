@@ -6,6 +6,7 @@ import {
 } from '../src/state/save';
 import { newGame, applyActions, advanceWeek, createStore, type ActionCall } from '../src/state/store';
 import { gameStream } from '../src/state/rng';
+import { difficultyOf } from '../src/sim/difficulty';
 import { SAVE_SCHEMA, HUBS } from '../src/state/types';
 import type { BandMember, GameState, Release, ChartEntry, Booking } from '../src/state/types';
 import type { SongRecord, RecordingRecord } from '@music/gen/types.mts';
@@ -123,6 +124,17 @@ describe.each(backends)('saves on %s', (_name, make) => {
       expect(r.ok).toBe(true);
       if (r.ok) expect(r.state).toStrictEqual(state);
     }
+  });
+
+  it('keeps the difficulty through a save, and loads a save with none as normal', async () => {
+    const hard = { ...bigGame(), difficulty: 'hard' as const };
+    await saves.save('slot1', hard, 'Hard one');
+    const a = await saves.load('slot1');
+    expect(a.ok && a.state.difficulty).toBe('hard');
+    await saves.save('slot2', bigGame(), 'Old one');
+    const b = await saves.load('slot2');
+    expect(b.ok && b.state.difficulty).toBeUndefined();
+    expect(b.ok && difficultyOf(b.state)).toBe('normal');
   });
 
   it('keeps slots apart and lists name, scenario, week, cash and date', async () => {

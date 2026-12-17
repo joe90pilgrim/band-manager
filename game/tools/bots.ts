@@ -11,7 +11,8 @@
 import tuning from '../src/content/tuning.json';
 import scenario from '../src/content/scenarios/first-steps.json';
 import { newGame } from '../src/state/store';
-import type { BandMember, BandRole, GameState, GenreStyle, StudioTier } from '../src/state/types';
+import { tuningFor, startingCashFor, type Tunable } from '../src/sim/difficulty';
+import type { BandMember, BandRole, Difficulty, GameState, GenreStyle, StudioTier } from '../src/state/types';
 import { advanceWeek, type ObjectiveDef, type WeekContext, type WeekTuning } from '../src/sim/advanceWeek';
 import { BAND_RULES, giftMember, hireMember, restMember, startBand, trainMember, type ActionResult } from '../src/sim/band';
 import {
@@ -25,19 +26,21 @@ import { GIG_RULES, attendanceFor, bookGig, leadSong, moneyFor, openVenues, styl
 // ---- The game as the app starts it ----
 
 /** The Advance Week context, built exactly as App.tsx builds it. */
-export const WEEK_CONTEXT: WeekContext = {
-  tuning: tuning.week as WeekTuning,
+export const weekContextFor = (difficulty: Difficulty = 'normal'): WeekContext => ({
+  tuning: tuningFor(tuning as Tunable & typeof tuning, difficulty).week as WeekTuning,
   scenario: { turnLimitWeeks: scenario.turnLimitWeeks, objectives: scenario.objectives as ObjectiveDef[] },
-};
+});
+export const WEEK_CONTEXT: WeekContext = weekContextFor('normal');
 
 /**
  * A fresh Scenario 1 game, as screens/Band.tsx startingGame makes it (that file is a screen, so it can't be
  * loaded in Node). The band name is left out: it comes from its own stream and changes nothing else.
  */
-export function startingGame(seed: number): GameState {
-  const base = newGame({ seed, scenarioId: scenario.id, bandName: 'Bot Band', style: 'rock', cash: scenario.startingCash, actionsPerHub: 0 });
+export function startingGame(seed: number, difficulty: Difficulty = 'normal'): GameState {
+  const base = newGame({ seed, scenarioId: scenario.id, bandName: 'Bot Band', style: 'rock', cash: startingCashFor(tuning, difficulty, scenario.startingCash), actionsPerHub: 0 });
   const roster = { roles: scenario.startingRoster.roles, skillRange: scenario.startingRoster.skillRange as [number, number] };
-  return startBand({ ...base, actionsLeft: { ...tuning.week.actionsPerHub } }, roster, BAND_RULES);
+  const started = startBand({ ...base, actionsLeft: { ...tuning.week.actionsPerHub } }, roster, BAND_RULES);
+  return difficulty === 'normal' ? started : { ...started, difficulty };
 }
 
 // ---- Policies ----
@@ -338,14 +341,15 @@ export interface RunResult {
   singles: number;
 }
 
-export function playRun(bot: BotId, seed: number): RunResult {
+export function playRun(bot: BotId, seed: number, difficulty: Difficulty = 'normal'): RunResult {
   const p = POLICIES[bot];
-  let s = startingGame(seed);
+  const ctx = weekContextFor(difficulty);
+  let s = startingGame(seed, difficulty);
   let firstTop20: number | null = null;
   while (!s.outcome) {
     s = botWeek(s, p);
     const week = s.week;
-    s = advanceWeek(s, WEEK_CONTEXT).state;
+    s = advanceWeek(s, ctx).state;
     if (firstTop20 === null && s.releases.some((r) => r.currentChartPos !== null && r.currentChartPos <= tuning.chart.top20)) firstTop20 = week;
   }
   const peaks = s.releases.map((r) => r.peakChartPos).filter((x): x is number => x !== null);

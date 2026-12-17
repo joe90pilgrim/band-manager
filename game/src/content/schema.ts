@@ -55,6 +55,7 @@ export interface EnContent {
 // ---- tuning.json (only the parts g04 adds) ----
 
 export interface TuningContent {
+  difficulty: Record<'easy' | 'normal' | 'hard', Record<'startingCash' | 'wages' | 'overheadsPerWeek' | 'gigPay' | 'salesUnits', number>>;
   week: { actionsPerHub: Record<Hub, number>; overheadsPerWeek: number; hypeDecayPerWeek: number; minBandMembers: number; bandCollapseWeeks: number };
   wages: { bySkill: { upToSkill: number; weekly: number }[]; egoSurchargePerPoint: number; hireFee: number };
   studio: Record<'garage' | 'indie' | 'pro', { price: number; takes: number; fidelityCap: number; polish: number }>;
@@ -173,6 +174,14 @@ export function validateTuning(x: unknown): Problems {
   const p: Problems = [];
   if (!isObj(x)) return ['tuning: not an object'];
   const t = x as unknown as TuningContent;
+  if (isObj(t.difficulty)) {
+    for (const d of ['easy', 'normal', 'hard'] as const) {
+      for (const k of ['startingCash', 'wages', 'overheadsPerWeek', 'gigPay', 'salesUnits'] as const) num(p, `difficulty.${d}.${k}`, t.difficulty[d]?.[k], 0.1, 5);
+    }
+    for (const k of ['startingCash', 'wages', 'overheadsPerWeek', 'gigPay', 'salesUnits'] as const) {
+      if (t.difficulty.normal?.[k] !== 1) p.push(`difficulty.normal.${k}: normal must stay 1`);
+    }
+  } else p.push('difficulty: missing');
   if (isObj(t.week)) {
     for (const h of HUBS) num(p, `week.actionsPerHub.${h}`, t.week.actionsPerHub?.[h], 0, 20);
     for (const k of ['overheadsPerWeek', 'hypeDecayPerWeek', 'minBandMembers', 'bandCollapseWeeks'] as const) num(p, `week.${k}`, t.week[k], 0);

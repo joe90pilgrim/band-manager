@@ -12,7 +12,8 @@ import scenario from '../content/scenarios/first-steps.json';
 import { MemberCard, Meter, fmt, money, roleName } from '../components/MemberCard';
 import { createStore, newGame, type Store } from '../state/store';
 import { gameStream, intIn } from '../state/rng';
-import type { GameState } from '../state/types';
+import type { Difficulty, GameState } from '../state/types';
+import { startingCashFor } from '../sim/difficulty';
 import {
   BAND_RULES, fireMember, giftMember, hireMember, restMember, severanceFor, startBand, trainMember,
   type ActionResult, type Refusal,
@@ -27,18 +28,32 @@ const giftName = (id: string): { name: string; blurb: string } => en.gifts.find(
 
 const DEV_SEED = 2001;
 
-/** A fresh Scenario 1 game for the given seed (g10's New game and Retry use this). */
-export function startingGame(seed: number = DEV_SEED): GameState {
-  const r = gameStream(seed, 1, 'band-name');
+/** The random band name for a seed. Shuffle 0 is the name the game has always picked; each shuffle after it is a new one. */
+export function randomBandName(seed: number, shuffle = 0): string {
+  const r = shuffle === 0 ? gameStream(seed, 1, 'band-name') : gameStream(seed, 1, 'band-name', shuffle);
   const n = en.names.band;
-  const bandName = n.patterns[intIn(r, 0, n.patterns.length - 1)]
+  return n.patterns[intIn(r, 0, n.patterns.length - 1)]
     .replace('{a}', n.a[intIn(r, 0, n.a.length - 1)])
     .replace('{b}', n.b[intIn(r, 0, n.b.length - 1)]);
+}
+
+/** What the player typed, tidied: trimmed and cut to 32 characters. Blank gives back the fallback. */
+export function cleanBandName(typed: string, fallback: string): string {
+  const t = typed.trim().slice(0, 32).trim();
+  return t === '' ? fallback : t;
+}
+
+/** A fresh Scenario 1 game for the given seed (g10's New game and Retry use this). */
+export function startingGame(seed: number = DEV_SEED, options: { name?: string; difficulty?: Difficulty } = {}): GameState {
+  const difficulty = options.difficulty ?? 'normal';
+  const bandName = cleanBandName(options.name ?? '', randomBandName(seed));
   const base = newGame({
-    seed, scenarioId: scenario.id, bandName, style: 'rock', cash: scenario.startingCash, actionsPerHub: 0,
+    seed, scenarioId: scenario.id, bandName, style: 'rock', cash: startingCashFor(tuning, difficulty, scenario.startingCash), actionsPerHub: 0,
   });
   const roster = { roles: scenario.startingRoster.roles, skillRange: scenario.startingRoster.skillRange as [number, number] };
-  return startBand({ ...base, actionsLeft: { ...tuning.week.actionsPerHub } }, roster, rules);
+  const started = startBand({ ...base, actionsLeft: { ...tuning.week.actionsPerHub } }, roster, rules);
+  // Normal is stored as "no difficulty" so a Normal game is byte-for-byte the game it always was.
+  return difficulty === 'normal' ? started : { ...started, difficulty };
 }
 
 /** Shared with the other tabs (Studio, g06) so they all see one game until g10 passes the real store in. */

@@ -32,11 +32,11 @@ export const GENERATORS: Record<number, GeneratorEntry> = {
   // v5: round 4 hybrid, engine 'hybrid-v1'. Round 3 band playing notes, over real drums and real vocals from versioned banks.
   5: { generate: (song, band, ctx) => generatePlan5(song, band, ctx) },
 };
-/** The loop engine. Becomes CURRENT_GENERATOR once Joe signs round 4 off by ear. */
+/** The loop engine. Superseded by the hybrid engine as CURRENT_GENERATOR. */
 export const LOOP_GENERATOR = GENERATOR_VERSION_4;
-/** The hybrid engine (real drums and vocals). Becomes CURRENT_GENERATOR once Joe signs it off by ear. */
+/** The hybrid engine (real drums and vocals). Is CURRENT_GENERATOR (signed off by Joe by ear). */
 export const HYBRID_GENERATOR = GENERATOR_VERSION_5;
-export const CURRENT_GENERATOR = GENERATOR_VERSION_3;
+export const CURRENT_GENERATOR = GENERATOR_VERSION_5;
 
 export function regenerate(song: Pick<SongRecord, 'seed' | 'style' | 'generatorVersion' | 'loopBank' | 'drumBank' | 'vocalBank'>, band: Band, ctx: PerformanceContext): AnyPlan {
   const g = GENERATORS[song.generatorVersion];

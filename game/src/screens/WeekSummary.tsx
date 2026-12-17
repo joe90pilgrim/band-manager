@@ -86,8 +86,19 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
   });
 
   const moodLines: string[] = [];
-  for (const e of of('hypeChange')) {
-    if (e.from !== e.to) moodLines.push(fmt(t.hypeLine, { dir: e.to > e.from ? t.hypeUp : t.hypeDown, from: e.from, to: e.to }));
+  // One net buzz line for the week, with what moved it. A gig's own +N stays on its report.
+  const hype = of('hypeChange').filter((e) => e.from !== e.to);
+  if (hype.length > 0) {
+    const net = hype[hype.length - 1].to - hype[0].from;
+    const sums = new Map<string, number>();
+    for (const e of hype) sums.set(e.reason, (sums.get(e.reason) ?? 0) + (e.to - e.from));
+    const parts = [...sums].filter(([, d]) => d !== 0)
+      .map(([reason, d]) => `${(t.hypeReason as Record<string, string>)[reason] ?? reason} ${d > 0 ? '+' : '-'}${Math.abs(d)}`).join(', ');
+    const line = net > 0 ? t.hypeUp : net < 0 ? t.hypeDown : t.hypeHeld;
+    moodLines.push(fmt(line, { n: Math.abs(net), to: hype[hype.length - 1].to, parts }));
+  }
+  for (const e of of('labelPromo')) {
+    moodLines.push(fmt(t.promoLine, { label: labelName(e.labelId), stunt: (en.labelPromo as Record<string, string[]>)[e.labelId]?.[e.stuntIndex] ?? '' }));
   }
   for (const e of of('moodChange')) {
     if (e.from !== e.to) moodLines.push(fmt(t.moodLine, { name: nameOf(e.memberId), from: e.from, to: e.to, reason: textAt(e.reasonKey) }));

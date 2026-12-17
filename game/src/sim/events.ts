@@ -82,12 +82,20 @@ export interface DealEndedEvent {
   advance: number;
 }
 
+/** Step 4: the label ran a promo stunt. stuntIndex points into en.labelPromo[labelId]. */
+export interface LabelPromoEvent {
+  type: 'labelPromo';
+  labelId: string;
+  stuntIndex: number;
+  hype: number;
+}
+
 /** Hype moved: weekly decay (step 4), or a gig that went well or badly (step 3). */
 export interface HypeChangeEvent {
   type: 'hypeChange';
   from: number;
   to: number;
-  reason: 'decay' | 'gig' | 'review';
+  reason: 'decay' | 'gig' | 'review' | 'label';
 }
 
 /** Step 5: copies sold this week for one release. */
@@ -170,6 +178,7 @@ export type WeekEvent =
   | ReleaseEndedEvent
   | DealEndedEvent
   | HypeChangeEvent
+  | LabelPromoEvent
   | SaleEvent
   | ChartMoveEvent
   | MagazineReviewEvent

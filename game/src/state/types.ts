@@ -334,4 +334,6 @@ export interface GameState {
   rejections?: LabelRejection[];
   // Added by g13, optional for the same reason: a missing key means normal.
   difficulty?: Difficulty;
+  // Added by g14, optional for the same reason: the last week with a gig, a release or a label promo.
+  lastActiveWeek?: number;
 }

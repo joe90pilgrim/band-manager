@@ -416,3 +416,87 @@ describe('saving', () => {
     expect(JSON.parse(JSON.stringify(t))).toEqual(t);
   });
 });
+
+// ---- g14: hype holds steady, labels run promo ----
+
+describe('hype and label promo (g14)', () => {
+  const NOW = { ...WEEK, tuning: { ...WEEK.tuning, hypeDecayPerWeek: 0, hypeDecayAfterIdleWeeks: 3, hypeIdleDecayPerWeek: 1 } };
+  const base = (): GameState => {
+    const b = newGame({ seed: 7, scenarioId: 'first-steps', bandName: 'The Test Pilots', style: 'rock', cash: 5000, actionsPerHub: 2 });
+    return { ...b, band: { ...b.band, members: TRIO, chemistry: chemistryOf(TRIO, BAND_RULES), hype: 30 } };
+  };
+  const signedWith = (labelId: string, week = 1): GameState => {
+    const s = base();
+    return {
+      ...s, week,
+      labelDeal: { labelId, signedWeek: 1, advance: 0, royaltyRate: 0.2, weeksLeft: 12, recordingId: 'r', marketingSupport: 1, recouped: 0 },
+    };
+  };
+  const quiet = (s: GameState) => advanceWeek({ ...s, bookings: [] }, NOW);
+
+  it('no label, no gigs: hype holds for the grace period, then drops 1 a week', () => {
+    let s = base();
+    const seen: number[] = [];
+    for (let i = 0; i < 6; i++) { s = quiet(s).state; seen.push(s.band.hype); }
+    expect(seen.slice(0, 2)).toEqual([30, 30]);
+    expect(seen[5]).toBeLessThan(30);
+    expect(seen[5]).toBeGreaterThanOrEqual(27);
+  });
+
+  it('an old save with no lastActiveWeek loads and gets a fresh grace period', () => {
+    const s = base();
+    expect(s.lastActiveWeek).toBeUndefined();
+    const next = quiet(s).state;
+    expect(next.band.hype).toBe(30);
+    expect(next.lastActiveWeek).toBe(1);
+  });
+
+  const promoCount = (labelId: string, weeks = 400): { count: number; hype: number } => {
+    let count = 0; let hype = 0;
+    for (let w = 1; w <= weeks; w++) {
+      const out = advanceWeek({ ...signedWith(labelId, w), week: w }, NOW);
+      const p = out.summary.events.find((e) => e.type === 'labelPromo');
+      if (p && p.type === 'labelPromo') { count++; hype = p.hype; }
+    }
+    return { count, hype };
+  };
+
+  it('promo comes at the tuned rate for each label and gives its hype', () => {
+    const r = promoCount('rustbucket'); const v = promoCount('voltage'); const m = promoCount('megacorp');
+    expect(r.count / 400).toBeGreaterThan(0.12); expect(r.count / 400).toBeLessThan(0.28); expect(r.hype).toBe(2);
+    expect(v.count / 400).toBeGreaterThan(0.42); expect(v.count / 400).toBeLessThan(0.58); expect(v.hype).toBe(3);
+    expect(m.count / 400).toBeGreaterThan(0.72); expect(m.count / 400).toBeLessThan(0.88); expect(m.hype).toBe(5);
+  });
+
+  it('a promo week raises hype, costs every member mood, and counts as busy', () => {
+    let week = 1;
+    let out = advanceWeek(signedWith('megacorp', week), NOW);
+    while (!out.summary.events.some((e) => e.type === 'labelPromo')) { week++; out = advanceWeek(signedWith('megacorp', week), NOW); }
+    const ev = out.summary.events;
+    const label = ev.find((e) => e.type === 'hypeChange' && e.reason === 'label');
+    expect(label).toMatchObject({ from: 30, to: 35 });
+    const hits = ev.filter((e) => e.type === 'moodChange' && e.reasonKey === 'band.moodReason.labelPromo');
+    expect(hits).toHaveLength(3);
+    for (const h of hits) if (h.type === 'moodChange') expect(h.to - h.from).toBe(-4);
+    expect(out.state.lastActiveWeek).toBe(week);
+  });
+
+  it('sellouts do not mind and purists take double', () => {
+    const s = signedWith('megacorp');
+    const members = [{ ...TRIO[0], traits: ['sellout'] }, { ...TRIO[1], traits: ['purist'] }, TRIO[2]];
+    let week = 1;
+    const run = () => advanceWeek({ ...s, week, band: { ...s.band, members } }, NOW);
+    let out = run();
+    while (!out.summary.events.some((e) => e.type === 'labelPromo')) { week++; out = run(); }
+    const hit = (id: string) => out.summary.events.find((e) => e.type === 'moodChange' && e.memberId === id && e.reasonKey === 'band.moodReason.labelPromo');
+    expect(hit('v')).toBeUndefined();
+    expect(hit('g')).toMatchObject({ from: 60, to: 52 });
+    expect(hit('d')).toMatchObject({ from: 60, to: 56 });
+  });
+
+  it('with no deal there is never a promo', () => {
+    for (let w = 1; w <= 40; w++) {
+      expect(advanceWeek({ ...base(), week: w }, NOW).summary.events.some((e) => e.type === 'labelPromo')).toBe(false);
+    }
+  });
+});

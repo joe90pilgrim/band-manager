@@ -23,7 +23,9 @@
       "prFixer": 1
     },
     "overheadsPerWeek": 50,
-    "hypeDecayPerWeek": 1,
+    "hypeDecayPerWeek": 0,
+    "hypeDecayAfterIdleWeeks": 3,
+    "hypeIdleDecayPerWeek": 1,
     "minBandMembers": 3,
     "bandCollapseWeeks": 2
   },
@@ -510,7 +512,8 @@
       "styleBonus": [
         "indie",
         "punk"
-      ]
+      ],
+      "promo": { "chance": 0.2, "hype": 2 }
     },
     "voltage": {
       "tier": "mid",
@@ -523,7 +526,8 @@
       "styleBonus": [
         "rock",
         "metal"
-      ]
+      ],
+      "promo": { "chance": 0.5, "hype": 3 }
     },
     "megacorp": {
       "tier": "major",
@@ -539,8 +543,10 @@
       "minDemoQuality": 8,
       "styleBonus": [
         "pop"
-      ]
+      ],
+      "promo": { "chance": 0.8, "hype": 5 }
     },
+    "promoMood": { "default": -4, "sellout": 0, "purist": -8 },
     "offerWeights": {
       "styleMatch": 0.3,
       "bandBuzz": 0.3,

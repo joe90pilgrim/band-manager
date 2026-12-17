@@ -192,6 +192,23 @@
       "personality": "Will make you famous, and will own your name, your face and possibly your dog."
     }
   ],
+  "labelPromo": {
+    "rustbucket": [
+      "Signing copies of your demo in the back room of a pub, to nine people and a dog.",
+      "A photo shoot in a disused bus shelter, because the budget stretched that far.",
+      "A live session on a student radio show, between the traffic news and the knitting hour."
+    ],
+    "voltage": [
+      "A signing at a supermarket, next to the frozen peas.",
+      "A branded energy drink shoot. You have to hold the can at all times.",
+      "A guest slot on a regional telly show, sat on a sofa with a man who sells conservatories."
+    ],
+    "megacorp": [
+      "A breakfast-TV slot, performing a ten-second cover of your own single.",
+      "A cuddly-toy launch with your faces on the toys, and you absolutely cannot complain.",
+      "A sponsored airport tour, singing to a departure board in matching tracksuits."
+    ]
+  },
   "release": {
     "cash": "Cash",
     "actionsLeft": "Release actions left",
@@ -1141,7 +1158,8 @@
       "rest": "A proper rest",
       "overwork": "Worn out",
       "egoClash": "Ego clash",
-      "drift": "Settling down"
+      "drift": "Settling down",
+      "labelPromo": "Forced to do the label's promo"
     },
     "event": {
       "quitLowMood": "Had enough and walked out.",
@@ -1459,9 +1477,11 @@
       "gigNet": "Gigs, after costs",
       "sales": "Record sales (your share)",
       "change": "Change",
-      "hypeLine": "Buzz went {dir} from {from} to {to}.",
-      "hypeUp": "up",
-      "hypeDown": "down",
+      "hypeUp": "Buzz up {n} to {to}: {parts}.",
+      "hypeDown": "Buzz down {n} to {to}: {parts}.",
+      "hypeHeld": "Buzz held at {to}: {parts}.",
+      "hypeReason": { "gig": "gig", "review": "press", "label": "label promo", "decay": "gone quiet" },
+      "promoLine": "{label}: {stunt}",
       "moodLine": "{name}: mood {from} to {to}. {reason}.",
       "quitLine": "{name} has left the band. {reason}",
       "salesLine": "\"{title}\" sold {copies} copies.",

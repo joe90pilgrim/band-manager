@@ -34,6 +34,8 @@ export interface LabelTuning {
   styleBonus: GenreStyle[];
   /** majors only: the notes they may attach */
   creativeControl?: string[];
+  /** g14: the promo stunt it may run each week while it holds the contract */
+  promo?: { chance: number; hype: number };
 }
 
 export interface LabelRules {
@@ -49,6 +51,10 @@ export interface LabelRules {
   dealWeeks: number;
   /** how many rejection quotes each label has in en.json */
   quoteCount: Record<string, number>;
+  /** g14: mood change per member for a promo; sellouts don't mind, purists take double */
+  promoMood: { default: number; sellout: number; purist: number };
+  /** how many stunts each label has in en.json */
+  stuntCount: Record<string, number>;
 }
 
 interface TuningShape {
@@ -58,11 +64,13 @@ interface TuningShape {
     advanceScale: LabelRules['advanceScale'];
     offerLifeWeeks: number;
     dealWeeks: number;
+    promoMood?: LabelRules['promoMood'];
   };
 }
 interface EnShape {
   labels: { id: string; name: string }[];
   release: { rejections: Record<string, string[]> };
+  labelPromo?: Record<string, string[]>;
 }
 
 export function labelRulesFrom(t: TuningShape, e: EnShape): LabelRules {
@@ -70,13 +78,15 @@ export function labelRulesFrom(t: TuningShape, e: EnShape): LabelRules {
   const labels: Record<string, LabelTuning> = {};
   const names: Record<string, string> = {};
   const quoteCount: Record<string, number> = {};
+  const stuntCount: Record<string, number> = {};
   for (const l of e.labels) {
     labels[l.id] = t.labels[l.id] as LabelTuning;
     names[l.id] = l.name;
     quoteCount[l.id] = e.release.rejections[l.id]?.length ?? 0;
+    stuntCount[l.id] = e.labelPromo?.[l.id]?.length ?? 0;
   }
   const { offerWeights, minScore, advanceScale, offerLifeWeeks, dealWeeks } = t.labels;
-  return { ids, labels, names, weights: offerWeights, minScore, advanceScale, offerLifeWeeks, dealWeeks, quoteCount };
+  return { ids, labels, names, weights: offerWeights, minScore, advanceScale, offerLifeWeeks, dealWeeks, quoteCount, stuntCount, promoMood: t.labels.promoMood ?? { default: -4, sellout: 0, purist: -8 } };
 }
 
 export const LABEL_RULES: LabelRules = labelRulesFrom(tuningJson as unknown as TuningShape, enJson as unknown as EnShape);
@@ -267,6 +277,29 @@ export function tickDeal(s: GameState): { state: GameState; events: WeekEvent[] 
     state: { ...s, labelDeal: null },
     events: [{ type: 'dealEnded', labelId: deal.labelId, recouped: deal.recouped ?? 0, advance: deal.advance }],
   };
+}
+
+// ---- Label promo (g14) ----
+
+/** Where a member's mood goes for being dragged to a promo: sellouts shrug, purists suffer twice. */
+export function promoMoodFor(traits: readonly string[], rules: LabelRules = LABEL_RULES): number {
+  if (traits.includes('sellout')) return rules.promoMood.sellout;
+  if (traits.includes('purist')) return rules.promoMood.purist;
+  return rules.promoMood.default;
+}
+
+/**
+ * While a deal is active the label may run a promo stunt: a roll each week from streamFor(state, 'label-promo', dealId).
+ * Returns the stunt, or null for a quiet week. The caller applies the hype and the mood hits.
+ */
+export function rollPromo(s: GameState, rules: LabelRules = LABEL_RULES): { labelId: string; stuntIndex: number; hype: number } | null {
+  const deal = s.labelDeal;
+  const promo = deal ? rules.labels[deal.labelId]?.promo : undefined;
+  if (!deal || !promo) return null;
+  const r = streamFor(s, 'label-promo', `${deal.labelId}-${deal.signedWeek}`);
+  if (r() >= promo.chance) return null;
+  const stuntIndex = intIn(r, 0, Math.max(0, (rules.stuntCount[deal.labelId] ?? 1) - 1));
+  return { labelId: deal.labelId, stuntIndex, hype: promo.hype };
 }
 
 // ---- Signing ----

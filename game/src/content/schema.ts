@@ -42,6 +42,7 @@ export interface EnContent {
     musician: { pattern: string; first: string[]; nick: string[] };
   };
   labels: { id: string; name: string; tier: string; personality: string }[];
+  labelPromo: Record<string, string[]>;
   venues: { id: string; name: string; blurb: string }[];
   songs: { id: string; title: string; writer: string }[];
   rivals: { id: string; name: string }[];
@@ -56,7 +57,7 @@ export interface EnContent {
 
 export interface TuningContent {
   difficulty: Record<'easy' | 'normal' | 'hard', Record<'startingCash' | 'wages' | 'overheadsPerWeek' | 'gigPay' | 'salesUnits', number>>;
-  week: { actionsPerHub: Record<Hub, number>; overheadsPerWeek: number; hypeDecayPerWeek: number; minBandMembers: number; bandCollapseWeeks: number };
+  week: { actionsPerHub: Record<Hub, number>; overheadsPerWeek: number; hypeDecayPerWeek: number; hypeDecayAfterIdleWeeks: number; hypeIdleDecayPerWeek: number; minBandMembers: number; bandCollapseWeeks: number };
   wages: { bySkill: { upToSkill: number; weekly: number }[]; egoSurchargePerPoint: number; hireFee: number };
   studio: Record<'garage' | 'indie' | 'pro', { price: number; takes: number; fidelityCap: number; polish: number }>;
   songs: { id: string; style: GenreStyle; hookPotential: number; fee: number; seed: number }[];
@@ -146,6 +147,8 @@ export function validateEn(x: unknown): Problems {
     list.forEach((r, i) => { if (!isObj(r)) p.push(`${name}[${i}]: not an object`); else fields.forEach((f) => str(p, `${name}[${i}].${f}`, r[f])); });
   };
   rows('labels', e.labels, 3, ['id', 'name', 'tier', 'personality']);
+  if (isObj(e.labelPromo)) for (const id of ['rustbucket', 'voltage', 'megacorp']) strList(p, `labelPromo.${id}`, e.labelPromo[id], 3);
+  else p.push('labelPromo: missing');
   rows('venues', e.venues, 9, ['id', 'name', 'blurb']);
   rows('songs', e.songs, 12, ['id', 'title', 'writer']);
   rows('rivals', e.rivals, 30, ['id', 'name']);
@@ -184,7 +187,7 @@ export function validateTuning(x: unknown): Problems {
   } else p.push('difficulty: missing');
   if (isObj(t.week)) {
     for (const h of HUBS) num(p, `week.actionsPerHub.${h}`, t.week.actionsPerHub?.[h], 0, 20);
-    for (const k of ['overheadsPerWeek', 'hypeDecayPerWeek', 'minBandMembers', 'bandCollapseWeeks'] as const) num(p, `week.${k}`, t.week[k], 0);
+    for (const k of ['overheadsPerWeek', 'hypeDecayPerWeek', 'hypeDecayAfterIdleWeeks', 'hypeIdleDecayPerWeek', 'minBandMembers', 'bandCollapseWeeks'] as const) num(p, `week.${k}`, t.week[k], 0);
   } else p.push('week: missing');
   if (isObj(t.wages) && arr(p, 'wages.bySkill', t.wages.bySkill)) {
     t.wages.bySkill.forEach((w, i) => { num(p, `wages.bySkill[${i}].upToSkill`, w.upToSkill, 0, 100); num(p, `wages.bySkill[${i}].weekly`, w.weekly, 0); });
@@ -212,6 +215,12 @@ export function validateTuning(x: unknown): Problems {
     if (!l) { p.push(`labels.${id}: missing`); continue; }
     num(p, `labels.${id}.advanceBase`, l.advanceBase, 0); num(p, `labels.${id}.advancePerHype`, l.advancePerHype, 0);
     num(p, `labels.${id}.royaltyRate`, l.royaltyRate, 0, 1); num(p, `labels.${id}.marketingSupport`, l.marketingSupport, 0); num(p, `labels.${id}.minDemoQuality`, l.minDemoQuality, 0, 10);
+    const promo = l.promo as Record<string, unknown> | undefined;
+    if (!isObj(promo)) p.push(`labels.${id}.promo: missing`);
+    else { num(p, `labels.${id}.promo.chance`, promo.chance, 0, 1); num(p, `labels.${id}.promo.hype`, promo.hype, 0, 100); }
+    const pm = t.labels.promoMood as Record<string, unknown> | undefined;
+    if (!isObj(pm)) p.push('labels.promoMood: missing');
+    else for (const k of ['default', 'sellout', 'purist']) num(p, `labels.promoMood.${k}`, pm[k], -100, 0);
   } else p.push('labels: missing');
   if (isObj(t.chart)) for (const [k, v] of Object.entries(t.chart)) num(p, `chart.${k}`, v, 0); else p.push('chart: missing');
   if (isObj(t.reviews) && arr(p, 'reviews.bands', t.reviews.bands)) {

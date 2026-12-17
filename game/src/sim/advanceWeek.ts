@@ -25,6 +25,10 @@ export interface WeekTuning {
   overheadsPerWeek: number;
   /** hype lost every week, before anything props it up */
   hypeDecayPerWeek: number;
+  /** g14: after this many weeks with no gig, release or promo, hype starts to cool (missing = never) */
+  hypeDecayAfterIdleWeeks?: number;
+  /** g14: hype lost each week once the band has gone quiet that long */
+  hypeIdleDecayPerWeek?: number;
   /** a band smaller than this is "collapsing" */
   minBandMembers: number;
   /** this many weeks running below minBandMembers loses the game */

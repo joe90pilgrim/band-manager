@@ -10,13 +10,16 @@ import { sha256 } from './sha256.mjs';
 import { GENERATOR_VERSION_4, generatePlan4, planSeconds4 } from './v4/generator4.mjs';
 import { DEFAULT_LOOP_BANK } from './v4/bankIndex4.mjs';
 import type { LoopPlan } from './v4/types4.mjs';
+import { GENERATOR_VERSION_5, generatePlan5, planSeconds5 } from './v5/generator5.mjs';
+import { DEFAULT_VOCAL_BANK, defaultDrumBank } from './v5/compose5.mjs';
+import type { Plan5 } from './v5/types5.mjs';
 import { STYLES } from './styles.mjs';
 import type { Band, PerformanceContext, Plan, RecordingRecord, SongRecord, StyleId } from './types.mjs';
 
 /** A plan from any generator version. v1 plans have `version: 1` and no sections. */
-export type AnyPlan = Plan | LoopPlan | (Record<string, unknown> & { version: 1; bars: number; stepDur: number; stems: Plan['stems'] });
+export type AnyPlan = Plan | LoopPlan | Plan5 | (Record<string, unknown> & { version: 1; bars: number; stepDur: number; stems: Plan['stems'] });
 
-interface GeneratorEntry { generate: (song: { seed: number; style: StyleId; loopBank?: string }, band: Band, ctx: PerformanceContext) => AnyPlan }
+interface GeneratorEntry { generate: (song: { seed: number; style: StyleId; loopBank?: string; drumBank?: string; vocalBank?: string }, band: Band, ctx: PerformanceContext) => AnyPlan }
 
 export const GENERATORS: Record<number, GeneratorEntry> = {
   // v1: round 1 spike, frozen. One 8-bar loop, no gig or context support.
@@ -26,12 +29,16 @@ export const GENERATORS: Record<number, GeneratorEntry> = {
   3: { generate: (song, band, ctx) => generatePlan3(song, band, ctx) },
   // v4: round 4, engine 'loop-v1'. Arrangements of real loops from a versioned loop bank.
   4: { generate: (song, band, ctx) => generatePlan4(song, band, ctx) },
+  // v5: round 4 hybrid, engine 'hybrid-v1'. Round 3 band playing notes, over real drums and real vocals from versioned banks.
+  5: { generate: (song, band, ctx) => generatePlan5(song, band, ctx) },
 };
 /** The loop engine. Becomes CURRENT_GENERATOR once Joe signs round 4 off by ear. */
 export const LOOP_GENERATOR = GENERATOR_VERSION_4;
+/** The hybrid engine (real drums and vocals). Becomes CURRENT_GENERATOR once Joe signs it off by ear. */
+export const HYBRID_GENERATOR = GENERATOR_VERSION_5;
 export const CURRENT_GENERATOR = GENERATOR_VERSION_3;
 
-export function regenerate(song: Pick<SongRecord, 'seed' | 'style' | 'generatorVersion' | 'loopBank'>, band: Band, ctx: PerformanceContext): AnyPlan {
+export function regenerate(song: Pick<SongRecord, 'seed' | 'style' | 'generatorVersion' | 'loopBank' | 'drumBank' | 'vocalBank'>, band: Band, ctx: PerformanceContext): AnyPlan {
   const g = GENERATORS[song.generatorVersion];
   if (!g) throw new Error(`Song needs generator v${song.generatorVersion}, which this build does not include`);
   return g.generate(song, band, ctx);
@@ -45,6 +52,7 @@ export function referenceBand(style: StyleId): Band {
 
 /** Hash of what makes the song this song: tempo, key, structure and every ideal note. */
 export function fingerprint(plan: AnyPlan): string {
+  if ((plan as Plan5).generator === GENERATOR_VERSION_5) return (plan as Plan5).compositionHash;   // v5: hashed from the ideal composition, so it never depends on the band
   if ((plan as LoopPlan).schema === 4) {
     const q = plan as LoopPlan;   // the arrangement: bank, tempo, structure and every beat's loop and source beat
     return sha256(JSON.stringify({ bank: q.loopBank, rate: q.rate, sections: q.sections, stems: q.stems.map((s) => [s.role, s.slices.map((x) => [x.i, x.l, x.s, x.h ?? 0])]) }));
@@ -57,9 +65,18 @@ export function fingerprint(plan: AnyPlan): string {
   return sha256(JSON.stringify(core));
 }
 
-export function createSong(opts: { id: string; title: string; seed: number; style: StyleId; generatorVersion?: number; loopBank?: string }): SongRecord {
+export function createSong(opts: { id: string; title: string; seed: number; style: StyleId; generatorVersion?: number; loopBank?: string; drumBank?: string; vocalBank?: string }): SongRecord {
   const generatorVersion = opts.generatorVersion ?? CURRENT_GENERATOR;
   if (!STYLES[opts.style]) throw new Error('Unknown style ' + opts.style);
+  if (generatorVersion === GENERATOR_VERSION_5) {
+    const drumBank = opts.drumBank ?? defaultDrumBank(opts.style), vocalBank = opts.vocalBank ?? DEFAULT_VOCAL_BANK;
+    const ref5 = generatePlan5({ seed: opts.seed >>> 0, style: opts.style, drumBank, vocalBank }, referenceBand(opts.style), { kind: 'studio', id: 'fingerprint' });
+    return {
+      recordSchema: 1, id: opts.id, title: opts.title, seed: opts.seed >>> 0, style: opts.style, generatorVersion, drumBank, vocalBank,
+      bars: ref5.bars, bpm: ref5.bpm, durationSec: Math.round(planSeconds5(ref5)),
+      structure: ref5.sections.map((s) => s.type[0].toUpperCase() + s.bars).join(' '), fingerprint: fingerprint(ref5),
+    };
+  }
   if (generatorVersion === GENERATOR_VERSION_4) {
     const loopBank = opts.loopBank ?? DEFAULT_LOOP_BANK;
     const ref4 = generatePlan4({ seed: opts.seed >>> 0, style: opts.style, loopBank }, referenceBand(opts.style), { kind: 'studio', id: 'fingerprint' });
@@ -91,13 +108,14 @@ export function createRecording(song: SongRecord, lineup: Band, takeId: string, 
   const plan = regenerate(song, snap, context);
   return {
     plan,
-    record: { recordSchema: 1, id: `${song.id}:${takeId}`, songId: song.id, generatorVersion: song.generatorVersion, context, lineup: snap, planHash: sha256(JSON.stringify(plan)), ...(soundBank ? { soundBank } : {}), ...(song.loopBank ? { loopBank: song.loopBank } : {}) },
+    record: { recordSchema: 1, id: `${song.id}:${takeId}`, songId: song.id, generatorVersion: song.generatorVersion, context, lineup: snap, planHash: sha256(JSON.stringify(plan)), ...(soundBank ? { soundBank } : {}), ...(song.loopBank ? { loopBank: song.loopBank } : {}), ...(song.drumBank ? { drumBank: song.drumBank } : {}), ...(song.vocalBank ? { vocalBank: song.vocalBank } : {}) },
   };
 }
 
 /** Replays a recording. Throws if the regenerated plan no longer matches what was recorded. */
 export function playRecording(song: SongRecord, rec: RecordingRecord): AnyPlan {
-  const plan = regenerate(song, rec.lineup, rec.context);
+  // a recording names its own banks; an unknown one fails with a clear error when the plan is built
+  const plan = regenerate({ ...song, ...(rec.drumBank ? { drumBank: rec.drumBank } : {}), ...(rec.vocalBank ? { vocalBank: rec.vocalBank } : {}) }, rec.lineup, rec.context);
   if (sha256(JSON.stringify(plan)) !== rec.planHash) throw new Error(`Recording ${rec.id} no longer regenerates identically`);
   return plan;
 }

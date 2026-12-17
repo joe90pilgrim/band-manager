@@ -13,10 +13,10 @@ const CONTEXTS = [{ kind: 'studio', id: 'take1' }, { kind: 'live', id: 'gig1', d
 
 export function fixtures(version) {
   const out = {};
-  // v4 plays one loop bank, so one style; more seeds instead, and a named venue on one gig
+  // v4 plays one loop bank, so one style; more seeds instead, and a named venue on one gig (v5 plays every style, with its default banks)
   const styles = version === 4 ? ['indie'] : Object.keys(G.STYLES);
   const seeds = version === 4 ? [1, 42, 90210, 7, 2026, 31337, 5, 999, 123456, 8080, 77, 4242, 13, 600, 31] : [1, 42, 90210];
-  const ctxs = version === 1 ? [CONTEXTS[0]] : version === 4 ? [...CONTEXTS, { kind: 'live', id: 'gig3', demand: 0.6, venue: 'punkSquat' }] : CONTEXTS;
+  const ctxs = version === 1 ? [CONTEXTS[0]] : version === 4 || version === 5 ? [...CONTEXTS, { kind: 'live', id: 'gig3', demand: 0.6, venue: 'punkSquat' }] : CONTEXTS;   // v4 and v5 can also name a venue
   for (const style of styles) for (const seed of seeds) for (const ctx of ctxs) {
     const plan = G.regenerate({ seed, style, generatorVersion: version }, band(style), ctx);
     out[`${style}/${seed}/${ctx.kind}:${ctx.id}`] = G.sha256(JSON.stringify(plan));

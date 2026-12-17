@@ -134,6 +134,9 @@ export interface SongRecord {
   fingerprint: string;
   /** round 4 (generator 4): the loop bank the arrangement is built from, 'id@version#hash12' */
   loopBank?: string;
+  /** hybrid engine (generator 5): the drum bank and vocal bank the song is played with, 'id@version#hash12' */
+  drumBank?: string;
+  vocalBank?: string;
 }
 
 /** A fixed performance of a song: the studio recording on a single or album. */
@@ -153,4 +156,7 @@ export interface RecordingRecord {
   soundBank?: string;
   /** round 4: loop bank of the song (copied so a recording names its audio on its own) */
   loopBank?: string;
+  /** hybrid engine (generator 5): the banks of the song, copied so a recording names its audio on its own */
+  drumBank?: string;
+  vocalBank?: string;
 }

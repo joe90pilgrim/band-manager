@@ -37,7 +37,7 @@
    "rock drums": -70.1,
    "rock vocals": -69.7,
    "pop drums": -70.4,
-   "pop vocals": -70.3
+   "pop vocals": -53.8
   },
   "sloppyDb": -71.5,
   "hardCutDb": -37.8
@@ -46,7 +46,7 @@
   "ok": true,
   "drumOnsetTimingSdMs": {
    "skill90_studio": 3.0,
-   "skill35_bigGig": 11.3
+   "skill35_bigGig": 11.4
   },
   "vocalDetuneSdCents": {
    "skill90_studio": 1.3,
@@ -65,32 +65,32 @@
   "ok": true,
   "punk/1": {
    "seconds": 45.4,
-   "ring05sDb": -1.7000000476837158,
-   "lastFrameDbFS": -65.4000015258789,
-   "peak": 0.97
+   "ring05sDb": -12.399999618530273,
+   "lastFrameDbFS": -97.9000015258789,
+   "peak": 0.956
   },
   "rock/2": {
    "seconds": 57.9,
-   "ring05sDb": -6.199999809265137,
-   "lastFrameDbFS": -71.0,
-   "peak": 0.97
+   "ring05sDb": -19.700000762939453,
+   "lastFrameDbFS": -100.0,
+   "peak": 0.607
   },
   "metal/3": {
    "seconds": 45.5,
-   "ring05sDb": -3.200000047683716,
-   "lastFrameDbFS": -66.69999694824219,
-   "peak": 0.97
+   "ring05sDb": -14.399999618530273,
+   "lastFrameDbFS": -116.30000305175781,
+   "peak": 0.657
   },
   "pop/4": {
    "seconds": 46.8,
-   "ring05sDb": -2.4000000953674316,
-   "lastFrameDbFS": -109.0,
+   "ring05sDb": -14.0,
+   "lastFrameDbFS": -119.69999694824219,
    "peak": 0.97
   },
   "indie/5": {
    "seconds": 54.3,
-   "ring05sDb": -3.5999999046325684,
-   "lastFrameDbFS": -104.69999694824219,
+   "ring05sDb": -13.100000381469727,
+   "lastFrameDbFS": -120.0,
    "peak": 0.97
   }
  }

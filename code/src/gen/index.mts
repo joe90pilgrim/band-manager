@@ -5,7 +5,7 @@ export { TRAITS, combineTraits } from './traits.mjs';
 export { PRESSURE, profile, rates } from './perform.mjs';
 export { generatePlan, planSeconds, GENERATOR_VERSION, PLAN_SCHEMA } from './generator.mjs';
 export { layerGains, intensityAtBar, indexByStep } from './layering.mjs';
-export { bankRef, parseBankRef, resolveBank, GENERATORS, CURRENT_GENERATOR, LOOP_GENERATOR, HYBRID_GENERATOR, regenerate, createSong, verifySong, fingerprint, createRecording, playRecording, livePerformance, referenceBand } from './songs.mjs';
+export { bankRef, parseBankRef, resolveBank, GENERATORS, CURRENT_GENERATOR, LOOP_GENERATOR, HYBRID_GENERATOR, regenerate, createSong, verifySong, fingerprint, createRecording, normaliseMixLevels, mixHashOf, playRecording, livePerformance, referenceBand } from './songs.mjs';
 export { sha256 } from './sha256.mjs';
 export { generatePlan3, planSeconds3, GENERATOR_VERSION_3 } from './v3/generator3.mjs';
 export { STYLES3, MAX_SECONDS } from './v3/styles3.mjs';

@@ -159,4 +159,14 @@ export interface RecordingRecord {
   /** hybrid engine (generator 5): the banks of the song, copied so a recording names its audio on its own */
   drumBank?: string;
   vocalBank?: string;
+  /**
+   * The player's Studio faders for this recording, in dB around the genre's default mix (-12 to +12, steps of 0.5).
+   * Render-time only: the mix never enters the plan, so planHash is unchanged. Absent = the defaults.
+   */
+  mixLevels?: MixLevels;
+  /** sha-256 of the stored mixLevels (fixed key order), so a damaged or edited mix is noticed on replay */
+  mixHash?: string;
 }
+
+/** The five faders in the Studio mixer, as dB offsets from the genre's default mix. */
+export type MixLevels = Partial<Record<'drums' | 'bass' | 'guitar' | 'keys' | 'vocals', number>>;

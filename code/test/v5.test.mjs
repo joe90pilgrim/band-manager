@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as G from '../dist/gen/index.mjs';
+import * as M from '../src/render/mixDefaults.mjs';
 import { compose3, idealPart3 } from '../dist/gen/v3/compose3.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -265,6 +266,31 @@ t('an edited recording is caught: the hash no longer matches', () => {
   const s = G.createSong({ id: 'e', title: 'e', seed: 5, style: 'pop', generatorVersion: 5 });
   const { record } = G.createRecording(s, band('pop', 60), 'take1');
   assert.throws(() => G.playRecording(s, { ...record, lineup: band('pop', 61) }), /no longer regenerates identically/);
+});
+t('mix levels: stored with the recording, survive JSON and a fresh process, and never touch the plan hash', () => {
+  const s = G.createSong({ id: 'm', title: 'm', seed: 77, style: 'indie', generatorVersion: 5 });
+  const plain = G.createRecording(s, band('indie', 70), 'take1').record;
+  const mixed = G.createRecording(s, band('indie', 70), 'take1', undefined, { mixLevels: { drums: 3.3, vocals: -20, keys: -2, bogus: 5 } }).record;
+  assert.equal(plain.planHash, mixed.planHash, 'the mix never enters the plan');
+  assert.equal(plain.mixLevels, undefined); assert.equal(plain.mixHash, undefined);
+  assert.deepEqual(mixed.mixLevels, { drums: 3.5, keys: -2, vocals: -12 }, 'snapped to 0.5 dB and clamped to +-12');
+  assert.throws(() => G.playRecording(s, { ...mixed, mixLevels: { ...mixed.mixLevels, drums: 4 } }), /do not match their hash/);
+  assert.ok(G.playRecording(s, plain)); assert.ok(G.playRecording(s, mixed));
+  const file = ROOT + 'test/persist5_mix_fixture.json';
+  fs.writeFileSync(file, JSON.stringify({ s, mixed: JSON.parse(JSON.stringify(mixed)) }));
+  const out = execFileSync('node', ['--input-type=module', '-e', `
+    import * as G from '${pathToFileURL(ROOT + 'dist/gen/index.mjs').href}'; import * as M from '${pathToFileURL(ROOT + 'src/render/mixDefaults.mjs').href}'; import fs from 'node:fs';
+    const { s, mixed } = JSON.parse(fs.readFileSync('${file.replace(/\\/g, '/')}', 'utf8'));
+    G.playRecording(s, mixed);
+    console.log(JSON.stringify(M.resolveLevels(s.style, mixed.mixLevels)));`]).toString();
+  fs.unlinkSync(file);
+  const here = M.resolveLevels('indie', mixed.mixLevels);
+  assert.deepEqual(JSON.parse(out), here, 'same levels in a fresh process');
+  const flat = M.resolveLevels('indie', {}), up = M.resolveLevels('indie', { drums: 3.5 });
+  assert.equal(up.drums - flat.drums, 3.5); assert.equal(up.bass, flat.bass);
+  assert.equal(M.snapOffset(99), 12); assert.equal(M.snapOffset(-99), -12); assert.equal(M.snapOffset(0.26), 0.5);
+  for (const style of STYLES) for (const k of ['drums', 'bass', 'guitar', 'keys', 'vocals', 'lead', 'backing']) assert.ok(Number.isFinite(M.DEFAULT_MIX[style][k]), style + ' ' + k);
+  return { indieDefaults: flat };
 });
 
 fs.writeFileSync(ROOT + 'test/v5_results.json', JSON.stringify(results, null, 1));

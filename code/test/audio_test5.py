@@ -70,10 +70,23 @@ window.__h = {
         loaded.vocalBuffers[key2] = nbuf;
       }
     }
-    const o = { ...opts }; delete o.perfect; delete o.mute; delete o.synth;
-    const r = await H.renderHybridOffline(plan, loaded, nb, o);
+    const o = { ...opts }; delete o.perfect; delete o.mute; delete o.synth; delete o.measureGR;
+    // limiter probe: the sample engine's master limiter is the last compressor made with threshold -2 and ratio 20;
+    // read its gain reduction every ~94 ms while the render runs
+    let gr = null, restore = null;
+    if (opts.measureGR) {
+      const OC = OfflineAudioContext.prototype, mkC = OC.createDynamicsCompressor, start = OC.startRendering, comps = []; gr = [];
+      OC.createDynamicsCompressor = function () { const c = mkC.call(this); comps.push(c); return c; };
+      OC.startRendering = function () {
+        const lim = comps.filter((c) => c.ratio.value === 20).pop(), dur = this.length / this.sampleRate;
+        if (lim) for (let t = 0.3; t < dur; t += 0.0937) this.suspend(t).then(() => { gr.push([t, lim.reduction]); this.resume(); }).catch(() => {});
+        return start.call(this);
+      };
+      restore = () => { OC.createDynamicsCompressor = mkC; OC.startRendering = start; };
+    }
+    let r; try { r = await H.renderHybridOffline(plan, loaded, nb, o); } finally { if (restore) restore(); }
     return { L: enc(r.buf.getChannelData(0)), R: enc(r.buf.getChannelData(1)), seconds: r.seconds, musicalSeconds: r.musicalSeconds, renderMs: r.renderMs, sources: r.sources,
-      hybridBytes: loaded.decodedBytes, notesBytes: nb.decodedBytes, plan: { bpm: plan.bpm, bars: plan.bars, rate: plan.rate, sections: plan.sections, stats: plan.stats, drums: plan.drums, vocals: plan.vocals } };
+      gr, hybridBytes: loaded.decodedBytes, notesBytes: nb.decodedBytes, plan: { bpm: plan.bpm, bars: plan.bars, rate: plan.rate, sections: plan.sections, stats: plan.stats, drums: plan.drums, vocals: plan.vocals } };
   },
 };
 </script>"""
@@ -143,9 +156,9 @@ def main():
         for style in ('rock', 'pop'):
             y, _ = render5(page, band(style, 90), style, 42, perfect=True, only=['drums1'], synth=True, tail=0.5); worst[style + ' drums'] = round(hf_burst_db(y), 1)
             y, _ = render5(page, band(style, 90), style, 42, perfect=True, only=['vox1', 'vox2'], synth=True, tail=0.5); worst[style + ' vocals'] = round(hf_burst_db(y), 1)
-        # offsets, repeated beats, missed hits. 12 dB down: at the placeholder mix (m5 calibrates it) a live render of two tone stems
+        # offsets, repeated beats, missed hits. 12 dB down: at the part levels set by hand (the default mix is m5's) a live render of two tone stems
         # drives the sample engine's limiter and soft clip, whose distortion is not a slicing click and would hide one
-        y_sloppy, _ = render5(page, band('rock', 35), 'rock', 42, ctx=gig(0.9), only=['drums1', 'vox1', 'vox2'], synth=True, mix={'drums': -12, 'lead': -12, 'backing': -21}, tail=0.5)
+        y_sloppy, _ = render5(page, band('rock', 35), 'rock', 42, ctx=gig(0.9), only=['drums1', 'vox1', 'vox2'], synth=True, levels={'drums': -12, 'vocal': -12, 'backing': -21}, tail=0.5)
         y_hard, _ = render5(page, band('rock', 90), 'rock', 42, perfect=True, only=['drums1'], mute=list(range(9, 120, 7)), xf=0.0002, synth=True, tail=0.5)
         sl, hard = hf_burst_db(y_sloppy), hf_burst_db(y_hard)
         check('no clicks at beat seams, groove changes, fills, hits, drop-outs or sloppy playing (a hard cut is caught)',

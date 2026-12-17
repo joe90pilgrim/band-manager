@@ -149,5 +149,16 @@
   "recordingRecordBytes": 827,
   "unknownDrumBank": "Drum bank rm-drums-punk@9#000000000000 is not in this build",
   "unknownVocalBank": "Vocal bank rm-vocals@9#000000000000 is not in this build"
+ },
+ "mix levels: stored with the recording, survive JSON and a fresh process, and never touch the plan hash": {
+  "indieDefaults": {
+   "drums": -6.5,
+   "bass": -14,
+   "rhythm": -13.5,
+   "lead": -13,
+   "keys": -41.5,
+   "vocal": 1,
+   "backing": -4
+  }
  }
 }

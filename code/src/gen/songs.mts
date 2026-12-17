@@ -14,7 +14,7 @@ import { GENERATOR_VERSION_5, generatePlan5, planSeconds5 } from './v5/generator
 import { DEFAULT_VOCAL_BANK, defaultDrumBank } from './v5/compose5.mjs';
 import type { Plan5 } from './v5/types5.mjs';
 import { STYLES } from './styles.mjs';
-import type { Band, PerformanceContext, Plan, RecordingRecord, SongRecord, StyleId } from './types.mjs';
+import type { Band, MixLevels, PerformanceContext, Plan, RecordingRecord, SongRecord, StyleId } from './types.mjs';
 
 /** A plan from any generator version. v1 plans have `version: 1` and no sections. */
 export type AnyPlan = Plan | LoopPlan | Plan5 | (Record<string, unknown> & { version: 1; bars: number; stepDur: number; stems: Plan['stems'] });
@@ -101,14 +101,25 @@ export function verifySong(song: SongRecord): boolean {
   return fingerprint(ref) === song.fingerprint;
 }
 
-export function createRecording(song: SongRecord, lineup: Band, takeId: string, soundBank?: string): { record: RecordingRecord; plan: AnyPlan } {
+const FADER_KEYS = ['drums', 'bass', 'guitar', 'keys', 'vocals'] as const;
+/** Clamp each fader to -12..+12 dB, snap to 0.5 dB, drop anything unknown, and keep a fixed key order. Zero offsets are kept as given. */
+export function normaliseMixLevels(m: MixLevels | undefined): MixLevels | undefined {
+  if (!m) return undefined;
+  const out: MixLevels = {};
+  for (const k of FADER_KEYS) { const v = m[k]; if (typeof v === 'number' && Number.isFinite(v)) out[k] = Math.round(Math.min(12, Math.max(-12, v)) / 0.5) * 0.5; }
+  return Object.keys(out).length ? out : undefined;
+}
+export const mixHashOf = (m: MixLevels): string => sha256(JSON.stringify(FADER_KEYS.map((k) => m[k] ?? null)));
+
+export function createRecording(song: SongRecord, lineup: Band, takeId: string, soundBank?: string, extra: { mixLevels?: MixLevels } = {}): { record: RecordingRecord; plan: AnyPlan } {
   if (song.loopBank) soundBank = undefined;   // v4: the loop bank is part of the song, recorded below
   const context: PerformanceContext = { kind: 'studio', id: takeId };
   const snap: Band = JSON.parse(JSON.stringify({ ...lineup, style: song.style }));
   const plan = regenerate(song, snap, context);
+  const mixLevels = normaliseMixLevels(extra.mixLevels);
   return {
     plan,
-    record: { recordSchema: 1, id: `${song.id}:${takeId}`, songId: song.id, generatorVersion: song.generatorVersion, context, lineup: snap, planHash: sha256(JSON.stringify(plan)), ...(soundBank ? { soundBank } : {}), ...(song.loopBank ? { loopBank: song.loopBank } : {}), ...(song.drumBank ? { drumBank: song.drumBank } : {}), ...(song.vocalBank ? { vocalBank: song.vocalBank } : {}) },
+    record: { recordSchema: 1, id: `${song.id}:${takeId}`, songId: song.id, generatorVersion: song.generatorVersion, context, lineup: snap, planHash: sha256(JSON.stringify(plan)), ...(soundBank ? { soundBank } : {}), ...(song.loopBank ? { loopBank: song.loopBank } : {}), ...(song.drumBank ? { drumBank: song.drumBank } : {}), ...(song.vocalBank ? { vocalBank: song.vocalBank } : {}), ...(mixLevels ? { mixLevels, mixHash: mixHashOf(mixLevels) } : {}) },
   };
 }
 
@@ -117,6 +128,7 @@ export function playRecording(song: SongRecord, rec: RecordingRecord): AnyPlan {
   // a recording names its own banks; an unknown one fails with a clear error when the plan is built
   const plan = regenerate({ ...song, ...(rec.drumBank ? { drumBank: rec.drumBank } : {}), ...(rec.vocalBank ? { vocalBank: rec.vocalBank } : {}) }, rec.lineup, rec.context);
   if (sha256(JSON.stringify(plan)) !== rec.planHash) throw new Error(`Recording ${rec.id} no longer regenerates identically`);
+  if (rec.mixLevels && rec.mixHash !== mixHashOf(rec.mixLevels)) throw new Error(`Recording ${rec.id} has mix levels that do not match their hash`);
   return plan;
 }
 

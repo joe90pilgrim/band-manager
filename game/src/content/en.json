@@ -1415,9 +1415,9 @@
       "nameLabel": "Band name",
       "shuffle": "Shuffle",
       "difficultyHeading": "How hard should it be?",
-      "easy": { "name": "Easy", "blurb": "More cash, cheaper running costs and better pay. Derek is feeling generous." },
-      "normal": { "name": "Normal", "blurb": "The game as it was meant to be played." },
-      "hard": { "name": "Hard", "blurb": "Less cash, dearer wages and stingier crowds. Derek has noticed the budget." },
+      "easy": { "name": "Easy", "blurb": "Live life on easy street, because why make an effort if you don't have to?" },
+      "normal": { "name": "Normal", "blurb": "Middle of the road. How imaginative of you." },
+      "hard": { "name": "Hard", "blurb": "Nobody likes a show off, you know!" },
       "next": "Next",
       "back": "Back"
     },

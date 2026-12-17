@@ -31,6 +31,20 @@ Run one ticket per fresh session: `/clear`, then `/run-ticket tickets/<file>.md`
 | g11 | [Balance bots and tuning](g11-balance-bots-and-tuning.md) | Opus · High | g05–g10 |
 | g12 | [Offline PWA and phone check](g12-pwa-offline-and-device-check.md) | Sonnet · Medium | g01, m6 |
 
+## Set 3: playtest changes, 17 Dec 2026 (g)
+
+| # | Ticket | Model | Depends on |
+|---|---|---|---|
+| g13 | [New game setup: band name and difficulty](g13-new-game-setup-name-and-difficulty.md) | Sonnet · Medium | – |
+| g13a | [Wire difficulty into wages, gig pay and sales](g13a-wire-difficulty-into-the-sim.md) | Sonnet · Medium | g13 |
+| g14 | [Hype holds steady, labels run promo](g14-hype-holds-and-label-promo.md) | Sonnet · High | – |
+| g15 | [Self-release promo: YouTube and local radio](g15-self-release-promo-youtube-and-radio.md) | Sonnet · High | g14 |
+| g16 | [Studio tiers that matter](g16-studio-tiers-that-matter.md) | Sonnet · High | – |
+| g17 | [Band members with personality](g17-band-member-personality.md) | Opus · High | – |
+| g18 | [Rebalance after the playtest changes](g18-rebalance-after-playtest.md) | Opus · High | g13, g13a, g14–g16 |
+
+Order: g13, then g13a; g14 and g16 in any order, then g15, then g18. g17 can run any time.
+
 ## Suggested order
 
 1. **Start now, in parallel:** m1, g01, g04.
@@ -48,6 +62,7 @@ Run one ticket per fresh session: `/clear`, then `/run-ticket tickets/<file>.md`
 - Edit pass on the content (g04).
 - Playtest (g11).
 - iPhone check (g12).
+- Review promo, studio and member writing (g14–g17); playtest Easy and Normal (g18).
 
 ## Later (not ticketed yet)
 Phase 2 from `SPEC-gameplay.md` §7: press and promo, the Fixer, the cover designer, the backstage event deck, Scenario 3. Phase 3: the other scenarios, albums and tours.

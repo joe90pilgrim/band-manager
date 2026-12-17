@@ -6,7 +6,8 @@ A mobile-first PWA remake of the 2001 PC game *Rock Manager*: managing a band as
 - `SPEC-gameplay.md`: the game design. Read the section you need, not the whole file.
 - `code/`: the music system. It generates songs and performances, renders audio and scores gig reviews.
   - `code/src/gen/`: deterministic generators v1–v4 (v5 is coming in ticket m4), `review.mts`, `perform.mts`, `songs.mts`
-  - `code/src/render/`: Web Audio engines (`synth`, `sampler`, `loopRenderer`)
+  - `code/src/render/`: Web Audio engines (`synth`, `sampler`, `loopRenderer`, `hybridRenderer`)
+  - `code/src/audio/`: `AudioPreviewService.mts` (the one door the game calls) and `bankLoader.mjs` (decode and evict per song)
   - `code/bank/`: built, hash-frozen audio banks
   - `code/assets/loops/`: source audio, with `manifest.json` as the single source of truth
   - `code/tools/`: bank builders
@@ -14,7 +15,7 @@ A mobile-first PWA remake of the 2001 PC game *Rock Manager*: managing a band as
 - `game/` (from ticket g01): the Preact + Vite game app. It imports the music system through the `@music/*` alias.
 - `tickets/`: one file per task. `tickets/INDEX.md` gives the order and status.
 - `round1/` to `round4/`: spike findings, briefs, listening tests and the level mixer (`round4/mixer/`). Treat these as history: don't edit them, except to add a status line.
-- `device-test/`: the real-phone audio test page.
+- `device-test/`: the real-phone audio test page. Phone checks are Android only for now; iPhone is parked.
 
 ## How to work here
 - One ticket per session. Read only its Target Files first; open anything else only when the ticket says so.
@@ -38,9 +39,9 @@ A mobile-first PWA remake of the 2001 PC game *Rock Manager*: managing a band as
 Music system (`code/`):
 - `python3 build.py`: compile the TypeScript, embed banks, bundle the prototype pages.
 - `python3 tools/build_loopbank.py [--check]`: rebuild or validate the loop bank from `assets/loops/manifest.json`.
-- `node test/golden.test.mjs`, `node test/v4.test.mjs`, `node test/v3.test.mjs`, `node test/logic.test.mjs`, `node test/persist.test.mjs`, `node test/persist3.test.mjs`, `node test/sampler.test.mjs`
+- `node test/golden.test.mjs`, `node test/v4.test.mjs`, `node test/v3.test.mjs`, `node test/logic.test.mjs`, `node test/persist.test.mjs`, `node test/persist3.test.mjs`, `node test/sampler.test.mjs`, `node test/v5.test.mjs`, `node test/preview.test.mjs`
 - `python3 test/audio_test4.py`, `python3 test/audio_test3.py`, `python3 test/ui_test.py` (headless Chrome)
 
 Game (`game/`, from g01): `npm run dev`, `npm run build`, `npm test`, `npm run test:ui`.
 
-Needs ffmpeg with librubberband, libopus and libmp3lame; Node 20+; Python 3 with numpy, scipy and playwright.
+Needs ffmpeg with librubberband, libopus and libmp3lame; Node 22.13+ (the audio service is TypeScript that Node runs directly); Python 3 with numpy, scipy and playwright.

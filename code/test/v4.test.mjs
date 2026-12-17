@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as G from '../dist/gen/index.mjs';
 import { DRUM_BANKS } from '../dist/gen/v4/bankIndex4.mjs';
 
@@ -214,8 +214,8 @@ t('songs and recordings survive JSON, a fresh process and reload, with the bank 
   const file = ROOT + 'test/persist4_fixture.json';
   fs.writeFileSync(file, JSON.stringify({ songs, recs }));
   const out = execFileSync('node', ['--input-type=module', '-e', `
-    import * as G from '${ROOT}dist/gen/index.mjs'; import fs from 'node:fs';
-    const { songs, recs } = JSON.parse(fs.readFileSync('${file}', 'utf8'));
+    import * as G from '${pathToFileURL(ROOT + 'dist/gen/index.mjs').href}'; import fs from 'node:fs';
+    const { songs, recs } = JSON.parse(fs.readFileSync(${JSON.stringify(file)}, 'utf8'));
     const ok = recs.map((r, i) => { const p = G.playRecording(songs[i], r); return G.verifySong(songs[i]) && p.loopBank === r.loopBank; });
     let unknown = 'no error'; try { G.regenerate({ ...songs[0], loopBank: 'rm-loops-indie@9#000000000000' }, { style: 'indie', members: [] }, { kind: 'studio', id: 'x' }); } catch (e) { unknown = e.message; }
     console.log(JSON.stringify({ ok, unknown }));`]).toString();

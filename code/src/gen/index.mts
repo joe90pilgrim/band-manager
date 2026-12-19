@@ -5,7 +5,7 @@ export { TRAITS, combineTraits } from './traits.mjs';
 export { PRESSURE, profile, rates } from './perform.mjs';
 export { generatePlan, planSeconds, GENERATOR_VERSION, PLAN_SCHEMA } from './generator.mjs';
 export { layerGains, intensityAtBar, indexByStep } from './layering.mjs';
-export { bankRef, parseBankRef, resolveBank, GENERATORS, CURRENT_GENERATOR, LOOP_GENERATOR, regenerate, createSong, verifySong, fingerprint, createRecording, playRecording, livePerformance, referenceBand } from './songs.mjs';
+export { bankRef, parseBankRef, resolveBank, GENERATORS, CURRENT_GENERATOR, LOOP_GENERATOR, HYBRID_GENERATOR, regenerate, createSong, verifySong, fingerprint, createRecording, normaliseMixLevels, mixHashOf, playRecording, livePerformance, referenceBand } from './songs.mjs';
 export { sha256 } from './sha256.mjs';
 export { generatePlan3, planSeconds3, GENERATOR_VERSION_3 } from './v3/generator3.mjs';
 export { STYLES3, MAX_SECONDS } from './v3/styles3.mjs';
@@ -15,3 +15,8 @@ export { generatePlan4, planSeconds4, GENERATOR_VERSION_4, ENGINE_4, LOOP_PERF, 
 export { compose4, TEMPLATES4, MAX_SECONDS4, MIN_SECONDS4 } from './v4/compose4.mjs';
 export { LOOP_BANKS, DEFAULT_LOOP_BANK } from './v4/bankIndex4.mjs';
 export type * from './v4/types4.mjs';
+export { generatePlan5, planSeconds5, GENERATOR_VERSION_5, ENGINE_5 } from './v5/generator5.mjs';
+export { compose5, defaultDrumBank, drumBankIndex, vocalBankIndex, RING5, RATE_RANGE5 } from './v5/compose5.mjs';
+export { DRUM_BANKS } from './v4/bankIndex4.mjs';
+export { VOCAL_BANKS, DEFAULT_VOCAL_BANK } from './v5/vocalIndex5.mjs';
+export type * from './v5/types5.mjs';

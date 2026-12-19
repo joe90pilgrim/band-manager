@@ -6,5 +6,954 @@
     "hype": 0,
     "topChart": null
   },
-  "unlockedSystems": { "prFixer": false }
+  "unlockedSystems": {
+    "prFixer": false
+  },
+  "difficulty": {
+    "easy": { "startingCash": 1.6, "wages": 0.75, "overheadsPerWeek": 0.5, "gigPay": 1.3, "salesUnits": 1.3 },
+    "normal": { "startingCash": 1, "wages": 1, "overheadsPerWeek": 1, "gigPay": 1, "salesUnits": 1 },
+    "hard": { "startingCash": 0.8, "wages": 1.15, "overheadsPerWeek": 1, "gigPay": 0.9, "salesUnits": 0.9 }
+  },
+  "week": {
+    "actionsPerHub": {
+      "band": 2,
+      "studio": 2,
+      "release": 1,
+      "gigs": 2,
+      "prFixer": 1
+    },
+    "overheadsPerWeek": 50,
+    "hypeDecayPerWeek": 0,
+    "hypeDecayAfterIdleWeeks": 3,
+    "hypeIdleDecayPerWeek": 1,
+    "minBandMembers": 3,
+    "bandCollapseWeeks": 2
+  },
+  "wages": {
+    "bySkill": [
+      {
+        "upToSkill": 25,
+        "weekly": 40
+      },
+      {
+        "upToSkill": 40,
+        "weekly": 70
+      },
+      {
+        "upToSkill": 55,
+        "weekly": 110
+      },
+      {
+        "upToSkill": 70,
+        "weekly": 170
+      },
+      {
+        "upToSkill": 85,
+        "weekly": 260
+      },
+      {
+        "upToSkill": 100,
+        "weekly": 400
+      }
+    ],
+    "egoSurchargePerPoint": 0.5,
+    "hireFee": 60
+  },
+  "studio": {
+    "garage": {
+      "price": 120,
+      "takes": 2,
+      "fidelityCap": 6.5,
+      "polish": 0
+    },
+    "indie": {
+      "price": 450,
+      "takes": 3,
+      "fidelityCap": 8.5,
+      "polish": 0.5
+    },
+    "pro": {
+      "price": 2000,
+      "takes": 5,
+      "fidelityCap": 10,
+      "polish": 1.2
+    }
+  },
+  "studioRules": {
+    "actionCost": { "license": 0, "write": 1, "book": 1 },
+    "original": {
+      "minWeeks": 1,
+      "maxWeeks": 2,
+      "weights": { "skill": 0.4, "star": 0.35, "styleMatch": 0.25 },
+      "wobble": 5
+    },
+    "technical": { "errorsForZero": 0.25 },
+    "production": { "takeWeight": 0.6, "tierWeight": 0.4, "mixFreeDb": 2, "mixPenaltyPerDb": 0.35 },
+    "hit": {
+      "weights": { "hook": 0.5, "technical": 0.2, "production": 0.3 },
+      "styleClashPenalty": 0.3,
+      "styleAppeal": { "pop": 1.1, "rock": 1, "indie": 0.95, "punk": 0.9, "metal": 0.9 }
+    },
+    "mixer": { "minDb": -12, "maxDb": 12, "stepDb": 0.5 },
+    "previewMaxSeconds": 60
+  },
+  "songs": [
+    {
+      "id": "song-01",
+      "style": "rock",
+      "hookPotential": 48,
+      "fee": 260,
+      "seed": 1101
+    },
+    {
+      "id": "song-02",
+      "style": "indie",
+      "hookPotential": 55,
+      "fee": 300,
+      "seed": 1102
+    },
+    {
+      "id": "song-03",
+      "style": "pop",
+      "hookPotential": 62,
+      "fee": 340,
+      "seed": 1103
+    },
+    {
+      "id": "song-04",
+      "style": "punk",
+      "hookPotential": 44,
+      "fee": 220,
+      "seed": 1104
+    },
+    {
+      "id": "song-05",
+      "style": "pop",
+      "hookPotential": 70,
+      "fee": 420,
+      "seed": 1105
+    },
+    {
+      "id": "song-06",
+      "style": "punk",
+      "hookPotential": 58,
+      "fee": 310,
+      "seed": 1106
+    },
+    {
+      "id": "song-07",
+      "style": "metal",
+      "hookPotential": 52,
+      "fee": 280,
+      "seed": 1107
+    },
+    {
+      "id": "song-08",
+      "style": "indie",
+      "hookPotential": 66,
+      "fee": 380,
+      "seed": 1108
+    },
+    {
+      "id": "song-09",
+      "style": "rock",
+      "hookPotential": 60,
+      "fee": 330,
+      "seed": 1109
+    },
+    {
+      "id": "song-10",
+      "style": "pop",
+      "hookPotential": 74,
+      "fee": 450,
+      "seed": 1110
+    },
+    {
+      "id": "song-11",
+      "style": "metal",
+      "hookPotential": 64,
+      "fee": 360,
+      "seed": 1111
+    },
+    {
+      "id": "song-12",
+      "style": "indie",
+      "hookPotential": 50,
+      "fee": 270,
+      "seed": 1112
+    }
+  ],
+  "rivals": [
+    {
+      "id": "rival-01",
+      "style": "pop",
+      "basePopularity": 62
+    },
+    {
+      "id": "rival-02",
+      "style": "pop",
+      "basePopularity": 48
+    },
+    {
+      "id": "rival-03",
+      "style": "indie",
+      "basePopularity": 41
+    },
+    {
+      "id": "rival-04",
+      "style": "punk",
+      "basePopularity": 55
+    },
+    {
+      "id": "rival-05",
+      "style": "rock",
+      "basePopularity": 70
+    },
+    {
+      "id": "rival-06",
+      "style": "pop",
+      "basePopularity": 35
+    },
+    {
+      "id": "rival-07",
+      "style": "indie",
+      "basePopularity": 58
+    },
+    {
+      "id": "rival-08",
+      "style": "rock",
+      "basePopularity": 30
+    },
+    {
+      "id": "rival-09",
+      "style": "pop",
+      "basePopularity": 66
+    },
+    {
+      "id": "rival-10",
+      "style": "rock",
+      "basePopularity": 52
+    },
+    {
+      "id": "rival-11",
+      "style": "indie",
+      "basePopularity": 44
+    },
+    {
+      "id": "rival-12",
+      "style": "punk",
+      "basePopularity": 38
+    },
+    {
+      "id": "rival-13",
+      "style": "pop",
+      "basePopularity": 28
+    },
+    {
+      "id": "rival-14",
+      "style": "pop",
+      "basePopularity": 60
+    },
+    {
+      "id": "rival-15",
+      "style": "indie",
+      "basePopularity": 36
+    },
+    {
+      "id": "rival-16",
+      "style": "metal",
+      "basePopularity": 50
+    },
+    {
+      "id": "rival-17",
+      "style": "indie",
+      "basePopularity": 46
+    },
+    {
+      "id": "rival-18",
+      "style": "rock",
+      "basePopularity": 33
+    },
+    {
+      "id": "rival-19",
+      "style": "punk",
+      "basePopularity": 40
+    },
+    {
+      "id": "rival-20",
+      "style": "indie",
+      "basePopularity": 64
+    },
+    {
+      "id": "rival-21",
+      "style": "rock",
+      "basePopularity": 57
+    },
+    {
+      "id": "rival-22",
+      "style": "pop",
+      "basePopularity": 45
+    },
+    {
+      "id": "rival-23",
+      "style": "indie",
+      "basePopularity": 31
+    },
+    {
+      "id": "rival-24",
+      "style": "pop",
+      "basePopularity": 53
+    },
+    {
+      "id": "rival-25",
+      "style": "punk",
+      "basePopularity": 26
+    },
+    {
+      "id": "rival-26",
+      "style": "metal",
+      "basePopularity": 42
+    },
+    {
+      "id": "rival-27",
+      "style": "rock",
+      "basePopularity": 37
+    },
+    {
+      "id": "rival-28",
+      "style": "pop",
+      "basePopularity": 68
+    },
+    {
+      "id": "rival-29",
+      "style": "punk",
+      "basePopularity": 47
+    },
+    {
+      "id": "rival-30",
+      "style": "metal",
+      "basePopularity": 59
+    }
+  ],
+  "venues": [
+    {
+      "id": "sticky-anchor",
+      "tier": "pub",
+      "capacity": 60,
+      "demand": 0.15,
+      "baseFee": 40,
+      "ticketSplit": 0.5,
+      "openness": 0.95,
+      "crowdStyleWeights": {
+        "rock": 0.3,
+        "pop": 0.3,
+        "punk": 0.2,
+        "indie": 0.1,
+        "metal": 0.1
+      }
+    },
+    {
+      "id": "dog-and-bucket",
+      "tier": "pub",
+      "capacity": 80,
+      "demand": 0.2,
+      "baseFee": 60,
+      "ticketSplit": 0.5,
+      "openness": 0.9,
+      "crowdStyleWeights": {
+        "rock": 0.35,
+        "pop": 0.25,
+        "indie": 0.2,
+        "punk": 0.1,
+        "metal": 0.1
+      }
+    },
+    {
+      "id": "last-orders",
+      "tier": "pub",
+      "capacity": 100,
+      "demand": 0.25,
+      "baseFee": 80,
+      "ticketSplit": 0.5,
+      "openness": 0.85,
+      "crowdStyleWeights": {
+        "rock": 0.4,
+        "metal": 0.2,
+        "punk": 0.2,
+        "pop": 0.1,
+        "indie": 0.1
+      }
+    },
+    {
+      "id": "cellar-door",
+      "tier": "club",
+      "capacity": 180,
+      "demand": 0.4,
+      "baseFee": 90,
+      "ticketSplit": 0.55,
+      "openness": 0.45,
+      "crowdStyleWeights": {
+        "punk": 0.5,
+        "metal": 0.25,
+        "rock": 0.15,
+        "indie": 0.05,
+        "pop": 0.05
+      }
+    },
+    {
+      "id": "fishmonger-hall",
+      "tier": "club",
+      "capacity": 220,
+      "demand": 0.4,
+      "baseFee": 110,
+      "ticketSplit": 0.55,
+      "openness": 0.6,
+      "crowdStyleWeights": {
+        "pop": 0.4,
+        "rock": 0.25,
+        "indie": 0.2,
+        "punk": 0.1,
+        "metal": 0.05
+      }
+    },
+    {
+      "id": "tin-roof",
+      "tier": "club",
+      "capacity": 250,
+      "demand": 0.45,
+      "baseFee": 120,
+      "ticketSplit": 0.55,
+      "openness": 0.4,
+      "crowdStyleWeights": {
+        "metal": 0.5,
+        "rock": 0.25,
+        "punk": 0.15,
+        "indie": 0.05,
+        "pop": 0.05
+      }
+    },
+    {
+      "id": "pressed-flower",
+      "tier": "club",
+      "capacity": 150,
+      "demand": 0.45,
+      "baseFee": 100,
+      "ticketSplit": 0.55,
+      "openness": 0.3,
+      "crowdStyleWeights": {
+        "indie": 0.6,
+        "pop": 0.15,
+        "rock": 0.15,
+        "punk": 0.05,
+        "metal": 0.05
+      }
+    },
+    {
+      "id": "bad-decisions",
+      "tier": "club",
+      "capacity": 240,
+      "demand": 0.5,
+      "baseFee": 130,
+      "ticketSplit": 0.55,
+      "openness": 0.5,
+      "crowdStyleWeights": {
+        "punk": 0.3,
+        "rock": 0.25,
+        "pop": 0.2,
+        "indie": 0.15,
+        "metal": 0.1
+      }
+    },
+    {
+      "id": "grand-parade",
+      "tier": "theatre",
+      "capacity": 1200,
+      "demand": 0.65,
+      "baseFee": 900,
+      "ticketSplit": 0.6,
+      "openness": 0.55,
+      "crowdStyleWeights": {
+        "pop": 0.3,
+        "rock": 0.25,
+        "indie": 0.25,
+        "punk": 0.1,
+        "metal": 0.1
+      }
+    }
+  ],
+  "gigRules": {
+    "actionCost": 1,
+    "openTiers": ["pub", "club"],
+    "bookAheadWeeks": 2,
+    "maxPerWeek": 2,
+    "price": { "min": 0, "max": 40, "step": 1 },
+    "tiers": {
+      "pub": { "fairPrice": 5, "costs": 15, "merchPerHead": 0.8, "hypeScale": 0.7 },
+      "club": { "fairPrice": 9, "costs": 65, "merchPerHead": 1.2, "hypeScale": 1 },
+      "theatre": { "fairPrice": 18, "costs": 220, "merchPerHead": 1.5, "hypeScale": 1.5 },
+      "arena": { "fairPrice": 35, "costs": 1500, "merchPerHead": 2, "hypeScale": 2 },
+      "festival": { "fairPrice": 40, "costs": 6000, "merchPerHead": 2.5, "hypeScale": 2.5 }
+    },
+    "attendance": { "minFill": 0.1, "fillPerRatio": 0.45, "priceSensitivity": 0.8, "maxPriceBoost": 1.25, "wobble": 0.08 },
+    "merch": { "floor": 0.3 },
+    "review": { "fameMax": 0.8 },
+    "hype": { "neutralScore": 4, "perPoint": 1.6, "min": -6, "max": 8, "soldOutFrom": 0.95, "soldOutBonus": 1 },
+    "badge": { "greatFitBelow": 0.2, "clashFrom": 0.45 }
+  },
+  "labels": {
+    "rustbucket": {
+      "tier": "indie",
+      "advanceBase": 200,
+      "advancePerHype": 6,
+      "royaltyRate": 0.35,
+      "royaltyMin": 0.3,
+      "marketingSupport": 2,
+      "minDemoQuality": 3,
+      "styleBonus": [
+        "indie",
+        "punk"
+      ],
+      "promo": { "chance": 0.2, "hype": 2, "refuseHype": 1 }
+    },
+    "voltage": {
+      "tier": "mid",
+      "advanceBase": 800,
+      "advancePerHype": 14,
+      "royaltyRate": 0.2,
+      "royaltyMin": 0.16,
+      "marketingSupport": 5,
+      "minDemoQuality": 5,
+      "styleBonus": [
+        "rock",
+        "metal"
+      ],
+      "promo": { "chance": 0.5, "hype": 3, "refuseHype": 2 }
+    },
+    "megacorp": {
+      "tier": "major",
+      "advanceBase": 3000,
+      "advancePerHype": 30,
+      "royaltyRate": 0.12,
+      "royaltyMin": 0.08,
+      "creativeControl": [
+        "popMixes",
+        "noScandals"
+      ],
+      "marketingSupport": 12,
+      "minDemoQuality": 8,
+      "styleBonus": [
+        "pop"
+      ],
+      "promo": { "chance": 0.8, "hype": 5, "refuseHype": 3 }
+    },
+    "promoMood": { "default": -4, "sellout": 0, "purist": -8 },
+    "offerWeights": {
+      "styleMatch": 0.3,
+      "bandBuzz": 0.3,
+      "demoQuality": 0.4
+    },
+    "minScore": 0.35,
+    "advanceScale": {
+      "min": 0.7,
+      "max": 1.3
+    },
+    "offerLifeWeeks": 2,
+    "dealWeeks": 12,
+    "releaseLeadWeeks": {
+      "min": 1,
+      "max": 2
+    },
+    "singleLifeWeeks": {
+      "min": 6,
+      "max": 10
+    },
+    "selfRelease": {
+      "marketingSupport": 1
+    }
+  },
+  "promo": {
+    "limitPerKindPerWeek": 1,
+    "youtube": { "cost": 150, "hypeMin": 2, "hypeMax": 4, "viralChance": 0.05, "viralHype": 10, "mood": 2 },
+    "radio": { "cost": 60, "hypeMin": 2, "hypeMax": 3, "radioUnits": 30, "boostWeeks": 2 }
+  },
+  "chart": {
+    "size": 40,
+    "decayPerWeek": 0.85,
+    "unitsPerHypePoint": 12,
+    "gigMomentumUnits": 25,
+    "gigNeutralScore": 5,
+    "gigMomentumGigs": 3,
+    "gigMomentumWeeks": 6,
+    "labelMarketingPerPoint": 0.05,
+    "radioUnitsAtNumberOne": 120,
+    "reviewUnitsPerStar": 40,
+    "playerWobble": 0.15,
+    "rivalWobble": 0.2,
+    "rivalUnitsPerPopularity": 10.5,
+    "rivalReleaseChance": 0.2,
+    "rivalLifeMin": 8,
+    "rivalLifeMax": 12,
+    "rivalQualityMin": 0.7,
+    "rivalQualityMax": 1.3,
+    "top20": 20,
+    "pricePerUnit": 2.5
+  },
+  "reviews": {
+    "bands": [
+      {
+        "id": "bomb",
+        "max": 3
+      },
+      {
+        "id": "poor",
+        "max": 5
+      },
+      {
+        "id": "decent",
+        "max": 7
+      },
+      {
+        "id": "great",
+        "max": 9
+      },
+      {
+        "id": "legend",
+        "max": 10
+      }
+    ],
+    "flagThresholds": {
+      "tight": 7.5,
+      "sloppy": 4,
+      "greatNight": 9
+    },
+    "flagChance": 0.6
+  },
+  "mood": {
+    "min": 0,
+    "max": 100,
+    "startMood": 60,
+    "lowMood": 25,
+    "unpaidWagePenalty": 15,
+    "goodReviewBonus": 4,
+    "badReviewPenalty": 5,
+    "chartClimbBonus": 3,
+    "restWeekGain": 12,
+    "weeklyDrift": 1,
+    "walkoutChanceBelowLow": 0.25,
+    "egoClashThreshold": 70,
+    "egoClashMoodPenalty": 6,
+    "gossipChancePerWeek": 0.5
+  },
+  "gossip": [
+    {
+      "id": "g-mood-01",
+      "kind": "mood",
+      "delta": -6,
+      "weight": 1
+    },
+    {
+      "id": "g-mood-02",
+      "kind": "mood",
+      "delta": 8,
+      "weight": 1
+    },
+    {
+      "id": "g-mood-03",
+      "kind": "mood",
+      "delta": 6,
+      "weight": 1
+    },
+    {
+      "id": "g-mood-04",
+      "kind": "mood",
+      "delta": -5,
+      "weight": 1
+    },
+    {
+      "id": "g-mood-05",
+      "kind": "mood",
+      "delta": 7,
+      "weight": 1
+    },
+    {
+      "id": "g-mood-06",
+      "kind": "mood",
+      "delta": -4,
+      "weight": 1
+    },
+    {
+      "id": "g-mood-07",
+      "kind": "mood",
+      "delta": -3,
+      "weight": 1
+    },
+    {
+      "id": "g-mood-08",
+      "kind": "mood",
+      "delta": 9,
+      "weight": 1
+    },
+    {
+      "id": "g-ego-01",
+      "kind": "ego",
+      "delta": 6,
+      "weight": 1
+    },
+    {
+      "id": "g-ego-02",
+      "kind": "ego",
+      "delta": 8,
+      "weight": 1
+    },
+    {
+      "id": "g-ego-03",
+      "kind": "ego",
+      "delta": 5,
+      "weight": 1
+    },
+    {
+      "id": "g-ego-04",
+      "kind": "ego",
+      "delta": 10,
+      "weight": 1
+    },
+    {
+      "id": "g-ego-05",
+      "kind": "ego",
+      "delta": 7,
+      "weight": 1
+    },
+    {
+      "id": "g-ego-06",
+      "kind": "ego",
+      "delta": 6,
+      "weight": 1
+    },
+    {
+      "id": "g-ego-07",
+      "kind": "ego",
+      "delta": 4,
+      "weight": 1
+    },
+    {
+      "id": "g-ego-08",
+      "kind": "ego",
+      "delta": 3,
+      "weight": 1
+    },
+    {
+      "id": "g-chem-01",
+      "kind": "chemistry",
+      "delta": 0.04,
+      "weight": 1
+    },
+    {
+      "id": "g-chem-02",
+      "kind": "chemistry",
+      "delta": -0.05,
+      "weight": 1
+    },
+    {
+      "id": "g-chem-03",
+      "kind": "chemistry",
+      "delta": 0.06,
+      "weight": 1
+    },
+    {
+      "id": "g-chem-04",
+      "kind": "chemistry",
+      "delta": -0.04,
+      "weight": 1
+    },
+    {
+      "id": "g-chem-05",
+      "kind": "chemistry",
+      "delta": 0.05,
+      "weight": 1
+    },
+    {
+      "id": "g-chem-06",
+      "kind": "chemistry",
+      "delta": 0.03,
+      "weight": 1
+    },
+    {
+      "id": "g-chem-07",
+      "kind": "chemistry",
+      "delta": 0.05,
+      "weight": 1
+    },
+    {
+      "id": "g-chem-08",
+      "kind": "chemistry",
+      "delta": 0.02,
+      "weight": 1
+    },
+    {
+      "id": "g-chem-09",
+      "kind": "chemistry",
+      "delta": 0.04,
+      "weight": 1
+    }
+  ],
+  "gifts": [
+    {
+      "id": "vintage-pedal",
+      "cost": 120,
+      "moodGain": 14,
+      "liveReliabilityPenalty": 0,
+      "favouriteBonus": 2
+    },
+    {
+      "id": "spa-day",
+      "cost": 90,
+      "moodGain": 12,
+      "liveReliabilityPenalty": 0,
+      "favouriteBonus": 2
+    },
+    {
+      "id": "arcade-cabinet",
+      "cost": 300,
+      "moodGain": 18,
+      "liveReliabilityPenalty": 0,
+      "favouriteBonus": 2
+    },
+    {
+      "id": "luxury-watch",
+      "cost": 400,
+      "moodGain": 20,
+      "liveReliabilityPenalty": 0,
+      "favouriteBonus": 2
+    },
+    {
+      "id": "crate-of-lager",
+      "cost": 30,
+      "moodGain": 8,
+      "liveReliabilityPenalty": 6,
+      "favouriteBonus": 2
+    },
+    {
+      "id": "signed-poster",
+      "cost": 20,
+      "moodGain": 5,
+      "liveReliabilityPenalty": 0,
+      "favouriteBonus": 2
+    },
+    {
+      "id": "fancy-guitar-strings",
+      "cost": 25,
+      "moodGain": 6,
+      "liveReliabilityPenalty": 0,
+      "favouriteBonus": 2
+    },
+    {
+      "id": "cat-calendar",
+      "cost": 10,
+      "moodGain": 4,
+      "liveReliabilityPenalty": 0,
+      "favouriteBonus": 2
+    },
+    {
+      "id": "noise-cancelling-headphones",
+      "cost": 80,
+      "moodGain": 9,
+      "liveReliabilityPenalty": 0,
+      "favouriteBonus": 2
+    },
+    {
+      "id": "dinner-voucher",
+      "cost": 50,
+      "moodGain": 10,
+      "liveReliabilityPenalty": 0,
+      "favouriteBonus": 2
+    }
+  ],
+  "magazines": [
+    {
+      "id": "queue",
+      "ratingMax": 5,
+      "harshness": 0,
+      "weights": {
+        "technical": 0.4,
+        "production": 0.35,
+        "hook": 0.25
+      },
+      "styleBias": {
+        "rock": 0.3,
+        "pop": 0.2,
+        "indie": 0.2,
+        "metal": -0.2,
+        "punk": -0.4
+      },
+      "hypePerStar": 3,
+      "reviewDelayWeeks": 2
+    },
+    {
+      "id": "en-em-y",
+      "ratingMax": 5,
+      "harshness": 0.5,
+      "weights": {
+        "technical": 0.15,
+        "production": 0.1,
+        "hook": 0.35,
+        "attitude": 0.4
+      },
+      "styleBias": {
+        "punk": 0.5,
+        "indie": 0.4,
+        "metal": 0.1,
+        "rock": 0,
+        "pop": -0.5
+      },
+      "hypePerStar": 5,
+      "reviewDelayWeeks": 1
+    }
+  ],
+  "songReviews": {
+    "starThresholds": [
+      2,
+      4,
+      6,
+      8
+    ],
+    "note": "a 0-10 score under the first number is 1 star, and so on up to 5 stars"
+  },
+  "band": {
+    "minMembers": 3,
+    "maxMembers": 5,
+    "hire": {
+      "poolSize": 6,
+      "refreshWeeks": 4,
+      "skillMin": 15,
+      "skillMax": 80,
+      "starMin": 10,
+      "starMax": 90,
+      "egoMin": 10,
+      "egoMax": 90,
+      "staminaMin": 45,
+      "staminaMax": 95,
+      "ownStyleChance": 0.6,
+      "traitCountWeights": [35, 45, 20],
+      "traitConflicts": [["reliable", "unpredictable"], ["sellout", "purist"]]
+    },
+    "gameTraits": ["party_animal", "perfectionist", "sellout", "purist"],
+    "actionCost": { "hire": 0, "fire": 0, "rest": 1, "train": 1, "gift": 1 },
+    "severanceWeeks": 1,
+    "training": { "cost": 150, "skillMin": 1, "skillMax": 3, "moodDrop": 8, "staminaDrop": 6 },
+    "rest": { "staminaGain": 25 },
+    "gift": { "wrongGiftMultiplier": 0.4, "likedFromGain": 5 },
+    "form": { "maxOffset": 8, "neutralMood": 50 },
+    "weekly": {
+      "wagesPaidBonus": 2,
+      "goodReviewScore": 7,
+      "badReviewScore": 4,
+      "egoReviewSensitivity": 0.5,
+      "staminaRecoverPerWeek": 6,
+      "staminaPerSession": 8,
+      "overworkStaminaBelow": 30,
+      "overworkPenalty": 4,
+      "missedRehearsalChance": 0.35,
+      "chemistryClashPenalty": 0.08
+    }
+  }
 }

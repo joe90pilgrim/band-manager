@@ -1,0 +1,177 @@
+import { test, expect, type Page } from '@playwright/test';
+import { startGame } from './helpers';
+
+// g10: the whole frame of a run on a seeded game, at 390 px:
+// title -> new game -> briefing -> 3 weeks of actions and summaries -> save to slot 2 -> reload -> continue
+// -> force a loss -> ending screen. Screenshots of each screen go to test/screens/flow-*.png.
+
+const shot = (page: Page, name: string) => page.screenshot({ path: `test/screens/flow-${name}.png`, fullPage: true });
+const noSideScroll = async (page: Page) =>
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+
+/** Advance Week, taking a screenshot of each summary card, and land back in the game (or on the ending). */
+async function advanceWithShots(page: Page, label: string) {
+  await page.getByRole('button', { name: 'Advance week' }).click();
+  await shot(page, `${label}-confirm`);
+  await page.getByRole('button', { name: 'Advance anyway' }).click();
+  await expect(page.getByRole('heading', { name: /in review$/ })).toBeVisible();
+  await noSideScroll(page);
+  let n = 1;
+  for (;;) {
+    const card = await page.locator('article.zine-card').getAttribute('data-card');
+    await shot(page, `${label}-card${n}-${card}`);
+    const next = page.getByRole('button', { name: 'Next card' });
+    if (!(await next.isVisible())) break;
+    await next.click();
+    n += 1;
+  }
+  await page.getByRole('button', { name: /^(On to week|See how it ended)/ }).click();
+}
+
+async function bookFirstGig(page: Page) {
+  await page.getByRole('tab', { name: 'Gigs' }).click();
+  const first = page.locator('article.venue-card').first();
+  await first.getByRole('button', { name: /^Book / }).click();
+  await expect(page.getByRole('status')).toContainText('Booked');
+}
+
+test('flow: title to briefing to three weeks to save, reload, continue and a loss', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(e.message));
+
+  // Title: no autosave yet, so Continue is switched off
+  await page.goto('/?seed=2001');
+  await expect(page.getByRole('heading', { name: 'Rock Manager', level: 1 })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Continue' })).toBeDisabled();
+  await shot(page, '1-title');
+
+  // New game: name the band, pick a difficulty (Normal is the default)
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(page.getByRole('radio', { name: /Normal/ })).toHaveAttribute('aria-checked', 'true');
+  await page.getByLabel('Band name').fill('The Loud Pigeons');
+  await shot(page, '1b-setup');
+  await noSideScroll(page);
+  await page.getByRole('button', { name: 'Next' }).click();
+
+  // Briefing: the patron's letter and the goals
+  await expect(page.getByText('Derek Plumley', { exact: false }).first()).toBeVisible();
+  await expect(page.getByText('Get a single into the Top 20')).toBeVisible();
+  await shot(page, '2-briefing');
+  await page.getByRole('button', { name: 'Start the band' }).click();
+
+  // The game: status bar, objectives drawer, big Advance week button
+  const status = page.locator('header.status-bar');
+  await expect(status).toContainText('1/24');
+  await page.getByRole('button', { name: 'Open objectives' }).click();
+  const drawer = page.getByRole('dialog', { name: 'Objectives' });
+  await expect(drawer).toContainText('Get a single into the Top 20');
+  await expect(drawer.getByText('Weeks left').first()).toBeVisible();
+  await expect(drawer.getByRole('progressbar').first()).toHaveAttribute('aria-valuenow', '0');
+  await shot(page, '3-objectives');
+  await drawer.getByRole('button', { name: 'Close' }).click();
+  const advanceBox = (await page.getByRole('button', { name: 'Advance week' }).boundingBox())!;
+  expect(advanceBox.height).toBeGreaterThanOrEqual(44);
+  await shot(page, '4-game');
+
+  // Week 1: buy a song and book a gig. Advance, and keep Not yet working on the confirmation first.
+  await page.getByRole('tab', { name: 'Studio' }).click();
+  await page.getByRole('button', { name: 'Song catalogue' }).click();
+  await page.getByRole('dialog', { name: 'Song catalogue' }).getByRole('button', { name: /^Buy / }).first().click();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await bookFirstGig(page);
+  await page.getByRole('button', { name: 'Advance week' }).click();
+  await expect(page.getByRole('dialog', { name: 'Advance the week?' })).toContainText('unused');
+  await page.getByRole('button', { name: 'Not yet' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await advanceWithShots(page, 'week1');
+  await expect(status).toContainText('2/24');
+
+  // Weeks 2 and 3: another gig each
+  for (const w of [2, 3]) {
+    await bookFirstGig(page);
+    await advanceWithShots(page, `week${w}`);
+    await expect(status).toContainText(`${w + 1}/24`);
+  }
+
+  // Save to slot 2 from the menu
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('button', { name: 'Save your game' }).click();
+  await page.getByRole('button', { name: 'Save to slot 2' }).click();
+  await expect(page.getByRole('status')).toContainText('Saved to slot 2');
+  await expect(page.locator('[data-slot="slot2"]')).toContainText('Week 4');
+  await shot(page, '5-save');
+  await page.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'Close' }).click();
+  const cashBefore = await status.locator('.stat', { hasText: 'Cash' }).locator('.stat-value').innerText();
+
+  // Reload: Continue picks up the autosave, same week and same cash
+  await page.goto('/?seed=2001');
+  await expect(page.getByRole('button', { name: 'Continue' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(status).toContainText('4/24');
+  await expect(status.locator('.stat', { hasText: 'Cash' }).locator('.stat-value')).toHaveText(cashBefore);
+
+  // Loading slot 2 from the title gives the same game
+  await page.goto('/?seed=2001');
+  await page.getByRole('button', { name: 'Load a game' }).click();
+  await shot(page, '6-load');
+  await page.getByRole('button', { name: 'Load slot 2' }).click();
+  await expect(status).toContainText('4/24');
+
+  // Force a loss: leave the band with next to no cash, so the wages tip it into the red
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const open = indexedDB.open('rock-manager', 1);
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction('saves', 'readwrite');
+      const store = tx.objectStore('saves');
+      const key = store.getAllKeys();
+      key.onsuccess = () => {
+        for (const k of key.result) {
+          const get = store.get(k);
+          get.onsuccess = () => {
+            const file = JSON.parse(get.result as string);
+            file.state.cash = 5;
+            store.put(JSON.stringify(file), k);
+          };
+        }
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    };
+  }));
+  await page.goto('/?seed=2001');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(status).toContainText('$5');
+  await advanceWithShots(page, 'loss');
+
+  // The ending: the cause, stats, Retry and Back to title
+  await expect(page.getByRole('heading', { name: 'It\'s over', level: 1 })).toBeVisible();
+  await expect(page.getByText('Bankrupt')).toBeVisible();
+  await expect(page.getByText('Weeks played')).toBeVisible();
+  await noSideScroll(page);
+  await shot(page, '7-ending');
+  for (const name of ['Retry', 'Back to title']) {
+    expect((await page.getByRole('button', { name }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  await page.getByRole('button', { name: 'Retry' }).click();
+  await expect(status).toContainText('1/24');
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('button', { name: 'Back to title' }).click();
+  await expect(page.getByRole('heading', { name: 'Rock Manager', level: 1 })).toBeVisible();
+
+  expect(errors.filter((e) => !/fonts\.(googleapis|gstatic)/.test(e) && !/ERR_/.test(e))).toEqual([]);
+});
+
+test('flow: reduced motion turns the card stack into a list', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await startGame(page);
+  await page.getByRole('button', { name: 'Advance week' }).click();
+  await page.getByRole('button', { name: 'Advance anyway' }).click();
+  await expect(page.locator('article.zine-card').first()).toBeVisible();
+  expect(await page.locator('article.zine-card').count()).toBeGreaterThanOrEqual(2);
+  await expect(page.getByRole('button', { name: 'Next card' })).toHaveCount(0);
+  await shot(page, 'reduced-motion-list');
+  await page.getByRole('button', { name: /^On to week 2/ }).click();
+});

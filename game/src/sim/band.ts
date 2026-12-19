@@ -1,0 +1,387 @@
+// band.ts -- the band: who can be hired, what the player can do with members, and how a member
+// becomes a music-system Member. SPEC-gameplay.md section 4.1, for one band.
+//
+// Pure functions only. Every number comes in as BandRules (built from content/tuning.json), and every
+// random draw comes from state/rng.ts, so the same state and the same actions always give the same band.
+// Actions never change their input. An action that can't happen returns the state unchanged with an
+// `error` that is a key under en.band.refusal.
+
+import type { Band as MusicBand, Member as MusicMember, ContextKind } from '@music/gen/types.mts';
+import { TRAITS } from '@music/gen/traits.mts';
+import type { BandMember, BandRole, GameState, GenreStyle } from '../state/types';
+import { gameStream, intIn, streamFor, type Rng } from '../state/rng';
+import { STYLES } from '../content/schema';
+import tuningJson from '../content/tuning.json';
+import enJson from '../content/en.json';
+
+// ---- The numbers ----
+
+export interface BandTuning {
+  minMembers: number;
+  maxMembers: number;
+  hire: {
+    poolSize: number; refreshWeeks: number;
+    skillMin: number; skillMax: number; starMin: number; starMax: number;
+    egoMin: number; egoMax: number; staminaMin: number; staminaMax: number;
+    ownStyleChance: number;
+    /** weights for having 0, 1, 2... traits */
+    traitCountWeights: number[];
+    traitConflicts: string[][];
+  };
+  /** traits that only the game uses; the music traits come from the music system's own registry */
+  gameTraits: string[];
+  actionCost: { hire: number; fire: number; rest: number; train: number; gift: number };
+  severanceWeeks: number;
+  training: { cost: number; skillMin: number; skillMax: number; moodDrop: number; staminaDrop: number };
+  rest: { staminaGain: number };
+  gift: { wrongGiftMultiplier: number; likedFromGain: number };
+  form: { maxOffset: number; neutralMood: number };
+  weekly: {
+    wagesPaidBonus: number; goodReviewScore: number; badReviewScore: number; egoReviewSensitivity: number;
+    staminaRecoverPerWeek: number; staminaPerSession: number; overworkStaminaBelow: number; overworkPenalty: number;
+    missedRehearsalChance: number; chemistryClashPenalty: number;
+  };
+}
+
+export interface MoodTuning {
+  min: number; max: number; startMood: number; lowMood: number;
+  unpaidWagePenalty: number; goodReviewBonus: number; badReviewPenalty: number; chartClimbBonus: number;
+  restWeekGain: number; weeklyDrift: number; walkoutChanceBelowLow: number;
+  egoClashThreshold: number; egoClashMoodPenalty: number; gossipChancePerWeek: number;
+}
+
+export interface WageTuning {
+  bySkill: { upToSkill: number; weekly: number }[];
+  egoSurchargePerPoint: number;
+  hireFee: number;
+}
+
+export interface GiftTuning { id: string; cost: number; moodGain: number; liveReliabilityPenalty: number; favouriteBonus: number }
+export interface GossipTuning { id: string; kind: 'mood' | 'ego' | 'chemistry'; delta: number; weight: number }
+export interface MusicianNames { pattern: string; first: string[]; nick: string[] }
+
+export interface BandRules {
+  band: BandTuning;
+  mood: MoodTuning;
+  wages: WageTuning;
+  gifts: GiftTuning[];
+  gossip: GossipTuning[];
+  names: MusicianNames;
+}
+
+/** Builds the rules from the content files. Tests build their own, usually from these with a few changes. */
+export function bandRulesFrom(
+  tuning: { band: unknown; mood: unknown; wages: unknown; gifts: unknown; gossip: unknown },
+  names: MusicianNames,
+): BandRules {
+  return {
+    band: tuning.band as BandTuning,
+    mood: tuning.mood as MoodTuning,
+    wages: tuning.wages as WageTuning,
+    gifts: tuning.gifts as GiftTuning[],
+    gossip: tuning.gossip as GossipTuning[],
+    names,
+  };
+}
+
+export const BAND_RULES: BandRules = bandRulesFrom(tuningJson, enJson.names.musician);
+
+export const ROLES: readonly BandRole[] = ['vocals', 'guitar', 'bass', 'drums', 'keys'];
+
+const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
+
+// ---- Wages ----
+
+/** Weekly wage: the skill band's wage, plus a surcharge for every point of ego. Whole dollars. */
+export function wageFor(skill: number, ego: number, wages: WageTuning): number {
+  const band = wages.bySkill.find((b) => skill <= b.upToSkill) ?? wages.bySkill[wages.bySkill.length - 1];
+  return Math.round(band.weekly + ego * wages.egoSurchargePerPoint);
+}
+
+// ---- Traits ----
+
+/** The spec's names for the music traits, mapped onto the ids the music system uses. */
+const TRAIT_ALIASES: Record<string, string> = { better_live: 'betterLive', better_recording_artist: 'betterStudio' };
+
+/** Only the traits the music system knows. Game-only traits (party_animal and so on) stay in the game. */
+export function musicTraits(ids: readonly string[]): string[] {
+  const out: string[] = [];
+  for (const raw of ids) {
+    const id = TRAIT_ALIASES[raw] ?? raw;
+    if (TRAITS[id] && !out.includes(id)) out.push(id);
+  }
+  return out;
+}
+
+/** Every trait id a member can have: the music system's, then the game-only ones. */
+export const allTraitIds = (rules: BandRules): string[] => [...Object.keys(TRAITS), ...rules.band.gameTraits];
+
+// ---- Mood into music ----
+
+/** Mood as a skill offset for the music system: from -maxOffset (mood 0) to +maxOffset (mood 100). */
+export function formOffset(mood: number, form: BandTuning['form']): number {
+  const span = form.neutralMood > 0 ? form.neutralMood : 1;
+  return Math.round(clamp(((mood - form.neutralMood) / span) * form.maxOffset, -form.maxOffset, form.maxOffset));
+}
+
+/**
+ * A band member as the music system sees them: skill moved by mood (and by a hangover at a gig),
+ * music traits only, and sitting out if they are on a rest week.
+ */
+export function toMusicMember(m: BandMember, ctx: ContextKind, form: BandTuning['form']): MusicMember {
+  const hangover = ctx === 'live' ? m.nextGigPenalty ?? 0 : 0;
+  return {
+    id: m.id,
+    role: m.role,
+    skill: clamp(m.skill + formOffset(m.mood, form) - hangover, 0, 100),
+    traits: musicTraits(m.traits),
+    active: !m.resting,
+  };
+}
+
+export function toMusicBand(s: GameState, ctx: ContextKind, rules: BandRules): MusicBand {
+  return {
+    style: s.band.style,
+    chemistry: s.band.chemistry,
+    members: s.band.members.map((m) => toMusicMember(m, ctx, rules.band.form)),
+  };
+}
+
+// ---- Chemistry ----
+
+/** How many pairs of members are both above the ego threshold. */
+export function clashPairs(members: readonly BandMember[], threshold: number): number {
+  const n = members.filter((m) => m.ego > threshold).length;
+  return (n * (n - 1)) / 2;
+}
+
+/** Average mood (0-1) minus a penalty for every ego clash, plus any nudge, kept between 0 and 1. */
+export function chemistryOf(members: readonly BandMember[], rules: BandRules, nudge = 0): number {
+  if (members.length === 0) return 0;
+  const avg = members.reduce((sum, m) => sum + m.mood, 0) / members.length / 100;
+  const raw = avg - clashPairs(members, rules.mood.egoClashThreshold) * rules.band.weekly.chemistryClashPenalty + nudge;
+  return Math.round(clamp(raw, 0, 1) * 1000) / 1000;
+}
+
+const withMembers = (s: GameState, members: BandMember[], rules: BandRules): GameState =>
+  ({ ...s, band: { ...s.band, members, chemistry: chemistryOf(members, rules) } });
+
+// ---- Hire pool ----
+
+function shuffled<T>(list: readonly T[], r: Rng): T[] {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = intIn(r, 0, i);
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+function pickWeighted(r: Rng, weights: readonly number[]): number {
+  const total = weights.reduce((a, b) => a + b, 0);
+  let roll = r() * total;
+  for (let i = 0; i < weights.length; i++) {
+    roll -= weights[i];
+    if (roll < 0) return i;
+  }
+  return weights.length - 1;
+}
+
+interface CandidateOptions {
+  role: BandRole;
+  /** the style the candidate leans towards when they take the band's own style */
+  bandStyle: GenreStyle;
+  /** set to force the style (the starting roster always plays the band's style) */
+  forceStyle?: boolean;
+  skillRange?: [number, number];
+  taken: Set<string>;
+}
+
+/** One person looking for work. Always draws from `r` in the same order, so the same stream gives the same person. */
+export function makeCandidate(r: Rng, id: string, rules: BandRules, o: CandidateOptions): BandMember {
+  const h = rules.band.hire;
+  const n = rules.names;
+
+  let name = '';
+  for (let tries = 0; tries < 12; tries++) {
+    name = n.pattern
+      .replace('{first}', n.first[intIn(r, 0, n.first.length - 1)])
+      .replace('{nick}', n.nick[intIn(r, 0, n.nick.length - 1)]);
+    if (!o.taken.has(name)) break;
+  }
+  o.taken.add(name);
+
+  const [skillLo, skillHi] = o.skillRange ?? [h.skillMin, h.skillMax];
+  const skill = intIn(r, skillLo, skillHi);
+  const starQuality = intIn(r, h.starMin, h.starMax);
+  const ego = intIn(r, h.egoMin, h.egoMax);
+  const stamina = intIn(r, h.staminaMin, h.staminaMax);
+
+  const ownStyle = r() < h.ownStyleChance;
+  const otherStyles = STYLES.filter((x) => x !== o.bandStyle);
+  const otherStyle = otherStyles[intIn(r, 0, otherStyles.length - 1)];
+  const primaryStyle = o.forceStyle || ownStyle ? o.bandStyle : otherStyle;
+
+  const traits: string[] = [];
+  const traitCount = pickWeighted(r, h.traitCountWeights);
+  const everyTrait = allTraitIds(rules);
+  for (let k = 0; k < traitCount; k++) {
+    const open = everyTrait.filter((t) =>
+      !traits.includes(t) && !h.traitConflicts.some(([a, b]) => (a === t && traits.includes(b)) || (b === t && traits.includes(a))));
+    if (open.length === 0) break;
+    traits.push(open[intIn(r, 0, open.length - 1)]);
+  }
+
+  const favoriteGift = rules.gifts[intIn(r, 0, rules.gifts.length - 1)].id;
+
+  return {
+    id, name, role: o.role, primaryStyle, skill, starQuality, ego, stamina,
+    mood: rules.mood.startMood,
+    weeklyWage: wageFor(skill, ego, rules.wages),
+    traits, favoriteGift,
+  };
+}
+
+/** The people on the hire market for a given week: poolSize candidates, covering every role before any repeats. */
+export function generateHirePool(s: GameState, rules: BandRules, week: number = s.week): BandMember[] {
+  const h = rules.band.hire;
+  const roleRng = gameStream(s.seed, week, 'hire-roles');
+  const roles = shuffled(ROLES, roleRng);
+  const taken = new Set(s.band.members.map((m) => m.name));
+  const pool: BandMember[] = [];
+  for (let i = 0; i < h.poolSize; i++) {
+    const role = i < roles.length ? roles[i] : ROLES[intIn(roleRng, 0, ROLES.length - 1)];
+    pool.push(makeCandidate(gameStream(s.seed, week, 'hire-pool', i), `cand-${week}-${i}`, rules, {
+      role, bandStyle: s.band.style, taken,
+    }));
+  }
+  return pool;
+}
+
+/** Fills the starting band and the first hire pool for a new game. */
+export function startBand(
+  s: GameState,
+  a: { roles: readonly string[]; skillRange: [number, number] },
+  rules: BandRules,
+): GameState {
+  const taken = new Set<string>();
+  const members = a.roles.map((role, i) =>
+    makeCandidate(gameStream(s.seed, s.week, 'start-band', i), `start-${i}`, rules, {
+      role: role as BandRole, bandStyle: s.band.style, forceStyle: true, skillRange: a.skillRange, taken,
+    }));
+  const withBand = withMembers(s, members, rules);
+  return { ...withBand, market: { ...withBand.market, hirePool: generateHirePool(withBand, rules) } };
+}
+
+// ---- Actions ----
+
+export type Refusal =
+  | 'noSuchMember' | 'noCandidate' | 'bandFull' | 'roleTaken' | 'tooFewMembers'
+  | 'noCash' | 'noActions' | 'resting' | 'noSuchGift';
+
+export interface ActionResult {
+  state: GameState;
+  /** null when it worked; otherwise a key under en.band.refusal, and `state` is the state that came in */
+  error: Refusal | null;
+  /** hire: who joined */
+  member?: BandMember;
+  /** train: skill points gained */
+  gain?: number;
+  /** gift: how it landed */
+  reaction?: 'loved' | 'liked' | 'meh';
+}
+
+const refuse = (s: GameState, error: Refusal): ActionResult => ({ state: s, error });
+
+/** Pays for an action: takes the band actions and the cash, or says what is missing. */
+function pay(s: GameState, actions: number, cash: number): Refusal | GameState {
+  if (s.actionsLeft.band < actions) return 'noActions';
+  if (s.cash < cash) return 'noCash';
+  return { ...s, cash: s.cash - cash, actionsLeft: { ...s.actionsLeft, band: s.actionsLeft.band - actions } };
+}
+
+const replaceMember = (s: GameState, m: BandMember, rules: BandRules): GameState =>
+  withMembers(s, s.band.members.map((x) => (x.id === m.id ? m : x)), rules);
+
+export function hireMember(s: GameState, a: { candidateId: string }, rules: BandRules): ActionResult {
+  const cand = s.market.hirePool.find((c) => c.id === a.candidateId);
+  if (!cand) return refuse(s, 'noCandidate');
+  if (s.band.members.length >= rules.band.maxMembers) return refuse(s, 'bandFull');
+  if (s.band.members.some((m) => m.role === cand.role)) return refuse(s, 'roleTaken');
+  const paid = pay(s, rules.band.actionCost.hire, rules.wages.hireFee);
+  if (typeof paid === 'string') return refuse(s, paid);
+  const joined = withMembers(paid, [...paid.band.members, cand], rules);
+  return {
+    state: { ...joined, market: { ...joined.market, hirePool: joined.market.hirePool.filter((c) => c.id !== cand.id) } },
+    error: null,
+    member: cand,
+  };
+}
+
+/** What firing this member costs: their weekly wage times the severance weeks. */
+export const severanceFor = (m: BandMember, rules: BandRules): number => m.weeklyWage * rules.band.severanceWeeks;
+
+export function fireMember(s: GameState, a: { memberId: string }, rules: BandRules): ActionResult {
+  const m = s.band.members.find((x) => x.id === a.memberId);
+  if (!m) return refuse(s, 'noSuchMember');
+  if (s.band.members.length <= rules.band.minMembers) return refuse(s, 'tooFewMembers');
+  const paid = pay(s, rules.band.actionCost.fire, severanceFor(m, rules));
+  if (typeof paid === 'string') return refuse(s, paid);
+  return { state: withMembers(paid, paid.band.members.filter((x) => x.id !== m.id), rules), error: null, member: m };
+}
+
+/** A rest week: they sit out gigs and the studio, and step 6 gives them mood and stamina when the week ends. */
+export function restMember(s: GameState, a: { memberId: string }, rules: BandRules): ActionResult {
+  const m = s.band.members.find((x) => x.id === a.memberId);
+  if (!m) return refuse(s, 'noSuchMember');
+  if (m.resting) return refuse(s, 'resting');
+  const paid = pay(s, rules.band.actionCost.rest, 0);
+  if (typeof paid === 'string') return refuse(s, paid);
+  return { state: replaceMember(paid, { ...m, resting: true }, rules), error: null, member: m };
+}
+
+/** Training: skill goes up by a seeded 1-3, mood and stamina go down, and it costs cash. */
+export function trainMember(s: GameState, a: { memberId: string }, rules: BandRules): ActionResult {
+  const m = s.band.members.find((x) => x.id === a.memberId);
+  if (!m) return refuse(s, 'noSuchMember');
+  if (m.resting) return refuse(s, 'resting');
+  const t = rules.band.training;
+  const paid = pay(s, rules.band.actionCost.train, t.cost);
+  if (typeof paid === 'string') return refuse(s, paid);
+  // The band actions left make the id different for every training session in a week.
+  const gain = intIn(streamFor(s, 'train', `${m.id}:${s.actionsLeft.band}`), t.skillMin, t.skillMax);
+  const trained: BandMember = {
+    ...m,
+    skill: clamp(m.skill + gain, 0, 100),
+    mood: clamp(m.mood - t.moodDrop, rules.mood.min, rules.mood.max),
+    stamina: clamp(m.stamina - t.staminaDrop, 0, 100),
+  };
+  return { state: replaceMember(paid, trained, rules), error: null, member: trained, gain };
+}
+
+/**
+ * A gift. Their favourite gives moodGain times favouriteBonus; any other gives moodGain times the
+ * wrong-gift multiplier. A gift with a reliability penalty (the lager) also costs them skill at the next gig.
+ */
+export function giftMember(s: GameState, a: { memberId: string; giftId: string }, rules: BandRules): ActionResult {
+  const m = s.band.members.find((x) => x.id === a.memberId);
+  if (!m) return refuse(s, 'noSuchMember');
+  const gift = rules.gifts.find((g) => g.id === a.giftId);
+  if (!gift) return refuse(s, 'noSuchGift');
+  const paid = pay(s, rules.band.actionCost.gift, gift.cost);
+  if (typeof paid === 'string') return refuse(s, paid);
+  const right = m.favoriteGift === gift.id;
+  const gain = Math.round(gift.moodGain * (right ? gift.favouriteBonus : rules.band.gift.wrongGiftMultiplier));
+  const next: BandMember = { ...m, mood: clamp(m.mood + gain, rules.mood.min, rules.mood.max) };
+  if (gift.liveReliabilityPenalty > 0) next.nextGigPenalty = Math.max(m.nextGigPenalty ?? 0, gift.liveReliabilityPenalty);
+  const reaction = right ? 'loved' : gain >= rules.band.gift.likedFromGain ? 'liked' : 'meh';
+  return { state: replaceMember(paid, next, rules), error: null, member: next, reaction };
+}
+
+// ---- Reading the band from other tickets ----
+
+/** Members who can play a gig or a studio session this week. */
+export const availableMembers = (s: GameState): BandMember[] => s.band.members.filter((m) => !m.resting);
+
+/** How many Studio actions a missed rehearsal takes off this week (one, however many members missed). */
+export const studioActionsLost = (s: GameState): number => (s.band.members.some((m) => m.missedRehearsal) ? 1 : 0);

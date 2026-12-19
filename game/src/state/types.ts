@@ -1,0 +1,364 @@
+// types.ts -- the one serialisable GameState (SPEC-gameplay.md section 5, plus the extras below).
+//
+// Everything here must survive JSON.stringify/parse unchanged: no undefined, NaN, Infinity, Dates, Maps.
+// Music is stored as records only (SongRecord, RecordingRecord), never audio. Those two types come from
+// the music system and are imported, never redefined.
+
+import type { SongRecord, RecordingRecord, StyleId, Role } from '@music/gen/types.mts';
+
+export type { SongRecord, RecordingRecord };
+
+export type GenreStyle = StyleId;
+export type BandRole = Role;
+
+/** Bumped whenever the saved shape changes. Add a migration in save.ts at the same time. */
+export const SAVE_SCHEMA = 1;
+
+export interface BandMember {
+  id: string;
+  name: string;
+  role: BandRole;
+  primaryStyle: GenreStyle;
+  skill: number;        // 0-100
+  starQuality: number;  // 0-100
+  ego: number;          // 0-100
+  stamina: number;      // 0-100
+  mood: number;         // 0-100
+  weeklyWage: number;
+  traits: string[];
+  favoriteGift: string;
+  // Added by g05. Optional so older saves stay valid: a missing key means "no". Never written as undefined.
+  /** on a rest week: no gigs or studio for them until the week ends (step 6 clears it) */
+  resting?: boolean;
+  /** skill points off at their next gig (the alcohol gift); cleared once a gig has been played */
+  nextGigPenalty?: number;
+  /** missed a rehearsal last week, so the Studio has one action fewer this week */
+  missedRehearsal?: boolean;
+}
+
+export interface Band {
+  name: string;
+  style: GenreStyle;
+  members: BandMember[];
+  hype: number;       // 0-100
+  chemistry: number;  // 0-1, as the music system expects
+}
+
+export interface Release {
+  id: string;
+  recordingIds: string[];
+  type: 'single' | 'album';
+  title: string;
+  labelId: string;
+  coverAppeal: number;   // 0-100
+  releaseWeek: number;
+  totalSales: number;
+  weeklySales: number;
+  peakChartPos: number | null;
+  currentChartPos: number | null;
+  hype: number;          // 0-100
+  // Added by g07. Optional so older saves stay valid. Releases the slice makes always have them.
+  /** the last week the single is out and selling (releaseWeek plus its chart life, 6-10 weeks) */
+  lastWeek?: number;
+  /** the share of sales revenue the band keeps: the label's cut, or 1 for a self-release */
+  royaltyRate?: number;
+  /** passive promo points a week; g09 turns them into the label marketing multiplier */
+  marketingSupport?: number;
+  // Added by g09, optional for the same reason.
+  /** what the magazines said about it, in the order they said it */
+  reviews?: SingleReview[];
+  // Added by g15, optional for the same reason.
+  /** extra radio airplay from a local radio session: units a week, for the weeks fromWeek to untilWeek (both included) */
+  radioBoost?: { units: number; fromWeek: number; untilWeek: number };
+}
+
+/** One magazine's verdict on a single (g09). lineId points at a songReviews line in en.json. */
+export interface SingleReview {
+  magazineId: string;
+  /** the week the review came out */
+  week: number;
+  /** 0-10, before it was turned into stars */
+  score: number;
+  /** 1-5 */
+  stars: number;
+  lineId: string;
+}
+
+export interface Venue {
+  id: string;
+  name: string;
+  tier: 'pub' | 'club' | 'theatre' | 'arena' | 'festival';
+  capacity: number;
+  demand: number;        // 0-1
+  baseFee: number;
+  ticketSplit: number;   // 0-1
+  crowdStyleWeights: Partial<Record<GenreStyle, number>>;
+  openness: number;      // 0-1
+}
+
+export interface GigReviewResult {
+  technicalScore: number;      // 0-10
+  styleFitScore: number;       // 0-10
+  crowdScore: number;          // 0-10
+  reviewCap: number;           // 0-10
+  finalReviewOutOf10: number;  // 0-10
+  attendance: number;
+  netProfit: number;
+  hypeDelta: number;
+  flags: string[];
+  standoutMemberId: string;   // '' when nobody stood out
+  weakLinkMemberId: string;   // '' when nobody was the weak link
+  // Added by g08. Optional so older saves stay valid.
+  /** the lead song of the set */
+  songId?: string;
+  /** the ticket price the player set */
+  price?: number;
+  /** the venue's flat fee, the band's share of the door, merch sold, and what the night cost */
+  fee?: number;
+  ticketIncome?: number;
+  merch?: number;
+  costs?: number;
+  /** the line from en.json's reviewHeadlines */
+  headlineId?: string;
+}
+
+// ---- Extras beyond section 5 ----
+
+/** The places a player spends actions. Matches the tab bar. */
+export const HUBS = ['band', 'studio', 'release', 'gigs', 'prFixer'] as const;
+export type Hub = (typeof HUBS)[number];
+
+export interface LabelDeal {
+  labelId: string;
+  signedWeek: number;
+  advance: number;
+  royaltyRate: number;   // 0-1
+  weeksLeft: number;
+  // Added by g07, optional for the same reason.
+  /** the recording this deal was signed for; only that single goes out through the label */
+  recordingId?: string;
+  marketingSupport?: number;
+  /** how much of the advance the band's royalties have paid back so far */
+  recouped?: number;
+}
+
+// ---- Labels (added by g07; every field optional on GameState so older saves stay valid) ----
+
+/** A recording pitched to all the labels. It is answered when the week ends. */
+export interface LabelPitch {
+  id: string;
+  recordingId: string;
+  week: number;
+}
+
+/** A label's offer. It can be signed from fromWeek to expiresWeek, both included. */
+export interface LabelOffer {
+  id: string;
+  labelId: string;
+  recordingId: string;
+  fromWeek: number;
+  expiresWeek: number;
+  advanceCash: number;
+  royaltyRate: number;   // 0-1
+  marketingSupport: number;
+  /** majors only: which note from en.json they attach (flavour only in the slice) */
+  creativeControl?: string;
+}
+
+/** A label saying no. quoteIndex picks the line from en.json. */
+export interface LabelRejection {
+  id: string;
+  labelId: string;
+  recordingId: string;
+  fromWeek: number;
+  expiresWeek: number;
+  reason: 'demo' | 'score';
+  quoteIndex: number;
+}
+
+export interface Market {
+  /** people who can be hired right now */
+  hirePool: BandMember[];
+  /** songs that can be bought */
+  songCatalogue: SongRecord[];
+}
+
+// ---- Studio (added by g06; every field optional on GameState so older saves stay valid) ----
+
+export type StudioTier = 'garage' | 'indie' | 'pro';
+export const MIX_STEMS = ['drums', 'bass', 'guitar', 'keys', 'vocals'] as const;
+export type MixStem = (typeof MIX_STEMS)[number];
+/** Player fader offsets in dB around the genre default (0 = default). A missing stem is 0. */
+export type MixLevels = Partial<Record<MixStem, number>>;
+
+/** What the game knows about a song beyond its music record. */
+export interface SongInfo {
+  songId: string;
+  source: 'licensed' | 'original';
+  /** 1-100 */
+  hookPotential: number;
+  /** the week it was bought or finished */
+  week: number;
+}
+
+/** A band original being written. It becomes a song when the week before readyWeek is resolved. */
+export interface SongWriting {
+  id: string;
+  title: string;
+  seed: number;
+  style: GenreStyle;
+  hookPotential: number;
+  startedWeek: number;
+  readyWeek: number;
+}
+
+/** One take of a studio session: the frozen recording and how well it was played. */
+export interface StudioTake {
+  takeId: string;
+  record: RecordingRecord;
+  /** 0-10, capped by the studio tier */
+  technicalScore: number;
+}
+
+/** A mastered recording's scores and mix. Keyed by the RecordingRecord id. */
+export interface RecordingInfo {
+  recordingId: string;
+  songId: string;
+  bookingId: string;
+  studioTier: StudioTier;
+  week: number;
+  takeId: string;
+  technicalScore: number;   // 0-10
+  productionScore: number;  // 0-10
+  hitPotential: number;     // 0-100
+  styleTag: GenreStyle;
+  mixLevels: MixLevels;
+  /** true when the week ended before the player mastered it, so the best take went out at the default mix */
+  auto?: boolean;
+}
+
+export interface Booking {
+  id: string;
+  week: number;
+  kind: 'studio' | 'gig';
+  /** studio sessions: the song being recorded */
+  songId?: string;
+  studioTier?: StudioTier;
+  /** studio sessions: every take, recorded when the session was booked (g06) */
+  takes?: StudioTake[];
+  /** studio sessions: the RecordingRecord id once the master is printed (g06) */
+  masterId?: string;
+  /** gigs: where, and how the night went once played */
+  venueId?: string;
+  /** gigs: the ticket price the player set (g08) */
+  price?: number;
+  result?: GigReviewResult;
+}
+
+export interface ChartEntry {
+  releaseId: string;
+  title: string;
+  position: number;   // 1-40
+  weeklySales: number;
+  // Added by g09, optional so older saves stay valid. For a rival act the title is the act's name.
+  /** first week on the chart, or back after a gap; a plain move is worked out from last week's chart */
+  status?: 'new' | 'reentry';
+}
+
+export interface Chart {
+  thisWeek: ChartEntry[];   // the Top 40, best first
+  lastWeek: ChartEntry[];
+}
+
+export interface ObjectiveProgress {
+  progress: number;
+  done: boolean;
+}
+
+/** One line per finished week, for the week summary and the history. */
+export interface WeekLogEntry {
+  week: number;
+  cashBefore: number;
+  cashAfter: number;
+  wagesPaid: number;
+  hypeDelta: number;
+  notes: string[];
+}
+
+/** How a run ended. Set by the week resolver (g03); a game with an outcome takes no more weeks. */
+export interface GameOutcome {
+  result: 'won' | 'lost';
+  cause: 'objective' | 'bankrupt' | 'timeout' | 'bandCollapse';
+  /** the week that was being resolved when it ended */
+  week: number;
+  /** for a win: which objective did it */
+  objectiveId?: string;
+}
+
+/** Tracks the "band below the minimum size for N weeks running" loss. */
+export interface BandCheck {
+  /** true once the band has reached the minimum size; before that a small band isn't a collapse */
+  formed: boolean;
+  weeksShort: number;
+}
+
+/** g14: a promo stunt the label has lined up for this week. The player can do it or turn it down; no answer means they do it. */
+export interface LabelPromo {
+  labelId: string;
+  stuntIndex: number;
+  hype: number;
+  choice?: 'accept' | 'refuse';
+}
+
+/** g15: the two ways a self-released single can be pushed. */
+export type PromoKind = 'youtube' | 'radio';
+
+/** g15: a promo the player has paid for this week. It is carried out when the week ends. */
+export interface PromoBooking {
+  id: string;
+  kind: PromoKind;
+  releaseId: string;
+  week: number;
+}
+
+/** How forgiving the game is. Picked on the new-game screen; a missing value means normal. */
+export type Difficulty = 'easy' | 'normal' | 'hard';
+
+export interface GameState {
+  saveSchema: number;
+  scenarioId: string;
+  week: number;
+  cash: number;
+  /** the game's one master seed; every random draw is stream(seed, week, purpose, id) */
+  seed: number;
+  band: Band;
+  market: Market;
+  songs: SongRecord[];
+  recordings: RecordingRecord[];
+  releases: Release[];
+  labelDeal: LabelDeal | null;
+  bookings: Booking[];
+  chart: Chart;
+  objectives: Record<string, ObjectiveProgress>;
+  log: WeekLogEntry[];
+  actionsLeft: Record<Hub, number>;
+  // Added by g03. Optional so schema-1 saves stay valid: a missing key means "still playing" and
+  // "band not formed yet". Never written as undefined.
+  outcome?: GameOutcome;
+  bandCheck?: BandCheck;
+  // Added by g06, optional for the same reason.
+  songInfo?: Record<string, SongInfo>;
+  writing?: SongWriting[];
+  recordingInfo?: Record<string, RecordingInfo>;
+  // Added by g07, optional for the same reason.
+  pitches?: LabelPitch[];
+  offers?: LabelOffer[];
+  rejections?: LabelRejection[];
+  // Added by g13, optional for the same reason: a missing key means normal.
+  difficulty?: Difficulty;
+  // Added by g14, optional for the same reason: the last week with a gig, a release or a label promo.
+  lastActiveWeek?: number;
+  promo?: LabelPromo;
+  // Added by g15, optional for the same reason: self-release promo booked this week and not yet carried out.
+  promoQueue?: PromoBooking[];
+}

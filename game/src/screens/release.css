@@ -1,0 +1,78 @@
+/* Release tab: offers set like stamped contracts, the deal card and the singles. Builds on band.css
+   (buttons, summary, sheets) and studio.css (song cards, scores, radio cards). Colours and sizes come
+   from theme.css. */
+
+.release-screen .section.spaced { margin-top: 20px; }
+
+/* Offer cards */
+.offer-card {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 3px double var(--ink);
+  background: #f6f1e3;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.offer-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.offer-label { flex: 1; min-width: 0; margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; text-transform: uppercase; overflow-wrap: anywhere; }
+.offer-tier {
+  padding: 1px 8px;
+  border: 2px solid var(--accent);
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  transform: rotate(3deg);
+}
+.offer-note { margin: 0; color: var(--ink-soft); font-size: 0.9rem; font-style: italic; }
+.offer-for { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.offer-figures { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.offer-figure { display: grid; gap: 4px; align-content: start; min-width: 0; padding: 6px 8px; border: 2px solid var(--ink); background: var(--paper); }
+.offer-figure-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-soft); }
+.offer-figure-num { font-family: var(--font-display); font-weight: 800; font-size: 1.7rem; line-height: 1; }
+.offer-figure-note { font-size: 0.75rem; color: var(--ink-soft); }
+.offer-bar { display: block; }
+.offer-bar-track { display: block; height: 10px; border: 2px solid var(--ink); background: var(--paper); }
+.offer-bar-fill { display: block; height: 100%; background: var(--accent); }
+.offer-line { margin: 0; font-size: 0.9rem; }
+.offer-open { color: var(--ink-soft); }
+.offer-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+
+/* The label said no */
+.rejection {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-left: 6px solid var(--ink-soft);
+  background: var(--paper-dark);
+}
+.rejection p { margin: 0 0 4px; font-style: italic; }
+.rejection footer { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 700; }
+
+/* Deal and singles */
+.deal-card, .single-card {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 12px;
+  border: var(--border);
+  background: var(--paper-dark);
+}
+.single-card { background: #f6f1e3; box-shadow: 4px 4px 0 var(--ink); }
+.single-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.single-title { flex: 1; min-width: 0; margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; overflow-wrap: anywhere; }
+.single-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0; }
+.single-stats div { border: 2px solid var(--ink); padding: 4px 6px; background: var(--paper); min-width: 0; }
+.single-stats dt { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-soft); }
+.single-stats dd { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.25rem; overflow-wrap: anywhere; }
+.release-screen .tiers.lead { grid-template-columns: 1fr 1fr; }
+.dev-advance { margin-top: 24px; padding-top: 12px; border-top: 2px dashed var(--ink-soft); }
+
+/* Push it yourself: promo for a self-released single */
+.push-it { display: grid; gap: 6px; margin-top: 6px; padding-top: 8px; border-top: 2px dashed var(--ink-soft); }
+.push-it .sub { margin: 0; }
+.push-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.push-row .btn { min-height: 44px; }

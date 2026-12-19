@@ -40,5 +40,1584 @@
       "blurb": "Spin, bribes and bad ideas will live here."
     },
     "soon": "Coming soon"
+  },
+  "scenarios": {
+    "firstSteps": {
+      "title": "First Steps",
+      "patron": "Derek Plumley, landlord of The Sticky Anchor",
+      "briefing": "Derek Plumley owns The Sticky Anchor, a pub with a leaking roof and a licence he's rather nervous about. Trade is dreadful and he has decided that a famous band is cheaper than a plumber. He's handing you five thousand pounds' worth of his pension, three musicians who owe him money, and twenty-four weeks. Hire, rehearse, license a song, get it recorded and persuade a label that you're a sound investment. Land a single in the Top 20 and Derek will call you a genius. Run out of cash and he'll call his solicitor, then his brother-in-law.",
+      "win": "Top 20! Derek has framed the chart printout and hung it above the pool table, next to the health inspection. Your name is now 'that bloke from the telly', which is more than anyone expected.",
+      "loseBankrupt": "The money's gone. Derek says he 'wasn't angry, just disappointed', and then he was angry. The band is now playing weddings to pay him back.",
+      "loseTimeout": "Twenty-four weeks, and no Top 20. Derek has turned the stage back into a quiz corner. The drummer took the cymbals as 'severance'.",
+      "loseBandCollapse": "There aren't enough of you left to call a band. A trio became a duo became an argument. Derek has put the karaoke machine back out."
+    }
+  },
+  "names": {
+    "band": {
+      "patterns": [
+        "The {a} {b}",
+        "{a} {b}",
+        "{a} and the {b}"
+      ],
+      "a": [
+        "Velvet",
+        "Rusty",
+        "Electric",
+        "Soggy",
+        "Burning",
+        "Cosmic",
+        "Greasy",
+        "Lonely",
+        "Neon",
+        "Feral",
+        "Tragic",
+        "Magnificent",
+        "Cardboard",
+        "Midnight",
+        "Plastic",
+        "Wobbly",
+        "Atomic",
+        "Sulky",
+        "Brass",
+        "Haunted"
+      ],
+      "b": [
+        "Hedgehogs",
+        "Pylons",
+        "Biscuits",
+        "Dentists",
+        "Mondays",
+        "Foxes",
+        "Anoraks",
+        "Giants",
+        "Pigeons",
+        "Kettles",
+        "Wolves",
+        "Ferrets",
+        "Tractors",
+        "Ghosts",
+        "Cousins",
+        "Badgers",
+        "Lizards",
+        "Hooligans",
+        "Pensioners",
+        "Sprouts"
+      ]
+    },
+    "musician": {
+      "pattern": "{first} \"{nick}\"",
+      "first": [
+        "Dave",
+        "Shaz",
+        "Gaz",
+        "Priya",
+        "Mick",
+        "Tasha",
+        "Ollie",
+        "Kev",
+        "Bex",
+        "Lenny",
+        "Moira",
+        "Rhys",
+        "Jaz",
+        "Colin",
+        "Nell",
+        "Tariq",
+        "Bernie",
+        "Fenella",
+        "Wayne",
+        "Dot",
+        "Ravi",
+        "Sandra",
+        "Toby",
+        "Mags",
+        "Clive",
+        "Ayesha",
+        "Stu",
+        "Yvonne",
+        "Hamish",
+        "Precious"
+      ],
+      "nick": [
+        "Biscuit",
+        "Thumbs",
+        "Crash",
+        "The Rumour",
+        "Smudge",
+        "Tiny",
+        "Doom",
+        "Sparky",
+        "Slim",
+        "Mothball",
+        "Vinyl",
+        "Trouble",
+        "Clatter",
+        "Ginger",
+        "Noodle",
+        "Hex",
+        "Pickle",
+        "Nitro",
+        "Saint",
+        "Wonky",
+        "Fuzz",
+        "Bishop",
+        "Rocket",
+        "Mumbles",
+        "Chaos",
+        "Gravy",
+        "Static",
+        "Sunshine",
+        "Razor",
+        "Lurch"
+      ]
+    }
+  },
+  "labels": [
+    {
+      "id": "rustbucket",
+      "name": "Rustbucket Indie",
+      "tier": "indie",
+      "personality": "Adores you, pays you in exposure, and has never once returned a phone call."
+    },
+    {
+      "id": "voltage",
+      "name": "Voltage Rock",
+      "tier": "mid",
+      "personality": "Believes every band is one haircut away from stardom and will happily send you the invoice."
+    },
+    {
+      "id": "megacorp",
+      "name": "Global Megacorp",
+      "tier": "major",
+      "personality": "Will make you famous, and will own your name, your face and possibly your dog."
+    }
+  ],
+  "labelPromo": {
+    "rustbucket": [
+      "Signing copies of your demo in the back room of a pub, to nine people and a dog.",
+      "A photo shoot in a disused bus shelter, because the budget stretched that far.",
+      "A live session on a student radio show, between the traffic news and the knitting hour."
+    ],
+    "voltage": [
+      "A signing at a supermarket, next to the frozen peas.",
+      "A branded energy drink shoot. You have to hold the can at all times.",
+      "A guest slot on a regional telly show, sat on a sofa with a man who sells conservatories."
+    ],
+    "megacorp": [
+      "A breakfast-TV slot, performing a ten-second cover of your own single.",
+      "A cuddly-toy launch with your faces on the toys, and you absolutely cannot complain.",
+      "A sponsored airport tour, singing to a departure board in matching tracksuits."
+    ]
+  },
+  "release": {
+    "cash": "Cash",
+    "actionsLeft": "Release actions left",
+    "tier": {
+      "indie": "Indie",
+      "mid": "Mid-size",
+      "major": "Major"
+    },
+    "recordingsHeading": "Ready to release",
+    "noRecordings": "Nothing mastered yet. Record a song in the Studio first.",
+    "allOut": "Everything you’ve recorded is already out or on its way.",
+    "playLabel": "Play {title}",
+    "stopLabel": "Stop {title}",
+    "play": "Play",
+    "stop": "Stop",
+    "demoSound": "Demo sound",
+    "pitch": "Pitch to the labels",
+    "pitchLabel": "Pitch {title} to the labels",
+    "pitchWaiting": "Labels are listening",
+    "pitchHint": "Costs a Release action. Replies arrive next week.",
+    "hasOffers": "Offers waiting",
+    "dealSigned": "Deal signed",
+    "release": "Release it",
+    "releaseLabel": "Release {title}",
+    "scheduleHeading": "Schedule a single",
+    "scheduleFor": "For \"{title}\"",
+    "leadHeading": "When",
+    "leadOne": "Next week",
+    "leadMany": "In {n} weeks",
+    "selfTerms": "Self-release: no advance, you keep every penny of the sales, and the marketing is you and a photocopier.",
+    "labelTerms": "Out through {label}: you keep {pct} of the sales, with {marketing} points of marketing behind it.",
+    "schedule": "Schedule the release",
+    "cancel": "Never mind",
+    "promoHeading": "The label wants a word",
+    "promoLine": "{label} has lined something up for this week: {stunt}",
+    "promoGood": "Do it: buzz up {hype}, but everyone's mood drops {mood}. Purists take double; sellouts shrug.",
+    "promoBad": "Say no: you lose {cost} buzz.",
+    "promoDefault": "If you don't answer, you'll do it.",
+    "promoDo": "Do it",
+    "promoNo": "Say no",
+    "offersHeading": "Offers on the table",
+    "noOffers": "No offers yet. Pitch a recording, then check back next week.",
+    "offerFor": "For \"{title}\"",
+    "advance": "Advance",
+    "royalty": "Your cut",
+    "marketing": "Marketing",
+    "advanceNote": "Paid now, taken back out of your share of the sales",
+    "royaltyNote": "Of each sale, once the advance is paid back",
+    "marketingNote": "{n} points a week",
+    "compareHeading": "Against going it alone",
+    "selfCut": "Self-release: 100% of sales, no advance",
+    "openUntil": "Open until week {week}",
+    "sign": "Sign the deal",
+    "signLabel": "Sign with {label}",
+    "control": "Creative control",
+    "controlNote": {
+      "popMixes": "They want pop-friendly mixes, and a chorus you can hum by Friday.",
+      "noScandals": "Anything non-commercial, including opinions, comes off your cut."
+    },
+    "rejectedHeading": "Turned down",
+    "reason": {
+      "demo": "Not good enough yet",
+      "score": "Not the right fit"
+    },
+    "rejections": {
+      "rustbucket": [
+        "We loved it, honestly. We just love it from a distance, and a long way off.",
+        "Our lad in the basement said it wasn’t quite what we were looking for. He said it with his eyes closed, but still.",
+        "It’s a no from us, and we say that with real affection and no money."
+      ],
+      "voltage": [
+        "We’re not hearing the voltage. We’re hearing a mild static.",
+        "Great energy, wrong amps. Come back when the tune has teeth.",
+        "The board listened to the whole thing, which is more than we usually do, and we’re still saying no."
+      ],
+      "megacorp": [
+        "Our focus groups were polite. Terrifyingly polite.",
+        "We’ve put this through the algorithm and the algorithm laughed.",
+        "Not yet. Come back when you’re already famous and we’ll pretend we found you."
+      ]
+    },
+    "dealHeading": "Your deal",
+    "dealLine": "{label}: you keep {pct} of the sales.",
+    "dealRecouped": "{recouped} of the {advance} advance paid back",
+    "dealRecoupedDone": "Advance paid back. Every royalty now lands in your pocket.",
+    "dealWeeksLeft": "{n} weeks left on the contract",
+    "dealForSong": "Covers \"{title}\"",
+    "singlesHeading": "Your singles",
+    "noSingles": "No singles scheduled.",
+    "outInWeek": "Out in week {week}",
+    "outNow": "Out now · week {n} of {total}",
+    "ended": "Run finished",
+    "selfReleased": "Self-released",
+    "viaLabel": "Through {label}",
+    "chart": "Chart",
+    "notCharting": "Not in the Top 40",
+    "chartPos": "#{pos}",
+    "peak": "Peak",
+    "sold": "Sold",
+    "advanceWeek": "Advance week",
+    "advanceHint": "A stand-in until the week summary screen arrives.",
+    "refusal": {
+      "noActions": "No Release actions left this week.",
+      "noRecording": "That recording can’t be found.",
+      "alreadyPitched": "The labels are already looking at this one.",
+      "released": "That one is already out, or on its way.",
+      "hasDeal": "You’ve already signed a deal for this one.",
+      "noOffer": "That offer has gone.",
+      "dealActive": "You’re already signed to a label. One contract at a time.",
+      "badLead": "Pick next week or the week after.",
+      "gameOver": "The game has finished.",
+      "noPromo": "The label has nothing lined up this week."
+    },
+    "done": {
+      "promoAccepted": "You'll do it. The band won't thank you.",
+      "promoRefused": "You'll turn it down. The label will not be pleased.",
+      "pitched": "Pitched \"{title}\" to all three labels. Replies arrive next week.",
+      "signed": "Signed with {label}. {advance} is in the bank.",
+      "scheduled": "\"{title}\" is coming out in week {week}.",
+      "advanced": "On to week {week}."
+    }
+  },
+  "promo": {
+    "heading": "Push it yourself",
+    "blurb": "No label, no problem. You can drum up some buzz on your own, for a price.",
+    "youtube": "Make a video",
+    "youtubeMeta": "{cost}. Buzz {min} to {max}, and a small chance it takes off. The band enjoys it.",
+    "radio": "Local radio session",
+    "radioMeta": "{cost}. Buzz {min} to {max}, and more people hear it on the radio for {weeks} weeks.",
+    "youtubeLabel": "Make a video for {title}",
+    "radioLabel": "Book a local radio session for {title}",
+    "booked": "Booked this week",
+    "refusal": {
+      "gameOver": "The game is over.",
+      "noRelease": "There is no such single.",
+      "notSelfRelease": "Only singles you put out yourself can be pushed this way. Your label has its own people for that.",
+      "ended": "That single has finished its run.",
+      "noActions": "No Release actions left this week.",
+      "noCash": "You can't afford it.",
+      "alreadyBooked": "Already booked this week."
+    },
+    "done": {
+      "youtube": "The video for \"{title}\" is filmed. You'll hear how it went when the week ends.",
+      "radio": "The radio session for \"{title}\" is booked. You'll hear how it went when the week ends."
+    },
+    "outcomes": {
+      "youtube": [
+        "The video for \"{title}\" got 40 views. 38 of them were your mum.",
+        "The video for \"{title}\" has 212 views and one comment: \"first\". It was not first.",
+        "Someone's nan shared the \"{title}\" video by mistake. It did the band no harm.",
+        "The \"{title}\" video got 300 views, mostly people who clicked it by accident.",
+        "The \"{title}\" video got a thumbs-up from a man who thumbs-up everything. It still counts."
+      ],
+      "youtubeViral": [
+        "The \"{title}\" video has gone viral. Nobody knows why. The band has stopped asking.",
+        "A famous dog wandered into the back of the \"{title}\" video. The whole internet has lost its mind.",
+        "The \"{title}\" video is everywhere. A man on the telly called it \"a moment\"."
+      ],
+      "radio": [
+        "On local radio, the presenter said the band's name three different ways during \"{title}\".",
+        "The \"{title}\" session went out between the traffic and the pigeon-fancier's hour.",
+        "The local presenter called the band \"the next big thing\". They said the same about the weather.",
+        "The radio session ran four minutes. Two of them were the presenter explaining the competition.",
+        "The local station played \"{title}\", then a jingle for a carpet warehouse. You'll take it."
+      ]
+    }
+  },
+  "venues": [
+    {
+      "id": "sticky-anchor",
+      "name": "The Sticky Anchor",
+      "blurb": "Derek's pub. The carpet has opinions."
+    },
+    {
+      "id": "dog-and-bucket",
+      "name": "The Dog and Bucket",
+      "blurb": "A pub quiz venue with a stage the size of a door."
+    },
+    {
+      "id": "last-orders",
+      "name": "Last Orders Tavern",
+      "blurb": "Regulars who came for the darts and stayed for the noise."
+    },
+    {
+      "id": "cellar-door",
+      "name": "The Cellar Door",
+      "blurb": "Damp, loud and very proud of both."
+    },
+    {
+      "id": "fishmonger-hall",
+      "name": "Fishmonger's Hall",
+      "blurb": "A function room that smells faintly of Tuesday."
+    },
+    {
+      "id": "tin-roof",
+      "name": "The Tin Roof",
+      "blurb": "A club in a former bus garage. The echo is free."
+    },
+    {
+      "id": "pressed-flower",
+      "name": "Pressed Flower Social Club",
+      "blurb": "Arty crowd, folded arms, quiet critics."
+    },
+    {
+      "id": "bad-decisions",
+      "name": "Bad Decisions",
+      "blurb": "A sticky-floored club where the night goes on for a while."
+    },
+    {
+      "id": "grand-parade",
+      "name": "The Grand Parade Theatre",
+      "blurb": "Velvet seats, a proper curtain and nowhere to hide."
+    }
+  ],
+  "songs": [
+    {
+      "id": "song-01",
+      "title": "Pint of Regret",
+      "writer": "Marcus Tillbrook"
+    },
+    {
+      "id": "song-02",
+      "title": "Rainy Day in a Lay-by",
+      "writer": "Odette Frayne"
+    },
+    {
+      "id": "song-03",
+      "title": "My Ex Owns a Boat",
+      "writer": "Nigel Pomfrey"
+    },
+    {
+      "id": "song-04",
+      "title": "Turbo Hamster",
+      "writer": "Kez Dunmore"
+    },
+    {
+      "id": "song-05",
+      "title": "Fluorescent Heart",
+      "writer": "Lila Sandhu"
+    },
+    {
+      "id": "song-06",
+      "title": "Council Estate of Mind",
+      "writer": "Bram Okonkwo"
+    },
+    {
+      "id": "song-07",
+      "title": "Burn the Spreadsheet",
+      "writer": "Hettie Gorse"
+    },
+    {
+      "id": "song-08",
+      "title": "Kiss Me, Then Leave",
+      "writer": "Pru Ashdown"
+    },
+    {
+      "id": "song-09",
+      "title": "Thirty-Nine Degrees of Fever",
+      "writer": "Callum Reith"
+    },
+    {
+      "id": "song-10",
+      "title": "Dance Like Nobody Owes You",
+      "writer": "Joy Winterbourne"
+    },
+    {
+      "id": "song-11",
+      "title": "Monday Morning Thunder",
+      "writer": "Gus Ballantyne"
+    },
+    {
+      "id": "song-12",
+      "title": "Quietly Furious",
+      "writer": "Ines Carraway"
+    }
+  ],
+  "rivals": [
+    {
+      "id": "rival-01",
+      "name": "Brickwork Saints"
+    },
+    {
+      "id": "rival-02",
+      "name": "Dolly Fury"
+    },
+    {
+      "id": "rival-03",
+      "name": "The Wet Paint"
+    },
+    {
+      "id": "rival-04",
+      "name": "Marmalade Riot"
+    },
+    {
+      "id": "rival-05",
+      "name": "Gentle Thunder"
+    },
+    {
+      "id": "rival-06",
+      "name": "Kid Pavement"
+    },
+    {
+      "id": "rival-07",
+      "name": "Lazy Lasers"
+    },
+    {
+      "id": "rival-08",
+      "name": "The Accountants"
+    },
+    {
+      "id": "rival-09",
+      "name": "Sister Voltage"
+    },
+    {
+      "id": "rival-10",
+      "name": "Hot Gravy"
+    },
+    {
+      "id": "rival-11",
+      "name": "Cassette Ghost"
+    },
+    {
+      "id": "rival-12",
+      "name": "The Overdrafts"
+    },
+    {
+      "id": "rival-13",
+      "name": "Mister Mild"
+    },
+    {
+      "id": "rival-14",
+      "name": "Pink Tarmac"
+    },
+    {
+      "id": "rival-15",
+      "name": "The Hand-Me-Downs"
+    },
+    {
+      "id": "rival-16",
+      "name": "Jolly Cremation"
+    },
+    {
+      "id": "rival-17",
+      "name": "Blue Tuesday"
+    },
+    {
+      "id": "rival-18",
+      "name": "Skiffle Mafia"
+    },
+    {
+      "id": "rival-19",
+      "name": "Pound Shop Prophets"
+    },
+    {
+      "id": "rival-20",
+      "name": "The Daydream Nation"
+    },
+    {
+      "id": "rival-21",
+      "name": "Velcro Kings"
+    },
+    {
+      "id": "rival-22",
+      "name": "Mothers of Convenience"
+    },
+    {
+      "id": "rival-23",
+      "name": "Stainless Steel Swans"
+    },
+    {
+      "id": "rival-24",
+      "name": "Lunchbox Heroes"
+    },
+    {
+      "id": "rival-25",
+      "name": "The Late Fees"
+    },
+    {
+      "id": "rival-26",
+      "name": "Dizzy Prawn"
+    },
+    {
+      "id": "rival-27",
+      "name": "Granny Smith and the Cores"
+    },
+    {
+      "id": "rival-28",
+      "name": "The Fake Plastics"
+    },
+    {
+      "id": "rival-29",
+      "name": "Bonfire Mondays"
+    },
+    {
+      "id": "rival-30",
+      "name": "Dark Matter Darlings"
+    }
+  ],
+  "reviewHeadlines": [
+    {
+      "id": "bomb-1",
+      "band": "bomb",
+      "text": "Fire alarm was the best act of the night"
+    },
+    {
+      "id": "bomb-2",
+      "band": "bomb",
+      "text": "Crowd pays to leave early"
+    },
+    {
+      "id": "bomb-3",
+      "band": "bomb",
+      "text": "A noise that a landlord could be arrested for"
+    },
+    {
+      "id": "bomb-4",
+      "band": "bomb",
+      "text": "Support act was the bar staff stacking glasses"
+    },
+    {
+      "id": "bomb-5",
+      "band": "bomb",
+      "text": "Never has a clock been watched so closely"
+    },
+    {
+      "id": "poor-1",
+      "band": "poor",
+      "text": "Some of the right notes, in some of the right places"
+    },
+    {
+      "id": "poor-2",
+      "band": "poor",
+      "text": "Polite applause, mainly from relatives"
+    },
+    {
+      "id": "poor-3",
+      "band": "poor",
+      "text": "Not the worst thing to happen in this room this year"
+    },
+    {
+      "id": "poor-4",
+      "band": "poor",
+      "text": "Promising, if you squint and have been drinking"
+    },
+    {
+      "id": "poor-5",
+      "band": "poor",
+      "text": "A band that clearly owns instruments"
+    },
+    {
+      "id": "decent-1",
+      "band": "decent",
+      "text": "Solid, steady, and impossible to dislike"
+    },
+    {
+      "id": "decent-2",
+      "band": "decent",
+      "text": "The locals nodded in time. High praise round here"
+    },
+    {
+      "id": "decent-3",
+      "band": "decent",
+      "text": "A proper night out, with proper mistakes"
+    },
+    {
+      "id": "decent-4",
+      "band": "decent",
+      "text": "Better than the quiz night, and that is a real compliment"
+    },
+    {
+      "id": "decent-5",
+      "band": "decent",
+      "text": "Three good songs and a nice sit-down"
+    },
+    {
+      "id": "great-1",
+      "band": "great",
+      "text": "Heads turned, drinks forgotten, toes tapped"
+    },
+    {
+      "id": "great-2",
+      "band": "great",
+      "text": "A band with something to say, and a loud way of saying it"
+    },
+    {
+      "id": "great-3",
+      "band": "great",
+      "text": "Smoke machine unnecessary. The room was already on fire"
+    },
+    {
+      "id": "great-4",
+      "band": "great",
+      "text": "The bar queue stopped to watch. Unprecedented"
+    },
+    {
+      "id": "great-5",
+      "band": "great",
+      "text": "Proper, sweaty, shouting-the-words stuff"
+    },
+    {
+      "id": "legend-1",
+      "band": "legend",
+      "text": "Hundreds of people will claim they were there"
+    },
+    {
+      "id": "legend-2",
+      "band": "legend",
+      "text": "A night that rewrote the room's fire safety limits"
+    },
+    {
+      "id": "legend-3",
+      "band": "legend",
+      "text": "The roof stayed on, somehow, and so did the crowd"
+    },
+    {
+      "id": "legend-4",
+      "band": "legend",
+      "text": "Tell your grandchildren. They won't believe you"
+    },
+    {
+      "id": "legend-5",
+      "band": "legend",
+      "text": "Flawless, loud, and slightly frightening"
+    },
+    {
+      "id": "tight-1",
+      "flag": "tight",
+      "text": "Tight as a drum, and not a single note out of place"
+    },
+    {
+      "id": "tight-2",
+      "flag": "tight",
+      "text": "They locked in like they were being paid by the minute"
+    },
+    {
+      "id": "tight-3",
+      "flag": "tight",
+      "text": "A well-oiled machine. Slightly smug, but well-oiled"
+    },
+    {
+      "id": "sloppy-1",
+      "flag": "sloppy",
+      "text": "Held together with tape, hope and sheer volume"
+    },
+    {
+      "id": "sloppy-2",
+      "flag": "sloppy",
+      "text": "Everyone finished at a different time, most of them wrongly"
+    },
+    {
+      "id": "sloppy-3",
+      "flag": "sloppy",
+      "text": "The bassist appears to be playing a different song. Possibly a different decade"
+    },
+    {
+      "id": "clash-1",
+      "flag": "style_clash",
+      "text": "Right band, wrong room. Wrong band, wrong room"
+    },
+    {
+      "id": "clash-2",
+      "flag": "style_clash",
+      "text": "The crowd came for one thing and got another"
+    },
+    {
+      "id": "clash-3",
+      "flag": "style_clash",
+      "text": "Like serving soup at a barbecue. Some people liked the soup"
+    },
+    {
+      "id": "capped-1",
+      "flag": "capped",
+      "text": "Brilliant playing, wasted on the wrong audience"
+    },
+    {
+      "id": "capped-2",
+      "flag": "capped",
+      "text": "Played beautifully to a room that wanted something else"
+    },
+    {
+      "id": "capped-3",
+      "flag": "capped",
+      "text": "Would have been a triumph in a different building"
+    },
+    {
+      "id": "great-night-1",
+      "flag": "greatNight",
+      "text": "The night everything clicked, and the lights nearly gave out"
+    },
+    {
+      "id": "great-night-2",
+      "flag": "greatNight",
+      "text": "A band hitting a rare, proper peak"
+    },
+    {
+      "id": "great-night-3",
+      "flag": "greatNight",
+      "text": "Everyone, including the band, looked startled at how good it was"
+    }
+  ],
+  "gossip": [
+    {
+      "id": "g-mood-01",
+      "kind": "mood",
+      "text": "{name} has been seen sulking behind the bins again."
+    },
+    {
+      "id": "g-mood-02",
+      "kind": "mood",
+      "text": "{name} won a tenner on a scratch card and told everyone twice."
+    },
+    {
+      "id": "g-mood-03",
+      "kind": "mood",
+      "text": "{name}'s mum has said she's 'quite proud'. It's gone to their head."
+    },
+    {
+      "id": "g-mood-04",
+      "kind": "mood",
+      "text": "{name} found a parking ticket on the van and took it personally."
+    },
+    {
+      "id": "g-mood-05",
+      "kind": "mood",
+      "text": "{name} discovered a decent kebab shop near the rehearsal room. Spirits are high."
+    },
+    {
+      "id": "g-mood-06",
+      "kind": "mood",
+      "text": "{name} has taken up cold showers. Nobody else asked."
+    },
+    {
+      "id": "g-mood-07",
+      "kind": "mood",
+      "text": "{name} lost a phone charger and has gone very quiet."
+    },
+    {
+      "id": "g-mood-08",
+      "kind": "mood",
+      "text": "{name} got a compliment from a stranger and refuses to discuss anything else."
+    },
+    {
+      "id": "g-ego-01",
+      "kind": "ego",
+      "text": "{name} has asked to be called \"the talent\" in meetings."
+    },
+    {
+      "id": "g-ego-02",
+      "kind": "ego",
+      "text": "{name} was recognised at the chippy and now needs a bodyguard."
+    },
+    {
+      "id": "g-ego-03",
+      "kind": "ego",
+      "text": "{name} has started signing autographs on napkins. Nobody asked."
+    },
+    {
+      "id": "g-ego-04",
+      "kind": "ego",
+      "text": "{name} told a journalist the band would be \"nothing\" without them."
+    },
+    {
+      "id": "g-ego-05",
+      "kind": "ego",
+      "text": "{name} is rewriting the setlist so they get more solos."
+    },
+    {
+      "id": "g-ego-06",
+      "kind": "ego",
+      "text": "{name} was heard saying \"I did all the work, really\"."
+    },
+    {
+      "id": "g-ego-07",
+      "kind": "ego",
+      "text": "{name} has been practising an acceptance speech in the mirror."
+    },
+    {
+      "id": "g-ego-08",
+      "kind": "ego",
+      "text": "{name} turned up in sunglasses indoors, then walked into a door."
+    },
+    {
+      "id": "g-chem-01",
+      "kind": "chemistry",
+      "text": "The band split a takeaway and a new in-joke was born."
+    },
+    {
+      "id": "g-chem-02",
+      "kind": "chemistry",
+      "text": "{name} and the rest argued over who was loudest. Nobody won, everyone sulked."
+    },
+    {
+      "id": "g-chem-03",
+      "kind": "chemistry",
+      "text": "A jam session ran long, and nobody wanted to stop."
+    },
+    {
+      "id": "g-chem-04",
+      "kind": "chemistry",
+      "text": "Someone ate the last of the band snacks. Names were not named. Looks were exchanged."
+    },
+    {
+      "id": "g-chem-05",
+      "kind": "chemistry",
+      "text": "The van broke down. Bonding occurred, mostly through swearing."
+    },
+    {
+      "id": "g-chem-06",
+      "kind": "chemistry",
+      "text": "{name} brought homemade cakes to rehearsal. Everyone felt oddly loved."
+    },
+    {
+      "id": "g-chem-07",
+      "kind": "chemistry",
+      "text": "A drunken group singalong in the van has become tradition."
+    },
+    {
+      "id": "g-chem-08",
+      "kind": "chemistry",
+      "text": "Two members fell out over a pedal board and made up over a pint."
+    },
+    {
+      "id": "g-chem-09",
+      "kind": "chemistry",
+      "text": "The band got matching jackets. They're awful. They feel united."
+    }
+  ],
+  "gifts": [
+    {
+      "id": "vintage-pedal",
+      "name": "Vintage Pedal",
+      "blurb": "Warm, rusty and unreasonably expensive."
+    },
+    {
+      "id": "spa-day",
+      "name": "Spa Day",
+      "blurb": "Cucumber slices and a stern lecture about stress."
+    },
+    {
+      "id": "arcade-cabinet",
+      "name": "Arcade Cabinet",
+      "blurb": "Cannot be taken on tour. Will be missed anyway."
+    },
+    {
+      "id": "luxury-watch",
+      "name": "Luxury Watch",
+      "blurb": "Looks real from across the room."
+    },
+    {
+      "id": "crate-of-lager",
+      "name": "Crate of Lager",
+      "blurb": "Instant cheer, shaky Saturday."
+    },
+    {
+      "id": "signed-poster",
+      "name": "Signed Poster",
+      "blurb": "Signed by someone's cousin. Close enough."
+    },
+    {
+      "id": "fancy-guitar-strings",
+      "name": "Fancy Guitar Strings",
+      "blurb": "Shiny, hard to tune and quietly thrilling."
+    },
+    {
+      "id": "cat-calendar",
+      "name": "Cat Calendar",
+      "blurb": "A year of cats. Somehow it works."
+    },
+    {
+      "id": "noise-cancelling-headphones",
+      "name": "Noise-Cancelling Headphones",
+      "blurb": "For the rest of the band, honestly."
+    },
+    {
+      "id": "dinner-voucher",
+      "name": "Dinner Voucher",
+      "blurb": "Three courses, no hand-holding."
+    }
+  ],
+  "magazines": [
+    {
+      "id": "queue",
+      "name": "Queue Magazine",
+      "blurb": "Glossy, serious and fond of the word \"craftsmanship\". Rewards polish and a good hook."
+    },
+    {
+      "id": "en-em-y",
+      "name": "The En-em-y",
+      "blurb": "Weekly, loud and mean. Loves attitude and a bit of chaos, and sneers at anything too tidy."
+    }
+  ],
+  "songReviews": [
+    {
+      "id": "queue-1-1",
+      "magazine": "queue",
+      "rating": 1,
+      "text": "A cautionary tale in how not to use a studio."
+    },
+    {
+      "id": "queue-1-2",
+      "magazine": "queue",
+      "rating": 1,
+      "text": "We have heard better arrangements from a dishwasher."
+    },
+    {
+      "id": "queue-2-1",
+      "magazine": "queue",
+      "rating": 2,
+      "text": "Competent in places, tuneless in the rest."
+    },
+    {
+      "id": "queue-2-2",
+      "magazine": "queue",
+      "rating": 2,
+      "text": "An earnest effort that needed one more draft, and a producer."
+    },
+    {
+      "id": "queue-3-1",
+      "magazine": "queue",
+      "rating": 3,
+      "text": "Perfectly respectable. Nobody will ask for their money back."
+    },
+    {
+      "id": "queue-3-2",
+      "magazine": "queue",
+      "rating": 3,
+      "text": "A solid middle-of-the-road record, with a chorus that tries."
+    },
+    {
+      "id": "queue-4-1",
+      "magazine": "queue",
+      "rating": 4,
+      "text": "Beautifully built, with a hook that stays for tea."
+    },
+    {
+      "id": "queue-4-2",
+      "magazine": "queue",
+      "rating": 4,
+      "text": "Confident, polished and quietly very good."
+    },
+    {
+      "id": "queue-5-1",
+      "magazine": "queue",
+      "rating": 5,
+      "text": "A masterclass. We have run out of adjectives and had to buy more."
+    },
+    {
+      "id": "queue-5-2",
+      "magazine": "queue",
+      "rating": 5,
+      "text": "Flawless. We are deeply, professionally jealous."
+    },
+    {
+      "id": "en-em-y-1-1",
+      "magazine": "en-em-y",
+      "rating": 1,
+      "text": "Sounds like being shouted at by a photocopier."
+    },
+    {
+      "id": "en-em-y-1-2",
+      "magazine": "en-em-y",
+      "rating": 1,
+      "text": "We would rather lick the van."
+    },
+    {
+      "id": "en-em-y-2-1",
+      "magazine": "en-em-y",
+      "rating": 2,
+      "text": "Too clean, too careful, too boring. Break something."
+    },
+    {
+      "id": "en-em-y-2-2",
+      "magazine": "en-em-y",
+      "rating": 2,
+      "text": "Has the energy of a queue at the post office."
+    },
+    {
+      "id": "en-em-y-3-1",
+      "magazine": "en-em-y",
+      "rating": 3,
+      "text": "Fine. Fine is the worst thing we can say about a band."
+    },
+    {
+      "id": "en-em-y-3-2",
+      "magazine": "en-em-y",
+      "rating": 3,
+      "text": "Some noise, some attitude, some regret."
+    },
+    {
+      "id": "en-em-y-4-1",
+      "magazine": "en-em-y",
+      "rating": 4,
+      "text": "Snarling, sweaty and annoyingly catchy."
+    },
+    {
+      "id": "en-em-y-4-2",
+      "magazine": "en-em-y",
+      "rating": 4,
+      "text": "We hate how much we like this."
+    },
+    {
+      "id": "en-em-y-5-1",
+      "magazine": "en-em-y",
+      "rating": 5,
+      "text": "The best racket we have heard all year. Burn the rest."
+    },
+    {
+      "id": "en-em-y-5-2",
+      "magazine": "en-em-y",
+      "rating": 5,
+      "text": "Dangerous, glorious, and probably illegal in two counties."
+    }
+  ],
+  "band": {
+    "chemistry": "Chemistry",
+    "cash": "Cash",
+    "actionsLeft": "Band actions left",
+    "lineupHeading": "Lineup",
+    "empty": "Nobody here yet. Find someone with a pulse.",
+    "openMarket": "Hire market",
+    "marketTitle": "Hire market",
+    "marketBlurb": "Fresh faces turn up every four weeks. Some are even sober.",
+    "marketEmpty": "Nobody is looking for work right now. Check back later.",
+    "close": "Close",
+    "back": "Back",
+    "hire": "Hire",
+    "hireFee": "Signing fee",
+    "perWeek": "/wk",
+    "fire": "Fire",
+    "fireConfirm": "Fire {name}? Severance is {amount}.",
+    "fireYes": "Yes, fire them",
+    "fireNo": "Keep them",
+    "rest": "Rest week",
+    "restBlurb": "No gigs or studio this week. More mood and stamina.",
+    "train": "Training",
+    "trainBlurb": "Skill goes up, mood goes down.",
+    "gift": "Send a gift",
+    "giftBlurb": "The right one means a lot. The wrong one means a little.",
+    "manage": "Manage",
+    "manageLabel": "Manage {name}",
+    "hireLabel": "Hire {name}",
+    "giftTitle": "Gift for {name}",
+    "giveLabel": "Give {gift}",
+    "role": {
+      "vocals": "Vocals",
+      "guitar": "Guitar",
+      "bass": "Bass",
+      "drums": "Drums",
+      "keys": "Keys"
+    },
+    "style": {
+      "rock": "Rock",
+      "metal": "Metal",
+      "punk": "Punk",
+      "pop": "Pop",
+      "indie": "Indie"
+    },
+    "meter": {
+      "skill": "Skill",
+      "star": "Star",
+      "ego": "Ego",
+      "stamina": "Stamina",
+      "mood": "Mood"
+    },
+    "traits": {
+      "party_animal": "Party animal",
+      "perfectionist": "Perfectionist",
+      "sellout": "Sellout",
+      "purist": "Purist"
+    },
+    "status": {
+      "resting": "Resting",
+      "hungover": "Hungover",
+      "missedRehearsal": "Missed rehearsal"
+    },
+    "refusal": {
+      "noSuchMember": "That person is not in the band.",
+      "noCandidate": "That candidate has gone to the pub.",
+      "bandFull": "The band is full. The van has five seats.",
+      "roleTaken": "You already have someone on that instrument.",
+      "tooFewMembers": "You need at least three members. Hire someone first.",
+      "noCash": "Not enough cash for that.",
+      "noActions": "No band actions left this week.",
+      "resting": "They are on a rest week. Leave them alone.",
+      "noSuchGift": "That gift does not exist."
+    },
+    "done": {
+      "hired": "{name} has joined the band.",
+      "fired": "{name} has been let go.",
+      "resting": "{name} is putting their feet up this week.",
+      "trained": "{name} is better, and grumpier. Skill +{gain}.",
+      "giftLoved": "{name} loved it.",
+      "giftLiked": "{name} liked it. Quite.",
+      "giftMeh": "{name} said thanks. They did not mean it."
+    },
+    "moodReason": {
+      "wagesPaid": "Got paid",
+      "wagesMissed": "Wages did not turn up",
+      "goodReview": "Good reviews",
+      "badReview": "Bad reviews",
+      "chartClimb": "A chart climb",
+      "rest": "A proper rest",
+      "overwork": "Worn out",
+      "egoClash": "Ego clash",
+      "drift": "Settling down",
+      "labelPromo": "Forced to do the label's promo",
+      "selfPromo": "Had a laugh making a video"
+    },
+    "event": {
+      "quitLowMood": "Had enough and walked out.",
+      "missedRehearsal": "{name} missed rehearsal. Nobody knows where they were."
+    }
+  },
+  "gigs": {
+    "cash": "Cash",
+    "hype": "Hype",
+    "actionsLeft": "Gigs actions left",
+    "advanceWeek": "Advance week",
+    "advanceHint": "A stand-in until the week summary screen arrives.",
+    "blurb": "Pick a room, set the door price and hope the landlord has fixed the amps.",
+    "leadHeading": "Your set",
+    "leadLine": "Opens with \"{title}\" ({style})",
+    "noSong": "No songs yet. Buy or write one in the Studio, then come back.",
+    "settingsHeading": "Book a gig",
+    "dateHeading": "Date",
+    "dateThis": "This week (wk {week})",
+    "dateLater": "Week {week}",
+    "priceHeading": "Ticket price",
+    "priceLabel": "Ticket price",
+    "priceLower": "Lower the ticket price",
+    "priceHigher": "Raise the ticket price",
+    "priceFree": "Free",
+    "priceFair": "About right for most rooms of this size is {price}.",
+    "venuesHeading": "Venues",
+    "tier": {
+      "pub": "Pub",
+      "club": "Club",
+      "theatre": "Theatre",
+      "arena": "Arena",
+      "festival": "Festival"
+    },
+    "holds": "Holds {n}",
+    "crowdLabel": "Crowd",
+    "crowdRange": "{low} to {high} people",
+    "payoutLabel": "Payout",
+    "payoutRange": "{low} to {high}",
+    "feeLabel": "Fee",
+    "splitLabel": "Your door share",
+    "book": "Book",
+    "bookLabel": "Book {venue} for week {week}",
+    "badge": {
+      "greatFit": "Great fit",
+      "risky": "Risky",
+      "clash": "Style clash"
+    },
+    "badgeHint": {
+      "greatFit": "This crowd came for your sort of racket.",
+      "risky": "Not quite their cup of tea. Expect folded arms.",
+      "clash": "They wanted something else entirely. A bad review is likely whatever you play."
+    },
+    "upcomingHeading": "Booked",
+    "noUpcoming": "No gigs booked.",
+    "upcomingLine": "{venue}, week {week}, tickets {price}",
+    "calledOff": "Called off: nobody was free to play.",
+    "reportsHeading": "How the gigs went",
+    "noReports": "No gigs played yet.",
+    "restingWarning": "Anyone on a rest week sits the gig out.",
+    "refusal": {
+      "noActions": "No Gigs actions left this week.",
+      "unknownVenue": "That venue isn’t on the list.",
+      "closedVenue": "That venue won’t book you yet.",
+      "noSong": "You need a song to play. Try the Studio.",
+      "noBand": "There’s nobody free to play. Everyone is resting.",
+      "badDate": "You can only book this week and the next couple.",
+      "weekFull": "That week is already full.",
+      "badPrice": "That ticket price isn’t allowed."
+    },
+    "done": {
+      "booked": "Booked {venue} for week {week}.",
+      "advanced": "On to week {week}."
+    },
+    "report": {
+      "heading": "Gig report",
+      "at": "{venue}, week {week}",
+      "playing": "Playing",
+      "crowdFit": "Crowd fit",
+      "overall": "Overall",
+      "outOf": "{score} / 10",
+      "crowd": "Crowd",
+      "attendance": "{n} came",
+      "standout": "Standout",
+      "weakLink": "Weak link",
+      "nobody": "Nobody stood out.",
+      "money": "Net money",
+      "fee": "Venue fee",
+      "tickets": "Your door share",
+      "merch": "Merch",
+      "costs": "Costs",
+      "hype": "Hype",
+      "flag": {
+        "tight": "Tight",
+        "sloppy": "Sloppy",
+        "homeCrowd": "Home crowd",
+        "styleMismatch": "Not their style",
+        "styleClash": "Style clash",
+        "capped": "Held back by the room",
+        "nerves": "Nerves",
+        "offNight": "Off night",
+        "greatNight": "Great night"
+      }
+    }
+  },
+  "studio": {
+    "cash": "Cash",
+    "actionsLeft": "Studio actions left",
+    "songsHeading": "Your songs",
+    "noSongs": "No songs yet. Buy one from the catalogue or get the band writing.",
+    "openCatalogue": "Song catalogue",
+    "catalogueTitle": "Song catalogue",
+    "catalogueBlurb": "Pre-written tracks from people who need the money more than the credit.",
+    "by": "by {writer}",
+    "bandOriginal": "Band original",
+    "hook": "Hook",
+    "license": "Buy",
+    "licenseLabel": "Buy {title}",
+    "owned": "Owned",
+    "write": "Write an original",
+    "writeBlurb": "Free, but takes a week or two. How good it is depends on the band.",
+    "writing": "Being written",
+    "readyWeek": "Ready in week {week}",
+    "pick": "Record this",
+    "pickLabel": "Record {title}",
+    "picked": "Picked",
+    "close": "Close",
+    "bookHeading": "Book a studio",
+    "bookFor": "For \"{title}\"",
+    "takes": "{n} takes",
+    "tier": {
+      "garage": {
+        "name": "Rehearsal Garage",
+        "blurb": "Cheap, hissy, and the drummer’s mum wants the car back."
+      },
+      "indie": {
+        "name": "Indie Basement",
+        "blurb": "Clean sound, damp walls, a producer called Moth."
+      },
+      "pro": {
+        "name": "The Palace",
+        "blurb": "Gold discs on the wall and a polish you can see your face in."
+      }
+    },
+    "book": "Book {tier} ({price})",
+    "sessionHeading": "In the studio",
+    "takesHeading": "Takes",
+    "take": "Take {n}",
+    "best": "Best",
+    "playTake": "Play take {n}",
+    "useTake": "Use take {n}",
+    "mixerHeading": "Mixer",
+    "stem": {
+      "drums": "Drums",
+      "bass": "Bass",
+      "guitar": "Guitar",
+      "keys": "Keys",
+      "vocals": "Vocals"
+    },
+    "faderLabel": "{stem} level",
+    "db": "{value} dB",
+    "reset": "Reset",
+    "preview": "Play preview",
+    "stop": "Stop",
+    "loading": "Loading the sound…",
+    "demoSound": "Demo sound",
+    "demoSoundHint": "The proper studio sound isn’t in this build yet, so this is a rough demo.",
+    "audioError": "The sound wouldn’t play. The game carries on without it.",
+    "expected": "If you print it now",
+    "record": "Record master",
+    "recordingsHeading": "Recordings",
+    "noRecordings": "Nothing mastered yet.",
+    "play": "Play",
+    "playLabel": "Play {title}",
+    "stopLabel": "Stop {title}",
+    "score": {
+      "technical": "Playing",
+      "production": "Production",
+      "hit": "Hit potential"
+    },
+    "tierShort": {
+      "garage": "Garage",
+      "indie": "Indie",
+      "pro": "Palace"
+    },
+    "auto": "Printed for you at the end of the week",
+    "refusal": {
+      "noActions": "No studio actions left this week.",
+      "noCash": "Not enough cash.",
+      "noSong": "Pick a song first.",
+      "owned": "You already own that one.",
+      "unknownSong": "That song isn’t in the catalogue.",
+      "noBand": "Nobody is free to play.",
+      "sessionOpen": "Finish the session you’re in first.",
+      "noSession": "There’s no session to finish.",
+      "noTake": "That take doesn’t exist.",
+      "alreadyMastered": "This session is already mastered.",
+      "alreadyWriting": "The band is already writing something."
+    },
+    "done": {
+      "licensed": "\"{title}\" is yours. The writer has already spent the money.",
+      "writing": "The band is writing. Expect it in week {week}.",
+      "booked": "{tier} booked. {n} takes in the can.",
+      "recorded": "\"{title}\" is mastered. Hit potential {hit}."
+    },
+    "originalTitles": {
+      "patterns": [
+        "{a} {b}",
+        "The {a} {b}",
+        "{b} in the {a}",
+        "Never Trust a {b}"
+      ],
+      "a": [
+        "Bus Stop",
+        "Car Park",
+        "Kebab",
+        "Allotment",
+        "Laundrette",
+        "Cul-de-sac",
+        "Motorway",
+        "Corner Shop",
+        "Bingo",
+        "Roundabout"
+      ],
+      "b": [
+        "Heartache",
+        "Romance",
+        "Prophecy",
+        "Disaster",
+        "Lullaby",
+        "Shuffle",
+        "Confession",
+        "Panic",
+        "Anthem",
+        "Goodbye"
+      ]
+    },
+    "event": {
+      "songWritten": "The band finished \"{title}\".",
+      "recordingMade": "Nobody mastered \"{title}\", so the engineer did it on the way out."
+    }
+  },
+  "frame": {
+    "credits": {
+      "title": "Credits",
+      "audioHeading": "Audio",
+      "audioIntro": "Sounds used in the game, with thanks to everyone who shared them.",
+      "back": "Back"
+    },
+    "update": {
+      "message": "New version ready.",
+      "reload": "Reload",
+      "later": "Not yet"
+    },
+    "offline": {
+      "ready": "Saved for offline play."
+    },
+    "title": {
+      "tagline": "Manage a band. Ruin a band. Same thing, really.",
+      "continue": "Continue",
+      "continueHint": "Pick up where you left off.",
+      "newGame": "New game",
+      "newGameHint": "Scenario 1: First Steps.",
+      "load": "Load a game",
+      "credits": "Credits",
+      "noSave": "Nothing to continue yet.",
+      "menu": "Menu"
+    },
+    "newGame": {
+      "title": "Start a new band",
+      "nameLabel": "Band name",
+      "shuffle": "Shuffle",
+      "difficultyHeading": "How hard should it be?",
+      "easy": { "name": "Easy", "blurb": "Live life on easy street, because why make an effort if you don't have to?" },
+      "normal": { "name": "Normal", "blurb": "Middle of the road. How imaginative of you." },
+      "hard": { "name": "Hard", "blurb": "Nobody likes a show off, you know!" },
+      "next": "Next",
+      "back": "Back"
+    },
+    "briefing": {
+      "heading": "Your orders",
+      "from": "From",
+      "goals": "What you're after",
+      "start": "Start the band",
+      "back": "Back",
+      "extra": "And don't run out of money."
+    },
+    "advance": {
+      "button": "Advance week",
+      "confirmTitle": "Advance the week?",
+      "unused": "You still have {n} actions unused. Once the week is over they're gone.",
+      "unusedOne": "You still have 1 action unused. Once the week is over it's gone.",
+      "keep": "Not yet",
+      "go": "Advance anyway"
+    },
+    "summary": {
+      "title": "Week {week} in review",
+      "card": "Card {n} of {total}",
+      "next": "Next card",
+      "prev": "Back",
+      "swipeHint": "Tap or swipe for the next card.",
+      "done": "On to week {week}",
+      "finish": "See how it ended",
+      "gigs": "On stage",
+      "chart": "The charts",
+      "studio": "Post and phone calls",
+      "money": "Money",
+      "mood": "Moods and gossip",
+      "objectives": "The brief",
+      "noGigs": "",
+      "cashBefore": "Cash at the start",
+      "cashAfter": "Cash at the end",
+      "wages": "Wages",
+      "overheads": "Overheads and interest",
+      "gigNet": "Gigs, after costs",
+      "sales": "Record sales (your share)",
+      "change": "Change",
+      "hypeUp": "Buzz up {n} to {to}: {parts}.",
+      "hypeDown": "Buzz down {n} to {to}: {parts}.",
+      "hypeHeld": "Buzz held at {to}: {parts}.",
+      "hypeReason": { "gig": "gig", "review": "press", "label": "label promo", "promo": "doing it yourself", "decay": "gone quiet" },
+      "promoLine": "{label}: {stunt}",
+      "promoRefusedLine": "You turned down {label}'s promo stunt, and lost some buzz.",
+      "moodLine": "{name}: mood {from} to {to}. {reason}.",
+      "quitLine": "{name} has left the band. {reason}",
+      "salesLine": "\"{title}\" sold {copies} copies.",
+      "live": "\"{title}\" is out in the shops.",
+      "ended": "\"{title}\" has come to the end of its run.",
+      "chartNew": "\"{title}\" goes in at number {to}.",
+      "chartRe": "\"{title}\" is back in at number {to}.",
+      "chartUp": "\"{title}\" climbs from {from} to {to}.",
+      "chartDown": "\"{title}\" slips from {from} to {to}.",
+      "chartSame": "\"{title}\" holds at number {to}.",
+      "chartOut": "\"{title}\" drops out of the Top 40.",
+      "reviewLine": "{magazine} gave \"{title}\" {stars} out of 5: {text}",
+      "songWritten": "\"{title}\" is finished and ready to record.",
+      "recorded": "\"{title}\" was recorded.",
+      "recordedAuto": "\"{title}\" went out at the default mix because the week ended first.",
+      "labelOffer": "{label} wants \"{title}\": {advance} up front.",
+      "labelReject": "{label} passed on \"{title}\".",
+      "dealEnded": "Your deal with {label} has ended.",
+      "quiet": "Nothing to report. Suspiciously quiet.",
+      "objectiveDone": "Done!",
+      "objectiveGoing": "Still going"
+    },
+    "objectives": {
+      "title": "Objectives",
+      "main": "Win by",
+      "also": "Also",
+      "target": "Target",
+      "best": "Best chart position",
+      "none": "None yet",
+      "weeksLeft": "Weeks left",
+      "cash": "Cash",
+      "sales": "Best seller",
+      "progress": "Progress",
+      "met": "Met",
+      "label": {
+        "CHART_PEAK": "Get a single into the Top {target}",
+        "SALES_TARGET": "Sell {target} copies of one single",
+        "CASH_TARGET": "End a week with {target} in the bank"
+      },
+      "byId": {
+        "stay-solvent": "Don't go bust"
+      }
+    },
+    "saves": {
+      "saveTitle": "Save your game",
+      "loadTitle": "Load a game",
+      "slot": "Slot {n}",
+      "auto": "Autosave",
+      "empty": "Empty",
+      "saveHere": "Save here",
+      "saveLabel": "Save to slot {n}",
+      "loadLabel": "Load slot {n}",
+      "load": "Load",
+      "loadAuto": "Load autosave",
+      "saved": "Saved to slot {n}.",
+      "line": "Week {week}, {cash}",
+      "problemCorrupt": "This save could not be read.",
+      "problemFuture": "Made by a newer version of the game.",
+      "back": "Back",
+      "loadAnother": "Load a game",
+      "toTitle": "Back to title",
+      "menuTitle": "Menu"
+    },
+    "ending": {
+      "won": "You did it",
+      "lost": "It's over",
+      "causeObjective": "Objective met",
+      "causeBankrupt": "Bankrupt",
+      "causeTimeout": "Out of time",
+      "causeBandCollapse": "The band fell apart",
+      "statWeeks": "Weeks played",
+      "statCash": "Cash",
+      "statChart": "Best chart position",
+      "statSales": "Best seller",
+      "statGigs": "Gigs played",
+      "statHype": "Hype",
+      "retry": "Retry",
+      "toTitle": "Back to title",
+      "none": "None"
+    }
   }
 }

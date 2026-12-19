@@ -1,0 +1,188 @@
+// store.ts -- the game state, the actions that change it, and a tiny store that holds the current state.
+//
+// Every action is a pure function (state, args) => state. It never changes its input and never reads
+// the clock or any global. Numbers that tune the game (starting cash, actions per hub, how big the
+// weekly hype wobble is) come in as arguments, from tuning.json or the scenario, never from here.
+
+import { signal, type ReadonlySignal } from '@preact/signals';
+import { HUBS, SAVE_SCHEMA } from './types';
+import type { BandMember, GameState, Hub, PromoKind, RecordingRecord, SongRecord, GenreStyle } from './types';
+import { intIn, streamFor } from './rng';
+import { bookPromo as bookPromoRules } from '../sim/promo';
+
+const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
+
+function filledActions(n: number): Record<Hub, number> {
+  const out = {} as Record<Hub, number>;
+  for (const h of HUBS) out[h] = n;
+  return out;
+}
+
+// ---- Starting a game ----
+
+export interface NewGameArgs {
+  seed: number;
+  scenarioId: string;
+  bandName: string;
+  style: GenreStyle;
+  cash: number;
+  actionsPerHub: number;
+}
+
+export function newGame(a: NewGameArgs): GameState {
+  return {
+    saveSchema: SAVE_SCHEMA,
+    scenarioId: a.scenarioId,
+    week: 1,
+    cash: a.cash,
+    seed: a.seed,
+    band: { name: a.bandName, style: a.style, members: [], hype: 0, chemistry: 0 },
+    market: { hirePool: [], songCatalogue: [] },
+    songs: [],
+    recordings: [],
+    releases: [],
+    labelDeal: null,
+    bookings: [],
+    chart: { thisWeek: [], lastWeek: [] },
+    objectives: {},
+    log: [],
+    actionsLeft: filledActions(a.actionsPerHub),
+  };
+}
+
+// ---- Actions ----
+
+export function setBandName(s: GameState, a: { name: string }): GameState {
+  return { ...s, band: { ...s.band, name: a.name } };
+}
+
+export function addMember(s: GameState, a: { member: BandMember }): GameState {
+  return { ...s, band: { ...s.band, members: [...s.band.members, a.member] } };
+}
+
+export function addSong(s: GameState, a: { song: SongRecord }): GameState {
+  return { ...s, songs: [...s.songs, a.song] };
+}
+
+export function addRecording(s: GameState, a: { recording: RecordingRecord }): GameState {
+  return { ...s, recordings: [...s.recordings, a.recording] };
+}
+
+export function adjustCash(s: GameState, a: { delta: number }): GameState {
+  return { ...s, cash: s.cash + a.delta };
+}
+
+/** Uses one action at a hub. With none left it returns the state unchanged (see canSpendAction). */
+export function spendAction(s: GameState, a: { hub: Hub }): GameState {
+  if (!canSpendAction(s, a.hub)) return s;
+  return { ...s, actionsLeft: { ...s.actionsLeft, [a.hub]: s.actionsLeft[a.hub] - 1 } };
+}
+
+export const canSpendAction = (s: GameState, hub: Hub): boolean => s.actionsLeft[hub] > 0;
+
+/** g15: pays for a promo (a video or a local radio session) for a self-released single. Unchanged if it can't be booked. */
+export function bookPromo(s: GameState, a: { kind: PromoKind; releaseId: string }): GameState {
+  return bookPromoRules(s, a).state;
+}
+
+export interface AdvanceWeekArgs {
+  /** the weekly hype wobble is a whole number from -hypeWobble to +hypeWobble (0 for none) */
+  hypeWobble: number;
+  actionsPerHub: number;
+}
+
+/**
+ * Ends the week: pays the wages, nudges hype by a seeded amount, rolls the chart on, refills the
+ * actions and writes the week into the log. This is the plain skeleton; the week resolver (g03)
+ * grows it, and every draw it adds must come from streamFor.
+ */
+export function advanceWeek(s: GameState, a: AdvanceWeekArgs): GameState {
+  const wages = s.band.members.reduce((sum, m) => sum + m.weeklyWage, 0);
+  const wobble = intIn(streamFor(s, 'hype-wobble'), -a.hypeWobble, a.hypeWobble);
+  const hype = clamp(s.band.hype + wobble, 0, 100);
+  const cash = s.cash - wages;
+  return {
+    ...s,
+    week: s.week + 1,
+    cash,
+    band: { ...s.band, hype },
+    chart: { thisWeek: s.chart.thisWeek, lastWeek: s.chart.thisWeek },
+    actionsLeft: filledActions(a.actionsPerHub),
+    log: [
+      ...s.log,
+      { week: s.week, cashBefore: s.cash, cashAfter: cash, wagesPaid: wages, hypeDelta: hype - s.band.hype, notes: [] },
+    ],
+  };
+}
+
+// ---- Registry, so an action list can be plain data (tests, bots, replays) ----
+
+export const ACTIONS = {
+  setBandName,
+  addMember,
+  addSong,
+  addRecording,
+  adjustCash,
+  spendAction,
+  bookPromo,
+  advanceWeek,
+} as const;
+
+export type ActionName = keyof typeof ACTIONS;
+
+export type ActionCall = {
+  [K in ActionName]: { type: K; args: Parameters<(typeof ACTIONS)[K]>[1] };
+}[ActionName];
+
+export function applyAction(s: GameState, call: ActionCall): GameState {
+  const fn = ACTIONS[call.type] as (s: GameState, a: unknown) => GameState;
+  return fn(s, call.args);
+}
+
+export const applyActions = (s: GameState, calls: readonly ActionCall[]): GameState =>
+  calls.reduce(applyAction, s);
+
+// ---- The store ----
+
+export interface Store {
+  /** The state as a Preact signal, so components that read `.value` re-render on change. */
+  readonly state: ReadonlySignal<GameState>;
+  get(): GameState;
+  /** Calls fn whenever the state changes. Returns the unsubscribe function. */
+  subscribe(fn: (s: GameState) => void): () => void;
+  dispatch(call: ActionCall): GameState;
+  /** Swap the whole state, for load and new game. Does not count as an Advance Week. */
+  replace(s: GameState): void;
+}
+
+export interface StoreOptions {
+  /** Called after every dispatch that moved the week on. The app hooks autosave in here. */
+  onWeekAdvanced?: (s: GameState) => void;
+}
+
+export function createStore(initial: GameState, opts: StoreOptions = {}): Store {
+  const state = signal(initial);
+  return {
+    state,
+    get: () => state.peek(),
+    subscribe(fn) {
+      let first = true;   // a signal calls back at once with the current value; callers only want changes
+      return state.subscribe((s) => {
+        if (first) { first = false; return; }
+        fn(s);
+      });
+    },
+    dispatch(call) {
+      const before = state.peek();
+      const after = applyAction(before, call);
+      if (after !== before) {
+        state.value = after;
+        if (after.week !== before.week) opts.onWeekAdvanced?.(after);
+      }
+      return after;
+    },
+    replace(s) {
+      state.value = s;
+    },
+  };
+}

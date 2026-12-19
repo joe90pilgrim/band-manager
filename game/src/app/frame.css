@@ -1,0 +1,128 @@
+/* The frame of a run (g10): title, briefing, week summary, ending, saves and the Advance Week bar. */
+
+.frame-screen { display: flex; flex-direction: column; gap: 14px; }
+.frame-sub {
+  margin: 8px 0 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.big-stamp { font-size: 3.4rem; line-height: 0.95; align-self: flex-start; transform: rotate(-2deg); }
+.title-screen { padding-top: 40px; }
+.title-buttons { display: flex; flex-direction: column; gap: 12px; }
+.title-buttons .btn { min-height: 52px; font-size: 1.3rem; }
+.frame-actions { display: flex; gap: 10px; margin-top: 8px; }
+.menu-list { display: flex; flex-direction: column; gap: 10px; }
+
+/* The patron's letter and the ending card */
+.letter {
+  padding: 16px;
+  border: var(--border);
+  background: #f6f1e3;
+  box-shadow: 5px 5px 0 var(--ink);
+  line-height: 1.45;
+}
+.letter p { margin: 0 0 10px; }
+.letter-from { font-family: var(--font-display); font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
+.goal-list { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.ending[data-result='won'] .stamp { background: var(--tape); }
+.ending[data-result='lost'] .stamp { background: var(--ink); color: var(--paper); }
+.end-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
+.end-stats div { padding: 8px 10px; border: 2px solid var(--ink); background: #f6f1e3; }
+.end-stats dt { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.7; }
+.end-stats dd { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; }
+
+/* Advance Week bar */
+.advance-bar {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  padding: 6px 8px;
+  border-top: var(--border);
+  background: var(--paper-dark);
+}
+.menu-btn { flex: 0 0 auto; }
+.stamp-btn {
+  flex: 1;
+  min-height: 52px;
+  border: 3px solid var(--accent);
+  border-radius: 2px;
+  background: var(--paper);
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  transform: rotate(-1deg);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.stamp-btn:active { transform: rotate(-1deg) translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+
+/* Week summary cards */
+.summary .card-count { margin: 0; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.zine-card {
+  padding: 14px;
+  border: var(--border);
+  background: #f6f1e3;
+  box-shadow: 5px 5px 0 var(--ink);
+  transform: rotate(var(--tilt, 0deg));
+  touch-action: pan-y;
+  user-select: none;
+}
+.zine-card h2 {
+  margin: -26px 0 10px;
+  display: inline-block;
+  padding: 2px 12px;
+  background: var(--tape);
+  color: var(--tape-ink);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.3rem;
+  text-transform: uppercase;
+  transform: rotate(-2deg);
+}
+.summary.list .zine-card { transform: none; margin-top: 20px; }
+.summary.stack .zine-card { margin-top: 14px; }
+.line-list { margin: 0; padding-left: 18px; display: grid; gap: 8px; line-height: 1.4; }
+.money-rows { margin: 0; display: grid; gap: 6px; }
+.money-rows div { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dotted var(--ink-soft); padding-bottom: 4px; }
+.money-rows dt { opacity: 0.8; }
+.money-rows dd { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; }
+.money-rows .total { border-bottom: 0; border-top: 2px solid var(--ink); padding-top: 6px; }
+.money-rows[data-negative='true'] div:nth-last-child(2) dd { color: var(--accent); }
+
+/* Objectives */
+.objective-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.objective { padding: 10px; border: 2px solid var(--ink); background: #f6f1e3; display: grid; gap: 6px; }
+.objective h3 { margin: 0; font-family: var(--font-display); font-size: 1.15rem; text-transform: uppercase; }
+.objective-facts { margin: 0; display: flex; gap: 16px; flex-wrap: wrap; }
+.objective-facts dt { font-size: 0.7rem; text-transform: uppercase; opacity: 0.7; }
+.objective-facts dd { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; }
+.bar { height: 14px; border: 2px solid var(--ink); background: var(--paper); }
+.bar span { display: block; height: 100%; background: var(--accent); }
+
+/* Saves */
+.slot-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.slot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px; border: 2px solid var(--ink); background: #f6f1e3; }
+.slot-info { display: grid; gap: 2px; min-width: 0; }
+.slot-info strong { font-family: var(--font-display); text-transform: uppercase; font-size: 1.1rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .zine-card, .stamp-btn, .big-stamp { transform: none; }
+}
+
+/* The "new version" toast (install.ts). Sits above the tab bar, never covers the Advance button's row. */
+.update-toast {
+  position: fixed; left: 8px; right: 8px; bottom: calc(150px + env(safe-area-inset-bottom));
+  max-width: 414px; margin: 0 auto; z-index: 50;
+  display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+  background: #111; color: #ece6d6; border: 2px solid #ece6d6;
+}
+.update-toast span { flex: 1 1 auto; }
+.update-toast button { min-height: 44px; min-width: 44px; padding: 0 12px; font: inherit; cursor: pointer; }
+
+.credits-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.credits-list li { overflow-wrap: anywhere; font-size: 0.95rem; }

@@ -1,0 +1,97 @@
+{
+ "page loads without errors": {
+  "ok": true,
+  "errors": []
+ },
+ "decoded memory per song is under 35 MB (notes bank for the style plus the drum parts and vocal items used)": {
+  "ok": true,
+  "punk": {
+   "worstMB": 24.5,
+   "hybridMB": 9.6,
+   "notesMB": 14.9
+  },
+  "rock": {
+   "worstMB": 24.8,
+   "hybridMB": 9.9,
+   "notesMB": 14.9
+  },
+  "metal": {
+   "worstMB": 22.3,
+   "hybridMB": 7.4,
+   "notesMB": 14.9
+  },
+  "pop": {
+   "worstMB": 26.8,
+   "hybridMB": 8.6,
+   "notesMB": 16.4
+  },
+  "indie": {
+   "worstMB": 28.4,
+   "hybridMB": 11.5,
+   "notesMB": 16.4
+  }
+ },
+ "no clicks at beat seams, groove changes, fills, hits, drop-outs or sloppy playing (a hard cut is caught)": {
+  "ok": true,
+  "worstHfBurstDb": {
+   "rock drums": -70.1,
+   "rock vocals": -69.7,
+   "pop drums": -70.4,
+   "pop vocals": -53.8
+  },
+  "sloppyDb": -71.5,
+  "hardCutDb": -37.8
+ },
+ "skill 35 under pressure is measurably sloppier than skill 90 in the studio": {
+  "ok": true,
+  "drumOnsetTimingSdMs": {
+   "skill90_studio": 3.0,
+   "skill35_bigGig": 11.4
+  },
+  "vocalDetuneSdCents": {
+   "skill90_studio": 1.3,
+   "skill35_bigGig": 8.7
+  },
+  "vocalHitsMissed": {
+   "skill90_studio": 0,
+   "skill35_bigGig": 2
+  },
+  "beatsAndNotesDropped": {
+   "skill90_studio": 0,
+   "skill35_bigGig": 89
+  }
+ },
+ "songs end with a ringing hit that fades to silence, no clipping, at most 60 s": {
+  "ok": true,
+  "punk/1": {
+   "seconds": 45.4,
+   "ring05sDb": -12.399999618530273,
+   "lastFrameDbFS": -97.9000015258789,
+   "peak": 0.956
+  },
+  "rock/2": {
+   "seconds": 57.9,
+   "ring05sDb": -19.700000762939453,
+   "lastFrameDbFS": -100.0,
+   "peak": 0.607
+  },
+  "metal/3": {
+   "seconds": 45.5,
+   "ring05sDb": -14.399999618530273,
+   "lastFrameDbFS": -116.30000305175781,
+   "peak": 0.657
+  },
+  "pop/4": {
+   "seconds": 46.8,
+   "ring05sDb": -14.0,
+   "lastFrameDbFS": -119.69999694824219,
+   "peak": 0.97
+  },
+  "indie/5": {
+   "seconds": 54.3,
+   "ring05sDb": -13.100000381469727,
+   "lastFrameDbFS": -120.0,
+   "peak": 0.97
+  }
+ }
+}

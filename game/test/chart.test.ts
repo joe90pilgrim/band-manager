@@ -1,0 +1,364 @@
+// chart.test.ts -- g09: the Top 40, what a single sells, the money, and the magazine reviews.
+
+import { describe, it, expect } from 'vitest';
+import en from '../src/content/en.json';
+import tuning from '../src/content/tuning.json';
+import { newGame } from '../src/state/store';
+import type { BandMember, GameState, GenreStyle, Release, RecordingInfo } from '../src/state/types';
+import { advanceWeek, type WeekContext } from '../src/sim/advanceWeek';
+import type { SaleEvent, WeekEvent } from '../src/sim/events';
+import {
+  CHART_RULES as C, buildChart, decayCurve, gigMomentum, labelMarketing, movement, playerUnits, radioAirplay, rivalSingles,
+  rivalUnits,
+} from '../src/sim/chart';
+import {
+  MAGAZINE_RULES as M, attitudeScore, hypeFromStars, publishReviews, reviewScore, starsFor,
+} from '../src/sim/magazines';
+import { LABEL_RULES } from '../src/sim/labels';
+
+const WEEK: WeekContext = {
+  tuning: { actionsPerHub: { band: 2, studio: 2, release: 1, gigs: 2, prFixer: 1 }, overheadsPerWeek: 50, hypeDecayPerWeek: 2, minBandMembers: 3, bandCollapseWeeks: 2 },
+  scenario: { turnLimitWeeks: 400, objectives: [{ id: 'cash', kind: 'CASH_TARGET', target: 1e12 }] },
+};
+
+const member = (id: string, star = 50): BandMember => ({
+  id, name: `Member ${id}`, role: 'guitar', primaryStyle: 'rock', skill: 60, starQuality: star, ego: 40, stamina: 70, mood: 60,
+  weeklyWage: 0, traits: [], favoriteGift: 'coffee',
+});
+
+interface Setup {
+  seed: number;
+  hit: number;
+  hype: number;
+  /** a label id from tuning, or null for a self-release */
+  label: string | null;
+  style?: GenreStyle;
+  technical?: number;
+  production?: number;
+  releaseWeek?: number;
+  life?: number;
+  cash?: number;
+}
+
+/** A band with one single already scheduled; no studio needed, so a seed sweep stays fast. */
+function withSingle(a: Setup): GameState {
+  const base = newGame({ seed: a.seed, scenarioId: 'first-steps', bandName: 'The Test Pilots', style: 'rock', cash: a.cash ?? 1000, actionsPerHub: 0 });
+  const info: RecordingInfo = {
+    recordingId: 'rec-1', songId: 'song-1', bookingId: 'b1', studioTier: 'indie', week: 1, takeId: 't1',
+    technicalScore: a.technical ?? 6, productionScore: a.production ?? 6, hitPotential: a.hit, styleTag: a.style ?? 'rock', mixLevels: {},
+  };
+  const support = a.label ? LABEL_RULES.labels[a.label].marketingSupport : tuning.labels.selfRelease.marketingSupport;
+  const rate = a.label ? LABEL_RULES.labels[a.label].royaltyRate : 1;
+  const releaseWeek = a.releaseWeek ?? 2;
+  const release: Release = {
+    id: 'release-1', recordingIds: ['rec-1'], type: 'single', title: 'Test Single', labelId: a.label ?? 'self', coverAppeal: 0,
+    releaseWeek, totalSales: 0, weeklySales: 0, peakChartPos: null, currentChartPos: null, hype: 0,
+    lastWeek: releaseWeek + (a.life ?? 8) - 1, royaltyRate: rate, marketingSupport: support,
+  };
+  return {
+    ...base,
+    band: { ...base.band, members: [member('a'), member('b'), member('c')], hype: a.hype },
+    recordingInfo: { 'rec-1': info },
+    releases: [release],
+  };
+}
+
+/** Runs weeks until the given one has been resolved; returns every state and the events of each week. */
+function play(s0: GameState, weeks: number): { states: GameState[]; events: WeekEvent[][] } {
+  const states = [s0];
+  const events: WeekEvent[][] = [];
+  let s = s0;
+  for (let i = 0; i < weeks; i++) {
+    const out = advanceWeek(s, WEEK);
+    s = out.state;
+    states.push(s);
+    events.push(out.summary.events);
+  }
+  return { states, events };
+}
+
+const peakOf = (s: GameState): number | null => s.releases[0].peakChartPos;
+
+// ---- The chart itself ----
+
+describe('the chart', () => {
+  it('is deterministic: the same seed and actions give the same Top 40 every week', () => {
+    const a = play(withSingle({ seed: 7, hit: 70, hype: 40, label: 'voltage' }), 12);
+    const b = play(withSingle({ seed: 7, hit: 70, hype: 40, label: 'voltage' }), 12);
+    expect(b.states.map((s) => s.chart)).toEqual(a.states.map((s) => s.chart));
+    expect(JSON.stringify(b.states[12])).toBe(JSON.stringify(a.states[12]));
+    const other = play(withSingle({ seed: 8, hit: 70, hype: 40, label: 'voltage' }), 12);
+    expect(other.states[5].chart.thisWeek).not.toEqual(a.states[5].chart.thisWeek);
+  });
+
+  it('a rival single is the same however you get to the week', () => {
+    expect(rivalSingles(11, 30)).toEqual(rivalSingles(11, 30));
+    // singles out between weeks 19 and 29 and still on sale in 30 are the same whichever week you ask from
+    const here = rivalSingles(11, 30).filter((x) => x.releaseWeek <= 29);
+    const before = rivalSingles(11, 29).filter((x) => x.releaseWeek >= 19 && x.lastWeek >= 30);
+    expect(here.map((x) => x.id).sort()).toEqual(before.map((x) => x.id).sort());
+  });
+
+  it('is full from the first week, with 40 rows, best first, and 30 rival acts to draw from', () => {
+    expect(C.rivals).toHaveLength(30);
+    const { states } = play(withSingle({ seed: 3, hit: 50, hype: 20, label: null }), 1);
+    const chart = states[1].chart;
+    expect(chart.thisWeek).toHaveLength(40);
+    expect(chart.thisWeek.map((e) => e.position)).toEqual(Array.from({ length: 40 }, (_, i) => i + 1));
+    const units = chart.thisWeek.map((e) => e.weeklySales);
+    expect(units).toEqual([...units].sort((x, y) => y - x));
+    expect(chart.lastWeek.length).toBeGreaterThan(0);
+  });
+
+  it('puts the band single on the chart with its peak, and rolls last week along', () => {
+    const { states } = play(withSingle({ seed: 5, hit: 85, hype: 60, label: 'voltage' }), 6);
+    const first = states[1].releases[0];               // week 1: not out yet
+    expect(first.currentChartPos).toBeNull();
+    const out = states[2].releases[0];                 // week 2 resolved: on sale
+    expect(out.currentChartPos).not.toBeNull();
+    expect(out.peakChartPos).toBe(out.currentChartPos);
+    for (let i = 3; i <= 6; i++) {
+      expect(states[i].chart.lastWeek).toEqual(states[i - 1].chart.thisWeek);
+      const r = states[i].releases[0];
+      if (r.currentChartPos !== null) expect(r.peakChartPos).toBeLessThanOrEqual(r.currentChartPos);
+    }
+  });
+
+  it('marks a new entry, then shows moves from last week', () => {
+    const { states } = play(withSingle({ seed: 5, hit: 85, hype: 60, label: 'voltage' }), 4);
+    const entry = states[2].chart.thisWeek.find((e) => e.releaseId === 'release-1');
+    expect(entry?.status).toBe('new');
+    const next = states[3].chart.thisWeek.find((e) => e.releaseId === 'release-1');
+    if (next) {
+      expect(next.status).toBeUndefined();
+      expect(['up', 'down', 'same']).toContain(movement(next, states[3].chart.lastWeek));
+    }
+    expect(movement(entry!, states[2].chart.lastWeek)).toBeNull();
+  });
+
+  it('calls a single that drops out and comes back a re-entry', () => {
+    const s = withSingle({ seed: 2, hit: 85, hype: 60, label: 'voltage' });
+    const week3 = { ...s, week: 5, releases: [{ ...s.releases[0], releaseWeek: 4, peakChartPos: 12, currentChartPos: null, lastWeek: 11 }] };
+    const chart = buildChart(week3, [], C);
+    expect(chart.find((e) => e.releaseId === 'release-1')?.status).toBe('reentry');
+  });
+
+  it('a single ends its run: no sales and no chart place after its last week', () => {
+    const { states } = play(withSingle({ seed: 5, hit: 85, hype: 60, label: 'voltage', life: 6 }), 10);
+    const r = states[10].releases[0];                  // week 9 resolved; the run was weeks 2-7
+    expect(r.currentChartPos).toBeNull();
+    expect(r.weeklySales).toBe(0);
+    expect(r.totalSales).toBe(states[8].releases[0].totalSales);
+  });
+
+  it('shows the pieces of the formula: decay, marketing, radio and gig momentum', () => {
+    expect(decayCurve(C, 0)).toBe(1);
+    expect(decayCurve(C, 2)).toBeCloseTo(0.85 * 0.85, 12);
+    expect(labelMarketing(C, 0)).toBe(1);
+    expect(labelMarketing(C, 12)).toBeCloseTo(1.6, 12);
+    expect(radioAirplay(null)).toBe(0);
+    expect(radioAirplay(1)).toBeGreaterThan(radioAirplay(20));
+    expect(radioAirplay(20)).toBeGreaterThan(radioAirplay(40));
+    expect(radioAirplay(40)).toBeGreaterThan(0);
+
+    const s = withSingle({ seed: 1, hit: 60, hype: 30, label: null });
+    expect(gigMomentum(s)).toBe(0);
+    const gig = (id: string, week: number, score: number) => ({
+      id, week, kind: 'gig' as const, result: { finalReviewOutOf10: score } as never,
+    });
+    const played = { ...s, week: 6, bookings: [gig('g1', 3, 8), gig('g2', 4, 9), gig('g3', 5, 7), gig('old', 1, 10), gig('bad', 2, 2)] };
+    // the last three within six weeks: 7, 9 and 8, so 2 + 4 + 3 points over a 5 night, a third of 25 each
+    expect(gigMomentum(played)).toBeCloseTo((25 * 9) / 3, 10);
+  });
+
+  it('more hype, a better recording and a label each sell more', () => {
+    const at = (a: Partial<Setup>) => playerUnits({ ...withSingle({ seed: 4, hit: 50, hype: 30, label: null, ...a }), week: 2 }, withSingle({ seed: 4, hit: 50, hype: 30, label: null, ...a }).releases[0]);
+    expect(at({ hype: 60 })).toBeGreaterThan(at({}));
+    expect(at({ hit: 80 })).toBeGreaterThan(at({}));
+    expect(at({ label: 'megacorp' })).toBeGreaterThan(at({}));
+  });
+
+  it('rival units follow the same decay', () => {
+    const single = rivalSingles(9, 20).find((x) => x.releaseWeek <= 18 && x.lastWeek >= 20)!;
+    const a = rivalUnits(9, single.releaseWeek, single);
+    const b = rivalUnits(9, single.releaseWeek + 2, single);
+    expect(b).toBeLessThan(a);
+  });
+});
+
+// ---- The sweeps ----
+
+describe('seed sweeps', () => {
+  const SEEDS = 200;
+  const WEEKS = 12;
+  const sweep = (a: Omit<Setup, 'seed'>) => {
+    let top20 = 0, charted = 0;
+    const peaks: number[] = [];
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      const { states } = play(withSingle({ seed, ...a }), WEEKS);
+      const peak = peakOf(states[WEEKS]);
+      if (peak !== null) { charted += 1; peaks.push(peak); }
+      if (peak !== null && peak <= C.top20) top20 += 1;
+    }
+    peaks.sort((x, y) => x - y);
+    return { top20: top20 / SEEDS, charted: charted / SEEDS, medianPeak: peaks[Math.floor(peaks.length / 2)] ?? null, best: peaks[0] ?? null };
+  };
+
+  it('a strong release (hit 80, mid label, hype 50) peaks in the Top 20 in over 60% of 200 seeds', () => {
+    const r = sweep({ hit: 80, hype: 50, label: 'voltage' });
+    expect(r.top20).toBeGreaterThan(0.6);
+  });
+
+  it('a weak release (hit 30, no label, hype 10) almost never charts', () => {
+    const r = sweep({ hit: 30, hype: 10, label: null });
+    expect(r.charted).toBeLessThan(0.05);
+  });
+});
+
+// ---- Money ----
+
+describe('money', () => {
+  const sales = (events: WeekEvent[]): SaleEvent[] => events.filter((e): e is SaleEvent => e.type === 'sale');
+
+  it('adds up week by week: cash moves by the paid royalty less the week\'s costs', () => {
+    const s0 = withSingle({ seed: 6, hit: 80, hype: 50, label: null, cash: 5000 });
+    const { states, events } = play(s0, 12);
+    let total = 0;
+    for (let i = 0; i < 12; i++) {
+      const wage = events[i].find((e) => e.type === 'wage');
+      const costs = wage && wage.type === 'wage' ? wage.total : 0;
+      const paid = sales(events[i]).reduce((sum, e) => sum + (e.paid ?? 0), 0);
+      expect(states[i + 1].cash - states[i].cash).toBeCloseTo(paid - costs, 6);
+      for (const e of sales(events[i])) {
+        expect(e.revenue).toBeCloseTo(e.copies * C.pricePerUnit, 6);
+        expect(e.share).toBeCloseTo(e.revenue, 6);     // a self-release keeps everything
+        expect(e.paid).toBeCloseTo(e.revenue, 6);
+        total += e.copies;
+      }
+    }
+    expect(total).toBeGreaterThan(0);
+    expect(states[12].releases[0].totalSales).toBe(total);
+  });
+
+  it('recoups the advance first: nothing reaches the band until it is paid back', () => {
+    const advance = 800;
+    const s0 = withSingle({ seed: 6, hit: 80, hype: 50, label: 'voltage', cash: 5000 });
+    const signed: GameState = {
+      ...s0,
+      labelDeal: { labelId: 'voltage', signedWeek: 1, advance, royaltyRate: 0.2, weeksLeft: 12, recordingId: 'rec-1', marketingSupport: 5, recouped: 0 },
+    };
+    const { states, events } = play(signed, 12);
+    let recouped = 0, paidOut = 0, share = 0;
+    for (let i = 0; i < 12; i++) {
+      for (const e of sales(events[i])) {
+        expect(e.share).toBeCloseTo(e.revenue * 0.2, 6);
+        expect(e.recouped! + e.paid!).toBeCloseTo(e.share!, 6);
+        if (recouped < advance - 1e-6) expect(e.paid! + e.recouped!).toBeCloseTo(e.share!, 6);
+        if (recouped + 1e-6 < advance) expect(e.paid! === 0 || recouped + e.recouped! >= advance - 1e-6).toBe(true);
+        recouped += e.recouped!; paidOut += e.paid!; share += e.share!;
+      }
+      expect(states[i + 1].labelDeal?.recouped ?? recouped).toBeCloseTo(Math.min(recouped, advance), 6);
+    }
+    expect(recouped).toBeLessThanOrEqual(advance + 1e-6);
+    expect(share).toBeCloseTo(recouped + paidOut, 6);
+  });
+});
+
+// ---- Magazines ----
+
+describe('magazine reviews', () => {
+  const qm = M.magazines.find((m) => m.id === 'queue')!;
+  const nme = M.magazines.find((m) => m.id === 'en-em-y')!;
+  const input = (style: GenreStyle) => ({ technical: 6, production: 6, hitPotential: 60, style, hype: 50, members: [member('a'), member('b')] });
+
+  it('every score from 0 to 10 gives a rating from 1 to 5, and the rating never falls as the score rises', () => {
+    let last = 0;
+    for (let i = 0; i <= 100; i++) {
+      const stars = starsFor(i / 10, M.starThresholds);
+      expect(stars).toBeGreaterThanOrEqual(1);
+      expect(stars).toBeLessThanOrEqual(5);
+      expect(stars).toBeGreaterThanOrEqual(last);
+      last = stars;
+    }
+    expect(starsFor(0, M.starThresholds)).toBe(1);
+    expect(starsFor(10, M.starThresholds)).toBe(5);
+    for (const mag of M.magazines) for (const hit of [0, 50, 100]) for (const t of [0, 5, 10]) {
+      const score = reviewScore(mag, { ...input('rock'), technical: t, production: t, hitPotential: hit });
+      expect(score).toBeGreaterThanOrEqual(0);
+      expect(score).toBeLessThanOrEqual(10);
+      expect(starsFor(score, M.starThresholds)).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it('The En-em-y rates a punk or indie single above a pop one of equal quality; Queue does the opposite', () => {
+    expect(reviewScore(nme, input('punk'))).toBeGreaterThan(reviewScore(nme, input('pop')));
+    expect(reviewScore(nme, input('indie'))).toBeGreaterThan(reviewScore(nme, input('pop')));
+    expect(reviewScore(qm, input('pop'))).toBeGreaterThan(reviewScore(qm, input('punk')));
+    expect(reviewScore(qm, input('pop'))).toBeGreaterThan(reviewScore(qm, input('indie')) - 1e-9);
+    // and it is enough to move a rating when the song sits on a line
+    let flipped = false;
+    for (let hit = 0; hit <= 100; hit += 1) {
+      const a = { ...input('punk'), hitPotential: hit }, b = { ...input('pop'), hitPotential: hit };
+      if (starsFor(reviewScore(nme, a), M.starThresholds) > starsFor(reviewScore(nme, b), M.starThresholds)) flipped = true;
+    }
+    expect(flipped).toBe(true);
+  });
+
+  it('uses the recording\'s technical and production scores and hit potential, and The En-em-y also attitude', () => {
+    expect(reviewScore(qm, { ...input('rock'), technical: 9 })).toBeGreaterThan(reviewScore(qm, { ...input('rock'), technical: 3 }));
+    expect(reviewScore(qm, { ...input('rock'), production: 9 })).toBeGreaterThan(reviewScore(qm, { ...input('rock'), production: 3 }));
+    expect(reviewScore(qm, { ...input('rock'), hitPotential: 90 })).toBeGreaterThan(reviewScore(qm, { ...input('rock'), hitPotential: 30 }));
+    expect(reviewScore(nme, { ...input('rock'), hype: 90 })).toBeGreaterThan(reviewScore(nme, { ...input('rock'), hype: 10 }));
+    expect(reviewScore(qm, { ...input('rock'), hype: 90 })).toBe(reviewScore(qm, { ...input('rock'), hype: 10 }));
+    expect(attitudeScore(50, [{ starQuality: 90 }])).toBeGreaterThan(attitudeScore(50, [{ starQuality: 10 }]));
+  });
+
+  it('stars move hype: three is level, and one star costs hype', () => {
+    expect(hypeFromStars(qm, 3)).toBe(0);
+    expect(hypeFromStars(qm, 5)).toBe(2 * qm.hypePerStar);
+    expect(hypeFromStars(nme, 1)).toBe(-2 * nme.hypePerStar);
+  });
+
+  it('come out reviewDelayWeeks after release, once each, and are the same for a seed', () => {
+    const play1 = () => play(withSingle({ seed: 21, hit: 70, hype: 40, label: 'voltage' }), 6);
+    const a = play1(), b = play1();
+    expect(b.states[6].releases[0].reviews).toEqual(a.states[6].releases[0].reviews);
+    const reviews = (i: number) => a.events[i].filter((e) => e.type === 'magazineReview');
+    // released in week 2: The En-em-y a week later (week 3), Queue two weeks later (week 4)
+    expect(reviews(0)).toHaveLength(0);
+    expect(reviews(1)).toHaveLength(0);
+    expect(reviews(2).map((e) => e.type === 'magazineReview' && e.magazineId)).toEqual(['en-em-y']);
+    expect(reviews(3).map((e) => e.type === 'magazineReview' && e.magazineId)).toEqual(['queue']);
+    expect(reviews(4)).toHaveLength(0);
+    expect(a.states[6].releases[0].reviews).toHaveLength(2);
+  });
+
+  it('their hype change reaches the band and the sales', () => {
+    const s = withSingle({ seed: 21, hit: 70, hype: 40, label: 'voltage' });
+    const week = { ...s, week: 3 };
+    const out = publishReviews(week);
+    const delta = out.events.filter((e) => e.type === 'magazineReview').reduce((sum, e) => sum + (e.type === 'magazineReview' ? e.hypeDelta : 0), 0);
+    expect(out.state.band.hype).toBe(Math.min(100, Math.max(0, 40 + delta)));
+    expect(out.state.releases[0].reviews).toHaveLength(1);
+    // a panned single sells less than a praised one
+    const sold = (stars: number) => playerUnits({ ...week, band: { ...week.band, hype: 40 } }, { ...week.releases[0], reviews: [{ magazineId: 'queue', week: 3, score: 5, stars, lineId: '' }] });
+    expect(sold(5)).toBeGreaterThan(sold(1));
+  });
+
+  it('every line used exists in en.json, for that magazine and rating', () => {
+    const ids = new Set(en.songReviews.map((l) => l.id));
+    for (let seed = 1; seed <= 60; seed++) for (const style of ['rock', 'pop', 'punk', 'indie', 'metal'] as const) {
+      const hit = (seed * 13) % 101;
+      const s = { ...withSingle({ seed, hit, hype: (seed * 7) % 100, label: null, style, technical: (seed % 11), production: ((seed * 3) % 11) }), week: 6 };
+      for (const e of publishReviews(s).events) {
+        if (e.type !== 'magazineReview') continue;
+        expect(ids.has(e.lineId), e.lineId).toBe(true);
+        const line = en.songReviews.find((l) => l.id === e.lineId)!;
+        expect(line.magazine).toBe(e.magazineId);
+        expect(line.rating).toBe(e.stars);
+        expect(e.stars).toBeGreaterThanOrEqual(1);
+        expect(e.stars).toBeLessThanOrEqual(5);
+      }
+    }
+  });
+});

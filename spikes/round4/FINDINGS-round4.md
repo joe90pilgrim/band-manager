@@ -1,5 +1,7 @@
 # Rock Manager remake: music spike, round 4 findings (real loops)
 
+**Status update (m7):** signed off by ear; the hybrid engine (v5) is now the game's default generator. The locked spec is `SPEC-music-system.md` at the repo root.
+
 Date: 6 Dec 2026 · Status: for review by ear · Follows `../spikes/spike-4/brief.md` and `../round3/FINDINGS-round3.md`
 
 ## 1. Summary

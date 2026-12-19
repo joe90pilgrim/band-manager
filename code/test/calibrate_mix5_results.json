@@ -1,0 +1,83 @@
+{
+ "metal": {
+  "delta": {
+   "drums": 0.2,
+   "bass": 0.3,
+   "rhythm": 0.0,
+   "lead": 0.2,
+   "keys": 0.1,
+   "vocal": 0.3
+  },
+  "loudnessVsC": -0.0,
+  "peak": 0.647,
+  "limiterGR(avg,max)": [
+   0.02,
+   3.8
+  ]
+ },
+ "punk": {
+  "delta": {
+   "drums": -0.1,
+   "bass": -0.4,
+   "rhythm": 0.0,
+   "lead": 0.2,
+   "keys": -0.4,
+   "vocal": -0.3
+  },
+  "loudnessVsC": -0.1,
+  "peak": 0.954,
+  "limiterGR(avg,max)": [
+   0.03,
+   3.8
+  ]
+ },
+ "rock": {
+  "delta": {
+   "drums": -0.1,
+   "bass": 0.0,
+   "rhythm": 0.0,
+   "lead": 0.2,
+   "keys": 0.0,
+   "vocal": -0.1
+  },
+  "loudnessVsC": -0.2,
+  "peak": 0.596,
+  "limiterGR(avg,max)": [
+   0.03,
+   3.8
+  ]
+ },
+ "indie": {
+  "delta": {
+   "drums": 0.2,
+   "bass": 0.2,
+   "rhythm": 0.0,
+   "lead": 0.1,
+   "keys": 0.1,
+   "vocal": -0.2,
+   "backing": -0.4
+  },
+  "loudnessVsC": -0.0,
+  "peak": 0.965,
+  "limiterGR(avg,max)": [
+   0.03,
+   3.8
+  ]
+ },
+ "pop": {
+  "delta": {
+   "drums": 0.1,
+   "bass": -0.2,
+   "rhythm": 0.0,
+   "lead": -0.2,
+   "keys": -0.1,
+   "vocal": 0.2
+  },
+  "loudnessVsC": 0.3,
+  "peak": 0.97,
+  "limiterGR(avg,max)": [
+   0.03,
+   3.8
+  ]
+ }
+}

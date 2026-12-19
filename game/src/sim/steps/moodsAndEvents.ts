@@ -1,0 +1,137 @@
+// Step 6: member moods and random backstage events (SPEC-gameplay.md section 4.1).
+//
+// Mood rises with paid wages, good reviews, chart climbs and rest weeks. It falls with unpaid wages, bad
+// reviews, overwork and ego clashes, and it drifts back towards its starting level. A member below the
+// low-mood line may miss a rehearsal or quit. Then chemistry is worked out, a bit of gossip may happen,
+// and every fourth week the hire market gets a fresh set of faces.
+//
+// Every random draw comes from streamFor(state, purpose, id).
+
+import type { WeekStep } from '../advanceWeek';
+import type { WeekEvent, WageEvent, GigReviewEvent, ChartMoveEvent } from '../events';
+import type { BandMember } from '../../state/types';
+import { intIn, streamFor } from '../../state/rng';
+import { BAND_RULES, chemistryOf, clashPairs, generateHirePool, type BandRules } from '../band';
+
+const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
+
+type Flags = Pick<BandMember, 'resting' | 'nextGigPenalty' | 'missedRehearsal'>;
+
+/** Copy a member with some temporary flags switched on or off. `undefined` removes the key (saves never hold undefined). */
+function withFlags(m: BandMember, patch: { [K in keyof Flags]?: Flags[K] | undefined }): BandMember {
+  const out: BandMember = { ...m };
+  for (const key of Object.keys(patch) as (keyof Flags)[]) {
+    if (patch[key] === undefined) delete out[key];
+    else (out as unknown as Record<string, unknown>)[key] = patch[key];
+  }
+  return out;
+}
+
+interface Part { key: string; delta: number }
+
+export function makeMoodsAndEvents(rules: BandRules): WeekStep {
+  const { band: bt, mood: mt } = rules;
+  const w = bt.weekly;
+
+  return (state, ctx) => {
+    const events: WeekEvent[] = [];
+
+    // What happened earlier this week
+    const wage = ctx.events.find((e): e is WageEvent => e.type === 'wage');
+    const unpaid = !!wage && wage.cashAfter < 0;
+    const reviews = ctx.events.filter((e): e is GigReviewEvent => e.type === 'gigReview');
+    const goodReviews = reviews.filter((e) => e.review.finalReviewOutOf10 >= w.goodReviewScore).length;
+    const badReviews = reviews.filter((e) => e.review.finalReviewOutOf10 <= w.badReviewScore).length;
+    const climbed = ctx.events.some((e): e is ChartMoveEvent => e.type === 'chartMove' && e.to !== null && (e.from === null || e.to < e.from));
+    const sessions = state.bookings.filter((b) => b.week === state.week).length;
+    const clashing = new Set(
+      clashPairs(state.band.members, mt.egoClashThreshold) > 0
+        ? state.band.members.filter((m) => m.ego > mt.egoClashThreshold).map((m) => m.id)
+        : [],
+    );
+
+    // 1. Mood and stamina, one member at a time
+    let members = state.band.members.map((m): BandMember => {
+      const resting = !!m.resting;
+      const parts: Part[] = [];
+      if (resting) parts.push({ key: 'rest', delta: mt.restWeekGain });
+      parts.push(unpaid ? { key: 'wagesMissed', delta: -mt.unpaidWagePenalty } : { key: 'wagesPaid', delta: w.wagesPaidBonus });
+      if (!resting && goodReviews > 0) parts.push({ key: 'goodReview', delta: goodReviews * mt.goodReviewBonus });
+      if (!resting && badReviews > 0) {
+        const sensitive = 1 + (m.ego / 100) * w.egoReviewSensitivity;   // a big ego takes it harder
+        parts.push({ key: 'badReview', delta: -Math.round(badReviews * mt.badReviewPenalty * sensitive) });
+      }
+      if (climbed) parts.push({ key: 'chartClimb', delta: mt.chartClimbBonus });
+
+      const stamina = clamp(
+        resting ? m.stamina + bt.rest.staminaGain : m.stamina + w.staminaRecoverPerWeek - w.staminaPerSession * sessions,
+        0, 100,
+      );
+      if (!resting && stamina < w.overworkStaminaBelow) parts.push({ key: 'overwork', delta: -w.overworkPenalty });
+      if (clashing.has(m.id)) parts.push({ key: 'egoClash', delta: -mt.egoClashMoodPenalty });
+
+      const before = m.mood + parts.reduce((sum, p) => sum + p.delta, 0);
+      const pull = before > mt.startMood ? -Math.min(mt.weeklyDrift, before - mt.startMood)
+        : before < mt.startMood ? Math.min(mt.weeklyDrift, mt.startMood - before) : 0;
+      if (pull !== 0) parts.push({ key: 'drift', delta: pull });
+
+      const mood = clamp(Math.round(before + pull), mt.min, mt.max);
+      if (mood !== m.mood) {
+        // the reason shown is the biggest push, and settling down only counts when nothing else did
+        const named = parts.filter((p) => p.key !== 'drift' && p.delta !== 0);
+        const pool = named.length > 0 ? named : parts;
+        const top = pool.reduce((best, p) => (Math.abs(p.delta) > Math.abs(best.delta) ? p : best), pool[0]);
+        events.push({ type: 'moodChange', memberId: m.id, from: m.mood, to: mood, reasonKey: `band.moodReason.${top.key}` });
+      }
+
+      return withFlags({ ...m, mood, stamina }, {
+        resting: undefined,                                               // the rest week is over
+        missedRehearsal: undefined,                                       // last week's missed rehearsal is over
+        nextGigPenalty: reviews.length > 0 && !resting ? undefined : m.nextGigPenalty,   // the gig has been played
+      });
+    });
+
+    // 2. Gossip: one story a week, sometimes
+    let chemistryNudge = 0;
+    const gossipRng = streamFor(state, 'gossip');
+    if (members.length > 0 && rules.gossip.length > 0 && gossipRng() < mt.gossipChancePerWeek) {
+      const total = rules.gossip.reduce((sum, g) => sum + g.weight, 0);
+      let roll = gossipRng() * total;
+      const story = rules.gossip.find((g) => (roll -= g.weight) < 0) ?? rules.gossip[rules.gossip.length - 1];
+      const who = members[intIn(gossipRng, 0, members.length - 1)];
+      members = members.map((m) => {
+        if (m.id !== who.id) return m;
+        if (story.kind === 'mood') return { ...m, mood: clamp(m.mood + story.delta, mt.min, mt.max) };
+        if (story.kind === 'ego') return { ...m, ego: clamp(m.ego + story.delta, 0, 100) };
+        return m;
+      });
+      if (story.kind === 'chemistry') chemistryNudge = story.delta;
+      events.push({ type: 'gossip', textKey: `gossip.${story.id}`, memberId: who.id });
+    }
+
+    // 3. Low mood: a chance of walking out, and if not, a chance of missing rehearsal
+    const staying: BandMember[] = [];
+    for (const m of members) {
+      if (m.mood >= mt.lowMood) { staying.push(m); continue; }
+      if (streamFor(state, 'mood-quit', m.id)() < mt.walkoutChanceBelowLow) {
+        events.push({ type: 'memberQuit', memberId: m.id, name: m.name, reasonKey: 'band.event.quitLowMood' });
+        continue;
+      }
+      if (streamFor(state, 'mood-rehearsal', m.id)() < w.missedRehearsalChance) {
+        events.push({ type: 'gossip', textKey: 'band.event.missedRehearsal', memberId: m.id });
+        staying.push(withFlags(m, { missedRehearsal: true }));
+      } else staying.push(m);
+    }
+
+    // 4. Chemistry, and a fresh hire market every few weeks (for next week)
+    const chemistry = chemistryOf(staying, rules, chemistryNudge);
+    const next = { ...state, band: { ...state.band, members: staying, chemistry } };
+    const refresh = bt.hire.refreshWeeks > 0 && state.week % bt.hire.refreshWeeks === 0;
+    return {
+      state: refresh ? { ...next, market: { ...next.market, hirePool: generateHirePool(next, rules, state.week + 1) } } : next,
+      events,
+    };
+  };
+}
+
+export const moodsAndEvents: WeekStep = makeMoodsAndEvents(BAND_RULES);

@@ -26,7 +26,7 @@ if (process.argv[2] === '--child') {
 const R = {}, saved = [], expect = {};
 const ref = G.bankRef(MAN);
 for (const style of Object.keys(G.STYLES3)) {
-  const song = G.createSong({ id: `${style}-v3`, title: style, seed: 4321, style });
+  const song = G.createSong({ id: `${style}-v3`, title: style, seed: 4321, style, generatorVersion: 3 });
   assert.equal(song.generatorVersion, 3);
   const { record, plan } = G.createRecording(song, band(style), 'take1', ref);
   saved.push({ song, recording: record }); expect[song.id] = { plan: G.sha256(JSON.stringify(plan)), bank: ref };

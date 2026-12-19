@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { startGame } from './ui/helpers';
 
 test('shell: 4 tabs, switching, no errors, no horizontal scroll', async ({ page }) => {
   const errors: string[] = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
 
-  await page.goto('/');
+  await startGame(page);
   const tabs = page.getByRole('tab');
   await expect(tabs).toHaveCount(4);
 

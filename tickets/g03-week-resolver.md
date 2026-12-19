@@ -1,7 +1,7 @@
 # Ticket: Weekly turn and the Advance Week resolver
 
 ## Summary
-- **Status:** Ready once g02 is done
+- **Status:** Done (branch `feat/g03-week-resolver`, stacked on g02). The callers pass `advanceWeek(state, ctx)` with `WeekTuning` and `ScenarioRules`. g04 needs to add those numbers to `tuning.json`, and the store's old `advanceWeek` skeleton in `state/store.ts` still has to be switched over to the resolver.
 - **Ceiling:** Opus · High
 - **Worker:** Claude Code
 - **Depends on:** g02. g05–g10 plug their rules into it.

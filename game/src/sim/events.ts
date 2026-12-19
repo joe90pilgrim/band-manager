@@ -1,0 +1,219 @@
+// events.ts -- what happened in a week, as typed events for the week summary (g10 draws the cards).
+//
+// Events carry numbers and ids, plus content keys for any words. The words themselves live in
+// content/en.json (CLAUDE.md rule 8), never here.
+
+import type { GameOutcome, GigReviewResult, PromoKind } from '../state/types';
+
+/** Step 1: wages, loan interest and overheads, all as positive amounts paid out. */
+export interface WageEvent {
+  type: 'wage';
+  wages: number;
+  loanInterest: number;
+  overheads: number;
+  total: number;
+  cashAfter: number;
+}
+
+/** Step 2: a band original is finished and ready to record. */
+export interface SongWrittenEvent {
+  type: 'songWritten';
+  songId: string;
+  title: string;
+  hookPotential: number;
+}
+
+/** Step 2: a studio session the player didn't master went out with its best take at the default mix. */
+export interface RecordingMadeEvent {
+  type: 'recordingMade';
+  recordingId: string;
+  songId: string;
+  title: string;
+  hitPotential: number;
+  auto: boolean;
+}
+
+/** Step 3: one played gig. */
+export interface GigReviewEvent {
+  type: 'gigReview';
+  bookingId: string;
+  venueId: string;
+  review: GigReviewResult;
+}
+
+/** Step 4: a label made an offer for a pitched recording. */
+export interface LabelOfferEvent {
+  type: 'labelOffer';
+  labelId: string;
+  recordingId: string;
+  title: string;
+  advanceCash: number;
+  royaltyRate: number;
+}
+
+/** Step 4: a label turned a pitched recording down. quoteIndex picks the line from en.json. */
+export interface LabelRejectEvent {
+  type: 'labelReject';
+  labelId: string;
+  recordingId: string;
+  title: string;
+  quoteIndex: number;
+}
+
+/** Step 4: a single went on sale this week. */
+export interface ReleaseLiveEvent {
+  type: 'releaseLive';
+  releaseId: string;
+  title: string;
+}
+
+/** Step 4: a single's run is over; it takes no more sales after this week. */
+export interface ReleaseEndedEvent {
+  type: 'releaseEnded';
+  releaseId: string;
+  title: string;
+}
+
+/** Step 4: the label contract ran out. */
+export interface DealEndedEvent {
+  type: 'dealEnded';
+  labelId: string;
+  recouped: number;
+  advance: number;
+}
+
+/** Step 4: the label ran a promo stunt. stuntIndex points into en.labelPromo[labelId]. */
+export interface LabelPromoEvent {
+  type: 'labelPromo';
+  labelId: string;
+  stuntIndex: number;
+  /** the buzz it would have given (a refused promo gives none) */
+  hype: number;
+  /** the player said no */
+  refused?: boolean;
+}
+
+/** Step 4 (g15): a promo the band booked for a self-released single was carried out. */
+export interface SelfPromoEvent {
+  type: 'selfPromo';
+  kind: PromoKind;
+  releaseId: string;
+  title: string;
+  /** the buzz it gave */
+  hype: number;
+  /** a video that took off */
+  viral?: boolean;
+  /** picks the result line from en.promo.outcomes */
+  lineIndex: number;
+}
+
+/** Hype moved: weekly decay (step 4), or a gig that went well or badly (step 3). */
+export interface HypeChangeEvent {
+  type: 'hypeChange';
+  from: number;
+  to: number;
+  reason: 'decay' | 'gig' | 'review' | 'label' | 'promo';
+}
+
+/** Step 5: copies sold this week for one release. */
+export interface SaleEvent {
+  type: 'sale';
+  releaseId: string;
+  title: string;
+  copies: number;
+  /** copies times the price */
+  revenue: number;
+  /** g09: the band's share of the revenue, how much of that paid back the advance, and the cash that reached the band */
+  share?: number;
+  recouped?: number;
+  paid?: number;
+}
+
+/** Step 5: a release moved in, up, down or out of the Top 40. null = not in the chart. */
+export interface ChartMoveEvent {
+  type: 'chartMove';
+  releaseId: string;
+  title: string;
+  from: number | null;
+  to: number | null;
+}
+
+/** Step 5: a magazine reviewed a single. lineId points at a songReviews line in en.json. */
+export interface MagazineReviewEvent {
+  type: 'magazineReview';
+  releaseId: string;
+  title: string;
+  magazineId: string;
+  stars: number;
+  score: number;
+  lineId: string;
+  /** the band's hype moved by this much because of the stars */
+  hypeDelta: number;
+}
+
+/** Step 6: one member's mood changed. reasonKey points into en.json. */
+export interface MoodChangeEvent {
+  type: 'moodChange';
+  memberId: string;
+  from: number;
+  to: number;
+  reasonKey: string;
+}
+
+/** Step 6: a member walked out. */
+export interface MemberQuitEvent {
+  type: 'memberQuit';
+  memberId: string;
+  name: string;
+  reasonKey: string;
+}
+
+/** Step 6: a backstage story. textKey points into en.json. */
+export interface GossipEvent {
+  type: 'gossip';
+  textKey: string;
+  memberId?: string;
+}
+
+/** Step 7: progress on one scenario objective. */
+export interface ObjectiveEvent {
+  type: 'objective';
+  objectiveId: string;
+  progress: number;
+  target: number;
+  done: boolean;
+}
+
+export type WeekEvent =
+  | WageEvent
+  | SongWrittenEvent
+  | RecordingMadeEvent
+  | GigReviewEvent
+  | LabelOfferEvent
+  | LabelRejectEvent
+  | ReleaseLiveEvent
+  | ReleaseEndedEvent
+  | DealEndedEvent
+  | HypeChangeEvent
+  | LabelPromoEvent
+  | SelfPromoEvent
+  | SaleEvent
+  | ChartMoveEvent
+  | MagazineReviewEvent
+  | MoodChangeEvent
+  | MemberQuitEvent
+  | GossipEvent
+  | ObjectiveEvent;
+
+export type WeekEventType = WeekEvent['type'];
+
+/** Everything the week summary needs, in the order it happened. */
+export interface WeekSummary {
+  /** the week that was resolved (the state's week before Advance Week) */
+  week: number;
+  cashBefore: number;
+  cashAfter: number;
+  events: WeekEvent[];
+  /** set when this week ended the run */
+  outcome: GameOutcome | null;
+}

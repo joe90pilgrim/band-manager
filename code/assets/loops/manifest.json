@@ -11,90 +11,1066 @@
     "notes": "Every loop is stretched (pitch kept) to 130 BPM and moved into E at build time, so any drum, bass and guitar loop can play together. Tempo and key of each source loop were estimated by tools/analyse_loops.py from the audio, not read from Looperman: Joe to correct any that are wrong."
   },
   "limits": {
-    "maxStretchPitched": 0.10,
+    "maxStretchPitched": 0.1,
     "maxStretchDrums": 0.15,
     "maxSemitones": 2
   },
-  "licenceNote": "Looperman user uploads: royalty-free, free for commercial use in music, games and apps under Looperman's terms, but NOT CC0. Fine for the spike. Before shipping, check Looperman's terms allow the raw loops to sit in a web app where players can extract them, or replace with CC0 loops.",
+  "licenceNote": "Looperman user uploads: royalty-free, free for commercial use in music, games and apps under Looperman's terms, but NOT CC0. Fine for the spike. Before shipping, check Looperman's terms allow the raw loops to sit in a web app where players can extract them, or replace with CC0 loops. Every entry carries shipSafe: true only for CC0-1.0 and CC-BY-4.0. Freesound uploader names come from the file names. Looperman FAQ (https://www.looperman.com/help/faq/loops), as quoted by Joe on 2026-12-07: \"kindly uploaded by [user] for your commercial and non-commercial use on a royalty free basis (subject to our terms and conditions)\". That is a site licence, not CC0 or CC-BY, Joe read the FAQ and terms (loops may be used in games and apps within the terms; credit encouraged, not required) and approved shipping the Looperman loops on 2026-12-07, so they are shipSafe: true. The two acapellas stay excluded.",
   "loops": [
     {
       "id": "drums-shorty",
       "file": "looperman-l-5656270-0437944-shorty-drums.wav",
       "role": "drums",
-      "sections": ["intro", "verse", "chorus", "turnaround", "outro"],
-      "bpm": 130, "bars": 16, "key": null,
+      "sections": [
+        "intro",
+        "verse",
+        "chorus",
+        "turnaround",
+        "outro"
+      ],
+      "bpm": 130,
+      "bars": 16,
+      "key": null,
       "estimated": true,
       "include": true,
-      "source": { "site": "looperman", "loopId": 437944, "uploaderId": 5656270, "url": "https://www.looperman.com/loops/detail/437944", "licence": "looperman-royalty-free" }
+      "source": {
+        "site": "looperman",
+        "loopId": 437944,
+        "uploaderId": 5656270,
+        "url": "https://www.looperman.com/loops/detail/437944",
+        "licence": "looperman-royalty-free",
+        "uploader": "GiggsJr"
+      },
+      "shipSafe": true,
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07",
+      "title": "Shorty - Drums"
     },
     {
       "id": "drums-gunhild",
       "file": "looperman-l-1098170-0438040-gunhild-drums.wav",
       "role": "drums",
-      "sections": ["intro", "verse", "chorus", "turnaround", "outro"],
-      "bpm": 152, "bars": 8, "key": null,
+      "sections": [
+        "intro",
+        "verse",
+        "chorus",
+        "turnaround",
+        "outro"
+      ],
+      "bpm": 152,
+      "bars": 8,
+      "key": null,
       "estimated": true,
       "include": true,
       "note": "Largest stretch in the bank (152 to 130 BPM, -14.5%). Drums only, so pitch is unaffected, but listen for smeared hits.",
-      "source": { "site": "looperman", "loopId": 438040, "uploaderId": 1098170, "url": "https://www.looperman.com/loops/detail/438040", "licence": "looperman-royalty-free" }
+      "source": {
+        "site": "looperman",
+        "loopId": 438040,
+        "uploaderId": 1098170,
+        "url": "https://www.looperman.com/loops/detail/438040",
+        "licence": "looperman-royalty-free",
+        "uploader": "Antronical"
+      },
+      "shipSafe": true,
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07",
+      "title": "Gunhild Drums"
     },
     {
       "id": "bass-dirty",
       "file": "looperman-l-1847402-0437590-indie-dirty-bass-line.wav",
       "role": "bass",
-      "sections": ["verse", "chorus", "turnaround", "outro"],
-      "bpm": 120, "bars": 8, "key": "E minor (notes A G F# D)",
+      "sections": [
+        "verse",
+        "chorus",
+        "turnaround",
+        "outro"
+      ],
+      "bpm": 120,
+      "bars": 8,
+      "key": "E minor (notes A G F# D)",
       "transpose": 0,
       "estimated": true,
       "include": true,
-      "source": { "site": "looperman", "loopId": 437590, "uploaderId": 1847402, "url": "https://www.looperman.com/loops/detail/437590", "licence": "looperman-royalty-free" }
+      "source": {
+        "site": "looperman",
+        "loopId": 437590,
+        "uploaderId": 1847402,
+        "url": "https://www.looperman.com/loops/detail/437590",
+        "licence": "looperman-royalty-free",
+        "uploader": "MaxBonsi"
+      },
+      "shipSafe": true,
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07",
+      "title": "Indie Dirty Bass Line"
     },
     {
       "id": "bass-140",
       "file": "looperman-l-8630321-0437723-140bpm-here-s-the-bass.wav",
       "role": "bass",
-      "sections": ["verse", "chorus", "turnaround", "outro"],
-      "bpm": 140, "bars": 4, "key": "Eb minor",
+      "sections": [
+        "verse",
+        "chorus",
+        "turnaround",
+        "outro"
+      ],
+      "bpm": 140,
+      "bars": 4,
+      "key": "Eb minor",
       "transpose": 1,
       "estimated": true,
       "include": true,
-      "source": { "site": "looperman", "loopId": 437723, "uploaderId": 8630321, "url": "https://www.looperman.com/loops/detail/437723", "licence": "looperman-royalty-free" }
+      "source": {
+        "site": "looperman",
+        "loopId": 437723,
+        "uploaderId": 8630321,
+        "url": "https://www.looperman.com/loops/detail/437723",
+        "licence": "looperman-royalty-free",
+        "uploader": "M955"
+      },
+      "shipSafe": true,
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07",
+      "title": "140BPM - Here S The Bass"
     },
     {
       "id": "gtr-slowcore",
       "file": "looperman-l-2972529-0438124-slowcore-guitar-riff-i-wrote-in-the-fall.wav",
       "role": "guitar",
-      "sections": ["intro", "verse", "turnaround", "outro"],
-      "bpm": 120, "bars": 8, "key": "E major",
+      "sections": [
+        "intro",
+        "verse",
+        "turnaround",
+        "outro"
+      ],
+      "bpm": 120,
+      "bars": 8,
+      "key": "E major",
       "transpose": 0,
       "estimated": true,
       "include": true,
       "note": "Quieter, cleaner riff: used for intros and verses. E major against the E-minor bass lines may clash (G# vs G); listen.",
-      "source": { "site": "looperman", "loopId": 438124, "uploaderId": 2972529, "url": "https://www.looperman.com/loops/detail/438124", "licence": "looperman-royalty-free" }
+      "source": {
+        "site": "looperman",
+        "loopId": 438124,
+        "uploaderId": 2972529,
+        "url": "https://www.looperman.com/loops/detail/438124",
+        "licence": "looperman-royalty-free",
+        "uploader": "ripvanwillow"
+      },
+      "shipSafe": true,
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07",
+      "title": "Slowcore Guitar Riff I Wrote In The Fall"
     },
     {
       "id": "gtr-y2k",
       "file": "looperman-l-2972529-0438178-y2k-grunge-guitar-riff.wav",
       "role": "guitar",
-      "sections": ["verse", "chorus", "turnaround", "outro"],
-      "bpm": 120, "bars": 12, "key": "E minor",
+      "sections": [
+        "verse",
+        "chorus",
+        "turnaround",
+        "outro"
+      ],
+      "bpm": 120,
+      "bars": 12,
+      "key": "E minor",
       "transpose": 0,
       "estimated": true,
       "include": true,
       "note": "Heavier grunge riff: used for choruses. 24 s read as 12 bars at 120; could also be 16 bars at 160, which would put it off the beat grid.",
-      "source": { "site": "looperman", "loopId": 438178, "uploaderId": 2972529, "url": "https://www.looperman.com/loops/detail/438178", "licence": "looperman-royalty-free" }
+      "source": {
+        "site": "looperman",
+        "loopId": 438178,
+        "uploaderId": 2972529,
+        "url": "https://www.looperman.com/loops/detail/438178",
+        "licence": "looperman-royalty-free",
+        "uploader": "ripvanwillow"
+      },
+      "shipSafe": true,
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07",
+      "title": "Y2k Grunge Guitar Riff"
     },
     {
       "id": "gtr-underdark",
       "file": "looperman-l-3453452-0437902-underdark-guitar-loops-3.wav",
       "role": "guitar",
-      "sections": ["intro"],
-      "bpm": 100, "bars": 4, "key": "Eb major",
+      "sections": [
+        "intro"
+      ],
+      "bpm": 100,
+      "bars": 4,
+      "key": "Eb major",
       "transpose": 1,
       "estimated": true,
       "include": false,
       "excludeReason": "100 BPM: reaching 130 needs a 30% stretch, over the 10% limit for pitched loops.",
-      "source": { "site": "looperman", "loopId": 437902, "uploaderId": 3453452, "url": "https://www.looperman.com/loops/detail/437902", "licence": "looperman-royalty-free" }
+      "source": {
+        "site": "looperman",
+        "loopId": 437902,
+        "uploaderId": 3453452,
+        "url": "https://www.looperman.com/loops/detail/437902",
+        "licence": "looperman-royalty-free",
+        "uploader": "Pnnywze"
+      },
+      "shipSafe": true,
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07",
+      "title": "Underdark Guitar Loops 3"
+    },
+    {
+      "id": "voc-karolist",
+      "file": "378695__karolist__rock-vocal.wav",
+      "role": "vocal",
+      "include": false,
+      "excludeReason": "Not in rm-loops-indie-1. Used by the vocal bank rm-vocals-1 (m3), not by the loop bank.",
+      "source": {
+        "site": "freesound",
+        "soundId": 378695,
+        "url": "https://freesound.org/s/378695/",
+        "uploader": "karolist",
+        "licence": "CC0-1.0"
+      },
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07",
+      "shipSafe": true,
+      "title": "Rock Vocal"
+    },
+    {
+      "id": "voc-f-r-a-g-i-l-e",
+      "file": "478625__f-r-a-g-i-l-e__vocal-chops-dry-female.m4a",
+      "role": "vocal",
+      "include": false,
+      "excludeReason": "Not in rm-loops-indie-1. Used by the vocal bank rm-vocals-1 (m3), not by the loop bank.",
+      "source": {
+        "site": "freesound",
+        "soundId": 478625,
+        "url": "https://freesound.org/s/478625/",
+        "uploader": "f-r-a-g-i-l-e",
+        "licence": "CC0-1.0"
+      },
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07",
+      "shipSafe": true,
+      "title": "Vocal Chops Dry Female"
+    },
+    {
+      "id": "voc-liquid-tribal",
+      "file": "649429__liquid_tribal__gibberish-vocal-loop-118.wav",
+      "role": "vocal",
+      "include": false,
+      "excludeReason": "Not in rm-loops-indie-1. Used by the vocal bank rm-vocals-1 (m3), not by the loop bank.",
+      "source": {
+        "site": "freesound",
+        "soundId": 649429,
+        "url": "https://freesound.org/s/649429/",
+        "uploader": "liquid_tribal",
+        "licence": "CC0-1.0"
+      },
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07",
+      "shipSafe": true,
+      "note": "Tempo 118 from the file name.",
+      "title": "Gibberish Vocal Loop 118"
+    },
+    {
+      "id": "voc-aptbr",
+      "file": "362116__aptbr__vocal-loop.wav",
+      "role": "vocal",
+      "include": false,
+      "excludeReason": "Not in rm-loops-indie-1. Used by the vocal bank rm-vocals-1 (m3), not by the loop bank.",
+      "source": {
+        "site": "freesound",
+        "soundId": 362116,
+        "url": "https://freesound.org/s/362116/",
+        "uploader": "aptbr",
+        "licence": "CC0-1.0"
+      },
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07",
+      "shipSafe": true,
+      "title": "Vocal Loop"
+    },
+    {
+      "id": "voc-szegvari",
+      "file": "523227__szegvari__morning-country-female-vocal-loop-mastered-_01-20200621.wav",
+      "role": "vocal",
+      "include": false,
+      "excludeReason": "Not in rm-loops-indie-1. Used by the vocal bank rm-vocals-1 (m3), not by the loop bank.",
+      "source": {
+        "site": "freesound",
+        "soundId": 523227,
+        "url": "https://freesound.org/s/523227/",
+        "uploader": "szegvari",
+        "licence": "CC0-1.0"
+      },
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07",
+      "shipSafe": true,
+      "title": "Morning Country Female Vocal Loop Mastered 01 20200621"
+    },
+    {
+      "id": "voc-dpath",
+      "file": "785311__dpath__vocal-scat-160bpm-billyguiro-jazzy.wav",
+      "role": "vocal",
+      "include": false,
+      "excludeReason": "Not in rm-loops-indie-1. Used by the vocal bank rm-vocals-1 (m3), not by the loop bank.",
+      "source": {
+        "site": "freesound",
+        "soundId": 785311,
+        "url": "https://freesound.org/s/785311/",
+        "uploader": "Dpath",
+        "licence": "CC0-1.0"
+      },
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07",
+      "shipSafe": true,
+      "bpm": 160,
+      "title": "Vocal Scat 160bpm - BillyGuiro - Jazzy"
+    },
+    {
+      "id": "drums-scm-kick-groove",
+      "file": "729896__hardcore-scm__2023-09-26-277-119-bpm-kick-groove.wav",
+      "role": "drums",
+      "bpm": 119,
+      "include": false,
+      "excludeReason": "Not in rm-loops-indie-1. The drum loop bank (m2) decides whether it is used.",
+      "source": {
+        "site": "freesound",
+        "soundId": 729896,
+        "url": "https://freesound.org/s/729896/",
+        "uploader": "hardcore scm",
+        "licence": "CC0-1.0"
+      },
+      "shipSafe": true,
+      "title": "2023-09-26 - 277 - 119 bpm - kick groove",
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07"
+    },
+    {
+      "id": "drums-scm-funky-rock",
+      "file": "729962__hardcore-scm__2023-12-01-343-96-bpm-funky-rock.wav",
+      "role": "drums",
+      "bpm": 96,
+      "include": false,
+      "excludeReason": "Not in rm-loops-indie-1. The drum loop bank (m2) decides whether it is used.",
+      "source": {
+        "site": "freesound",
+        "soundId": 729962,
+        "url": "https://freesound.org/s/729962/",
+        "uploader": "hardcore scm",
+        "licence": "CC0-1.0"
+      },
+      "shipSafe": true,
+      "title": "2023-12-01 - 343 - 96 bpm - funky rock",
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07"
+    },
+    {
+      "id": "drums-scm-metal-ish",
+      "file": "729980__hardcore-scm__2023-12-19-361-158-bpm-metal-ish.wav",
+      "role": "drums",
+      "bpm": 158,
+      "include": false,
+      "excludeReason": "Not in rm-loops-indie-1. The drum loop bank (m2) decides whether it is used.",
+      "source": {
+        "site": "freesound",
+        "soundId": 729980,
+        "url": "https://freesound.org/s/729980/",
+        "uploader": "hardcore scm",
+        "licence": "CC0-1.0"
+      },
+      "shipSafe": true,
+      "title": "2023-12-19 - 361 - 158 bpm - metal-ish",
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07"
+    },
+    {
+      "id": "drums-scm-punk-y",
+      "file": "729981__hardcore-scm__2023-12-20-362-156-bpm-punk-y.wav",
+      "role": "drums",
+      "bpm": 156,
+      "include": false,
+      "excludeReason": "Not in rm-loops-indie-1. The drum loop bank (m2) decides whether it is used.",
+      "source": {
+        "site": "freesound",
+        "soundId": 729981,
+        "url": "https://freesound.org/s/729981/",
+        "uploader": "hardcore scm",
+        "licence": "CC0-1.0"
+      },
+      "shipSafe": true,
+      "title": "2023-12-20 - 362 - 156 bpm - punk-y",
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07"
+    },
+    {
+      "id": "drums-scm-break-y-rock-ish",
+      "file": "729985__hardcore-scm__2023-12-24-366-148-bpm-break-y-rock-ish.wav",
+      "role": "drums",
+      "bpm": 148,
+      "include": false,
+      "excludeReason": "Not in rm-loops-indie-1. The drum loop bank (m2) decides whether it is used.",
+      "source": {
+        "site": "freesound",
+        "soundId": 729985,
+        "url": "https://freesound.org/s/729985/",
+        "uploader": "hardcore scm",
+        "licence": "CC0-1.0"
+      },
+      "shipSafe": true,
+      "title": "2023-12-24 - 366 - 148 bpm - break-y rock-ish",
+      "licenceCheckedBy": "Joe",
+      "licenceCheckedOn": "2026-12-07"
+    },
+    {
+      "id": "acapella-ancient-melody",
+      "file": "looperman-a-0766141-0024982-ancient-melody.mp3",
+      "role": "vocal",
+      "include": false,
+      "excludeReason": "Looperman acapellas are not royalty-free",
+      "source": {
+        "site": "looperman",
+        "loopId": 24982,
+        "url": "https://www.looperman.com/acapellas",
+        "licence": "looperman-acapella-not-royalty-free"
+      },
+      "shipSafe": false
+    },
+    {
+      "id": "acapella-closer",
+      "file": "looperman-a-4409727-0024983-closer.mp3",
+      "role": "vocal",
+      "include": false,
+      "excludeReason": "Looperman acapellas are not royalty-free",
+      "source": {
+        "site": "looperman",
+        "loopId": 24983,
+        "url": "https://www.looperman.com/acapellas",
+        "licence": "looperman-acapella-not-royalty-free"
+      },
+      "shipSafe": false
     }
-  ]
+  ],
+  "drumBanks": {
+    "about": "Drum banks for the hybrid engine (m2). Every cut is a whole number of bars at the source loop's own tempo, counted from bar 0 of the file. Cut points were picked once by analysis (busiest last beat of a bar for fills) and are fixed here: nothing is detected at build time. Joe approves or moves them by listening to spikes/round4/listening/drum-cuts/. Every part is feel \"any\" until Joe tags it by ear.",
+    "banks": [
+      {
+        "bank": "rm-drums-rock",
+        "version": 1,
+        "genre": "rock",
+        "source": "drums-scm-break-y-rock-ish",
+        "bpm": 148,
+        "beatsPerBar": 4,
+        "sourceBars": 16,
+        "note": "Fills at bars 3 and 7. Ending is bars 11 to 13: the last bar of the pattern, then the closing hit and its ring-out.",
+        "parts": [
+          {
+            "id": "groove-1",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 0,
+            "bars": 2
+          },
+          {
+            "id": "groove-2",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 4,
+            "bars": 2
+          },
+          {
+            "id": "groove-3",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 8,
+            "bars": 2
+          },
+          {
+            "id": "intro-1",
+            "part": "intro",
+            "feel": "any",
+            "startBar": 0,
+            "bars": 1
+          },
+          {
+            "id": "fill-1",
+            "part": "fill",
+            "feel": "any",
+            "startBar": 3,
+            "bars": 1
+          },
+          {
+            "id": "fill-2",
+            "part": "fill",
+            "feel": "any",
+            "startBar": 7,
+            "bars": 1
+          },
+          {
+            "id": "ending-1",
+            "part": "ending",
+            "feel": "any",
+            "startBar": 11,
+            "bars": 2
+          }
+        ]
+      },
+      {
+        "bank": "rm-drums-metal",
+        "version": 1,
+        "genre": "metal",
+        "source": "drums-scm-metal-ish",
+        "bpm": 158,
+        "beatsPerBar": 4,
+        "sourceBars": 16,
+        "note": "Fills at bars 7 and 3.",
+        "parts": [
+          {
+            "id": "groove-1",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 0,
+            "bars": 2
+          },
+          {
+            "id": "groove-2",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 4,
+            "bars": 2
+          },
+          {
+            "id": "groove-3",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 8,
+            "bars": 2
+          },
+          {
+            "id": "intro-1",
+            "part": "intro",
+            "feel": "any",
+            "startBar": 0,
+            "bars": 1
+          },
+          {
+            "id": "fill-1",
+            "part": "fill",
+            "feel": "any",
+            "startBar": 7,
+            "bars": 1
+          },
+          {
+            "id": "fill-2",
+            "part": "fill",
+            "feel": "any",
+            "startBar": 3,
+            "bars": 1
+          },
+          {
+            "id": "ending-1",
+            "part": "ending",
+            "feel": "any",
+            "startBar": 11,
+            "bars": 2
+          }
+        ]
+      },
+      {
+        "bank": "rm-drums-punk",
+        "version": 1,
+        "genre": "punk",
+        "source": "drums-scm-punk-y",
+        "bpm": 156,
+        "beatsPerBar": 4,
+        "sourceBars": 20,
+        "note": "Flat playing, so the fills are the busiest last beats, not phrase ends (bars 9 and 5). Likely to need Joe to move them.",
+        "parts": [
+          {
+            "id": "groove-1",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 0,
+            "bars": 2
+          },
+          {
+            "id": "groove-2",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 4,
+            "bars": 2
+          },
+          {
+            "id": "groove-3",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 8,
+            "bars": 2
+          },
+          {
+            "id": "intro-1",
+            "part": "intro",
+            "feel": "any",
+            "startBar": 0,
+            "bars": 1
+          },
+          {
+            "id": "fill-1",
+            "part": "fill",
+            "feel": "any",
+            "startBar": 9,
+            "bars": 1
+          },
+          {
+            "id": "fill-2",
+            "part": "fill",
+            "feel": "any",
+            "startBar": 5,
+            "bars": 1
+          },
+          {
+            "id": "ending-1",
+            "part": "ending",
+            "feel": "any",
+            "startBar": 11,
+            "bars": 2
+          }
+        ]
+      },
+      {
+        "bank": "rm-drums-pop",
+        "version": 1,
+        "genre": "pop",
+        "source": "drums-scm-kick-groove",
+        "bpm": 119,
+        "beatsPerBar": 4,
+        "sourceBars": 16,
+        "note": "Fills at bars 7 and 3.",
+        "parts": [
+          {
+            "id": "groove-1",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 0,
+            "bars": 2
+          },
+          {
+            "id": "groove-2",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 4,
+            "bars": 2
+          },
+          {
+            "id": "groove-3",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 8,
+            "bars": 2
+          },
+          {
+            "id": "intro-1",
+            "part": "intro",
+            "feel": "any",
+            "startBar": 0,
+            "bars": 1
+          },
+          {
+            "id": "fill-1",
+            "part": "fill",
+            "feel": "any",
+            "startBar": 7,
+            "bars": 1
+          },
+          {
+            "id": "fill-2",
+            "part": "fill",
+            "feel": "any",
+            "startBar": 3,
+            "bars": 1
+          },
+          {
+            "id": "ending-1",
+            "part": "ending",
+            "feel": "any",
+            "startBar": 11,
+            "bars": 2
+          }
+        ]
+      },
+      {
+        "bank": "rm-drums-indie",
+        "version": 1,
+        "genre": "indie",
+        "source": "drums-scm-funky-rock",
+        "bpm": 96,
+        "beatsPerBar": 4,
+        "sourceBars": 14,
+        "note": "Fills at bars 7 and 3. The source is 14 bars long, so the ending ends exactly at the end of the file.",
+        "parts": [
+          {
+            "id": "groove-1",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 0,
+            "bars": 2
+          },
+          {
+            "id": "groove-2",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 4,
+            "bars": 2
+          },
+          {
+            "id": "groove-3",
+            "part": "groove",
+            "feel": "any",
+            "startBar": 8,
+            "bars": 2
+          },
+          {
+            "id": "intro-1",
+            "part": "intro",
+            "feel": "any",
+            "startBar": 0,
+            "bars": 1
+          },
+          {
+            "id": "fill-1",
+            "part": "fill",
+            "feel": "any",
+            "startBar": 7,
+            "bars": 1
+          },
+          {
+            "id": "fill-2",
+            "part": "fill",
+            "feel": "any",
+            "startBar": 3,
+            "bars": 1
+          },
+          {
+            "id": "ending-1",
+            "part": "ending",
+            "feel": "any",
+            "startBar": 11,
+            "bars": 2
+          }
+        ]
+      }
+    ]
+  },
+  "vocalBank": {
+    "about": "Vocal phrase bank (m3). Each voice is one Freesound CC0 file, cut into items at the recorded cut points (seconds in the source), then pre-shifted -3 to +3 semitones with formants kept, so the phone never pitch shifts. Cut points are recorded here, never detected by the build (\"detect\" notes how they were first proposed). keyCentre and tonality are measured from the audio (tools/build_vocalbank.py --analyse); a minor key also fits its relative major, and tonality \"open\" means there is no clear third, so it fits either. tuningCents is how far the source sits from concert pitch (negative is flat); tuneCents is the correction the build applies.",
+    "bank": "rm-vocals",
+    "version": 1,
+    "shifts": [
+      -3,
+      -2,
+      -1,
+      0,
+      1,
+      2,
+      3
+    ],
+    "targetActiveRmsDb": -19,
+    "voices": [
+      {
+        "voice": "male-rock-1",
+        "source": "voc-karolist",
+        "kind": "phrase",
+        "detect": "phrases",
+        "keyCentre": "Ab",
+        "tonality": "major",
+        "tuningCents": 10.7,
+        "genres": [
+          "rock",
+          "metal",
+          "punk",
+          "indie"
+        ],
+        "bpm": null,
+        "channels": 1,
+        "cuts": [
+          {
+            "id": "ph1",
+            "start": 0.873,
+            "end": 2.759
+          },
+          {
+            "id": "ph2",
+            "start": 4.34,
+            "end": 6.226
+          },
+          {
+            "id": "ph3",
+            "start": 7.498,
+            "end": 9.399
+          },
+          {
+            "id": "ph4",
+            "start": 10.895,
+            "end": 13.16
+          }
+        ]
+      },
+      {
+        "voice": "female-chops-1",
+        "source": "voc-f-r-a-g-i-l-e",
+        "kind": "chop",
+        "detect": "chops",
+        "maxCuts": 24,
+        "keyCentre": "Bb",
+        "tonality": "major",
+        "tuningCents": 2.5,
+        "genres": [
+          "pop",
+          "indie"
+        ],
+        "bpm": null,
+        "channels": 1,
+        "cuts": [
+          {
+            "id": "ch1",
+            "start": 1.109,
+            "end": 1.236
+          },
+          {
+            "id": "ch2",
+            "start": 9.108,
+            "end": 9.236
+          },
+          {
+            "id": "ch3",
+            "start": 5.985,
+            "end": 6.235
+          },
+          {
+            "id": "ch4",
+            "start": 13.984,
+            "end": 14.234
+          },
+          {
+            "id": "ch5",
+            "start": 5.422,
+            "end": 5.735
+          },
+          {
+            "id": "ch6",
+            "start": 9.741,
+            "end": 9.985
+          },
+          {
+            "id": "ch7",
+            "start": 1.741,
+            "end": 1.985
+          },
+          {
+            "id": "ch8",
+            "start": 4.301,
+            "end": 4.487
+          },
+          {
+            "id": "ch9",
+            "start": 9.485,
+            "end": 9.741
+          },
+          {
+            "id": "ch10",
+            "start": 1.486,
+            "end": 1.741
+          },
+          {
+            "id": "ch11",
+            "start": 12.301,
+            "end": 12.487
+          },
+          {
+            "id": "ch12",
+            "start": 6.484,
+            "end": 6.934
+          },
+          {
+            "id": "ch13",
+            "start": 14.483,
+            "end": 14.933
+          },
+          {
+            "id": "ch14",
+            "start": 9.985,
+            "end": 10.333
+          },
+          {
+            "id": "ch15",
+            "start": 1.985,
+            "end": 2.334
+          },
+          {
+            "id": "ch16",
+            "start": 12.487,
+            "end": 12.707
+          },
+          {
+            "id": "ch17",
+            "start": 4.487,
+            "end": 4.708
+          },
+          {
+            "id": "ch18",
+            "start": 7.988,
+            "end": 8.139
+          },
+          {
+            "id": "ch19",
+            "start": 7.367,
+            "end": 7.483
+          },
+          {
+            "id": "ch20",
+            "start": 0.029,
+            "end": 0.279
+          },
+          {
+            "id": "ch21",
+            "start": 3.175,
+            "end": 3.477
+          },
+          {
+            "id": "ch22",
+            "start": 11.175,
+            "end": 11.476
+          },
+          {
+            "id": "ch23",
+            "start": 13.05,
+            "end": 13.5
+          },
+          {
+            "id": "ch24",
+            "start": 9.363,
+            "end": 9.485
+          }
+        ]
+      },
+      {
+        "voice": "loop-gibberish-1",
+        "source": "voc-liquid-tribal",
+        "kind": "chop",
+        "detect": "whole",
+        "keyCentre": "B",
+        "tonality": "open",
+        "tuningCents": 38.7,
+        "genres": [
+          "indie",
+          "pop"
+        ],
+        "bpm": 118,
+        "channels": 1,
+        "cuts": [
+          {
+            "id": "loop1",
+            "start": 0.0,
+            "end": 2.0339,
+            "loop": true
+          }
+        ]
+      },
+      {
+        "voice": "female-sung-1",
+        "source": "voc-szegvari",
+        "kind": "phrase",
+        "detect": "breaths",
+        "parts": 4,
+        "keyCentre": "E",
+        "tonality": "minor",
+        "tuningCents": -2.8,
+        "genres": [
+          "indie",
+          "pop"
+        ],
+        "bpm": null,
+        "channels": 2,
+        "cuts": [
+          {
+            "id": "ph1",
+            "start": 0.0,
+            "end": 3.08
+          },
+          {
+            "id": "ph2",
+            "start": 3.08,
+            "end": 9.56
+          },
+          {
+            "id": "ph3",
+            "start": 9.56,
+            "end": 16.48
+          },
+          {
+            "id": "ph4",
+            "start": 16.48,
+            "end": 18.611
+          }
+        ]
+      },
+      {
+        "voice": "pad-ooh-1",
+        "source": "voc-aptbr",
+        "kind": "texture",
+        "detect": "whole",
+        "keyCentre": "C",
+        "tonality": "open",
+        "tuningCents": -1.9,
+        "genres": [
+          "indie",
+          "pop",
+          "rock"
+        ],
+        "bpm": null,
+        "channels": 1,
+        "cuts": [
+          {
+            "id": "loop1",
+            "start": 0.0,
+            "end": 12.0,
+            "loop": true
+          }
+        ]
+      },
+      {
+        "voice": "scat-jazz-1",
+        "source": "voc-dpath",
+        "kind": "texture",
+        "detect": "bars",
+        "barsPer": 4,
+        "keyCentre": "F#",
+        "tonality": "minor",
+        "tuningCents": -39.5,
+        "tuneCents": 39.5,
+        "genres": [
+          "punk",
+          "rock"
+        ],
+        "bpm": 160,
+        "channels": 1,
+        "cuts": [
+          {
+            "id": "bar1",
+            "start": 0.0,
+            "end": 6.0
+          },
+          {
+            "id": "bar2",
+            "start": 6.0,
+            "end": 12.0
+          }
+        ]
+      }
+    ]
+  }
 }

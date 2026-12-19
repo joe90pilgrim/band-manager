@@ -1,0 +1,45 @@
+/* The Top 40 table: a printed chart. Plain rows, no sticky cells. Colours and sizes come from theme.css. */
+
+.chart-table { list-style: none; margin: 12px 0 0; padding: 0; border: var(--border); background: #f6f1e3; }
+.chart-row {
+  display: grid;
+  grid-template-columns: 2.2rem 1.4rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--ink-soft);
+}
+.chart-row:last-child { border-bottom: 0; }
+.chart-pos { font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; text-align: right; }
+.chart-move { text-align: center; font-size: 0.85rem; color: var(--ink-soft); }
+.chart-move.up { color: #1f7a3a; }
+.chart-move.down { color: var(--accent); }
+.chart-move.new, .chart-move.reentry { color: var(--ink); }
+.chart-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.chart-name { font-weight: 700; overflow-wrap: anywhere; }
+.chart-units { font-variant-numeric: tabular-nums; color: var(--ink-soft); font-size: 0.9rem; }
+
+/* The band's own row */
+.chart-row.mine { background: var(--tape); border-top: var(--border); border-bottom: var(--border); }
+.chart-row.mine .chart-units { color: var(--ink); font-weight: 700; }
+.chart-stamp {
+  padding: 0 8px;
+  border: 2px solid var(--accent);
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  transform: rotate(-2deg);
+}
+.chart-extra { grid-column: 3 / -1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.chart-peak { font-size: 0.85rem; font-weight: 700; }
+
+/* Magazine reviews on a single's card */
+.single-reviews { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.single-reviews li { padding: 6px 8px; border-left: 6px solid var(--ink-soft); background: var(--paper); }
+.review-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 700; }
+.review-stars { color: var(--accent); letter-spacing: 0.1em; }
+.review-line { margin: 2px 0 0; font-style: italic; }

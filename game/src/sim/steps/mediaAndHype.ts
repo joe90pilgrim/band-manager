@@ -1,0 +1,63 @@
+// Step 4: media and hype. The slice has hype decay only; press, ads and Fixer blowback come in Phase 2.
+//
+// The label side of the week also runs here, before the decay so the labels see the hype the player built:
+// old offers lapse, this week's pitches are answered (to be read next week), the contract ticks down, and
+// singles going on sale or finishing their run are announced. Sales and the chart are step 5 (g09).
+//
+// g14: hype no longer fades by itself. A label that holds the contract lines up a promo stunt now and then; the
+// player can do it (buzz up, moods down) or turn it down (a little buzz lost). Hype only cools once the band has had
+// no gig, release or promo for a while. g15: promo the band books for its own singles runs here too, after the label's.
+
+import type { WeekStep } from '../advanceWeek';
+import type { WeekEvent } from '../events';
+import { answerPitches, expireReplies, resolvePromo, rollPromo, tickDeal } from '../labels';
+import { resolvePromos } from '../promo';
+import { releaseEvents } from '../release';
+
+export const mediaAndHype: WeekStep = (start, ctx) => {
+  const events: WeekEvent[] = [];
+
+  let state = expireReplies(start);
+  const answered = answerPitches(state);
+  state = answered.state;
+  events.push(...answered.events);
+
+  const releases = releaseEvents(state);
+  events.push(...releases);
+
+  // This week's promo (if the label lined one up) is carried out, or turned down, before the contract ticks down.
+  let active = ctx.events.some((e) => e.type === 'gigReview') || releases.some((e) => e.type === 'releaseLive');
+  const done = resolvePromo(state);
+  state = done.state;
+  events.push(...done.events);
+  active = active || done.active;
+
+  // g15: promo the band booked for its own singles (videos, radio sessions) is carried out the same way.
+  const own = resolvePromos(state);
+  state = own.state;
+  events.push(...own.events);
+  active = active || own.active;
+
+  const ticked = tickDeal(state);
+  state = ticked.state;
+  events.push(...ticked.events);
+
+  // While the contract runs, the label may line up a stunt for next week; the player answers it on the Release screen.
+  const next = rollPromo(state);
+  if (next) state = { ...state, promo: next };
+
+  // Quiet weeks: remember the last busy one, and cool off only once the band has been quiet long enough.
+  const lastActive = active ? state.week : (state.lastActiveWeek ?? state.week);
+  if (state.lastActiveWeek !== lastActive) state = { ...state, lastActiveWeek: lastActive };
+  const idleAfter = ctx.tuning.hypeDecayAfterIdleWeeks;
+  const idle = idleAfter !== undefined && state.week - lastActive >= idleAfter;
+  const loss = ctx.tuning.hypeDecayPerWeek + (idle ? (ctx.tuning.hypeIdleDecayPerWeek ?? 0) : 0);
+
+  const from = state.band.hype;
+  const to = Math.max(0, from - loss);
+  if (to !== from) {
+    state = { ...state, band: { ...state.band, hype: to } };
+    events.push({ type: 'hypeChange', from, to, reason: 'decay' });
+  }
+  return { state, events };
+};

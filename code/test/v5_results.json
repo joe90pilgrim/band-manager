@@ -1,0 +1,164 @@
+{
+ "300 songs per style are complete and at most 60 seconds": {
+  "punk": {
+   "minSec": 45.4,
+   "maxSec": 53.7,
+   "minBars": 31,
+   "maxBars": 37
+  },
+  "rock": {
+   "minSec": 50.3,
+   "maxSec": 57.9,
+   "minBars": 27,
+   "maxBars": 31
+  },
+  "metal": {
+   "minSec": 44.8,
+   "maxSec": 59.7,
+   "minBars": 29,
+   "maxBars": 37
+  },
+  "pop": {
+   "minSec": 42.3,
+   "maxSec": 60,
+   "minBars": 20,
+   "maxBars": 29
+  },
+  "indie": {
+   "minSec": 54.3,
+   "maxSec": 54.3,
+   "minBars": 23,
+   "maxBars": 23
+  }
+ },
+ "the drum rate is within +-10% for every style over 300 seeds, and equals song tempo / loop tempo": {
+  "punk": {
+   "rateMin": 1.1,
+   "rateMax": 1.1,
+   "songsTrimmed": 0
+  },
+  "rock": {
+   "rateMin": 0.9,
+   "rateMax": 0.973,
+   "songsTrimmed": 0
+  },
+  "metal": {
+   "rateMin": 0.9494,
+   "rateMax": 1.1,
+   "songsTrimmed": 0
+  },
+  "pop": {
+   "rateMin": 0.9,
+   "rateMax": 1.0252,
+   "songsTrimmed": 0
+  },
+  "indie": {
+   "rateMin": 1.1,
+   "rateMax": 1.1,
+   "songsTrimmed": 300
+  }
+ },
+ "notes are the frozen round 3 parts (bass, guitars, keys) with only the cut bars removed": {
+  "songsCompared": 240
+ },
+ "vocals: items and shifts exist in the bank; verses every 2 bars just after the downbeat; choruses alternate a hook; backing in choruses": {
+  "punk": {
+   "leadVoices": [
+    "male-rock-1"
+   ],
+   "leadOutOfKeyBySemitone": 100
+  },
+  "rock": {
+   "leadVoices": [
+    "male-rock-1"
+   ],
+   "leadOutOfKeyBySemitone": 100
+  },
+  "metal": {
+   "leadVoices": [
+    "male-rock-1"
+   ],
+   "leadOutOfKeyBySemitone": 145
+  },
+  "pop": {
+   "leadVoices": [
+    "female-chops-1"
+   ],
+   "leadOutOfKeyBySemitone": 0
+  },
+  "indie": {
+   "leadVoices": [
+    "female-sung-1",
+    "male-rock-1"
+   ],
+   "leadOutOfKeyBySemitone": 0
+  }
+ },
+ "every drum part and vocal file a plan names exists in the built banks; decoded memory per song stays under 35 MB": {
+  "punk": {
+   "worstDecodedMB": 10.3
+  },
+  "rock": {
+   "worstDecodedMB": 10.7
+  },
+  "metal": {
+   "worstDecodedMB": 8
+  },
+  "pop": {
+   "worstDecodedMB": 11.3
+  },
+  "indie": {
+   "worstDecodedMB": 13
+  }
+ },
+ "playing gets worse with lower skill and under gig pressure; studio is tighter than live": {
+  "skill 90 studio": {
+   "drumTimingSdMs": 2.78,
+   "vocalsMissed": 0.002,
+   "vocalTuningSdCents": 1.1,
+   "slipRate": 0.003,
+   "droppedShare": 0.004
+  },
+  "skill 90 live 0.5": {
+   "drumTimingSdMs": 3.27,
+   "vocalsMissed": 0.003,
+   "vocalTuningSdCents": 1.5,
+   "slipRate": 0.005,
+   "droppedShare": 0.008
+  },
+  "skill 35 live 0.9": {
+   "drumTimingSdMs": 15.04,
+   "vocalsMissed": 0.182,
+   "vocalTuningSdCents": 7.3,
+   "slipRate": 0.091,
+   "droppedShare": 0.168
+  },
+  "skill 35 studio": {
+   "drumTimingSdMs": 7.87,
+   "vocalsMissed": 0.048,
+   "vocalTuningSdCents": 4.3,
+   "slipRate": 0.025,
+   "droppedShare": 0.053
+  }
+ },
+ "deterministic and JSON-safe; v5 sources use only exact maths": {
+  "planKB": 35.2
+ },
+ "songs and recordings survive JSON, a fresh process and reload, naming their banks": {
+  "songRecordBytes": 327,
+  "recordingRecordBytes": 827,
+  "unknownDrumBank": "Drum bank rm-drums-punk@9#000000000000 is not in this build",
+  "unknownVocalBank": "Vocal bank rm-vocals@9#000000000000 is not in this build"
+ },
+ "mix levels: stored with the recording, survive JSON and a fresh process, and never touch the plan hash": {
+  "indieDefaults": {
+   "drums": -6.5,
+   "bass": -14,
+   "rhythm": -13.5,
+   "lead": -13,
+   "keys": -41.5,
+   "vocal": 1,
+   "backing": -4
+  }
+ }
+}

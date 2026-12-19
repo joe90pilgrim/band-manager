@@ -189,7 +189,7 @@ describe('the week step (g15)', () => {
     expect(viral / N).toBeLessThan(0.07);
   });
 
-  it('radio buzz is always 2 or 3', () => {
+  it('radio buzz is always between the tuned least and most, and both come up', () => {
     const { s, releaseId } = withSingle();
     const seen = new Set<number>();
     for (let seed = 1; seed <= 500; seed++) {
@@ -197,7 +197,8 @@ describe('the week step (g15)', () => {
       const e = out.events.find((x) => x.type === 'selfPromo');
       if (e?.type === 'selfPromo') seen.add(e.hype);
     }
-    expect([...seen].sort()).toEqual([2, 3]);
+    const every = Array.from({ length: R.radio.hypeMax - R.radio.hypeMin + 1 }, (_, i) => R.radio.hypeMin + i);
+    expect([...seen].sort()).toEqual(every);
   });
 
   it('hype never goes past 100, and mood never past its top', () => {

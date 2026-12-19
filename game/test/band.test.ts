@@ -69,11 +69,16 @@ function deepFreeze<T>(o: T): T {
 
 describe('wages', () => {
   it('are the skill band plus a surcharge for every point of ego', () => {
-    expect(wageFor(30, 0, R.wages)).toBe(70);       // skill 26-40 pays 70
-    expect(wageFor(30, 40, R.wages)).toBe(90);      // plus 40 ego at 0.5 each
-    expect(wageFor(100, 0, R.wages)).toBe(400);
-    expect(wageFor(25, 0, R.wages)).toBe(40);       // the top of a band is still in that band
-    expect(wageFor(26, 0, R.wages)).toBe(70);
+    // the amounts come from tuning.json (g18 rebalanced them); the bands' edges are what this checks
+    const [first, second] = R.wages.bySkill;
+    const top = R.wages.bySkill[R.wages.bySkill.length - 1];
+    expect(first.upToSkill).toBe(25);
+    expect(second.upToSkill).toBe(40);
+    expect(wageFor(30, 0, R.wages)).toBe(second.weekly);   // skill 26-40 pays the second band
+    expect(wageFor(30, 40, R.wages)).toBe(Math.round(second.weekly + 40 * R.wages.egoSurchargePerPoint));   // plus 40 points of ego
+    expect(wageFor(100, 0, R.wages)).toBe(top.weekly);
+    expect(wageFor(25, 0, R.wages)).toBe(first.weekly);    // the top of a band is still in that band
+    expect(wageFor(26, 0, R.wages)).toBe(second.weekly);
   });
   it('rise with skill and with ego', () => {
     expect(wageFor(60, 10, R.wages)).toBeGreaterThan(wageFor(30, 10, R.wages));

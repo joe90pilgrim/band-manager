@@ -10,9 +10,9 @@
     "prFixer": false
   },
   "difficulty": {
-    "easy": { "startingCash": 1.6, "wages": 0.75, "overheadsPerWeek": 0.5, "gigPay": 1.3, "salesUnits": 1.3 },
+    "easy": { "startingCash": 1.6, "wages": 0.75, "overheadsPerWeek": 0.5, "gigPay": 1.3, "salesUnits": 1.5 },
     "normal": { "startingCash": 1, "wages": 1, "overheadsPerWeek": 1, "gigPay": 1, "salesUnits": 1 },
-    "hard": { "startingCash": 0.8, "wages": 1.15, "overheadsPerWeek": 1, "gigPay": 0.9, "salesUnits": 0.9 }
+    "hard": { "startingCash": 0.8, "wages": 1.25, "overheadsPerWeek": 1, "gigPay": 0.9, "salesUnits": 0.6 }
   },
   "week": {
     "actionsPerHub": {
@@ -22,7 +22,7 @@
       "gigs": 2,
       "prFixer": 1
     },
-    "overheadsPerWeek": 50,
+    "overheadsPerWeek": 30,
     "hypeDecayPerWeek": 0,
     "hypeDecayAfterIdleWeeks": 3,
     "hypeIdleDecayPerWeek": 1,
@@ -33,30 +33,30 @@
     "bySkill": [
       {
         "upToSkill": 25,
-        "weekly": 40
+        "weekly": 30
       },
       {
         "upToSkill": 40,
-        "weekly": 70
+        "weekly": 52
       },
       {
         "upToSkill": 55,
-        "weekly": 110
+        "weekly": 82
       },
       {
         "upToSkill": 70,
-        "weekly": 170
+        "weekly": 128
       },
       {
         "upToSkill": 85,
-        "weekly": 260
+        "weekly": 195
       },
       {
         "upToSkill": 100,
-        "weekly": 400
+        "weekly": 300
       }
     ],
-    "egoSurchargePerPoint": 0.5,
+    "egoSurchargePerPoint": 0.4,
     "hireFee": 60
   },
   "studio": {
@@ -354,8 +354,8 @@
       "tier": "pub",
       "capacity": 60,
       "demand": 0.15,
-      "baseFee": 40,
-      "ticketSplit": 0.5,
+      "baseFee": 50,
+      "ticketSplit": 0.6,
       "openness": 0.95,
       "crowdStyleWeights": {
         "rock": 0.3,
@@ -370,8 +370,8 @@
       "tier": "pub",
       "capacity": 80,
       "demand": 0.2,
-      "baseFee": 60,
-      "ticketSplit": 0.5,
+      "baseFee": 75,
+      "ticketSplit": 0.6,
       "openness": 0.9,
       "crowdStyleWeights": {
         "rock": 0.35,
@@ -386,8 +386,8 @@
       "tier": "pub",
       "capacity": 100,
       "demand": 0.25,
-      "baseFee": 80,
-      "ticketSplit": 0.5,
+      "baseFee": 100,
+      "ticketSplit": 0.6,
       "openness": 0.85,
       "crowdStyleWeights": {
         "rock": 0.4,
@@ -501,7 +501,7 @@
     "maxPerWeek": 2,
     "price": { "min": 0, "max": 40, "step": 1 },
     "tiers": {
-      "pub": { "fairPrice": 5, "costs": 15, "merchPerHead": 0.8, "hypeScale": 0.7 },
+      "pub": { "fairPrice": 5, "costs": 15, "merchPerHead": 1, "hypeScale": 0.7 },
       "club": { "fairPrice": 9, "costs": 65, "merchPerHead": 1.2, "hypeScale": 1 },
       "theatre": { "fairPrice": 18, "costs": 220, "merchPerHead": 1.5, "hypeScale": 1.5 },
       "arena": { "fairPrice": 35, "costs": 1500, "merchPerHead": 2, "hypeScale": 2 },
@@ -540,7 +540,7 @@
         "rock",
         "metal"
       ],
-      "promo": { "chance": 0.5, "hype": 3, "refuseHype": 2 }
+      "promo": { "chance": 0.35, "hype": 2, "refuseHype": 2 }
     },
     "megacorp": {
       "tier": "major",
@@ -557,7 +557,7 @@
       "styleBonus": [
         "pop"
       ],
-      "promo": { "chance": 0.8, "hype": 5, "refuseHype": 3 }
+      "promo": { "chance": 0.8, "hype": 3, "refuseHype": 3 }
     },
     "promoMood": { "default": -4, "sellout": 0, "purist": -8 },
     "offerWeights": {
@@ -587,22 +587,22 @@
   "promo": {
     "limitPerKindPerWeek": 1,
     "youtube": { "cost": 150, "hypeMin": 2, "hypeMax": 4, "viralChance": 0.05, "viralHype": 10, "mood": 2 },
-    "radio": { "cost": 60, "hypeMin": 2, "hypeMax": 3, "radioUnits": 30, "boostWeeks": 2 }
+    "radio": { "cost": 60, "hypeMin": 1, "hypeMax": 2, "radioUnits": 20, "boostWeeks": 2 }
   },
   "chart": {
     "size": 40,
     "decayPerWeek": 0.85,
-    "unitsPerHypePoint": 12,
+    "unitsPerHypePoint": 8,
     "gigMomentumUnits": 25,
     "gigNeutralScore": 5,
     "gigMomentumGigs": 3,
     "gigMomentumWeeks": 6,
-    "labelMarketingPerPoint": 0.05,
+    "labelMarketingPerPoint": 0.04,
     "radioUnitsAtNumberOne": 120,
     "reviewUnitsPerStar": 40,
     "playerWobble": 0.15,
     "rivalWobble": 0.2,
-    "rivalUnitsPerPopularity": 10.5,
+    "rivalUnitsPerPopularity": 14,
     "rivalReleaseChance": 0.2,
     "rivalLifeMin": 8,
     "rivalLifeMax": 12,

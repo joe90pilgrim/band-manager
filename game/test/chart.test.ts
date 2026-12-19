@@ -156,7 +156,7 @@ describe('the chart', () => {
     expect(decayCurve(C, 0)).toBe(1);
     expect(decayCurve(C, 2)).toBeCloseTo(0.85 * 0.85, 12);
     expect(labelMarketing(C, 0)).toBe(1);
-    expect(labelMarketing(C, 12)).toBeCloseTo(1.6, 12);
+    expect(labelMarketing(C, 12)).toBeCloseTo(1 + 12 * C.labelMarketingPerPoint, 12);   // 1.48 at g18's 0.04 a point
     expect(radioAirplay(null)).toBe(0);
     expect(radioAirplay(1)).toBeGreaterThan(radioAirplay(20));
     expect(radioAirplay(20)).toBeGreaterThan(radioAirplay(40));
@@ -205,8 +205,9 @@ describe('seed sweeps', () => {
     return { top20: top20 / SEEDS, charted: charted / SEEDS, medianPeak: peaks[Math.floor(peaks.length / 2)] ?? null, best: peaks[0] ?? null };
   };
 
-  it('a strong release (hit 80, mid label, hype 50) peaks in the Top 20 in over 60% of 200 seeds', () => {
-    const r = sweep({ hit: 80, hype: 50, label: 'voltage' });
+  // g18: sales per hype point came down (12 to 8), so 'strong' now means hype 60 (73.5% of seeds); at hype 50 it is 23.5%
+  it('a strong release (hit 80, mid label, hype 60) peaks in the Top 20 in over 60% of 200 seeds', () => {
+    const r = sweep({ hit: 80, hype: 60, label: 'voltage' });
     expect(r.top20).toBeGreaterThan(0.6);
   });
 

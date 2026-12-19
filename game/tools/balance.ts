@@ -1,13 +1,14 @@
-// balance.ts -- runs every bot over many seeds and writes the balance report (ticket g11).
+// balance.ts -- runs every bot over many seeds, on every difficulty, and writes the balance report (tickets g11, g18).
 //
-//   npx vite-node tools/balance.ts                 500 seeds per bot, writes reports/balance-first-steps.md
+//   npx vite-node tools/balance.ts                 300 seeds per bot and difficulty, writes reports/balance-first-steps.md
 //   npx vite-node tools/balance.ts --seeds 50      a quick look
-//   npx vite-node tools/balance.ts --no-write      print the table only
+//   npx vite-node tools/balance.ts --no-write      print the tables only
+//   npx vite-node tools/balance.ts --levels normal only some difficulties (comma-separated)
 //   npx vite-node tools/balance.ts --baseline REF  compare tuning.json against another commit
 //
 // Run it from game/. vite-node is used (not plain node) because the sim imports the music system through
 // the @music alias in vite.config.ts. The tuning changes are found by comparing tuning.json with the copy
-// in the baseline commit, the last one before g11 touched it.
+// in the baseline commit, the last one before g18 touched it.
 
 import { execSync, spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -15,6 +16,7 @@ import { cpus } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import tuning from '../src/content/tuning.json';
+import type { Difficulty } from '../src/state/types';
 import { BOT_IDS, playRun, type BotId, type RunResult } from './bots';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -27,22 +29,40 @@ const arg = (name: string): string | undefined => {
   const i = args.indexOf(name);
   return i >= 0 ? args[i + 1] : undefined;
 };
-const SEEDS = Number(arg('--seeds') ?? 500);
-const BASELINE = arg('--baseline') ?? '2e90137';
+const SEEDS = Number(arg('--seeds') ?? 300);
+const BASELINE = arg('--baseline') ?? '1497f4e';
 const OUT = resolve(GAME, arg('--out') ?? 'reports/balance-first-steps.md');
 const WRITE = !args.includes('--no-write');
 const ONLY = (arg('--bots')?.split(',') as BotId[] | undefined) ?? BOT_IDS;
+const ALL_LEVELS: Difficulty[] = ['easy', 'normal', 'hard'];
+const LEVELS = (arg('--levels')?.split(',') as Difficulty[] | undefined) ?? ALL_LEVELS;
 
-// ---- Targets (from the ticket) ----
+// ---- Targets (from ticket g18) ----
 
-interface Target { winMin: number; winMax: number; bankruptMin?: number }
-const TARGETS: Record<BotId, Target> = {
-  balanced: { winMin: 0.55, winMax: 0.75 },
-  cautious: { winMin: 0.25, winMax: 0.45 },
-  reckless: { winMin: 0.2, winMax: 0.4, bankruptMin: 0.3 },
-  idle: { winMin: 0, winMax: 0 },
+interface Target {
+  winMin: number;
+  winMax: number;
+  /** share of weeks in the red before the first Top 20 must be below this */
+  redBeforeTop20Max?: number;
+  /** the median week-4 money card must be at least this (roughly breaking even) */
+  week4Min?: number;
+}
+const TARGETS: Record<Difficulty, Partial<Record<BotId, Target>>> = {
+  easy: {
+    balanced: { winMin: 0.8, winMax: 0.9, redBeforeTop20Max: 0.3 },
+    cautious: { winMin: 0.55, winMax: 0.7 },
+    idle: { winMin: 0, winMax: 0 },
+  },
+  normal: {
+    balanced: { winMin: 0.6, winMax: 0.75 },
+    cautious: { winMin: 0.35, winMax: 0.5, week4Min: -30 },
+    idle: { winMin: 0, winMax: 0 },
+  },
+  hard: {
+    balanced: { winMin: 0.35, winMax: 0.5 },
+    idle: { winMin: 0, winMax: 0 },
+  },
 };
-const WIN_WEEK = { min: 12, max: 20 };   // the median Balanced win
 
 // ---- Stats ----
 
@@ -54,6 +74,7 @@ function median(xs: number[]): number | null {
 }
 
 interface Summary {
+  level: Difficulty;
   bot: BotId;
   runs: number;
   win: number;
@@ -62,41 +83,48 @@ interface Summary {
   collapse: number;
   charted: number;
   medianPeak: number | null;
-  bestPeak: number | null;
   medianCash: number | null;
-  medianFirstTop20: number | null;
   medianWinWeek: number | null;
-  medianSingles: number | null;
+  /** share of all weeks played that ended in the red */
+  red: number;
+  /** the same, counting only the weeks before a single first reached the Top 20 */
+  redBeforeTop20: number;
+  medianLongestRed: number | null;
+  worstLongestRed: number;
+  medianWeek4: number | null;
 }
 
-function summarise(bot: BotId, runs: RunResult[]): Summary {
+function summarise(level: Difficulty, bot: BotId, runs: RunResult[]): Summary {
   const n = runs.length;
   const rate = (f: (r: RunResult) => boolean): number => runs.filter(f).length / n;
+  const sum = (f: (r: RunResult) => number): number => runs.reduce((t, r) => t + f(r), 0);
   const peaks = runs.map((r) => r.peak).filter((x): x is number => x !== null);
+  const before = sum((r) => r.weeksBeforeTop20);
   return {
-    bot, runs: n,
+    level, bot, runs: n,
     win: rate((r) => r.won),
     bankrupt: rate((r) => r.cause === 'bankrupt'),
     timeout: rate((r) => r.cause === 'timeout'),
     collapse: rate((r) => r.cause === 'bandCollapse'),
     charted: peaks.length / n,
     medianPeak: median(peaks),
-    bestPeak: peaks.length ? Math.min(...peaks) : null,
     medianCash: median(runs.map((r) => r.finalCash)),
-    medianFirstTop20: median(runs.map((r) => r.firstTop20).filter((x): x is number => x !== null)),
     medianWinWeek: median(runs.filter((r) => r.won).map((r) => r.endWeek)),
-    medianSingles: median(runs.map((r) => r.singles)),
+    red: sum((r) => r.redWeeks) / Math.max(1, sum((r) => r.weeks)),
+    redBeforeTop20: sum((r) => r.redWeeksBeforeTop20) / Math.max(1, before),
+    medianLongestRed: median(runs.map((r) => r.longestRed)),
+    worstLongestRed: Math.max(0, ...runs.map((r) => r.longestRed)),
+    medianWeek4: median(runs.map((r) => r.week4Net).filter((x): x is number => x !== null)),
   };
 }
 
-function verdict(s: Summary): { ok: boolean; why: string } {
-  const t = TARGETS[s.bot];
+function verdict(s: Summary): { ok: boolean; why: string } | null {
+  const t = TARGETS[s.level][s.bot];
+  if (!t) return null;
   const fails: string[] = [];
   if (s.win < t.winMin || s.win > t.winMax) fails.push(`win rate outside ${pct(t.winMin)}–${pct(t.winMax)}`);
-  if (t.bankruptMin !== undefined && s.bankrupt <= t.bankruptMin) fails.push(`bankrupt not over ${pct(t.bankruptMin)}`);
-  if (s.bot === 'balanced' && (s.medianWinWeek === null || s.medianWinWeek < WIN_WEEK.min || s.medianWinWeek > WIN_WEEK.max)) {
-    fails.push(`median win week outside ${WIN_WEEK.min}–${WIN_WEEK.max}`);
-  }
+  if (t.redBeforeTop20Max !== undefined && s.redBeforeTop20 >= t.redBeforeTop20Max) fails.push(`in the red ${pct(s.redBeforeTop20)} of weeks before a Top 20, not under ${pct(t.redBeforeTop20Max)}`);
+  if (t.week4Min !== undefined && (s.medianWeek4 === null || s.medianWeek4 < t.week4Min)) fails.push(`week 4 money card below ${cash(t.week4Min)}`);
   return { ok: fails.length === 0, why: fails.join('; ') };
 }
 
@@ -104,19 +132,28 @@ function verdict(s: Summary): { ok: boolean; why: string } {
 
 const pct = (x: number): string => `${Math.round(x * 1000) / 10}%`;
 const num = (x: number | null): string => (x === null ? '–' : String(Math.round(x * 10) / 10));
-const cash = (x: number | null): string => (x === null ? '–' : `$${Math.round(x).toLocaleString('en-GB')}`);
+const cash = (x: number | null): string => (x === null ? '–' : `${x < 0 ? '-' : ''}$${Math.abs(Math.round(x)).toLocaleString('en-GB')}`);
+
+function targetText(t: Target | undefined): string {
+  if (!t) return 'none';
+  const parts = [t.winMax === 0 ? '0%' : `${pct(t.winMin)}–${pct(t.winMax)}`];
+  if (t.redBeforeTop20Max !== undefined) parts.push(`red <${pct(t.redBeforeTop20Max)} before Top 20`);
+  if (t.week4Min !== undefined) parts.push(`week 4 ≥ ${cash(t.week4Min)}`);
+  return parts.join(', ');
+}
 
 function table(rows: Summary[]): string {
-  const head = '| Bot | Win | Target | Bankrupt | Timed out | Band split | Charted | Median peak | Best peak | Median first Top 20 | Median win week | Median final cash | Singles | Met? |';
-  const line = '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|';
+  const head = '| Bot | Win | Target | Bankrupt | Timed out | Band split | Charted | Median peak | Median win week | Median final cash | Weeks in the red | In the red before first Top 20 | Longest losing run (median / worst) | Week 4 money card (median) | Met? |';
+  const line = '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|';
   const body = rows.map((s) => {
-    const t = TARGETS[s.bot];
-    const target = t.winMax === 0 ? '0%' : `${pct(t.winMin)}–${pct(t.winMax)}${t.bankruptMin !== undefined ? `, >${pct(t.bankruptMin)} bankrupt` : ''}`;
     const v = verdict(s);
-    return `| ${s.bot} | ${pct(s.win)} | ${target} | ${pct(s.bankrupt)} | ${pct(s.timeout)} | ${pct(s.collapse)} | ${pct(s.charted)} | ${num(s.medianPeak)} | ${num(s.bestPeak)} | ${num(s.medianFirstTop20)} | ${num(s.medianWinWeek)} | ${cash(s.medianCash)} | ${num(s.medianSingles)} | ${v.ok ? 'yes' : `**no**: ${v.why}`} |`;
+    const met = v === null ? '–' : v.ok ? 'yes' : `**no**: ${v.why}`;
+    return `| ${s.bot} | ${pct(s.win)} | ${targetText(TARGETS[s.level][s.bot])} | ${pct(s.bankrupt)} | ${pct(s.timeout)} | ${pct(s.collapse)} | ${pct(s.charted)} | ${num(s.medianPeak)} | ${num(s.medianWinWeek)} | ${cash(s.medianCash)} | ${pct(s.red)} | ${pct(s.redBeforeTop20)} | ${num(s.medianLongestRed)} / ${s.worstLongestRed} | ${cash(s.medianWeek4)} | ${met} |`;
   });
   return [head, line, ...body].join('\n');
 }
+
+const LEVEL_NAME: Record<Difficulty, string> = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 
 // ---- Tuning changes against the baseline ----
 
@@ -152,10 +189,11 @@ function tuningChanges(): { changes: Change[]; error?: string } {
 }
 
 function changeTable(changes: Change[]): string {
-  if (changes.length === 0) return 'No changes: every number is as g04–g10 left it.';
+  if (changes.length === 0) return 'No changes: every number is as it was before g18.';
   const rows = changes.map((c) => {
+    const isMultiplier = c.path.startsWith('difficulty.');
     const move = c.ratio === null ? '–' : `${c.ratio >= 1 ? '+' : ''}${Math.round((c.ratio - 1) * 1000) / 10}%`;
-    const inside = c.ratio === null ? '–' : c.ratio >= 0.5 && c.ratio <= 1.5 ? 'yes' : '**no**';
+    const inside = isMultiplier ? 'free (difficulty)' : c.ratio === null ? '–' : c.ratio >= 0.5 && c.ratio <= 1.5 ? 'yes' : '**no**';
     return `| \`${c.path}\` | ${JSON.stringify(c.before)} | ${JSON.stringify(c.after)} | ${move} | ${inside} |`;
   });
   return ['| Setting | Before | After | Change | Within ±50%? |', '|---|---|---|---|---|', ...rows].join('\n');
@@ -164,14 +202,17 @@ function changeTable(changes: Change[]): string {
 // ---- Notes written by hand after the sweep, kept here so the report always carries them ----
 
 const NOTES: string[] = [
-  'Before this pass (same bots, 120 seeds) Balanced and Cautious never won and Balanced went bankrupt 61% of the time, while Reckless won 33% and almost never went broke. A raw band plays gigs at about 4-6 out of 10, which was at or below the old "neutral" score of 5.5, so gigs barely moved hype, and hype fell 2 a week. Careful bands\' singles sold 5-100 copies a week against roughly 300-430 for number 20.',
-  'Hype is what sells singles, so most of the pass is about hype: gigs now count from 4 out of 10 and pay 1.6 hype a point, hype fades 1 a week, a hype point sells 12 copies, and rival acts sell about a fifth less.',
-  '`week.hypeDecayPerWeek` is at the edge of what the ticket allows (2 down to 1, -50%). In a trial with it left at 2 and the other main changes kept, Balanced won 46% and Cautious 8% (120 seeds), so keeping it at 2 would mean pushing other hype numbers further than this pass tried.',
-  'Rule worth a look (not changed here): a venue\'s flat fee is paid however few people come, so a club night makes money even when it is overpriced and nearly empty. Club fees came down about 40% (and club running costs went up) so that reckless play costs enough to go broke on; even now an empty club night still pays a little. A fee that depends on turnout, or a guarantee-versus-door choice, would be a cleaner fix in the sim.',
-  'Rule worth a look (not changed here): the lead song at every gig is always the best recording by hit potential, and the player can\'t pick it. A band that records a song in another style (a pop song for a rock band, say) is stuck playing it everywhere and gets style-clash reviews. The Balanced bot only buys songs in the band\'s own style to avoid this.',
-  'Once hype worked, Reckless ran away with it (99% wins in a trial): a Pro-studio recording of any decent song cleared the major label\'s demo bar of 7.5 in week 1, bringing a $3,000+ advance and 1.6 times the marketing. The major now wants a demo of 8 (hit potential 80), the Pro studio costs $2,000, and over-pricing tickets loses more of the crowd. (8.5 worked too, but test/labels.test.ts expects every label to take a demo of 8.)',
-  'Two late changes are fine-tuning to keep the bots away from the edges of their bands: rivals sell 10.5 copies a popularity point (not 9) to take Balanced off its 75% ceiling, and pub gigs carry 0.7 of the hype (not 0.6) so that Cautious, which only plays pubs, stays clear of its 25% floor. (Raising the Garage\'s 6.5 ceiling did the same job, but test/studio.test.ts expects 6.5.)',
-  'Bot behaviour, not a rule: the bots never touch the mixer (the default mix is already the best score) and always keep the best take, so a careful human should do at least as well as Balanced in the studio.',
+  'Before this pass (same bots, 100 seeds a level): Balanced won 96% on Easy, 95% on Normal and 87% on Hard, and Cautious 83% on all three. Hype that holds steady (g14), self-release promo (g15) and the studio perks (g16) had made the chart easy. The weekly money was still poor, which matches Joe\'s playtest: Balanced was in the red 45% of weeks and its week 4 money card was -$218.',
+  'The three levels hardly differed because only starting cash and overheads followed the difficulty. Ticket g13a (wages, gig pay and sales follow the level) was built first, in the same session, and this pass sits on top of it.',
+  'Money: wages are about a quarter lower, overheads $50 to $30, and pubs pay more. Most of the extra pub money comes from the door and merch, which grow with the crowd, rather than the flat fee. A three-piece playing two pubs a week (Cautious) now ends week 4 at about +$53 on Normal, against -$29 before.',
+  'Charting: a hype point sells 8 copies (not 12), rival acts sell a third more, local radio gives 1–2 hype and 20 radio copies (not 2–3 and 30), and the label stunts give less (Voltage 35% of weeks for 2 hype, not 50% for 3; Megacorp 3 hype, not 5).',
+  'Difficulty: Easy pays 1.5 times the sales (was 1.3). Hard pays 0.6 times the sales (was 0.9) and 1.25 times the wages (was 1.15). Sales units are whole copies, so on Hard a hype point sells 5 copies, on Normal 8 and on Easy 12.',
+  'Tried and dropped: lowering how much hype a club night moves (1 to 0.8) made Balanced win more, not less, because it also softens the hype a poor club night loses.',
+  'Still worth a look (not changed here): Balanced on Normal is in the red about a quarter of its weeks and ends week 4 at about -$100. That is a four-piece paying a fourth wage before it has a single out, so a player who hires early should expect a few lean weeks.',
+  'Rule worth a look (not changed here): hype no longer fades on its own (g14), so any steady source of hype, like a label stunt most weeks or radio every week, keeps adding up for the whole game. That is why small promo numbers moved the win rates so much. A gentle fade at high hype would make these numbers less touchy.',
+  'Rule worth a look (not changed here): Reckless wins 87–98% on every level (g11 aimed for 20–40% with most going broke). The Pro studio\'s producer bonus (g16) and the major label carry it. g18 set no target for it, so it is left for a later pass.',
+  'Tests changed with Joe\'s OK: five tests that repeated the old numbers now read them from tuning.json (wages, label marketing, label stunt rates and hype, radio buzz). One design check moved: a strong single (hit 80, mid label) now needs hype 60, not 50, to reach the Top 20 in most games (73.5% of 200 seeds at 60; 23.5% at 50).',
+  'Rule worth a look (still standing from g11): a venue\'s flat fee is paid however few people come, and the lead song at every gig is always the best recording, which the player can\'t pick.',
 ];
 
 // ---- Run ----
@@ -180,12 +221,16 @@ const NOTES: string[] = [
 // CPU core: `--worker k/n` plays the seeds where seed % n === k and prints its runs as one JSON line.
 
 const WORKER = arg('--worker');
+const key = (level: Difficulty, bot: BotId): string => `${level}:${bot}`;
 
 function playSeeds(k: number, n: number): Record<string, RunResult[]> {
   const out: Record<string, RunResult[]> = {};
-  for (const bot of ONLY) {
-    out[bot] = [];
-    for (let seed = 1; seed <= SEEDS; seed++) if (seed % n === k) out[bot].push(playRun(bot, seed));
+  for (const level of LEVELS) {
+    for (const bot of ONLY) {
+      const runs: RunResult[] = [];
+      for (let seed = 1; seed <= SEEDS; seed++) if (seed % n === k) runs.push(playRun(bot, seed, level));
+      out[key(level, bot)] = runs;
+    }
   }
   return out;
 }
@@ -195,7 +240,7 @@ function playAll(): Promise<Record<string, RunResult[]>> {
   if (n === 1) return Promise.resolve(playSeeds(0, 1));
   const cli = resolve(GAME, 'node_modules/vite-node/vite-node.mjs');
   const jobs = Array.from({ length: n }, (_, k) => new Promise<Record<string, RunResult[]>>((done, fail) => {
-    const child = spawn(process.execPath, [cli, 'tools/balance.ts', '--seeds', String(SEEDS), '--bots', ONLY.join(','), '--worker', `${k}/${n}`], { cwd: GAME });
+    const child = spawn(process.execPath, [cli, 'tools/balance.ts', '--seeds', String(SEEDS), '--bots', ONLY.join(','), '--levels', LEVELS.join(','), '--worker', `${k}/${n}`], { cwd: GAME });
     let text = '';
     let err = '';
     child.stdout.on('data', (d) => { text += d; });
@@ -208,7 +253,7 @@ function playAll(): Promise<Record<string, RunResult[]>> {
   }));
   return Promise.all(jobs).then((parts) => {
     const out: Record<string, RunResult[]> = {};
-    for (const bot of ONLY) out[bot] = parts.flatMap((p) => p[bot]).sort((a, b) => a.seed - b.seed);
+    for (const level of LEVELS) for (const bot of ONLY) out[key(level, bot)] = parts.flatMap((p) => p[key(level, bot)]).sort((a, b) => a.seed - b.seed);
     return out;
   });
 }
@@ -222,46 +267,55 @@ if (WORKER) {
 const t0 = performance.now();
 const all = await playAll();
 const total = (performance.now() - t0) / 1000;
-const results: Summary[] = ONLY.map((bot) => summarise(bot, all[bot]));
+const results: Summary[] = LEVELS.flatMap((level) => ONLY.map((bot) => summarise(level, bot, all[key(level, bot)])));
 
 const { changes, error } = tuningChanges();
-const allMet = results.every((s) => verdict(s).ok);
+const allMet = results.every((s) => verdict(s)?.ok ?? true);
+const sections = LEVELS.map((level) => `### ${LEVEL_NAME[level]}\n\n${table(results.filter((s) => s.level === level))}`).join('\n\n');
 
-console.log(table(results));
-console.log(`\n${ONLY.length} bots x ${SEEDS} seeds in ${total.toFixed(1)} s. Targets ${allMet ? 'all met' : 'NOT all met'}. ${changes.length} tuning changes.`);
+console.log(sections);
+console.log(`\n${ONLY.length} bots x ${LEVELS.length} levels x ${SEEDS} seeds in ${total.toFixed(1)} s. Targets ${allMet ? 'all met' : 'NOT all met'}. ${changes.length} tuning changes.`);
 if (error) console.log(error);
 
 if (WRITE) {
   const doc = `# Balance report: Scenario 1 (First Steps)
 
-Generated by \`game/tools/balance.ts\` (ticket g11). Don't edit by hand: run \`npx vite-node tools/balance.ts\` from \`game/\` again.
+Generated by \`game/tools/balance.ts\` (tickets g11 and g18). Don't edit by hand: run \`npx vite-node tools/balance.ts\` from \`game/\` again.
 
-- **Seeds:** 1 to ${SEEDS} for every bot (${SEEDS * ONLY.length} runs).
+- **Seeds:** 1 to ${SEEDS} for every bot on every difficulty (${SEEDS * ONLY.length * LEVELS.length} runs).
 - **Time:** ${total.toFixed(1)} seconds in Node.
 - **All targets met:** ${allMet ? 'yes' : 'no'}.
 
 ## The bots
 
-- **Balanced:** hires a fourth member (no big egos), records at the Indie studio, buys a song in the band's own style when it has none or one beats the band's own, pitches to the labels and signs with the mid label when it offers (otherwise the biggest advance), plays two gigs a week at pubs and, once hype reaches 15, clubs (best style badge first, then the best takings), rests and treats tired or unhappy members, and trains when cash is spare.
-- **Cautious:** keeps the starting three, writes its own songs, records in the Garage, self-releases, plays pubs at the fair price and keeps six weeks of costs in the bank.
-- **Reckless:** fills the band to five with the biggest egos going, buys the priciest song, records at the Pro studio from week 1, signs the biggest advance, plays the biggest clubs at 1.6 times the fair price and never rests anyone.
+- **Balanced:** hires a fourth member (no big egos), records at the Indie studio, buys a song in the band's own style when it has none or one beats the band's own, pitches to the labels and signs with the mid label when it offers (otherwise the biggest advance), plays two gigs a week at pubs and, once hype reaches 15, clubs (best style badge first, then the best takings), rests and treats tired or unhappy members, and trains when cash is spare. With a spare Release action it books local radio for its own singles, or a YouTube video when the band is fed up, and it turns down a label's promo stunt when the band is unhappy.
+- **Cautious:** keeps the starting three, writes its own songs, records in the Garage, self-releases, books local radio for its singles when it can spare the money, plays pubs at the fair price and keeps six weeks of costs in the bank.
+- **Reckless:** fills the band to five with the biggest egos going, buys the priciest song, records at the Pro studio from week 1, signs the biggest advance, plays the biggest clubs at 1.6 times the fair price, books YouTube videos, goes along with every label stunt and never rests anyone.
 - **Idle:** presses Advance Week and nothing else.
+
+Every bot guesses a song's chances with the studio's producer bonus included (g16).
 
 ## Results
 
-${table(results)}
+${sections}
 
-Targets: Balanced wins 55–75% of the time, Cautious 25–45%, Reckless 20–40% with over 30% going bankrupt, Idle never. The median Balanced win comes between weeks ${WIN_WEEK.min} and ${WIN_WEEK.max}. "First Top 20" is the week a single first reached the Top 20, which in this scenario is also the week the game is won.
+How to read the money columns:
+- **Weeks in the red:** the share of all weeks played where the week summary's money card ended lower than it started (gigs and sales less wages and overheads). Money spent during the week, on the studio say, isn't in it.
+- **In the red before first Top 20:** the same, counting only the weeks before a single first reached the Top 20 (all weeks if none did).
+- **Longest losing run:** the most weeks in a row in the red in one game: the median game, and the worst one.
+- **Week 4 money card:** what the money card said in week 4. Cautious plays two pub gigs a week, so on Normal this is the "does a pub band break even by week 4?" check.
+
+Reckless has no target this time; it is there to show what wild play does.
 
 ## Changes to tuning.json
 
-Compared with \`${BASELINE}\`, the last commit before this tuning pass. The ticket allows each number to move by up to 50%.
+Compared with \`${BASELINE}\`, the last commit before g18. The ticket allows each number to move by up to 50%, and the difficulty multipliers to be set freely.
 
 ${error ? `_${error}_\n\n` : ''}${changeTable(changes)}
 ${NOTES.length > 0 ? `\n## Notes\n\n${NOTES.map((n) => `- ${n}`).join('\n')}\n` : ''}
 ## Decision needed from Joe
 
-Play the slice and say whether it feels too easy or too hard. These targets are a starting point, not the verdict.
+Play Easy and Normal, and say whether Normal now feels right. The bots only show the game can be won; they can't tell us whether it feels fair.
 `;
   mkdirSync(dirname(OUT), { recursive: true });
   writeFileSync(OUT, doc);

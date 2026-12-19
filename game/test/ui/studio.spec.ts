@@ -48,7 +48,7 @@ test('studio: license, book Indie, mix, preview and record', async ({ page }) =>
   for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowLeft');
   await expect(drums).toHaveValue('-1');
 
-  // Preview: sound starts within 1.5 s of the tap, and the stand-in says it's a demo sound
+  // Preview: sound starts within 1.5 s of the tap, from the real studio banks rather than the demo stand-in
   const audioLine = page.locator('.audio-line');
   const t0 = Date.now();
   await page.getByRole('button', { name: 'Play preview' }).click();
@@ -56,7 +56,7 @@ test('studio: license, book Indie, mix, preview and record', async ({ page }) =>
   const startMs = Date.now() - t0;
   console.log(`preview start: ${startMs} ms`);
   expect(startMs).toBeLessThan(1500);
-  await expect(audioLine.getByText('Demo sound')).toBeVisible();
+  await expect(audioLine.getByText('Demo sound')).toHaveCount(0);
   await page.screenshot({ path: 'test/screens/studio-session.png', fullPage: true });
 
   // 390 px: no sideways scroll, and the session's controls are decent tap targets

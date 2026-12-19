@@ -4,6 +4,7 @@ node_modules/
 # Build output (rebuilt by `python3 build.py` and `npm run build`)
 code/dist/
 game/dist/
+game/.vite/
 
 # Test output
 game/test-results/

@@ -15,15 +15,15 @@ import { VenueCard } from '../components/VenueCard';
 import { GigReport } from '../components/GigReport';
 import { fmt, money, styleName } from '../components/MemberCard';
 import {
-  GIG_RULES, bookGig, bookRefusal, forecast, leadSong, openVenues, playedGigs, upcomingGigs, venueById,
+  bookGig, bookRefusal, forecast, leadSong, openVenues, playedGigs, upcomingGigs, venueById,
   type GigRefusal, type GigVenue,
 } from '../sim/gigs';
+import { rulesForState } from '../sim/difficulty';
 import './band.css';
 import './studio.css';
 import './release.css';
 import './gigs.css';
 
-const rules = GIG_RULES;
 const refusalText = (e: GigRefusal): string => (en.gigs.refusal as Record<string, string>)[e] ?? e;
 const REPORTS_SHOWN = 3;
 
@@ -33,6 +33,8 @@ const dateLabel = (state: GameState, week: number): string =>
 
 export function Gigs({ store = defaultStore }: { store?: Store } = {}) {
   const state: GameState = store.state.value;
+  // g13a: venue fees as this game's level sets them, so the forecast matches what the gig pays
+  const rules = rulesForState(state).gigs;
   const [note, setNote] = useState('');
   const [date, setDate] = useState<number | null>(null);
   const [prices, setPrices] = useState<Record<string, number>>({});

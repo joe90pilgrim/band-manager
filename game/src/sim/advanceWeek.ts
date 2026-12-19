@@ -6,6 +6,7 @@
 
 import type { GameState, Hub } from '../state/types';
 import type { WeekEvent, WeekSummary } from './events';
+import type { LevelRules } from './difficulty';
 import { payUpkeep } from './steps/payUpkeep';
 import { runStudioSessions } from './steps/runStudioSessions';
 import { runGigs } from './steps/runGigs';
@@ -51,6 +52,8 @@ export interface ScenarioRules {
 export interface WeekContext {
   tuning: WeekTuning;
   scenario: ScenarioRules;
+  /** g13a: the level's band, gig and chart rules (rulesFor in difficulty.ts). Left out, the steps use Normal's. */
+  rules?: Partial<LevelRules>;
 }
 
 /** What each step sees: the week's context, the state as the week began, and the events so far. */

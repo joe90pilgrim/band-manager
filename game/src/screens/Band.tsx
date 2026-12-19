@@ -13,14 +13,13 @@ import { MemberCard, Meter, bioText, fmt, money, quirkText, roleName } from '../
 import { createStore, newGame, type Store } from '../state/store';
 import { gameStream, intIn } from '../state/rng';
 import type { Difficulty, GameState } from '../state/types';
-import { startingCashFor } from '../sim/difficulty';
+import { rulesFor, rulesForState, startingCashFor } from '../sim/difficulty';
 import {
-  BAND_RULES, fireMember, giftMember, hireMember, restMember, severanceFor, startBand, trainMember,
+  fireMember, giftMember, hireMember, restMember, severanceFor, startBand, trainMember,
   type ActionResult, type Refusal,
 } from '../sim/band';
 import './band.css';
 
-const rules = BAND_RULES;
 const refusalText = (e: Refusal): string => (en.band.refusal as Record<string, string>)[e] ?? e;
 const giftName = (id: string): { name: string; blurb: string } => en.gifts.find((g) => g.id === id) ?? { name: id, blurb: '' };
 
@@ -51,7 +50,7 @@ export function startingGame(seed: number = DEV_SEED, options: { name?: string; 
     seed, scenarioId: scenario.id, bandName, style: 'rock', cash: startingCashFor(tuning, difficulty, scenario.startingCash), actionsPerHub: 0,
   });
   const roster = { roles: scenario.startingRoster.roles, skillRange: scenario.startingRoster.skillRange as [number, number] };
-  const started = startBand({ ...base, actionsLeft: { ...tuning.week.actionsPerHub } }, roster, rules);
+  const started = startBand({ ...base, actionsLeft: { ...tuning.week.actionsPerHub } }, roster, rulesFor(difficulty).band);
   // Normal is stored as "no difficulty" so a Normal game is byte-for-byte the game it always was.
   return difficulty === 'normal' ? started : { ...started, difficulty };
 }
@@ -102,6 +101,8 @@ function ActionButton(props: { label: string; hint?: string; error: Refusal | nu
 
 export function Band({ store = defaultStore }: { store?: Store } = {}) {
   const state = store.state.value;
+  // g13a: wages, hire fees and the hire pool as this game's level sets them
+  const rules = rulesForState(state).band;
   const [sheet, setSheet] = useState<SheetState | null>(null);
   const [note, setNote] = useState('');
 

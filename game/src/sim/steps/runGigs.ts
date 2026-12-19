@@ -34,4 +34,8 @@ export function makeRunGigs(rules: GigRules = GIG_RULES, bandRules: BandRules = 
   };
 }
 
-export const runGigs: WeekStep = makeRunGigs();
+const normalRunGigs = makeRunGigs();
+
+/** g13a: venue fees come from the level's gig rules when the week context carries them. */
+export const runGigs: WeekStep = (state, ctx) =>
+  (ctx.rules?.gigs || ctx.rules?.band ? makeRunGigs(ctx.rules.gigs ?? GIG_RULES, ctx.rules.band ?? BAND_RULES) : normalRunGigs)(state, ctx);

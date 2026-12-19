@@ -10,7 +10,11 @@ import { HUBS, SAVE_SCHEMA } from '../src/state/types';
 import type { BandMember } from '../src/state/types';
 import tuning from '../src/content/tuning.json';
 import scenario from '../src/content/scenarios/first-steps.json';
-import { tuningFor, startingCashFor, difficultyOf, type Tunable } from '../src/sim/difficulty';
+import { tuningFor, startingCashFor, difficultyOf, rulesFor, type Tunable } from '../src/sim/difficulty';
+import { BAND_RULES, wageFor } from '../src/sim/band';
+import { GIG_RULES } from '../src/sim/gigs';
+import { CHART_RULES } from '../src/sim/chart';
+import { moodsAndEvents } from '../src/sim/steps/moodsAndEvents';
 import { startingGame, randomBandName, cleanBandName } from '../src/screens/Band';
 
 const START = {
@@ -203,14 +207,19 @@ describe('difficulty (g13)', () => {
     const before = JSON.stringify(base);
     const easy = tuningFor(base, 'easy');
     const hard = tuningFor(base, 'hard');
-    expect(easy.week.overheadsPerWeek).toBe(Math.round(base.week.overheadsPerWeek * 0.5));
-    expect(hard.week.overheadsPerWeek).toBe(base.week.overheadsPerWeek);
-    expect(easy.wages.bySkill[0].weekly).toBe(Math.round(base.wages.bySkill[0].weekly * 0.75));
-    expect(hard.wages.bySkill[0].weekly).toBe(Math.round(base.wages.bySkill[0].weekly * 1.15));
-    expect(easy.chart.unitsPerHypePoint).toBe(Math.round(base.chart.unitsPerHypePoint * 1.3));
-    expect(hard.venues[0].baseFee).toBe(Math.round(base.venues[0].baseFee * 0.9));
-    expect(startingCashFor(base, 'easy', scenario.startingCash)).toBe(Math.round(scenario.startingCash * 1.6));
-    expect(startingCashFor(base, 'hard', scenario.startingCash)).toBe(Math.round(scenario.startingCash * 0.8));
+    // the multipliers come from tuning.json, so a rebalance (g18) doesn't have to touch this test
+    const e = base.difficulty.easy;
+    const h = base.difficulty.hard;
+    expect(easy.week.overheadsPerWeek).toBe(Math.round(base.week.overheadsPerWeek * e.overheadsPerWeek));
+    expect(hard.week.overheadsPerWeek).toBe(Math.round(base.week.overheadsPerWeek * h.overheadsPerWeek));
+    expect(easy.wages.bySkill[0].weekly).toBe(Math.round(base.wages.bySkill[0].weekly * e.wages));
+    expect(hard.wages.bySkill[0].weekly).toBe(Math.round(base.wages.bySkill[0].weekly * h.wages));
+    expect(easy.chart.unitsPerHypePoint).toBe(Math.round(base.chart.unitsPerHypePoint * e.salesUnits));
+    expect(hard.venues[0].baseFee).toBe(Math.round(base.venues[0].baseFee * h.gigPay));
+    expect(startingCashFor(base, 'easy', scenario.startingCash)).toBe(Math.round(scenario.startingCash * e.startingCash));
+    expect(startingCashFor(base, 'hard', scenario.startingCash)).toBe(Math.round(scenario.startingCash * h.startingCash));
+    // every level but Normal changes something
+    for (const level of ['easy', 'hard'] as const) expect(Object.values(base.difficulty[level]).some((m) => m !== 1)).toBe(true);
     expect(JSON.stringify(base)).toBe(before);
   });
 
@@ -223,7 +232,47 @@ describe('difficulty (g13)', () => {
     expect(difficultyOf(normal)).toBe('normal');
     const hard = startingGame(2001, { difficulty: 'hard' });
     expect(hard.difficulty).toBe('hard');
-    expect(hard.cash).toBe(Math.round(scenario.startingCash * 0.8));
+    expect(hard.cash).toBe(Math.round(scenario.startingCash * base.difficulty.hard.startingCash));
+  });
+
+  it('g13a: Normal\'s level rules are exactly the fixed ones, and each level is built once', () => {
+    expect(rulesFor('normal').band).toStrictEqual(BAND_RULES);
+    expect(rulesFor('normal').gigs).toStrictEqual(GIG_RULES);
+    expect(rulesFor('normal').chart).toStrictEqual(CHART_RULES);
+    expect(rulesFor('hard')).toBe(rulesFor('hard'));
+  });
+
+  it('g13a: the starting band and the hire pool are paid at the level\'s wage scale', () => {
+    const wages = (s: { band: { members: BandMember[] }; market: { hirePool: BandMember[] } }) => ({
+      band: s.band.members.map((m) => m.weeklyWage),
+      pool: s.market.hirePool.map((m) => m.weeklyWage),
+    });
+    const normal = startingGame(2001);
+    const easy = startingGame(2001, { difficulty: 'easy' });
+    const hard = startingGame(2001, { difficulty: 'hard' });
+    // the same people (same seed), only the pay differs
+    expect(easy.band.members.map((m) => m.name)).toEqual(normal.band.members.map((m) => m.name));
+    expect(hard.market.hirePool.map((m) => m.name)).toEqual(normal.market.hirePool.map((m) => m.name));
+    const expected = (level: 'easy' | 'hard', m: BandMember) => wageFor(m.skill, m.ego, rulesFor(level).band.wages);
+    expect(wages(easy).band).toEqual(easy.band.members.map((m) => expected('easy', m)));
+    expect(wages(hard).pool).toEqual(hard.market.hirePool.map((m) => expected('hard', m)));
+    expect(wages(easy)).not.toEqual(wages(normal));
+    expect(wages(hard)).not.toEqual(wages(normal));
+  });
+
+  it('g13a: a refreshed hire pool keeps the level\'s wage scale', () => {
+    const step = (level: 'normal' | 'hard') => {
+      const s = startingGame(2001, { difficulty: level });
+      const week = tuning.band.hire.refreshWeeks;   // the pool refreshes when this week ends
+      const at = { ...s, week };
+      const ctx = { tuning: tuningFor(base, level).week as never, scenario: { turnLimitWeeks: 24, objectives: [] }, rules: rulesFor(level) };
+      return moodsAndEvents(at, { ...ctx, start: at, events: [] }).state.market.hirePool;
+    };
+    const normal = step('normal');
+    const hard = step('hard');
+    expect(hard.map((m) => m.name)).toEqual(normal.map((m) => m.name));
+    expect(hard.map((m) => m.weeklyWage)).toEqual(hard.map((m) => wageFor(m.skill, m.ego, rulesFor('hard').band.wages)));
+    expect(hard.map((m) => m.weeklyWage)).not.toEqual(normal.map((m) => m.weeklyWage));
   });
 
   it('names: trimmed, cut at 32, blank falls back; shuffle gives a different name', () => {

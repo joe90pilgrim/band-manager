@@ -9,7 +9,8 @@ import scenario from '../content/scenarios/first-steps.json';
 import { GigReport } from '../components/GigReport';
 import { fmt, money } from '../components/MemberCard';
 import { objectiveFraction, objectiveLabel, textAt } from '../components/objectives';
-import { GIG_RULES, venueById } from '../sim/gigs';
+import { venueById } from '../sim/gigs';
+import { rulesForState } from '../sim/difficulty';
 import type { WeekEvent, WeekSummary as Summary } from '../sim/events';
 import type { GameState } from '../state/types';
 
@@ -43,7 +44,7 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
     cards.push({
       id: 'gigs', title: t.gigs,
       body: gigs.map((g) => (
-        <GigReport key={g.bookingId} result={g.review} venueName={venueById(GIG_RULES, g.venueId)?.name ?? g.venueId} week={sum.week} members={before.band.members} />
+        <GigReport key={g.bookingId} result={g.review} venueName={venueById(rulesForState(before).gigs, g.venueId)?.name ?? g.venueId} week={sum.week} members={before.band.members} />
       )),
     });
   }

@@ -152,4 +152,8 @@ export function makeMoodsAndEvents(rules: BandRules): WeekStep {
   };
 }
 
-export const moodsAndEvents: WeekStep = makeMoodsAndEvents(BAND_RULES);
+const normalMoodsAndEvents = makeMoodsAndEvents(BAND_RULES);
+
+/** g13a: the hire pool is paid at the level's wage scale when the week context carries its band rules. */
+export const moodsAndEvents: WeekStep = (state, ctx) =>
+  (ctx.rules?.band ? makeMoodsAndEvents(ctx.rules.band) : normalMoodsAndEvents)(state, ctx);

@@ -1,7 +1,7 @@
 # Ticket: Wire difficulty into wages, gig pay and sales
 
 ## Summary
-- **Status:** Ready
+- **Status:** Done, 19 Dec 2026 (built in the g18 session). Normal bot results byte-identical on seeds 1–20; npm test 283 passed, build passed, test:ui 10 passed. One file outside the Target Files: `game/test/chart.test.ts` (the sales-units test).
 - **Ceiling:** Sonnet · Medium
 - **Worker:** Claude Code
 - **Depends on:** g13

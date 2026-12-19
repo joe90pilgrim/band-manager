@@ -58,4 +58,8 @@ export function makeSalesAndChart(rules: ChartRules = CHART_RULES, mags: Magazin
   };
 }
 
-export const salesAndChart: WeekStep = makeSalesAndChart();
+const normalSalesAndChart = makeSalesAndChart();
+
+/** g13a: units per hype point come from the level's chart rules when the week context carries them. */
+export const salesAndChart: WeekStep = (state, ctx) =>
+  (ctx.rules?.chart ? makeSalesAndChart(ctx.rules.chart) : normalSalesAndChart)(state, ctx);

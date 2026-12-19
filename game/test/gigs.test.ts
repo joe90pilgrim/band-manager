@@ -12,10 +12,12 @@ import { BAND_RULES, chemistryOf } from '../src/sim/band';
 import { STUDIO_RULES, licenseSong } from '../src/sim/studio';
 import {
   GIG_RULES as R, attendanceFor, bookGig, bookRefusal, forecast, leadSong, moneyFor, openVenues, pickHeadline, playGig,
-  playedGigs, styleBadge, toMusicVenue, upcomingGigs, type GigRules, type GigVenue,
+  playedGigs, styleBadge, toMusicVenue, upcomingGigs, venueById, type GigRules, type GigVenue,
 } from '../src/sim/gigs';
 import { makeRunGigs } from '../src/sim/steps/runGigs';
+import { rulesFor } from '../src/sim/difficulty';
 import en from '../src/content/en.json';
+import tuning from '../src/content/tuning.json';
 
 const WEEK: WeekContext = {
   tuning: { actionsPerHub: { band: 2, studio: 2, release: 1, gigs: 2, prFixer: 1 }, overheadsPerWeek: 50, hypeDecayPerWeek: 2, minBandMembers: 3, bandCollapseWeeks: 2 },
@@ -307,6 +309,29 @@ describe('headlines', () => {
 });
 
 describe('Advance Week', () => {
+  it('g13a: a gig pays the venue fee the level sets, and the Gigs tab forecast agrees', () => {
+    const s = game(70, 'rock', {});
+    const pay = (level: 'easy' | 'normal' | 'hard') => {
+      const rules = rulesFor(level).gigs;
+      const booked = bookGig(s, { venueId: 'cellar-door', price: 7 }, rules).state;
+      const ctx: WeekContext = level === 'normal' ? WEEK : { ...WEEK, rules: rulesFor(level) };
+      const { state } = advanceWeek(booked, ctx);
+      const fee = venueById(rules, 'cellar-door')!.baseFee;
+      return { net: state.cash - booked.cash, fee, forecastFee: forecast(s, venueById(rules, 'cellar-door')!, 7, rules) };
+    };
+    const easy = pay('easy');
+    const normal = pay('normal');
+    const hard = pay('hard');
+    const base = venueById(R, 'cellar-door')!.baseFee;
+    expect(normal.fee).toBe(base);
+    expect(easy.fee).toBe(Math.round(base * tuning.difficulty.easy.gigPay));
+    expect(hard.fee).toBe(Math.round(base * tuning.difficulty.hard.gigPay));
+    // the same night, so the cash differs by exactly the fee
+    expect(easy.net - normal.net).toBe(easy.fee - normal.fee);
+    expect(hard.net - normal.net).toBe(hard.fee - normal.fee);
+    expect(easy.forecastFee).not.toEqual(normal.forecastFee);
+  });
+
   it('plays this week\'s gig: cash, hype, the report, the events and moods', () => {
     const s = game(70, 'rock', {});
     const booked = bookGig(s, { venueId: 'cellar-door', price: 7 }, R).state;

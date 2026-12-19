@@ -15,7 +15,7 @@ import { Gigs } from '../screens/Gigs';
 import { PrFixer } from '../screens/PrFixer';
 import { Briefing } from '../screens/Briefing';
 import { NewGame } from '../screens/NewGame';
-import { tuningFor, difficultyOf, type Tunable } from '../sim/difficulty';
+import { tuningFor, difficultyOf, rulesFor, type Tunable } from '../sim/difficulty';
 import { WeekSummary } from '../screens/WeekSummary';
 import { Ending } from '../screens/Ending';
 import { Saves } from '../screens/Saves';
@@ -38,6 +38,7 @@ const SCREENS: Record<TabId, () => preact.JSX.Element> = {
 const weekContextFor = (s: GameState): WeekContext => ({
   tuning: tuningFor(tuning as Tunable & typeof tuning, difficultyOf(s)).week as WeekTuning,
   scenario: { turnLimitWeeks: scenario.turnLimitWeeks, objectives: scenario.objectives as ObjectiveDef[] },
+  rules: rulesFor(difficultyOf(s)),
 });
 
 const store = defaultStore;

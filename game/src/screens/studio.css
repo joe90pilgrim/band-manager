@@ -78,6 +78,9 @@
 .tier-name { font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; text-transform: uppercase; }
 .tier-meta { font-weight: 600; }
 .tier-blurb { font-size: 0.85rem; color: var(--ink-soft); }
+.tier-perk { display: block; margin-top: 3px; padding-left: 0.9em; text-indent: -0.9em; font-size: 0.85rem; }
+.tier-perk::before { content: "\2022  "; }
+.tier-added { margin: 6px 0 0; font-size: 0.85rem; font-weight: 600; }
 
 .takes { display: grid; gap: 6px; }
 .take { grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; }

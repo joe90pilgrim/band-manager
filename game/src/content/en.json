@@ -1215,7 +1215,12 @@
       "egoClash": "Ego clash",
       "drift": "Settling down",
       "labelPromo": "Forced to do the label's promo",
-      "selfPromo": "Had a laugh making a video"
+      "selfPromo": "Had a laugh making a video",
+      "studioGarage": "The garage smelled of damp",
+      "studioIndie": "A decent day in a proper studio",
+      "studioPro": "Treated like proper stars",
+      "studioPerfectionist": "Couldn’t stand the garage sound",
+      "studioPurist": "Thought the palace was far too slick"
     },
     "event": {
       "quitLowMood": "Had enough and walked out.",
@@ -1349,17 +1354,34 @@
     "tier": {
       "garage": {
         "name": "Rehearsal Garage",
-        "blurb": "Cheap, hissy, and the drummer’s mum wants the car back."
+        "blurb": "Cheap, hissy, and the drummer’s mum wants the car back.",
+        "perks": {
+          "mood": "Smells of damp: the band leaves a bit fed up.",
+          "perfectionist": "Perfectionists can’t bear it."
+        }
       },
       "indie": {
         "name": "Indie Basement",
-        "blurb": "Clean sound, damp walls, a producer called Moth."
+        "blurb": "Clean sound, damp walls, a producer called Moth.",
+        "perks": {
+          "skill": "A session engineer: the band plays a little tighter.",
+          "hook": "A bit of producer help: songs come out slightly catchier.",
+          "mood": "A decent day out: the band leaves in better spirits."
+        }
       },
       "pro": {
         "name": "The Palace",
-        "blurb": "Gold discs on the wall and a polish you can see your face in."
+        "blurb": "Gold discs on the wall and a polish you can see your face in.",
+        "perks": {
+          "skill": "A star engineer: the band plays well above itself.",
+          "hook": "A proper producer: songs come out catchier.",
+          "mood": "Treated like stars: the band leaves buzzing.",
+          "purist": "Purists find it far too slick."
+        }
       }
     },
+    "addedProduction": "Studio added +{n} to production",
+    "addedHook": "Studio added +{n} to the hook",
     "book": "Book {tier} ({price})",
     "sessionHeading": "In the studio",
     "takesHeading": "Takes",

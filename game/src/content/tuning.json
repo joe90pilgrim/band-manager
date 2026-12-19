@@ -64,19 +64,28 @@
       "price": 120,
       "takes": 2,
       "fidelityCap": 6.5,
-      "polish": 0
+      "polish": 0,
+      "skillBoost": 0,
+      "hookBonus": 0,
+      "moodDelta": -2
     },
     "indie": {
       "price": 450,
       "takes": 3,
       "fidelityCap": 8.5,
-      "polish": 0.5
+      "polish": 0.5,
+      "skillBoost": 6,
+      "hookBonus": 3,
+      "moodDelta": 2
     },
     "pro": {
       "price": 2000,
       "takes": 5,
       "fidelityCap": 10,
-      "polish": 1.2
+      "polish": 1.2,
+      "skillBoost": 15,
+      "hookBonus": 8,
+      "moodDelta": 5
     }
   },
   "studioRules": {
@@ -95,7 +104,11 @@
       "styleAppeal": { "pop": 1.1, "rock": 1, "indie": 0.95, "punk": 0.9, "metal": 0.9 }
     },
     "mixer": { "minDb": -12, "maxDb": 12, "stepDb": 0.5 },
-    "previewMaxSeconds": 60
+    "previewMaxSeconds": 60,
+    "traitMood": {
+      "perfectionist": { "garage": -5 },
+      "purist": { "pro": -3 }
+    }
   },
   "songs": [
     {

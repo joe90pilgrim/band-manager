@@ -13,8 +13,8 @@ import { advanceWeek, type WeekContext } from '../src/sim/advanceWeek';
 import { chemistryOf, BAND_RULES } from '../src/sim/band';
 import {
   STUDIO_RULES as R, autoMaster, bestTake, bookRefusal, bookSession, catalogueSong, hitPotential, licenseRefusal,
-  licenseSong, masterSession, mixDistance, normaliseMix, openSession, originalHook, productionScore, startOriginal,
-  technicalScore,
+  licenseSong, masterScores, masterSession, mixDistance, normaliseMix, openSession, originalHook, productionScore, startOriginal,
+  studioAdded, studioMoodChange, technicalScore,
 } from '../src/sim/studio';
 
 const WEEK: WeekContext = {
@@ -206,6 +206,7 @@ describe('sessions', () => {
     expect(info.productionScore).toBe(productionScore({ technical: take.technicalScore, tier: 'indie', mixLevels: info.mixLevels }));
     expect(info.hitPotential).toBe(hitPotential({
       hook: R.catalogue[0].hookPotential, technical: take.technicalScore, production: info.productionScore, songStyle: 'rock', bandStyle: 'rock',
+      hookBonus: R.tiers.indie.hookBonus,   // g16: the Indie Basement's producer
     }));
     expect(openSession(res.state)).toBeUndefined();
     expect(masterSession(res.state, { bookingId: session.id, takeId: take.takeId }).error).toBe('alreadyMastered');
@@ -248,5 +249,73 @@ describe('sessions', () => {
     const out = advanceWeek(mastered, WEEK);
     expect(out.state.recordings).toHaveLength(1);
     expect(out.summary.events.some((e) => e.type === 'recordingMade')).toBe(false);
+  });
+});
+
+// ---- g16: what the tiers give besides extra takes ----
+
+describe('studio tiers (g16)', () => {
+  const tierRun = (tier: 'garage' | 'indie' | 'pro', members: BandMember[] = TRIO) => {
+    const owned = licenseSong(game(members), { songId: 'song-01' }).state;
+    const s = bookSession(owned, { songId: 'song-01', tier }).state;
+    const b = openSession(s)!;
+    return { s, b, sc: masterScores(s, b, bestTake(b.takes!)!, undefined, R) };
+  };
+
+  it('the tuning keeps the garage as it was and gives the better rooms real perks', () => {
+    expect(R.tiers.garage).toMatchObject({ price: 120, takes: 2, fidelityCap: 6.5, polish: 0, skillBoost: 0, hookBonus: 0, moodDelta: -2 });
+    expect(R.tiers.indie).toMatchObject({ skillBoost: 6, hookBonus: 3, moodDelta: 2 });
+    expect(R.tiers.pro).toMatchObject({ skillBoost: 15, hookBonus: 8, moodDelta: 5 });
+  });
+
+  it('the producer adds to the hook: more hit potential for the same take, never past 100', () => {
+    const a = { hook: 50, technical: 8, production: 8, songStyle: 'rock' as const, bandStyle: 'rock' as const };
+    expect(hitPotential({ ...a, hookBonus: 8 })).toBe(hitPotential({ ...a, hook: 58 }));
+    expect(hitPotential({ ...a, hookBonus: 8 })).toBeGreaterThan(hitPotential(a));
+    expect(hitPotential({ ...a, hook: 99, hookBonus: 8 })).toBe(hitPotential({ ...a, hook: 100 }));
+  });
+
+  it('the same band and song score higher at indie, and higher again at pro', () => {
+    const g = tierRun('garage').sc.hit, i = tierRun('indie').sc.hit, p = tierRun('pro').sc.hit;
+    expect(i).toBeGreaterThan(g);
+    expect(p).toBeGreaterThan(i);
+    expect(p / g).toBeGreaterThan(1.25);
+  });
+
+  it('the engineer lifts the band for the session, so the take is played at a higher skill than the band has', () => {
+    const lineup = (tier: 'garage' | 'pro') => tierRun(tier).b.takes![0].record.lineup.members.map((m) => m.skill);
+    const base = lineup('garage');
+    expect(lineup('pro')).toEqual(base.map((x) => Math.min(100, x + R.tiers.pro.skillBoost)));
+  });
+
+  it('studioAdded says what the room contributed', () => {
+    expect(studioAdded({ tier: 'garage', technical: 6 })).toEqual({ production: 0, hook: 0 });
+    // the same playing: indie 0.6 * 6 + 0.4 * 8.5 + 0.5 = 7.5, against the garage's 0.6 * 6 + 0.4 * 6.5 = 6.2
+    expect(studioAdded({ tier: 'indie', technical: 6 })).toEqual({ production: 1.3, hook: 3 });
+    // a take that reaches the pro cap of 10, against the garage's 6.5
+    expect(studioAdded({ tier: 'pro', technical: 10 })).toEqual({ production: 3.5, hook: 8 });
+  });
+
+  it('mood changes by tier, with the perfectionist and purist exceptions', () => {
+    expect(studioMoodChange([], 'garage')).toEqual({ delta: -2, reason: 'studioGarage' });
+    expect(studioMoodChange([], 'indie')).toEqual({ delta: 2, reason: 'studioIndie' });
+    expect(studioMoodChange([], 'pro')).toEqual({ delta: 5, reason: 'studioPro' });
+    expect(studioMoodChange(['perfectionist'], 'garage')).toEqual({ delta: -7, reason: 'studioPerfectionist' });
+    expect(studioMoodChange(['perfectionist'], 'pro').delta).toBe(5);   // only the garage bothers them
+    expect(studioMoodChange(['purist'], 'pro')).toEqual({ delta: 2, reason: 'studioPurist' });
+    expect(studioMoodChange(['purist'], 'garage').delta).toBe(-2);
+  });
+
+  it('the week step moves the band mood by what the session was like, and tells the player why', () => {
+    const members = [member('v', 'vocals'), member('g', 'guitar', { traits: ['perfectionist'] }), member('d', 'drums', { resting: true })];
+    const garage = advanceWeek(tierRun('garage', members).s, WEEK);
+    const moodChanges = (out: ReturnType<typeof advanceWeek>, id: string) =>
+      out.summary.events.filter((e) => e.type === 'moodChange' && e.memberId === id && e.reasonKey.startsWith('band.moodReason.studio'));
+    expect(moodChanges(garage, 'v')).toMatchObject([{ from: 60, to: 58, reasonKey: 'band.moodReason.studioGarage' }]);
+    expect(moodChanges(garage, 'g')).toMatchObject([{ from: 60, to: 53, reasonKey: 'band.moodReason.studioPerfectionist' }]);
+    expect(moodChanges(garage, 'd')).toEqual([]);   // resting: they weren't there
+
+    const pro = advanceWeek(tierRun('pro', members).s, WEEK);
+    expect(moodChanges(pro, 'v')).toMatchObject([{ from: 60, to: 65, reasonKey: 'band.moodReason.studioPro' }]);
   });
 });

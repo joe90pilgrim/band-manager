@@ -24,6 +24,12 @@ test('studio: license, book Indie, mix, preview and record', async ({ page }) =>
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByRole('article', { name: title })).toBeVisible();
 
+  // g16: every tier card says what it gives you besides takes
+  const tiers = page.locator('.tier-card');
+  await expect(tiers.filter({ hasText: 'Rehearsal Garage' })).toContainText('Smells of damp');
+  await expect(tiers.filter({ hasText: 'Indie Basement' })).toContainText('A bit of producer help');
+  await expect(tiers.filter({ hasText: 'The Palace' })).toContainText('A proper producer: songs come out catchier');
+
   // Book the Indie Basement for it (buying it picked it already)
   await page.getByRole('radio', { name: /^Indie Basement/ }).check();
   await page.getByRole('button', { name: /^Book Indie Basement/ }).click();
@@ -70,6 +76,8 @@ test('studio: license, book Indie, mix, preview and record', async ({ page }) =>
   await expect(rec).toHaveAttribute('aria-label', title);
   expect(await rec.getAttribute('data-plan-hash')).toMatch(/^[0-9a-f]{64}$/);
   await expect(rec.getByText('Hit potential')).toBeVisible();
+  await expect(rec.getByText(/Studio added \+\d\.\d to production/)).toBeVisible();   // g16
+  await expect(rec.getByText('Studio added +3 to the hook')).toBeVisible();
   await expect(page.locator('.session')).toHaveCount(0);
 
   // The recording plays back too

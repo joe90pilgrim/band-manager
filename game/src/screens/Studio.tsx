@@ -14,7 +14,7 @@ import { Mixer } from '../components/Mixer';
 import { fmt, money } from '../components/MemberCard';
 import {
   STUDIO_RULES, STUDIO_TIERS, bestTake, bookRefusal, bookSession, licenseRefusal, licenseSong, masterScores, masterSession, normaliseMix,
-  openSession, songById, startOriginal, studioActionsAvailable, type StudioRefusal, type StudioResult,
+  openSession, songById, startOriginal, studioActionsAvailable, studioAdded, type StudioRefusal, type StudioResult,
 } from '../sim/studio';
 import {
   onStatus, playRecording, playSongPreview, preload, stopPreview, unlock, type AudioStatus, type PreviewHandle,
@@ -26,6 +26,26 @@ const rules = STUDIO_RULES;
 const refusalText = (e: StudioRefusal): string => (en.studio.refusal as Record<string, string>)[e] ?? e;
 const tierText = (t: StudioTier): { name: string; blurb: string } => en.studio.tier[t];
 const ZERO_MIX = normaliseMix({});
+
+/** The plain-words perks a tier gives: only the ones its tuning actually switches on. */
+function perksFor(t: StudioTier): string[] {
+  const tt = rules.tiers[t];
+  const words = (en.studio.tier[t] as { perks?: Record<string, string> }).perks ?? {};
+  const on: [string, boolean][] = [
+    ['skill', tt.skillBoost > 0], ['hook', tt.hookBonus > 0], ['mood', tt.moodDelta !== 0],
+    ['perfectionist', !!rules.traitMood.perfectionist?.[t]], ['purist', !!rules.traitMood.purist?.[t]],
+  ];
+  return on.filter(([key, yes]) => yes && words[key]).map(([key]) => words[key]);
+}
+
+/** "Studio added +1.2 to production" style lines for a finished recording. */
+function addedLines(a: { tier: StudioTier; technical: number; mixLevels?: MixLevels }): string[] {
+  const added = studioAdded(a, rules);
+  return [
+    ...(added.production > 0 ? [fmt(en.studio.addedProduction, { n: added.production.toFixed(1) })] : []),
+    ...(added.hook > 0 ? [fmt(en.studio.addedHook, { n: added.hook })] : []),
+  ];
+}
 
 function Scores(p: { technical: number; production: number; hit: number }) {
   return (
@@ -151,6 +171,7 @@ export function Studio({ store = defaultStore }: { store?: Store } = {}) {
 
         <h3 class="sub">{en.studio.expected}</h3>
         <Scores technical={sc.technical} production={sc.production} hit={sc.hit} />
+        {addedLines({ tier: sTier, technical: sc.technical, mixLevels: mix }).map((l) => <p class="tier-added" key={l}>{l}</p>)}
 
         <button type="button" class="btn primary big wide"
           onClick={() => run(
@@ -182,6 +203,7 @@ export function Studio({ store = defaultStore }: { store?: Store } = {}) {
                 <span class="tier-name">{tierText(t).name}</span>
                 <span class="tier-meta">{money(tt.price)} · {fmt(en.studio.takes, { n: tt.takes })}</span>
                 <span class="tier-blurb">{tierText(t).blurb}</span>
+                {perksFor(t).map((p) => <span class="tier-perk" key={p}>{p}</span>)}
               </label>
             );
           })}
@@ -269,6 +291,7 @@ export function Studio({ store = defaultStore }: { store?: Store } = {}) {
                 </button>
               }>
               <Scores technical={info.technicalScore} production={info.productionScore} hit={info.hitPotential} />
+              {addedLines({ tier: info.studioTier, technical: info.technicalScore, mixLevels: info.mixLevels }).map((l) => <p class="tier-added" key={l}>{l}</p>)}
             </SongCard>
           );
         })}

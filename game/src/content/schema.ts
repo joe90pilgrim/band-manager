@@ -59,7 +59,8 @@ export interface TuningContent {
   difficulty: Record<'easy' | 'normal' | 'hard', Record<'startingCash' | 'wages' | 'overheadsPerWeek' | 'gigPay' | 'salesUnits', number>>;
   week: { actionsPerHub: Record<Hub, number>; overheadsPerWeek: number; hypeDecayPerWeek: number; hypeDecayAfterIdleWeeks: number; hypeIdleDecayPerWeek: number; minBandMembers: number; bandCollapseWeeks: number };
   wages: { bySkill: { upToSkill: number; weekly: number }[]; egoSurchargePerPoint: number; hireFee: number };
-  studio: Record<'garage' | 'indie' | 'pro', { price: number; takes: number; fidelityCap: number; polish: number }>;
+  studio: Record<'garage' | 'indie' | 'pro', { price: number; takes: number; fidelityCap: number; polish: number; skillBoost: number; hookBonus: number; moodDelta: number }>;
+  studioRules: { traitMood: Record<string, Partial<Record<'garage' | 'indie' | 'pro', number>>> };
   songs: { id: string; style: GenreStyle; hookPotential: number; fee: number; seed: number }[];
   rivals: { id: string; style: GenreStyle; basePopularity: number }[];
   venues: { id: string; tier: string; capacity: number; demand: number; baseFee: number; ticketSplit: number; openness: number; crowdStyleWeights: Partial<Record<GenreStyle, number>> }[];
@@ -205,7 +206,18 @@ export function validateTuning(x: unknown): Problems {
     if (!s) { p.push(`studio.${tier}: missing`); continue; }
     num(p, `studio.${tier}.price`, s.price, 0); num(p, `studio.${tier}.takes`, s.takes, 1, 10);
     num(p, `studio.${tier}.fidelityCap`, s.fidelityCap, 0, 10); num(p, `studio.${tier}.polish`, s.polish, 0, 10);
+    num(p, `studio.${tier}.skillBoost`, s.skillBoost, 0, 50); num(p, `studio.${tier}.hookBonus`, s.hookBonus, 0, 50);
+    num(p, `studio.${tier}.moodDelta`, s.moodDelta, -30, 30);
   }
+  if (isObj(t.studioRules?.traitMood)) {
+    for (const [trait, byTier] of Object.entries(t.studioRules.traitMood as Record<string, unknown>)) {
+      if (!isObj(byTier)) { p.push(`studioRules.traitMood.${trait}: not an object`); continue; }
+      for (const [tier, d] of Object.entries(byTier)) {
+        if (!['garage', 'indie', 'pro'].includes(tier)) p.push(`studioRules.traitMood.${trait}: unknown tier ${tier}`);
+        else num(p, `studioRules.traitMood.${trait}.${tier}`, d, -30, 30);
+      }
+    }
+  } else p.push('studioRules.traitMood: missing');
   if (arr(p, 'songs', t.songs, 12)) t.songs.forEach((s, i) => { str(p, `songs[${i}].id`, s.id); style(p, `songs[${i}].style`, s.style); num(p, `songs[${i}].hookPotential`, s.hookPotential, 1, 100); num(p, `songs[${i}].fee`, s.fee, 0); num(p, `songs[${i}].seed`, s.seed, 0); });
   if (arr(p, 'rivals', t.rivals, 30)) t.rivals.forEach((r, i) => { str(p, `rivals[${i}].id`, r.id); style(p, `rivals[${i}].style`, r.style); num(p, `rivals[${i}].basePopularity`, r.basePopularity, 0, 100); });
   if (arr(p, 'venues', t.venues, 9)) t.venues.forEach((v, i) => {

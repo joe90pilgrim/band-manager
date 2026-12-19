@@ -24,7 +24,15 @@ export const STUDIO_TIERS: readonly StudioTier[] = ['garage', 'indie', 'pro'];
 
 // ---- Rules (tuning.json + en.json) ----
 
-export interface TierTuning { price: number; takes: number; fidelityCap: number; polish: number }
+/**
+ * skillBoost: points added to every player's skill for the session (a session engineer).
+ * hookBonus: points added to the song's 0-100 hook when it is scored (a producer).
+ * moodDelta: how the band feels when they leave; traitMood (in StudioRules) adjusts it for some traits.
+ */
+export interface TierTuning {
+  price: number; takes: number; fidelityCap: number; polish: number;
+  skillBoost: number; hookBonus: number; moodDelta: number;
+}
 
 export interface CatalogueEntry {
   id: string;
@@ -50,6 +58,8 @@ export interface StudioRules {
   };
   mixer: { minDb: number; maxDb: number; stepDb: number };
   previewMaxSeconds: number;
+  /** extra mood change for members with a trait, by tier (perfectionists hate the garage, purists find the palace too slick) */
+  traitMood: Record<string, Partial<Record<StudioTier, number>>>;
   titles: { patterns: string[]; a: string[]; b: string[] };
 }
 
@@ -148,13 +158,41 @@ export function productionScore(a: { technical: number; tier: StudioTier; mixLev
  * and some styles simply sell better.
  */
 export function hitPotential(
-  a: { hook: number; technical: number; production: number; songStyle: GenreStyle; bandStyle: GenreStyle },
+  a: { hook: number; technical: number; production: number; songStyle: GenreStyle; bandStyle: GenreStyle; hookBonus?: number },
   rules: StudioRules = STUDIO_RULES,
 ): number {
   const h = rules.hit;
-  const base = h.weights.hook * a.hook + h.weights.technical * a.technical * 10 + h.weights.production * a.production * 10;
+  const hook = clamp(a.hook + (a.hookBonus ?? 0), 0, 100);
+  const base = h.weights.hook * hook +h.weights.technical * a.technical * 10 + h.weights.production * a.production * 10;
   const fit = 1 - h.styleClashPenalty * styleDistance(a.songStyle, a.bandStyle);
   return Math.round(clamp(base * fit * (h.styleAppeal[a.songStyle] ?? 1), 0, 100));
+}
+
+/**
+ * What the room added to a finished recording compared with doing it in the garage: production points (the same
+ * playing, capped and polished by the garage instead) and the producer's hook points.
+ */
+export function studioAdded(a: { tier: StudioTier; technical: number; mixLevels?: MixLevels }, rules: StudioRules = STUDIO_RULES): { production: number; hook: number } {
+  const garage = rules.tiers.garage;
+  const inGarage = productionScore({ technical: Math.min(a.technical, garage.fidelityCap), tier: 'garage', mixLevels: a.mixLevels }, rules);
+  return {
+    production: r1(Math.max(0, productionScore(a, rules) - inGarage)),
+    hook: rules.tiers[a.tier].hookBonus,
+  };
+}
+
+/** How a session changes one member's mood: the room's own effect, plus any trait exception. `reason` is the en.json key under band.moodReason. */
+export function studioMoodChange(traits: readonly string[], tier: StudioTier, rules: StudioRules = STUDIO_RULES): { delta: number; reason: string } {
+  let delta = rules.tiers[tier].moodDelta;
+  let reason = `studio${tier[0].toUpperCase()}${tier.slice(1)}`;
+  let biggest = 0;
+  for (const trait of traits) {
+    const extra = rules.traitMood[trait]?.[tier] ?? 0;
+    if (extra === 0) continue;
+    delta += extra;
+    if (Math.abs(extra) > Math.abs(biggest)) { biggest = extra; reason = `studio${trait[0].toUpperCase()}${trait.slice(1)}`; }
+  }
+  return { delta, reason };
 }
 
 /** The take to keep by default: the best-played one, earliest first on a tie. */
@@ -257,8 +295,10 @@ export function openSession(s: GameState): Booking | undefined {
 
 /** Every take of a session: the same song played again with a new take id, scored and capped by the room. */
 export function recordTakes(s: GameState, song: SongRecord, tier: StudioTier, bookingId: string, rules: StudioRules, bandRules: BandRules): StudioTake[] {
-  const lineup = toMusicBand(s, 'studio', bandRules);
   const t = rules.tiers[tier];
+  const base = toMusicBand(s, 'studio', bandRules);
+  // the room's engineer lifts everyone's playing for the session; the frozen lineup keeps the take replayable
+  const lineup = t.skillBoost ? { ...base, members: base.members.map((m) => ({ ...m, skill: clamp(m.skill + t.skillBoost, 0, 100) })) } : base;
   const takes: StudioTake[] = [];
   for (let i = 1; i <= t.takes; i++) {
     const takeId = `${bookingId}-t${i}`;
@@ -302,7 +342,8 @@ export function masterScores(s: GameState, booking: Booking, take: StudioTake, m
   const production = productionScore({ technical, tier, mixLevels }, rules);
   const songStyle = song?.style ?? s.band.style;
   const hook = infoFor(s, booking.songId ?? '')?.hookPotential ?? 1;
-  return { technical, production, hit: hitPotential({ hook, technical, production, songStyle, bandStyle: s.band.style }, rules), styleTag: songStyle };
+  const hookBonus = rules.tiers[tier].hookBonus;
+  return { technical, production, hit: hitPotential({ hook, technical, production, songStyle, bandStyle: s.band.style, hookBonus }, rules), styleTag: songStyle };
 }
 
 /** Print the master: keep one take with the player's mix. The RecordingRecord goes into the state. */

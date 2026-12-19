@@ -934,6 +934,126 @@
       "id": "g-chem-09",
       "kind": "chemistry",
       "text": "The band got matching jackets. They're awful. They feel united."
+    },
+    {
+      "id": "g-party-01",
+      "kind": "mood",
+      "text": "{name} went out for 'one quick drink' on Tuesday and resurfaced on Friday."
+    },
+    {
+      "id": "g-party-02",
+      "kind": "ego",
+      "text": "{name} talked their way into a VIP area by claiming to be famous. Nobody checked."
+    },
+    {
+      "id": "g-party-03",
+      "kind": "chemistry",
+      "text": "{name} threw a party in the van. The van has not recovered. The band has never been closer."
+    },
+    {
+      "id": "g-party-04",
+      "kind": "mood",
+      "text": "{name} has a hangover so bad it's got its own weather."
+    },
+    {
+      "id": "g-perf-01",
+      "kind": "chemistry",
+      "text": "{name} spent the whole rehearsal re-recording the hi-hat. The rest of the band went home."
+    },
+    {
+      "id": "g-perf-02",
+      "kind": "mood",
+      "text": "{name} listened back to last week's gig and hasn't spoken since."
+    },
+    {
+      "id": "g-perf-03",
+      "kind": "ego",
+      "text": "{name} has started correcting other bands' timing. Out loud. During their sets."
+    },
+    {
+      "id": "g-perf-04",
+      "kind": "mood",
+      "text": "{name} finally got track three sounding right. Celebrations were brief but intense."
+    },
+    {
+      "id": "g-sell-01",
+      "kind": "ego",
+      "text": "{name} was caught pitching the band's name to a crisp company."
+    },
+    {
+      "id": "g-sell-02",
+      "kind": "chemistry",
+      "text": "{name} suggested matching sponsored tracksuits. The vote was not close."
+    },
+    {
+      "id": "g-sell-03",
+      "kind": "mood",
+      "text": "{name} got free trainers for posting one photo. Insufferable all week."
+    },
+    {
+      "id": "g-sell-04",
+      "kind": "ego",
+      "text": "{name} has started calling rehearsals 'brand meetings'."
+    },
+    {
+      "id": "g-pure-01",
+      "kind": "chemistry",
+      "text": "{name} unplugged the drum machine and hid it in the canal."
+    },
+    {
+      "id": "g-pure-02",
+      "kind": "mood",
+      "text": "{name} heard one of the band's songs playing in a shop and needed a lie down."
+    },
+    {
+      "id": "g-pure-03",
+      "kind": "ego",
+      "text": "{name} told a fanzine the band 'refuses to play the game'. The band is very much playing the game."
+    },
+    {
+      "id": "g-pure-04",
+      "kind": "mood",
+      "text": "{name} found a box of old records at a car boot sale and is at peace with the world."
+    },
+    {
+      "id": "g-rel-01",
+      "kind": "chemistry",
+      "text": "{name} quietly fixed everyone's leads before the gig. Nobody noticed, which was rather the point."
+    },
+    {
+      "id": "g-rel-02",
+      "kind": "mood",
+      "text": "{name} waited two hours at the rehearsal room. The others were in the pub next door."
+    },
+    {
+      "id": "g-unp-01",
+      "kind": "ego",
+      "text": "{name} played the encore on a borrowed accordion. It went down a storm, somehow."
+    },
+    {
+      "id": "g-unp-02",
+      "kind": "chemistry",
+      "text": "{name} rewrote the chorus overnight without telling anyone. Opinions are divided."
+    },
+    {
+      "id": "g-live-01",
+      "kind": "ego",
+      "text": "{name} crowd-surfed at a sixty-capacity pub. The crowd was not consulted."
+    },
+    {
+      "id": "g-live-02",
+      "kind": "mood",
+      "text": "{name} played a surprise set at the bus stop. Two people clapped. It was enough."
+    },
+    {
+      "id": "g-studio-01",
+      "kind": "mood",
+      "text": "{name} spent the weekend sorting the studio's microphones by size and came back glowing."
+    },
+    {
+      "id": "g-studio-02",
+      "kind": "chemistry",
+      "text": "{name} asked the band to 'just mime it' at rehearsal so they could hear the room."
     }
   ],
   "gifts": [
@@ -1182,7 +1302,8 @@
     "status": {
       "resting": "Resting",
       "hungover": "Hungover",
-      "missedRehearsal": "Missed rehearsal"
+      "missedRehearsal": "Missed rehearsal",
+      "buzzing": "Buzzing"
     },
     "refusal": {
       "noSuchMember": "That person is not in the band.",
@@ -1224,8 +1345,679 @@
     },
     "event": {
       "quitLowMood": "Had enough and walked out.",
-      "missedRehearsal": "{name} missed rehearsal. Nobody knows where they were."
+      "missedRehearsal": "{name} missed rehearsal. Nobody knows where they were.",
+      "partyBuzz": "{name} had a huge night out and is still buzzing. The next gig could be a special one."
     }
+  },
+  "members": {
+    "quirkLabel": "Quirk:",
+    "quoteFormat": "“{quote}”",
+    "bios": [
+      {
+        "id": "bio-reliable-01",
+        "tag": "reliable",
+        "text": "Has never missed a rehearsal, a bus or a deadline. Other bands find this unsettling."
+      },
+      {
+        "id": "bio-reliable-02",
+        "tag": "reliable",
+        "text": "Spent six years in a wedding band and can play anything, in any key, through any amount of crying."
+      },
+      {
+        "id": "bio-reliable-03",
+        "tag": "reliable",
+        "text": "Keeps a spare of everything: strings, leads, plasters and the band's sense of direction."
+      },
+      {
+        "id": "bio-reliable-04",
+        "tag": "reliable",
+        "text": "Ran the sound at a church hall for a decade. Nothing on stage can frighten them now."
+      },
+      {
+        "id": "bio-reliable-05",
+        "tag": "reliable",
+        "text": "Has turned up early to every gig of their life and is still waiting for anyone else to."
+      },
+      {
+        "id": "bio-reliable-06",
+        "tag": "reliable",
+        "text": "The only person in the band with a working diary, a driving licence and a pension."
+      },
+      {
+        "id": "bio-unpredictable-01",
+        "tag": "unpredictable",
+        "text": "Was asked to leave a jazz trio for being 'too surprising'. Took it as a compliment."
+      },
+      {
+        "id": "bio-unpredictable-02",
+        "tag": "unpredictable",
+        "text": "Has played the same song the same way exactly once, and it was an accident."
+      },
+      {
+        "id": "bio-unpredictable-03",
+        "tag": "unpredictable",
+        "text": "Once improvised a twelve-minute solo at a christening. The family have not been in touch."
+      },
+      {
+        "id": "bio-unpredictable-04",
+        "tag": "unpredictable",
+        "text": "Changes their stage name every full moon. The band just uses the first one."
+      },
+      {
+        "id": "bio-unpredictable-05",
+        "tag": "unpredictable",
+        "text": "Either the best player in the room or nowhere to be found. Rarely anything in between."
+      },
+      {
+        "id": "bio-unpredictable-06",
+        "tag": "unpredictable",
+        "text": "Learned to play from a book with half the pages missing, and made up the rest."
+      },
+      {
+        "id": "bio-betterLive-01",
+        "tag": "betterLive",
+        "text": "Comes alive in front of a crowd. In front of a microphone in a quiet room, less so."
+      },
+      {
+        "id": "bio-betterLive-02",
+        "tag": "betterLive",
+        "text": "Cut their teeth playing pub car parks, and still plays like someone might nick the van."
+      },
+      {
+        "id": "bio-betterLive-03",
+        "tag": "betterLive",
+        "text": "Has played to three people and a dog and made all four of them cry."
+      },
+      {
+        "id": "bio-betterLive-04",
+        "tag": "betterLive",
+        "text": "Feeds off the crowd. Will also feed off the rider, if left unattended."
+      },
+      {
+        "id": "bio-betterLive-05",
+        "tag": "betterLive",
+        "text": "Was once carried off a stage by security, then carried back on by popular demand."
+      },
+      {
+        "id": "bio-betterLive-06",
+        "tag": "betterLive",
+        "text": "Believes a gig without at least one broken string hasn't really happened."
+      },
+      {
+        "id": "bio-betterStudio-01",
+        "tag": "betterStudio",
+        "text": "A studio rat who knows every desk, every mic and the best takeaway within a mile of each."
+      },
+      {
+        "id": "bio-betterStudio-02",
+        "tag": "betterStudio",
+        "text": "Can nail a part in one take, provided nobody is watching and the lights are just right."
+      },
+      {
+        "id": "bio-betterStudio-03",
+        "tag": "betterStudio",
+        "text": "Has strong opinions on reverb and will share them until you agree."
+      },
+      {
+        "id": "bio-betterStudio-04",
+        "tag": "betterStudio",
+        "text": "Spent three years playing on jingles for carpet warehouses. Never needed a second take."
+      },
+      {
+        "id": "bio-betterStudio-05",
+        "tag": "betterStudio",
+        "text": "Prefers headphones to people. The headphones have never complained."
+      },
+      {
+        "id": "bio-betterStudio-06",
+        "tag": "betterStudio",
+        "text": "Gets the jitters on stage, but has never once fluffed a take with the red light on."
+      },
+      {
+        "id": "bio-party_animal-01",
+        "tag": "party_animal",
+        "text": "Has been thrown out of every venue in town at least once, including two they were playing."
+      },
+      {
+        "id": "bio-party_animal-02",
+        "tag": "party_animal",
+        "text": "Treats every gig as a warm-up for the afterparty, which they always find, or start."
+      },
+      {
+        "id": "bio-party_animal-03",
+        "tag": "party_animal",
+        "text": "Knows every late bar, every kebab van and most of the night bus drivers by first name."
+      },
+      {
+        "id": "bio-party_animal-04",
+        "tag": "party_animal",
+        "text": "Arrived at their audition at four in the morning, still in last night's fancy dress."
+      },
+      {
+        "id": "bio-party_animal-05",
+        "tag": "party_animal",
+        "text": "Has a gift for turning a quiet drink into a three-day event with its own merchandise."
+      },
+      {
+        "id": "bio-party_animal-06",
+        "tag": "party_animal",
+        "text": "Claims to have invented a dance. Nobody who saw it can remember it clearly."
+      },
+      {
+        "id": "bio-perfectionist-01",
+        "tag": "perfectionist",
+        "text": "Has tuned the same guitar for forty minutes and still isn't happy with the G."
+      },
+      {
+        "id": "bio-perfectionist-02",
+        "tag": "perfectionist",
+        "text": "Once re-recorded a hi-hat part ninety times. The ninety-first was 'acceptable'."
+      },
+      {
+        "id": "bio-perfectionist-03",
+        "tag": "perfectionist",
+        "text": "Keeps a spreadsheet of every gig they have ever played, scored out of ten. None got above six."
+      },
+      {
+        "id": "bio-perfectionist-04",
+        "tag": "perfectionist",
+        "text": "Left their last band because the drummer was 'nearly in time'."
+      },
+      {
+        "id": "bio-perfectionist-05",
+        "tag": "perfectionist",
+        "text": "Owns four metronomes, in case three of them disagree."
+      },
+      {
+        "id": "bio-perfectionist-06",
+        "tag": "perfectionist",
+        "text": "Practises a part until it's perfect, then practises it some more out of spite."
+      },
+      {
+        "id": "bio-sellout-01",
+        "tag": "sellout",
+        "text": "Already has a fragrance planned. The band has not been consulted."
+      },
+      {
+        "id": "bio-sellout-02",
+        "tag": "sellout",
+        "text": "Wrote three jingles for a phone network and talks about them like their children."
+      },
+      {
+        "id": "bio-sellout-03",
+        "tag": "sellout",
+        "text": "Believes every song is better with a key change and a brand partnership."
+      },
+      {
+        "id": "bio-sellout-04",
+        "tag": "sellout",
+        "text": "Got into music for the art, then saw what the art pays and got out of the art."
+      },
+      {
+        "id": "bio-sellout-05",
+        "tag": "sellout",
+        "text": "Has a business card, a personal brand and a five-year plan that ends on a yacht."
+      },
+      {
+        "id": "bio-sellout-06",
+        "tag": "sellout",
+        "text": "Will happily play a supermarket opening if the fee is right. Has done so. Twice."
+      },
+      {
+        "id": "bio-purist-01",
+        "tag": "purist",
+        "text": "Only listens to vinyl, only plays valve amps and only talks to people who do the same."
+      },
+      {
+        "id": "bio-purist-02",
+        "tag": "purist",
+        "text": "Turned down a sofa advert on principle and has mentioned it in every conversation since."
+      },
+      {
+        "id": "bio-purist-03",
+        "tag": "purist",
+        "text": "Thinks anything recorded after their eighteenth birthday is a betrayal of the form."
+      },
+      {
+        "id": "bio-purist-04",
+        "tag": "purist",
+        "text": "Calls the charts 'the hit parade of shame', and means it."
+      },
+      {
+        "id": "bio-purist-05",
+        "tag": "purist",
+        "text": "Learned to play in a squat, a church and a launderette, in that order, and won't let anyone forget it."
+      },
+      {
+        "id": "bio-purist-06",
+        "tag": "purist",
+        "text": "Believes the music should speak for itself, at length, while they explain it."
+      },
+      {
+        "id": "bio-vocals-01",
+        "tag": "vocals",
+        "text": "Has a voice that could strip paint, and once did, at a karaoke night in a bowling alley."
+      },
+      {
+        "id": "bio-vocals-02",
+        "tag": "vocals",
+        "text": "Sang in a school choir, a covers band and the shower. Only the shower asked them back."
+      },
+      {
+        "id": "bio-guitar-01",
+        "tag": "guitar",
+        "text": "Owns eleven guitars and is still saving for the one that will finally make them happy."
+      },
+      {
+        "id": "bio-guitar-02",
+        "tag": "guitar",
+        "text": "Learned every solo off the radio by ear, getting about two-thirds of the notes right."
+      },
+      {
+        "id": "bio-bass-01",
+        "tag": "bass",
+        "text": "Got the job because the last bass player got lost on the way to a gig. Still lost."
+      },
+      {
+        "id": "bio-bass-02",
+        "tag": "bass",
+        "text": "Stands at the back, plays the right notes and lets everyone else take the credit. Mostly fine with it."
+      },
+      {
+        "id": "bio-drums-01",
+        "tag": "drums",
+        "text": "Has been banned by three landlords and one entire street for practising after ten."
+      },
+      {
+        "id": "bio-drums-02",
+        "tag": "drums",
+        "text": "Hits things for a living, and has started to approach all of life's problems that way."
+      },
+      {
+        "id": "bio-keys-01",
+        "tag": "keys",
+        "text": "Carries a keyboard the size of a small car up every flight of stairs, and will tell you about it."
+      },
+      {
+        "id": "bio-keys-02",
+        "tag": "keys",
+        "text": "Classically trained, which they mention whenever someone plays a wrong note. Often their own."
+      },
+      {
+        "id": "bio-any-01",
+        "tag": "any",
+        "text": "Answered an advert on a launderette noticeboard and has been here ever since."
+      },
+      {
+        "id": "bio-any-02",
+        "tag": "any",
+        "text": "Says they're 'between projects'. The project before this one was a cheese shop."
+      }
+    ],
+    "quirks": [
+      {
+        "id": "quirk-reliable-01",
+        "tag": "reliable",
+        "text": "Labels every lead with masking tape and the date."
+      },
+      {
+        "id": "quirk-reliable-02",
+        "tag": "reliable",
+        "text": "Brings a flask of tea to every gig and shares it with nobody."
+      },
+      {
+        "id": "quirk-reliable-03",
+        "tag": "reliable",
+        "text": "Sets three alarms and has never needed the second one."
+      },
+      {
+        "id": "quirk-unpredictable-01",
+        "tag": "unpredictable",
+        "text": "Changes the setlist mid-gig by shouting the names of songs nobody has rehearsed."
+      },
+      {
+        "id": "quirk-unpredictable-02",
+        "tag": "unpredictable",
+        "text": "Tunes to a note only they can hear."
+      },
+      {
+        "id": "quirk-unpredictable-03",
+        "tag": "unpredictable",
+        "text": "Sometimes plays a whole gig facing the wall."
+      },
+      {
+        "id": "quirk-betterLive-01",
+        "tag": "betterLive",
+        "text": "Does a little run on the spot before every gig, like a boxer."
+      },
+      {
+        "id": "quirk-betterLive-02",
+        "tag": "betterLive",
+        "text": "Can't play a note sitting down."
+      },
+      {
+        "id": "quirk-betterLive-03",
+        "tag": "betterLive",
+        "text": "Throws something into the crowd at every gig. Usually a plectrum. Once a shoe."
+      },
+      {
+        "id": "quirk-betterStudio-01",
+        "tag": "betterStudio",
+        "text": "Brings their own pillow to every session."
+      },
+      {
+        "id": "quirk-betterStudio-02",
+        "tag": "betterStudio",
+        "text": "Won't record a thing until the room 'feels right'."
+      },
+      {
+        "id": "quirk-betterStudio-03",
+        "tag": "betterStudio",
+        "text": "Talks to the microphones, and swears they talk back."
+      },
+      {
+        "id": "quirk-party_animal-01",
+        "tag": "party_animal",
+        "text": "Keeps a party popper in every pocket, for emergencies."
+      },
+      {
+        "id": "quirk-party_animal-02",
+        "tag": "party_animal",
+        "text": "Measures time in 'nights out'."
+      },
+      {
+        "id": "quirk-party_animal-03",
+        "tag": "party_animal",
+        "text": "Has never once known what day it is."
+      },
+      {
+        "id": "quirk-perfectionist-01",
+        "tag": "perfectionist",
+        "text": "Counts in every song twice, just to be sure."
+      },
+      {
+        "id": "quirk-perfectionist-02",
+        "tag": "perfectionist",
+        "text": "Re-ties their shoelaces between songs until both bows match."
+      },
+      {
+        "id": "quirk-perfectionist-03",
+        "tag": "perfectionist",
+        "text": "Irons their gig T-shirts."
+      },
+      {
+        "id": "quirk-sellout-01",
+        "tag": "sellout",
+        "text": "Calls the audience 'the market'."
+      },
+      {
+        "id": "quirk-sellout-02",
+        "tag": "sellout",
+        "text": "Wears a different sponsor's cap every week, though nobody is paying for any of them yet."
+      },
+      {
+        "id": "quirk-sellout-03",
+        "tag": "sellout",
+        "text": "Practises their autograph more than their scales."
+      },
+      {
+        "id": "quirk-purist-01",
+        "tag": "purist",
+        "text": "Refuses to use a tuner, on principle."
+      },
+      {
+        "id": "quirk-purist-02",
+        "tag": "purist",
+        "text": "Won't drink anything with a logo on it."
+      },
+      {
+        "id": "quirk-purist-03",
+        "tag": "purist",
+        "text": "Writes every setlist by hand, in fountain pen."
+      },
+      {
+        "id": "quirk-any-01",
+        "tag": "any",
+        "text": "Hums the theme tune from a quiz show that was cancelled years ago, constantly."
+      },
+      {
+        "id": "quirk-any-02",
+        "tag": "any",
+        "text": "Keeps a lucky sock in their gig bag. The other one is lost."
+      },
+      {
+        "id": "quirk-any-03",
+        "tag": "any",
+        "text": "Eats a raw onion before every gig. Nobody knows why, and nobody stands near them."
+      },
+      {
+        "id": "quirk-any-04",
+        "tag": "any",
+        "text": "Collects hotel soaps, despite never having stayed in a hotel."
+      },
+      {
+        "id": "quirk-any-05",
+        "tag": "any",
+        "text": "Gives every piece of kit a name and a birthday."
+      },
+      {
+        "id": "quirk-any-06",
+        "tag": "any",
+        "text": "Can't start a sentence without 'right, so'."
+      }
+    ],
+    "quotes": [
+      {
+        "id": "quote-reliable-01",
+        "tag": "reliable",
+        "happy": "Same time next week? I've already put it in the diary.",
+        "neutral": "I'll be there. I'm always there.",
+        "fedUp": "I turn up, I play, I go home. Nobody even notices."
+      },
+      {
+        "id": "quote-reliable-02",
+        "tag": "reliable",
+        "happy": "Everything's packed, labelled and in the van. Lovely.",
+        "neutral": "Got a spare if anyone needs one.",
+        "fedUp": "I'm not your roadie, you know."
+      },
+      {
+        "id": "quote-reliable-03",
+        "tag": "reliable",
+        "happy": "Steady as you like. That's how I like it.",
+        "neutral": "Let's just run it once more.",
+        "fedUp": "If I'm the only one taking this seriously, what's the point?"
+      },
+      {
+        "id": "quote-unpredictable-01",
+        "tag": "unpredictable",
+        "happy": "Tonight I'm trying something new. Don't ask what.",
+        "neutral": "Might do the solo backwards. Might not.",
+        "fedUp": "Maybe I just won't turn up. That'd be a surprise."
+      },
+      {
+        "id": "quote-unpredictable-02",
+        "tag": "unpredictable",
+        "happy": "I had a dream about a chord. We're using it.",
+        "neutral": "Rules are more like suggestions, aren't they?",
+        "fedUp": "You lot wouldn't know a spark if it bit you."
+      },
+      {
+        "id": "quote-unpredictable-03",
+        "tag": "unpredictable",
+        "happy": "Anything could happen! Brilliant!",
+        "neutral": "Who wrote this setlist? Oh. Me.",
+        "fedUp": "Everything's so samey. I'm bored stiff."
+      },
+      {
+        "id": "quote-betterLive-01",
+        "tag": "betterLive",
+        "happy": "Get me in front of a crowd. Now. Please.",
+        "neutral": "Studios are fine. Stages are better.",
+        "fedUp": "Another week without a gig and I'll play the bus stop."
+      },
+      {
+        "id": "quote-betterLive-02",
+        "tag": "betterLive",
+        "happy": "Did you hear them? They were singing it back!",
+        "neutral": "The crowd's the extra member of the band.",
+        "fedUp": "Empty rooms. I'm playing to empty rooms."
+      },
+      {
+        "id": "quote-betterLive-03",
+        "tag": "betterLive",
+        "happy": "Louder! Always louder!",
+        "neutral": "Save the red light for the studio types.",
+        "fedUp": "I'm a live act stuck in a rehearsal room."
+      },
+      {
+        "id": "quote-betterStudio-01",
+        "tag": "betterStudio",
+        "happy": "That take was the one. Frame it.",
+        "neutral": "Give me headphones and an hour.",
+        "fedUp": "Nobody here knows what a compressor does."
+      },
+      {
+        "id": "quote-betterStudio-02",
+        "tag": "betterStudio",
+        "happy": "The room sounds gorgeous today.",
+        "neutral": "Let's not rush the mix.",
+        "fedUp": "I didn't sign up for sweaty pubs."
+      },
+      {
+        "id": "quote-betterStudio-03",
+        "tag": "betterStudio",
+        "happy": "One more take? Go on, then.",
+        "neutral": "It'll sound better on the record.",
+        "fedUp": "We're making demos on a potato."
+      },
+      {
+        "id": "quote-party_animal-01",
+        "tag": "party_animal",
+        "happy": "Where's the afterparty? Wrong question. I am the afterparty.",
+        "neutral": "Just the one, then home. Probably.",
+        "fedUp": "This band is about as much fun as a tax return."
+      },
+      {
+        "id": "quote-party_animal-02",
+        "tag": "party_animal",
+        "happy": "Best. Night. Ever. Again!",
+        "neutral": "What day is it? Doesn't matter.",
+        "fedUp": "We used to be fun. What happened?"
+      },
+      {
+        "id": "quote-party_animal-03",
+        "tag": "party_animal",
+        "happy": "Taxi's booked for four. Four in the morning.",
+        "neutral": "I'll sleep when I'm famous.",
+        "fedUp": "Even the rider's gone downhill."
+      },
+      {
+        "id": "quote-perfectionist-01",
+        "tag": "perfectionist",
+        "happy": "That was nearly right. I'm thrilled.",
+        "neutral": "Again. From the top. Slower.",
+        "fedUp": "Sloppy. All of it. Every note."
+      },
+      {
+        "id": "quote-perfectionist-02",
+        "tag": "perfectionist",
+        "happy": "The hi-hat is finally where it belongs.",
+        "neutral": "Can we talk about bar thirty-two?",
+        "fedUp": "I can hear every mistake, and there are thousands."
+      },
+      {
+        "id": "quote-perfectionist-03",
+        "tag": "perfectionist",
+        "happy": "We were in tune. All of us. At once.",
+        "neutral": "I've made some notes. Forty pages.",
+        "fedUp": "I'm surrounded by amateurs."
+      },
+      {
+        "id": "quote-sellout-01",
+        "tag": "sellout",
+        "happy": "Kerching! Now we're talking.",
+        "neutral": "Have we thought about merch? Mugs?",
+        "fedUp": "Art doesn't pay the rent, people."
+      },
+      {
+        "id": "quote-sellout-02",
+        "tag": "sellout",
+        "happy": "I can smell a sponsorship deal.",
+        "neutral": "Is this song radio-friendly? Be honest.",
+        "fedUp": "We're leaving money on the table every single week."
+      },
+      {
+        "id": "quote-sellout-03",
+        "tag": "sellout",
+        "happy": "Big label, big cheque, big smile.",
+        "neutral": "Every song is a product. That's fine.",
+        "fedUp": "I'm too good for pub money."
+      },
+      {
+        "id": "quote-purist-01",
+        "tag": "purist",
+        "happy": "That was honest. That was real.",
+        "neutral": "As long as we don't sell out.",
+        "fedUp": "This is turning into a boy band."
+      },
+      {
+        "id": "quote-purist-02",
+        "tag": "purist",
+        "happy": "No click track, no nonsense. Perfect.",
+        "neutral": "Did you just say 'content'?",
+        "fedUp": "I didn't learn three chords to play jingles."
+      },
+      {
+        "id": "quote-purist-03",
+        "tag": "purist",
+        "happy": "Raw. Untouched. Beautiful.",
+        "neutral": "The old stuff was better.",
+        "fedUp": "It smells like a marketing meeting in here."
+      },
+      {
+        "id": "quote-any-01",
+        "tag": "any",
+        "happy": "Honestly? Best band I've ever been in.",
+        "neutral": "It's a living. Sort of.",
+        "fedUp": "Remind me why I'm here?"
+      },
+      {
+        "id": "quote-any-02",
+        "tag": "any",
+        "happy": "Can't stop grinning. Don't tell anyone.",
+        "neutral": "Pass us the setlist.",
+        "fedUp": "I've had better weeks in the dentist's chair."
+      },
+      {
+        "id": "quote-any-03",
+        "tag": "any",
+        "happy": "We're going places. Possibly Swindon.",
+        "neutral": "Same again next week, I suppose.",
+        "fedUp": "My mum said this would happen."
+      },
+      {
+        "id": "quote-any-04",
+        "tag": "any",
+        "happy": "Who needs sleep when you've got a band?",
+        "neutral": "Soundcheck's at six, yeah?",
+        "fedUp": "I'm this close to joining a covers band."
+      },
+      {
+        "id": "quote-any-05",
+        "tag": "any",
+        "happy": "Everything's coming up us.",
+        "neutral": "Could be worse. Could be raining.",
+        "fedUp": "It's raining. Indoors. Somehow."
+      },
+      {
+        "id": "quote-any-06",
+        "tag": "any",
+        "happy": "Love you lot. Don't make it weird.",
+        "neutral": "Tea, anyone?",
+        "fedUp": "Nobody's made me a tea in weeks."
+      }
+    ]
   },
   "gigs": {
     "cash": "Cash",

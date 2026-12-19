@@ -2,8 +2,9 @@
 //
 // Mood rises with paid wages, good reviews, chart climbs and rest weeks. It falls with unpaid wages, bad
 // reviews, overwork and ego clashes, and it drifts back towards its starting level. A member below the
-// low-mood line may miss a rehearsal or quit. Then chemistry is worked out, a bit of gossip may happen,
-// and every fourth week the hire market gets a fresh set of faces.
+// low-mood line may miss a rehearsal or quit. Then chemistry is worked out, a bit of gossip may happen
+// (g17: usually about a member's traits, if they have any), and every fourth week the hire market gets a
+// fresh set of faces. A party animal tires faster and is now and then buzzing for next week's gig.
 //
 // Every random draw comes from streamFor(state, purpose, id).
 
@@ -11,11 +12,19 @@ import type { WeekStep } from '../advanceWeek';
 import type { WeekEvent, WageEvent, GigReviewEvent, ChartMoveEvent } from '../events';
 import type { BandMember } from '../../state/types';
 import { intIn, streamFor } from '../../state/rng';
-import { BAND_RULES, chemistryOf, clashPairs, generateHirePool, type BandRules } from '../band';
+import { BAND_RULES, chemistryOf, clashPairs, generateHirePool, type BandRules, type GossipTuning } from '../band';
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
 
-type Flags = Pick<BandMember, 'resting' | 'nextGigPenalty' | 'missedRehearsal'>;
+type Flags = Pick<BandMember, 'resting' | 'nextGigPenalty' | 'missedRehearsal' | 'nextGigBoost'>;
+
+const PARTY = 'party_animal';
+
+/** A story picked by weight. `r` is drawn once. */
+function byWeight(r: () => number, list: readonly GossipTuning[]): GossipTuning {
+  let roll = r() * list.reduce((sum, g) => sum + g.weight, 0);
+  return list.find((g) => (roll -= g.weight) < 0) ?? list[list.length - 1];
+}
 
 /** Copy a member with some temporary flags switched on or off. `undefined` removes the key (saves never hold undefined). */
 function withFlags(m: BandMember, patch: { [K in keyof Flags]?: Flags[K] | undefined }): BandMember {
@@ -63,8 +72,10 @@ export function makeMoodsAndEvents(rules: BandRules): WeekStep {
       }
       if (climbed) parts.push({ key: 'chartClimb', delta: mt.chartClimbBonus });
 
+      const party = m.traits.includes(PARTY);
       const stamina = clamp(
-        resting ? m.stamina + bt.rest.staminaGain : m.stamina + w.staminaRecoverPerWeek - w.staminaPerSession * sessions,
+        resting ? m.stamina + bt.rest.staminaGain
+          : m.stamina + w.staminaRecoverPerWeek - w.staminaPerSession * sessions - (party ? bt.partyAnimal.staminaPerWeek : 0),
         0, 100,
       );
       if (!resting && stamina < w.overworkStaminaBelow) parts.push({ key: 'overwork', delta: -w.overworkPenalty });
@@ -84,21 +95,28 @@ export function makeMoodsAndEvents(rules: BandRules): WeekStep {
         events.push({ type: 'moodChange', memberId: m.id, from: m.mood, to: mood, reasonKey: `band.moodReason.${top.key}` });
       }
 
+      // A party animal may come out of the week buzzing: a better gig next week, if there is one.
+      const buzzing = party && !resting && streamFor(state, 'party-buzz', m.id)() < bt.partyAnimal.gigBoostChance;
+      if (buzzing) events.push({ type: 'gossip', textKey: 'band.event.partyBuzz', memberId: m.id });
+
       return withFlags({ ...m, mood, stamina }, {
         resting: undefined,                                               // the rest week is over
         missedRehearsal: undefined,                                       // last week's missed rehearsal is over
         nextGigPenalty: reviews.length > 0 && !resting ? undefined : m.nextGigPenalty,   // the gig has been played
+        nextGigBoost: buzzing ? bt.partyAnimal.gigBoost : undefined,      // a buzz lasts one week only
       });
     });
 
-    // 2. Gossip: one story a week, sometimes
+    // 2. Gossip: one story a week, sometimes. The story and the member are drawn as they always were;
+    // then a member with a trait that has its own stories usually gets one of those instead.
     let chemistryNudge = 0;
     const gossipRng = streamFor(state, 'gossip');
-    if (members.length > 0 && rules.gossip.length > 0 && gossipRng() < mt.gossipChancePerWeek) {
-      const total = rules.gossip.reduce((sum, g) => sum + g.weight, 0);
-      let roll = gossipRng() * total;
-      const story = rules.gossip.find((g) => (roll -= g.weight) < 0) ?? rules.gossip[rules.gossip.length - 1];
+    const generic = rules.gossip.filter((g) => !g.trait);
+    if (members.length > 0 && generic.length > 0 && gossipRng() < mt.gossipChancePerWeek) {
+      let story = byWeight(gossipRng, generic);
       const who = members[intIn(gossipRng, 0, members.length - 1)];
+      const fits = rules.gossip.filter((g) => g.trait && who.traits.includes(g.trait));
+      if (fits.length > 0 && gossipRng() < bt.personality.gossipTraitChance) story = byWeight(gossipRng, fits);
       members = members.map((m) => {
         if (m.id !== who.id) return m;
         if (story.kind === 'mood') return { ...m, mood: clamp(m.mood + story.delta, mt.min, mt.max) };

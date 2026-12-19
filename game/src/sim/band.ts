@@ -41,6 +41,10 @@ export interface BandTuning {
     staminaRecoverPerWeek: number; staminaPerSession: number; overworkStaminaBelow: number; overworkPenalty: number;
     missedRehearsalChance: number; chemistryClashPenalty: number;
   };
+  /** g17: how much a member's personality shows (quotes by mood, trait gossip) */
+  personality: { gossipTraitChance: number; quoteHappyFrom: number; quoteFedUpBelow: number };
+  /** g17: a party animal tires faster, and now and then is buzzing for a gig */
+  partyAnimal: { staminaPerWeek: number; gigBoostChance: number; gigBoost: number };
 }
 
 export interface MoodTuning {
@@ -57,7 +61,11 @@ export interface WageTuning {
 }
 
 export interface GiftTuning { id: string; cost: number; moodGain: number; liveReliabilityPenalty: number; favouriteBonus: number }
-export interface GossipTuning { id: string; kind: 'mood' | 'ego' | 'chemistry'; delta: number; weight: number }
+/** A gossip story. One with a trait is only told about a member who has that trait. */
+export interface GossipTuning { id: string; kind: 'mood' | 'ego' | 'chemistry'; delta: number; weight: number; trait?: string }
+/** A line of member writing, tagged with the trait, role or 'any' it fits. Only the id is stored on the member. */
+export interface TaggedLine { id: string; tag: string }
+export interface PersonalityLines { bios: TaggedLine[]; quirks: TaggedLine[]; quotes: TaggedLine[] }
 export interface MusicianNames { pattern: string; first: string[]; nick: string[] }
 
 export interface BandRules {
@@ -67,12 +75,15 @@ export interface BandRules {
   gifts: GiftTuning[];
   gossip: GossipTuning[];
   names: MusicianNames;
+  /** g17: the bios, quirks and quotes new members are given. Without it, members get none. */
+  personality?: PersonalityLines;
 }
 
 /** Builds the rules from the content files. Tests build their own, usually from these with a few changes. */
 export function bandRulesFrom(
   tuning: { band: unknown; mood: unknown; wages: unknown; gifts: unknown; gossip: unknown },
   names: MusicianNames,
+  personality?: PersonalityLines,
 ): BandRules {
   return {
     band: tuning.band as BandTuning,
@@ -81,10 +92,11 @@ export function bandRulesFrom(
     gifts: tuning.gifts as GiftTuning[],
     gossip: tuning.gossip as GossipTuning[],
     names,
+    ...(personality ? { personality } : {}),
   };
 }
 
-export const BAND_RULES: BandRules = bandRulesFrom(tuningJson, enJson.names.musician);
+export const BAND_RULES: BandRules = bandRulesFrom(tuningJson, enJson.names.musician, enJson.members);
 
 export const ROLES: readonly BandRole[] = ['vocals', 'guitar', 'bass', 'drums', 'keys'];
 
@@ -125,15 +137,16 @@ export function formOffset(mood: number, form: BandTuning['form']): number {
 }
 
 /**
- * A band member as the music system sees them: skill moved by mood (and by a hangover at a gig),
- * music traits only, and sitting out if they are on a rest week.
+ * A band member as the music system sees them: skill moved by mood (and at a gig by a hangover, or by
+ * a party animal's buzz), music traits only, and sitting out if they are on a rest week.
  */
 export function toMusicMember(m: BandMember, ctx: ContextKind, form: BandTuning['form']): MusicMember {
   const hangover = ctx === 'live' ? m.nextGigPenalty ?? 0 : 0;
+  const buzz = ctx === 'live' ? m.nextGigBoost ?? 0 : 0;
   return {
     id: m.id,
     role: m.role,
-    skill: clamp(m.skill + formOffset(m.mood, form) - hangover, 0, 100),
+    skill: clamp(m.skill + formOffset(m.mood, form) - hangover + buzz, 0, 100),
     traits: musicTraits(m.traits),
     active: !m.resting,
   };
@@ -145,6 +158,32 @@ export function toMusicBand(s: GameState, ctx: ContextKind, rules: BandRules): M
     chemistry: s.band.chemistry,
     members: s.band.members.map((m) => toMusicMember(m, ctx, rules.band.form)),
   };
+}
+
+// ---- Personality (g17) ----
+
+/** Which version of their quote a member says at this mood. */
+export function quoteMood(mood: number, p: BandTuning['personality']): 'happy' | 'neutral' | 'fedUp' {
+  return mood >= p.quoteHappyFrom ? 'happy' : mood < p.quoteFedUpBelow ? 'fedUp' : 'neutral';
+}
+
+/** One line that fits: tagged with one of their traits if any is, otherwise one tagged with their role or 'any'. */
+function pickTagged(r: Rng, lines: readonly TaggedLine[], traits: readonly string[], role: string): string | undefined {
+  const fit = lines.filter((l) => traits.includes(l.tag));
+  const pool = fit.length > 0 ? fit : lines.filter((l) => l.tag === role || l.tag === 'any');
+  return pool.length > 0 ? pool[intIn(r, 0, pool.length - 1)].id : undefined;
+}
+
+/** A bio, quirk and quote for a member, drawn from `r` in that order. A key with nothing to pick is left out. */
+export function pickPersonality(r: Rng, traits: readonly string[], role: string, lines: PersonalityLines): Pick<BandMember, 'bio' | 'quirk' | 'quote'> {
+  const out: Pick<BandMember, 'bio' | 'quirk' | 'quote'> = {};
+  const bio = pickTagged(r, lines.bios, traits, role);
+  const quirk = pickTagged(r, lines.quirks, traits, role);
+  const quote = pickTagged(r, lines.quotes, traits, role);
+  if (bio) out.bio = bio;
+  if (quirk) out.quirk = quirk;
+  if (quote) out.quote = quote;
+  return out;
 }
 
 // ---- Chemistry ----
@@ -195,6 +234,8 @@ interface CandidateOptions {
   forceStyle?: boolean;
   skillRange?: [number, number];
   taken: Set<string>;
+  /** g17: their own stream for a bio, quirk and quote, kept apart so every other roll stays as it was */
+  personality?: Rng;
 }
 
 /** One person looking for work. Always draws from `r` in the same order, so the same stream gives the same person. */
@@ -239,6 +280,7 @@ export function makeCandidate(r: Rng, id: string, rules: BandRules, o: Candidate
     mood: rules.mood.startMood,
     weeklyWage: wageFor(skill, ego, rules.wages),
     traits, favoriteGift,
+    ...(o.personality && rules.personality ? pickPersonality(o.personality, traits, o.role, rules.personality) : {}),
   };
 }
 
@@ -251,8 +293,9 @@ export function generateHirePool(s: GameState, rules: BandRules, week: number = 
   const pool: BandMember[] = [];
   for (let i = 0; i < h.poolSize; i++) {
     const role = i < roles.length ? roles[i] : ROLES[intIn(roleRng, 0, ROLES.length - 1)];
-    pool.push(makeCandidate(gameStream(s.seed, week, 'hire-pool', i), `cand-${week}-${i}`, rules, {
-      role, bandStyle: s.band.style, taken,
+    const id = `cand-${week}-${i}`;
+    pool.push(makeCandidate(gameStream(s.seed, week, 'hire-pool', i), id, rules, {
+      role, bandStyle: s.band.style, taken, personality: gameStream(s.seed, week, 'personality', id),
     }));
   }
   return pool;
@@ -268,6 +311,7 @@ export function startBand(
   const members = a.roles.map((role, i) =>
     makeCandidate(gameStream(s.seed, s.week, 'start-band', i), `start-${i}`, rules, {
       role: role as BandRole, bandStyle: s.band.style, forceStyle: true, skillRange: a.skillRange, taken,
+      personality: gameStream(s.seed, s.week, 'personality', `start-${i}`),
     }));
   const withBand = withMembers(s, members, rules);
   return { ...withBand, market: { ...withBand.market, hirePool: generateHirePool(withBand, rules) } };

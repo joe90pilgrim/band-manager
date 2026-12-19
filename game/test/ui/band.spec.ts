@@ -11,6 +11,8 @@ test('band: hire, gift and fire', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Band', level: 1 })).toBeVisible();
   const cards = page.locator('.lineup article.member-card');
   await expect(cards).toHaveCount(3);
+  // g17: every starting member has a quote on their card
+  await expect(page.locator('.lineup .member-quote')).toHaveCount(3);
 
   // Hire: open the market and take the first person we are allowed to
   await page.getByRole('button', { name: 'Hire market' }).click();
@@ -30,6 +32,10 @@ test('band: hire, gift and fire', async ({ page }) => {
   // Gift: the cheapest one, from the member's sheet
   await page.getByRole('button', { name: `Manage ${newName}` }).click();
   const sheet = page.getByRole('dialog', { name: newName });
+  // g17: the sheet tells you who they are
+  await expect(sheet.locator('.member-bio p')).toHaveCount(2);
+  await expect(sheet.locator('.member-bio')).toContainText('Quirk:');
+  await page.screenshot({ path: 'test/screens/band-member.png' });
   await sheet.getByRole('button', { name: /^Send a gift/ }).click();
   const gifts = page.getByRole('dialog', { name: `Gift for ${newName}` });
   await gifts.getByRole('button', { name: 'Give Cat Calendar' }).click();

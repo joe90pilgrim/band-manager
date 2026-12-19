@@ -7,6 +7,7 @@ import en from '../src/content/en.json';
 import tuning from '../src/content/tuning.json';
 import scenario from '../src/content/scenarios/first-steps.json';
 import { validateEn, validateTuning, validateScenario, FLAGS, SCORE_BANDS } from '../src/content/schema';
+import { BAND_RULES, ROLES, allTraitIds } from '../src/sim/band';
 
 // Names from the original 2001 game must never appear in our text. Joe: add any you know of here.
 const BANNED = ['rock manager 2', 'rockmanager', 'rock manager:'];
@@ -39,6 +40,12 @@ describe('validators', () => {
   });
   it('reject a bad tuning number', () => {
     expect(validateTuning({ ...tuning, venues: [{ ...tuning.venues[0], demand: 3 }, ...tuning.venues.slice(1)] }).length).toBeGreaterThan(0);
+    expect(validateTuning({ ...tuning, band: { ...tuning.band, partyAnimal: { ...tuning.band.partyAnimal, gigBoostChance: 2 } } }).length).toBeGreaterThan(0);
+    expect(validateTuning({ ...tuning, band: { ...tuning.band, personality: undefined } }).length).toBeGreaterThan(0);
+  });
+  it('reject missing member writing', () => {
+    expect(validateEn({ ...en, members: undefined }).length).toBeGreaterThan(0);
+    expect(validateEn({ ...en, members: { ...en.members, quotes: [{ id: 'x', tag: 'any', happy: 'Hi' }] } }).length).toBeGreaterThan(0);
   });
 });
 
@@ -72,8 +79,55 @@ describe('content lines up', () => {
     expect(Object.keys(tuning.labels).filter((k) => en.labels.some((l) => l.id === k)).length).toBe(3);
   });
   it('has the agreed counts', () => {
-    expect([en.venues.length, en.songs.length, en.rivals.length, en.reviewHeadlines.length, en.gossip.length, en.gifts.length]).toEqual([9, 12, 30, 40, 25, 10]);
+    const generic = tuning.gossip.filter((g) => !('trait' in g));
+    expect([en.venues.length, en.songs.length, en.rivals.length, en.reviewHeadlines.length, generic.length, en.gifts.length]).toEqual([9, 12, 30, 40, 25, 10]);
     expect(en.gossip.filter((g) => g.kind === 'mood').length).toBeGreaterThan(0);
+  });
+  it('has gossip text that agrees with its tuning row on the kind', () => {
+    for (const t of tuning.gossip) expect(en.gossip.find((g) => g.id === t.id)?.kind, t.id).toBe(t.kind);
+  });
+});
+
+describe('member writing (g17)', () => {
+  const traits = allTraitIds(BAND_RULES);
+  const known = new Set<string>([...traits, ...ROLES, 'any']);
+  const m = en.members;
+  const tagged = (list: { tag: string }[], tag: string) => list.filter((l) => l.tag === tag).length;
+
+  it('tags every line with a trait, a role or "any"', () => {
+    for (const l of [...m.bios, ...m.quirks, ...m.quotes]) expect(known.has(l.tag), `${l.id}: ${l.tag}`).toBe(true);
+    for (const g of tuning.gossip) if ('trait' in g) expect(traits, g.id).toContain(g.trait);
+  });
+  it('has writing for every trait, and something for a member with no traits', () => {
+    for (const t of traits) {
+      expect(tagged(m.bios, t), `bios ${t}`).toBeGreaterThanOrEqual(6);
+      expect(tagged(m.quirks, t), `quirks ${t}`).toBeGreaterThanOrEqual(3);
+      expect(tagged(m.quotes, t), `quotes ${t}`).toBeGreaterThanOrEqual(3);
+      expect(tuning.gossip.filter((g) => 'trait' in g && g.trait === t).length, `gossip ${t}`).toBeGreaterThanOrEqual(2);
+    }
+    for (const r of ROLES) expect(tagged(m.bios, r) + tagged(m.bios, 'any'), `bios ${r}`).toBeGreaterThanOrEqual(2);
+    expect(tagged(m.quirks, 'any')).toBeGreaterThanOrEqual(3);
+    expect(tagged(m.quotes, 'any')).toBeGreaterThanOrEqual(3);
+  });
+  it('has every tagged gossip line written, with the {name} gap', () => {
+    for (const g of tuning.gossip) {
+      if (!('trait' in g)) continue;
+      const line = en.gossip.find((x) => x.id === g.id);
+      expect(line, g.id).toBeDefined();
+      expect(line!.text, g.id).toContain('{name}');
+    }
+  });
+  it('has a happy, a neutral and a fed-up version of every quote, all different', () => {
+    for (const q of m.quotes) expect(new Set([q.happy, q.neutral, q.fedUp]).size, q.id).toBe(3);
+  });
+  it('never repeats an id or a line', () => {
+    for (const list of [m.bios, m.quirks, m.quotes]) expect(new Set(list.map((l) => l.id)).size).toBe(list.length);
+    const text = [...m.bios.map((b) => b.text), ...m.quirks.map((q) => q.text), ...m.quotes.flatMap((q) => [q.happy, q.neutral, q.fedUp])].map((s) => s.toLowerCase());
+    expect(new Set(text).size).toBe(text.length);
+  });
+  it('keeps each line short enough for a phone card', () => {
+    for (const b of m.bios) expect(b.text.length, b.id).toBeLessThanOrEqual(110);
+    for (const q of m.quotes) for (const v of [q.happy, q.neutral, q.fedUp]) expect(v.length, q.id).toBeLessThanOrEqual(70);
   });
   it('has a headline for every score band and every flag', () => {
     for (const b of SCORE_BANDS) expect(en.reviewHeadlines.some((h) => (h as { band?: string }).band === b), b).toBe(true);

@@ -201,7 +201,19 @@ function changeTable(changes: Change[]): string {
 
 // ---- Notes written by hand after the sweep, kept here so the report always carries them ----
 
-const NOTES: string[] = [];
+const NOTES: string[] = [
+  'Before this pass (same bots, 100 seeds a level): Balanced won 96% on Easy, 95% on Normal and 87% on Hard, and Cautious 83% on all three. Hype that holds steady (g14), self-release promo (g15) and the studio perks (g16) had made the chart easy. The weekly money was still poor, which matches Joe\'s playtest: Balanced was in the red 45% of weeks and its week 4 money card was -$218.',
+  'The three levels hardly differed because only starting cash and overheads followed the difficulty. Ticket g13a (wages, gig pay and sales follow the level) was built first, in the same session, and this pass sits on top of it.',
+  'Money: wages are about a quarter lower, overheads $50 to $30, and pubs pay more. Most of the extra pub money comes from the door and merch, which grow with the crowd, rather than the flat fee. A three-piece playing two pubs a week (Cautious) now ends week 4 at about +$53 on Normal, against -$29 before.',
+  'Charting: a hype point sells 8 copies (not 12), rival acts sell a third more, local radio gives 1–2 hype and 20 radio copies (not 2–3 and 30), and the label stunts give less (Voltage 35% of weeks for 2 hype, not 50% for 3; Megacorp 3 hype, not 5).',
+  'Difficulty: Easy pays 1.5 times the sales (was 1.3). Hard pays 0.6 times the sales (was 0.9) and 1.25 times the wages (was 1.15). Sales units are whole copies, so on Hard a hype point sells 5 copies, on Normal 8 and on Easy 12.',
+  'Tried and dropped: lowering how much hype a club night moves (1 to 0.8) made Balanced win more, not less, because it also softens the hype a poor club night loses.',
+  'Still worth a look (not changed here): Balanced on Normal is in the red about a quarter of its weeks and ends week 4 at about -$100. That is a four-piece paying a fourth wage before it has a single out, so a player who hires early should expect a few lean weeks.',
+  'Rule worth a look (not changed here): hype no longer fades on its own (g14), so any steady source of hype, like a label stunt most weeks or radio every week, keeps adding up for the whole game. That is why small promo numbers moved the win rates so much. A gentle fade at high hype would make these numbers less touchy.',
+  'Rule worth a look (not changed here): Reckless wins 87–98% on every level (g11 aimed for 20–40% with most going broke). The Pro studio\'s producer bonus (g16) and the major label carry it. g18 set no target for it, so it is left for a later pass.',
+  'Tests changed with Joe\'s OK: five tests that repeated the old numbers now read them from tuning.json (wages, label marketing, label stunt rates and hype, radio buzz). One design check moved: a strong single (hit 80, mid label) now needs hype 60, not 50, to reach the Top 20 in most games (73.5% of 200 seeds at 60; 23.5% at 50).',
+  'Rule worth a look (still standing from g11): a venue\'s flat fee is paid however few people come, and the lead song at every gig is always the best recording, which the player can\'t pick.',
+];
 
 // ---- Run ----
 //

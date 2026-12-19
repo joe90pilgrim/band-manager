@@ -1,7 +1,7 @@
 # Ticket: Rebalance after the playtest changes
 
 ## Summary
-- **Status:** Ready once g13, g13a and g14–g16 are done
+- **Status:** Built 19 Dec 2026, waiting on Joe's playtest of Easy and Normal. All targets met on all three levels (300 seeds, 94 s). Built on g13a, which was done first in the same session. Tests outside the Target Files changed with Joe's OK: band, chart, labels and promo tests read tuned numbers from tuning.json, and the strong-single chart check moved from hype 50 to 60.
 - **Ceiling:** Opus · High
 - **Worker:** Claude Code
 - **Depends on:** g13, g13a, g14, g15, g16 (g17 is optional)

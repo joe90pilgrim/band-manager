@@ -2,6 +2,7 @@
 // path, the release life, and the label side of Advance Week.
 
 import { describe, it, expect } from 'vitest';
+import tuning from '../src/content/tuning.json';
 import { newGame } from '../src/state/store';
 import type { BandMember, GameState } from '../src/state/types';
 import { advanceWeek, type WeekContext } from '../src/sim/advanceWeek';
@@ -461,17 +462,21 @@ describe('hype and label promo (g14)', () => {
   };
 
   it('promo is offered at the tuned rate for each label and gives its hype', () => {
-    const r = promoCount('rustbucket'); const v = promoCount('voltage'); const m = promoCount('megacorp');
-    expect(r.count / 400).toBeGreaterThan(0.12); expect(r.count / 400).toBeLessThan(0.28); expect(r.hype).toBe(2);
-    expect(v.count / 400).toBeGreaterThan(0.42); expect(v.count / 400).toBeLessThan(0.58); expect(v.hype).toBe(3);
-    expect(m.count / 400).toBeGreaterThan(0.72); expect(m.count / 400).toBeLessThan(0.88); expect(m.hype).toBe(5);
+    // the rates and hype come from tuning.json (g18 rebalanced them); within 0.08 of the rate over 400 weeks
+    for (const id of ['rustbucket', 'voltage', 'megacorp'] as const) {
+      const want = tuning.labels[id].promo;
+      const got = promoCount(id);
+      expect(got.count / 400).toBeGreaterThan(want.chance - 0.08);
+      expect(got.count / 400).toBeLessThan(want.chance + 0.08);
+      expect(got.hype).toBe(want.hype);
+    }
   });
 
   it('the week step lines a promo up for next week while a deal runs', () => {
     let week = 1;
     let out = advanceWeek(signedWith('megacorp', week), NOW);
     while (!out.state.promo) { week++; out = advanceWeek(signedWith('megacorp', week), NOW); }
-    expect(out.state.promo).toMatchObject({ labelId: 'megacorp', hype: 5 });
+    expect(out.state.promo).toMatchObject({ labelId: 'megacorp', hype: tuning.labels.megacorp.promo.hype });
     expect(out.state.promo?.choice).toBeUndefined();
   });
 

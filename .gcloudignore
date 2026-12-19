@@ -1,0 +1,19 @@
+# Only what the container build needs is uploaded to Cloud Build.
+/*
+!/Dockerfile
+!/nginx.conf
+!/code/
+/code/*
+!/code/src/
+!/code/bank/
+!/game/
+/game/node_modules/
+/game/dist/
+/game/test/
+/game/test-results/
+/game/playwright-report/
+/game/reports/
+/game/tools/
+/game/.vite/
+.env
+.env.*

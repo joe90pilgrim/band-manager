@@ -26,6 +26,17 @@ node test/golden.test.mjs && node test/v4.test.mjs
 python3 test/audio_test4.py
 ```
 
+## Deploying
+The game runs on Cloud Run as `rock-manager` (project `daily-focus-agent`, region `europe-west1`), open to anyone with the link: https://rock-manager-754076137537.europe-west1.run.app
+
+From the repo root, on an up-to-date `main` with nothing uncommitted:
+
+```
+./deploy.sh
+```
+
+It checks you're signed in to gcloud, that the service exists, that `main` is clean and up to date, runs the game tests and build, then asks before deploying. `--yes` skips the question. The `Dockerfile` builds the game and serves it with nginx (`nginx.conf`). `.gcloudignore` uploads only `code/src`, `code/bank` and the game source.
+
 ## Where things are
 | Path | What |
 |---|---|

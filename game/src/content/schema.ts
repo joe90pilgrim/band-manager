@@ -217,7 +217,7 @@ export function validateTuning(x: unknown): Problems {
     num(p, `labels.${id}.royaltyRate`, l.royaltyRate, 0, 1); num(p, `labels.${id}.marketingSupport`, l.marketingSupport, 0); num(p, `labels.${id}.minDemoQuality`, l.minDemoQuality, 0, 10);
     const promo = l.promo as Record<string, unknown> | undefined;
     if (!isObj(promo)) p.push(`labels.${id}.promo: missing`);
-    else { num(p, `labels.${id}.promo.chance`, promo.chance, 0, 1); num(p, `labels.${id}.promo.hype`, promo.hype, 0, 100); }
+    else { num(p, `labels.${id}.promo.chance`, promo.chance, 0, 1); num(p, `labels.${id}.promo.hype`, promo.hype, 0, 100); num(p, `labels.${id}.promo.refuseHype`, promo.refuseHype, 0, 100); }
     const pm = t.labels.promoMood as Record<string, unknown> | undefined;
     if (!isObj(pm)) p.push('labels.promoMood: missing');
     else for (const k of ['default', 'sellout', 'purist']) num(p, `labels.promoMood.${k}`, pm[k], -100, 0);

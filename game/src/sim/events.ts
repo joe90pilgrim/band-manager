@@ -87,7 +87,10 @@ export interface LabelPromoEvent {
   type: 'labelPromo';
   labelId: string;
   stuntIndex: number;
+  /** the buzz it would have given (a refused promo gives none) */
   hype: number;
+  /** the player said no */
+  refused?: boolean;
 }
 
 /** Hype moved: weekly decay (step 4), or a gig that went well or badly (step 3). */

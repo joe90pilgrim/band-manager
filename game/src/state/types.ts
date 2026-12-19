@@ -299,6 +299,14 @@ export interface BandCheck {
   weeksShort: number;
 }
 
+/** g14: a promo stunt the label has lined up for this week. The player can do it or turn it down; no answer means they do it. */
+export interface LabelPromo {
+  labelId: string;
+  stuntIndex: number;
+  hype: number;
+  choice?: 'accept' | 'refuse';
+}
+
 /** How forgiving the game is. Picked on the new-game screen; a missing value means normal. */
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
@@ -336,4 +344,5 @@ export interface GameState {
   difficulty?: Difficulty;
   // Added by g14, optional for the same reason: the last week with a gig, a release or a label promo.
   lastActiveWeek?: number;
+  promo?: LabelPromo;
 }

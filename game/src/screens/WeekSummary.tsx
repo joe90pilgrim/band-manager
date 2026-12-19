@@ -98,7 +98,9 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
     moodLines.push(fmt(line, { n: Math.abs(net), to: hype[hype.length - 1].to, parts }));
   }
   for (const e of of('labelPromo')) {
-    moodLines.push(fmt(t.promoLine, { label: labelName(e.labelId), stunt: (en.labelPromo as Record<string, string[]>)[e.labelId]?.[e.stuntIndex] ?? '' }));
+    moodLines.push(e.refused
+      ? fmt(t.promoRefusedLine, { label: labelName(e.labelId) })
+      : fmt(t.promoLine, { label: labelName(e.labelId), stunt: (en.labelPromo as Record<string, string[]>)[e.labelId]?.[e.stuntIndex] ?? '' }));
   }
   for (const e of of('moodChange')) {
     if (e.from !== e.to) moodLines.push(fmt(t.moodLine, { name: nameOf(e.memberId), from: e.from, to: e.to, reason: textAt(e.reasonKey) }));

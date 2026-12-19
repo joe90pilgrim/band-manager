@@ -4,16 +4,14 @@
 // old offers lapse, this week's pitches are answered (to be read next week), the contract ticks down, and
 // singles going on sale or finishing their run are announced. Sales and the chart are step 5 (g09).
 //
-// g14: hype no longer fades by itself. A label that holds the contract runs a promo stunt now and then, which
-// builds buzz and annoys the band; hype only cools once the band has had no gig, release or promo for a while.
+// g14: hype no longer fades by itself. A label that holds the contract lines up a promo stunt now and then; the
+// player can do it (buzz up, moods down) or turn it down (a little buzz lost). Hype only cools once the band has had
+// no gig, release or promo for a while.
 
 import type { WeekStep } from '../advanceWeek';
 import type { WeekEvent } from '../events';
-import { answerPitches, expireReplies, promoMoodFor, rollPromo, tickDeal } from '../labels';
-import { BAND_RULES } from '../band';
+import { answerPitches, expireReplies, resolvePromo, rollPromo, tickDeal } from '../labels';
 import { releaseEvents } from '../release';
-
-const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
 
 export const mediaAndHype: WeekStep = (start, ctx) => {
   const events: WeekEvent[] = [];
@@ -26,27 +24,20 @@ export const mediaAndHype: WeekStep = (start, ctx) => {
   const releases = releaseEvents(state);
   events.push(...releases);
 
-  // The label's promo runs before the contract ticks down, so the last week of a deal still counts.
+  // This week's promo (if the label lined one up) is carried out, or turned down, before the contract ticks down.
   let active = ctx.events.some((e) => e.type === 'gigReview') || releases.some((e) => e.type === 'releaseLive');
-  const promo = rollPromo(state);
-  if (promo) {
-    active = true;
-    events.push({ type: 'labelPromo', labelId: promo.labelId, stuntIndex: promo.stuntIndex, hype: promo.hype });
-    const from = state.band.hype;
-    const to = clamp(from + promo.hype, 0, 100);
-    const members = state.band.members.map((m) => {
-      const delta = promoMoodFor(m.traits);
-      const mood = clamp(m.mood + delta, BAND_RULES.mood.min, BAND_RULES.mood.max);
-      if (mood !== m.mood) events.push({ type: 'moodChange', memberId: m.id, from: m.mood, to: mood, reasonKey: 'band.moodReason.labelPromo' });
-      return mood === m.mood ? m : { ...m, mood };
-    });
-    state = { ...state, band: { ...state.band, hype: to, members } };
-    if (to !== from) events.push({ type: 'hypeChange', from, to, reason: 'label' });
-  }
+  const done = resolvePromo(state);
+  state = done.state;
+  events.push(...done.events);
+  active = active || done.active;
 
   const ticked = tickDeal(state);
   state = ticked.state;
   events.push(...ticked.events);
+
+  // While the contract runs, the label may line up a stunt for next week; the player answers it on the Release screen.
+  const next = rollPromo(state);
+  if (next) state = { ...state, promo: next };
 
   // Quiet weeks: remember the last busy one, and cool off only once the band has been quiet long enough.
   const lastActive = active ? state.week : (state.lastActiveWeek ?? state.week);

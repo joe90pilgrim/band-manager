@@ -13,10 +13,11 @@ import { styleDistance } from '@music/gen/review.mts';
 import tuningJson from '../content/tuning.json';
 import enJson from '../content/en.json';
 import type {
-  GameState, GenreStyle, LabelDeal, LabelOffer, LabelPitch, LabelRejection, RecordingInfo,
+  GameState, GenreStyle, LabelDeal, LabelPromo, LabelOffer, LabelPitch, LabelRejection, RecordingInfo,
 } from '../state/types';
 import { intIn, streamFor } from '../state/rng';
 import type { WeekEvent } from './events';
+import { BAND_RULES } from './band';
 
 // ---- Rules (tuning.json + en.json) ----
 
@@ -35,7 +36,7 @@ export interface LabelTuning {
   /** majors only: the notes they may attach */
   creativeControl?: string[];
   /** g14: the promo stunt it may run each week while it holds the contract */
-  promo?: { chance: number; hype: number };
+  promo?: { chance: number; hype: number; refuseHype: number };
 }
 
 export interface LabelRules {
@@ -98,7 +99,7 @@ const round2 = (x: number): number => Math.round(x * 100) / 100;
 
 export type LabelRefusal =
   | 'noActions' | 'noRecording' | 'alreadyPitched' | 'released' | 'hasDeal'
-  | 'noOffer' | 'dealActive' | 'badLead' | 'gameOver';
+  | 'noOffer' | 'noPromo' | 'dealActive' | 'badLead' | 'gameOver';
 
 export interface LabelResult {
   state: GameState;
@@ -289,10 +290,10 @@ export function promoMoodFor(traits: readonly string[], rules: LabelRules = LABE
 }
 
 /**
- * While a deal is active the label may run a promo stunt: a roll each week from streamFor(state, 'label-promo', dealId).
- * Returns the stunt, or null for a quiet week. The caller applies the hype and the mood hits.
+ * While a deal is active the label may line up a promo stunt for next week: a roll each week from
+ * streamFor(state, 'label-promo', dealId). Returns the stunt, or null for a quiet week.
  */
-export function rollPromo(s: GameState, rules: LabelRules = LABEL_RULES): { labelId: string; stuntIndex: number; hype: number } | null {
+export function rollPromo(s: GameState, rules: LabelRules = LABEL_RULES): LabelPromo | null {
   const deal = s.labelDeal;
   const promo = deal ? rules.labels[deal.labelId]?.promo : undefined;
   if (!deal || !promo) return null;
@@ -300,6 +301,47 @@ export function rollPromo(s: GameState, rules: LabelRules = LABEL_RULES): { labe
   if (r() >= promo.chance) return null;
   const stuntIndex = intIn(r, 0, Math.max(0, (rules.stuntCount[deal.labelId] ?? 1) - 1));
   return { labelId: deal.labelId, stuntIndex, hype: promo.hype };
+}
+
+/** The player's answer to this week's promo. They can change their mind until the week ends. Free: no action used. */
+export function respondPromo(s: GameState, a: { choice: 'accept' | 'refuse' }): LabelResult {
+  if (s.outcome) return refuse(s, 'gameOver');
+  if (!s.promo) return refuse(s, 'noPromo');
+  return ok({ ...s, promo: { ...s.promo, choice: a.choice } });
+}
+
+/**
+ * End of week: carry out this week's promo. Doing it builds buzz and costs every member mood (sellouts shrug,
+ * purists take double); turning it down costs the band some buzz instead. No answer counts as doing it.
+ */
+export function resolvePromo(s: GameState, rules: LabelRules = LABEL_RULES): { state: GameState; events: WeekEvent[]; active: boolean } {
+  const promo = s.promo;
+  if (!promo) return { state: s, events: [], active: false };
+  const { promo: _gone, ...rest } = s;
+  let state: GameState = rest;
+  const events: WeekEvent[] = [];
+  const from = state.band.hype;
+
+  if (promo.choice === 'refuse') {
+    const cost = rules.labels[promo.labelId]?.promo?.refuseHype ?? 0;
+    const to = clamp(from - cost, 0, 100);
+    events.push({ type: 'labelPromo', labelId: promo.labelId, stuntIndex: promo.stuntIndex, hype: 0, refused: true });
+    state = { ...state, band: { ...state.band, hype: to } };
+    if (to !== from) events.push({ type: 'hypeChange', from, to, reason: 'label' });
+    return { state, events, active: false };
+  }
+
+  events.push({ type: 'labelPromo', labelId: promo.labelId, stuntIndex: promo.stuntIndex, hype: promo.hype });
+  const to = clamp(from + promo.hype, 0, 100);
+  const members = state.band.members.map((m) => {
+    const mood = clamp(m.mood + promoMoodFor(m.traits, rules), BAND_RULES.mood.min, BAND_RULES.mood.max);
+    if (mood === m.mood) return m;
+    events.push({ type: 'moodChange', memberId: m.id, from: m.mood, to: mood, reasonKey: 'band.moodReason.labelPromo' });
+    return { ...m, mood };
+  });
+  state = { ...state, band: { ...state.band, hype: to, members } };
+  if (to !== from) events.push({ type: 'hypeChange', from, to, reason: 'label' });
+  return { state, events, active: true };
 }
 
 // ---- Signing ----

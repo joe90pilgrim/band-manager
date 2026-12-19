@@ -513,7 +513,7 @@
         "indie",
         "punk"
       ],
-      "promo": { "chance": 0.2, "hype": 2 }
+      "promo": { "chance": 0.2, "hype": 2, "refuseHype": 1 }
     },
     "voltage": {
       "tier": "mid",
@@ -527,7 +527,7 @@
         "rock",
         "metal"
       ],
-      "promo": { "chance": 0.5, "hype": 3 }
+      "promo": { "chance": 0.5, "hype": 3, "refuseHype": 2 }
     },
     "megacorp": {
       "tier": "major",
@@ -544,7 +544,7 @@
       "styleBonus": [
         "pop"
       ],
-      "promo": { "chance": 0.8, "hype": 5 }
+      "promo": { "chance": 0.8, "hype": 5, "refuseHype": 3 }
     },
     "promoMood": { "default": -4, "sellout": 0, "purist": -8 },
     "offerWeights": {

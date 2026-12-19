@@ -47,7 +47,7 @@
 
 **Decisions needed from Joe:**
 - Approve or rewrite the promo stunt texts once they're written.
-- ~~Should the player be able to say no to a label promo?~~ **Decided by Joe, 19 Dec 2026: yes, it is optional.** g14 ships the forced version; the choice and the cost of refusing need their own ticket (a new screen, a pending-promo state and a relationship cost).
+- ~~Should the player be able to say no to a label promo?~~ **Decided by Joe, 19 Dec 2026: yes, it is optional.** Built in g14 at Joe's request: the label lines a stunt up for next week, the player does it or says no on the Release screen (no answer counts as doing it), and saying no costs the band buzz (rustbucket 1, voltage 2, megacorp 3).
 
 ## Execution Rules
 - Read only the Target Files first. If you need another file, stop and say why.

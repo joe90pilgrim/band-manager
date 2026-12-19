@@ -97,6 +97,12 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
     const line = net > 0 ? t.hypeUp : net < 0 ? t.hypeDown : t.hypeHeld;
     moodLines.push(fmt(line, { n: Math.abs(net), to: hype[hype.length - 1].to, parts }));
   }
+  // g15: how the band's own promo went (a video or a radio session), as a short result line
+  const outcomes = en.promo.outcomes as Record<string, string[]>;
+  for (const e of of('selfPromo')) {
+    const lines = outcomes[e.kind === 'youtube' && e.viral ? 'youtubeViral' : e.kind] ?? [];
+    moodLines.push(fmt(lines[e.lineIndex] ?? '', { title: e.title }));
+  }
   for (const e of of('labelPromo')) {
     moodLines.push(e.refused
       ? fmt(t.promoRefusedLine, { label: labelName(e.labelId) })

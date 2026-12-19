@@ -64,6 +64,11 @@ export interface TuningContent {
   rivals: { id: string; style: GenreStyle; basePopularity: number }[];
   venues: { id: string; tier: string; capacity: number; demand: number; baseFee: number; ticketSplit: number; openness: number; crowdStyleWeights: Partial<Record<GenreStyle, number>> }[];
   labels: Record<string, unknown>;
+  promo: {
+    limitPerKindPerWeek: number;
+    youtube: { cost: number; hypeMin: number; hypeMax: number; viralChance: number; viralHype: number; mood: number };
+    radio: { cost: number; hypeMin: number; hypeMax: number; radioUnits: number; boostWeeks: number };
+  };
   chart: Record<string, number>;
   reviews: { bands: { id: string; max: number }[]; flagThresholds: Record<string, number>; flagChance: number };
   mood: Record<string, number>;
@@ -222,6 +227,20 @@ export function validateTuning(x: unknown): Problems {
     if (!isObj(pm)) p.push('labels.promoMood: missing');
     else for (const k of ['default', 'sellout', 'purist']) num(p, `labels.promoMood.${k}`, pm[k], -100, 0);
   } else p.push('labels: missing');
+  if (isObj(t.promo)) {
+    num(p, 'promo.limitPerKindPerWeek', t.promo.limitPerKindPerWeek, 1, 10);
+    const y = t.promo.youtube; const r = t.promo.radio;
+    if (isObj(y)) {
+      num(p, 'promo.youtube.cost', y.cost, 0); num(p, 'promo.youtube.hypeMin', y.hypeMin, 0, 100); num(p, 'promo.youtube.hypeMax', y.hypeMax, 0, 100);
+      num(p, 'promo.youtube.viralChance', y.viralChance, 0, 1); num(p, 'promo.youtube.viralHype', y.viralHype, 0, 100); num(p, 'promo.youtube.mood', y.mood, 0, 100);
+      if (y.hypeMin > y.hypeMax) p.push('promo.youtube: hypeMin is above hypeMax');
+    } else p.push('promo.youtube: missing');
+    if (isObj(r)) {
+      num(p, 'promo.radio.cost', r.cost, 0); num(p, 'promo.radio.hypeMin', r.hypeMin, 0, 100); num(p, 'promo.radio.hypeMax', r.hypeMax, 0, 100);
+      num(p, 'promo.radio.radioUnits', r.radioUnits, 0); num(p, 'promo.radio.boostWeeks', r.boostWeeks, 1, 10);
+      if (r.hypeMin > r.hypeMax) p.push('promo.radio: hypeMin is above hypeMax');
+    } else p.push('promo.radio: missing');
+  } else p.push('promo: missing');
   if (isObj(t.chart)) for (const [k, v] of Object.entries(t.chart)) num(p, `chart.${k}`, v, 0); else p.push('chart: missing');
   if (isObj(t.reviews) && arr(p, 'reviews.bands', t.reviews.bands)) {
     t.reviews.bands.forEach((b, i) => { str(p, `reviews.bands[${i}].id`, b.id); num(p, `reviews.bands[${i}].max`, b.max, 0, 10); });

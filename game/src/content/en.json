@@ -331,6 +331,51 @@
       "advanced": "On to week {week}."
     }
   },
+  "promo": {
+    "heading": "Push it yourself",
+    "blurb": "No label, no problem. You can drum up some buzz on your own, for a price.",
+    "youtube": "Make a video",
+    "youtubeMeta": "{cost}. Buzz {min} to {max}, and a small chance it takes off. The band enjoys it.",
+    "radio": "Local radio session",
+    "radioMeta": "{cost}. Buzz {min} to {max}, and more people hear it on the radio for {weeks} weeks.",
+    "youtubeLabel": "Make a video for {title}",
+    "radioLabel": "Book a local radio session for {title}",
+    "booked": "Booked this week",
+    "refusal": {
+      "gameOver": "The game is over.",
+      "noRelease": "There is no such single.",
+      "notSelfRelease": "Only singles you put out yourself can be pushed this way. Your label has its own people for that.",
+      "ended": "That single has finished its run.",
+      "noActions": "No Release actions left this week.",
+      "noCash": "You can't afford it.",
+      "alreadyBooked": "Already booked this week."
+    },
+    "done": {
+      "youtube": "The video for \"{title}\" is filmed. You'll hear how it went when the week ends.",
+      "radio": "The radio session for \"{title}\" is booked. You'll hear how it went when the week ends."
+    },
+    "outcomes": {
+      "youtube": [
+        "The video for \"{title}\" got 40 views. 38 of them were your mum.",
+        "The video for \"{title}\" has 212 views and one comment: \"first\". It was not first.",
+        "Someone's nan shared the \"{title}\" video by mistake. It did the band no harm.",
+        "The \"{title}\" video got 300 views, mostly people who clicked it by accident.",
+        "The \"{title}\" video got a thumbs-up from a man who thumbs-up everything. It still counts."
+      ],
+      "youtubeViral": [
+        "The \"{title}\" video has gone viral. Nobody knows why. The band has stopped asking.",
+        "A famous dog wandered into the back of the \"{title}\" video. The whole internet has lost its mind.",
+        "The \"{title}\" video is everywhere. A man on the telly called it \"a moment\"."
+      ],
+      "radio": [
+        "On local radio, the presenter said the band's name three different ways during \"{title}\".",
+        "The \"{title}\" session went out between the traffic and the pigeon-fancier's hour.",
+        "The local presenter called the band \"the next big thing\". They said the same about the weather.",
+        "The radio session ran four minutes. Two of them were the presenter explaining the competition.",
+        "The local station played \"{title}\", then a jingle for a carpet warehouse. You'll take it."
+      ]
+    }
+  },
   "venues": [
     {
       "id": "sticky-anchor",
@@ -1169,7 +1214,8 @@
       "overwork": "Worn out",
       "egoClash": "Ego clash",
       "drift": "Settling down",
-      "labelPromo": "Forced to do the label's promo"
+      "labelPromo": "Forced to do the label's promo",
+      "selfPromo": "Had a laugh making a video"
     },
     "event": {
       "quitLowMood": "Had enough and walked out.",
@@ -1490,7 +1536,7 @@
       "hypeUp": "Buzz up {n} to {to}: {parts}.",
       "hypeDown": "Buzz down {n} to {to}: {parts}.",
       "hypeHeld": "Buzz held at {to}: {parts}.",
-      "hypeReason": { "gig": "gig", "review": "press", "label": "label promo", "decay": "gone quiet" },
+      "hypeReason": { "gig": "gig", "review": "press", "label": "label promo", "promo": "doing it yourself", "decay": "gone quiet" },
       "promoLine": "{label}: {stunt}",
       "promoRefusedLine": "You turned down {label}'s promo stunt, and lost some buzz.",
       "moodLine": "{name}: mood {from} to {to}. {reason}.",

@@ -1,7 +1,7 @@
 # Ticket: Promo for self-releases: YouTube and local radio
 
 ## Summary
-- **Status:** Ready once g14 is done
+- **Status:** Built, waiting on tests and Joe's sign-off (outcome lines, signed bands)
 - **Ceiling:** Sonnet · High
 - **Worker:** Claude Code
 - **Depends on:** g14 (shares the hype reasons and the summary line)

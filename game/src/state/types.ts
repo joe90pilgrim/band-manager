@@ -67,6 +67,9 @@ export interface Release {
   // Added by g09, optional for the same reason.
   /** what the magazines said about it, in the order they said it */
   reviews?: SingleReview[];
+  // Added by g15, optional for the same reason.
+  /** extra radio airplay from a local radio session: units a week, for the weeks fromWeek to untilWeek (both included) */
+  radioBoost?: { units: number; fromWeek: number; untilWeek: number };
 }
 
 /** One magazine's verdict on a single (g09). lineId points at a songReviews line in en.json. */
@@ -307,6 +310,17 @@ export interface LabelPromo {
   choice?: 'accept' | 'refuse';
 }
 
+/** g15: the two ways a self-released single can be pushed. */
+export type PromoKind = 'youtube' | 'radio';
+
+/** g15: a promo the player has paid for this week. It is carried out when the week ends. */
+export interface PromoBooking {
+  id: string;
+  kind: PromoKind;
+  releaseId: string;
+  week: number;
+}
+
 /** How forgiving the game is. Picked on the new-game screen; a missing value means normal. */
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
@@ -345,4 +359,6 @@ export interface GameState {
   // Added by g14, optional for the same reason: the last week with a gig, a release or a label promo.
   lastActiveWeek?: number;
   promo?: LabelPromo;
+  // Added by g15, optional for the same reason: self-release promo booked this week and not yet carried out.
+  promoQueue?: PromoBooking[];
 }

@@ -70,3 +70,9 @@
 .single-stats dd { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.25rem; overflow-wrap: anywhere; }
 .release-screen .tiers.lead { grid-template-columns: 1fr 1fr; }
 .dev-advance { margin-top: 24px; padding-top: 12px; border-top: 2px dashed var(--ink-soft); }
+
+/* Push it yourself: promo for a self-released single */
+.push-it { display: grid; gap: 6px; margin-top: 6px; padding-top: 8px; border-top: 2px dashed var(--ink-soft); }
+.push-it .sub { margin: 0; }
+.push-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.push-row .btn { min-height: 44px; }

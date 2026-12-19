@@ -99,6 +99,12 @@ export function radioAirplay(lastPosition: number | null, rules: ChartRules = CH
   return rules.radioUnitsAtNumberOne * ((rules.size + 1 - clamp(lastPosition, 1, rules.size)) / rules.size);
 }
 
+/** g15: extra airplay units from a local radio session, for the few weeks it lasts. */
+export function radioBoostUnits(s: GameState, r: Release): number {
+  const b = r.radioBoost;
+  return b && s.week >= b.fromWeek && s.week <= b.untilWeek ? b.units : 0;
+}
+
 /** Units from the last few gig reviews: every point a night scored over "an ordinary night" counts, for a while. */
 export function gigMomentum(s: GameState, rules: ChartRules = CHART_RULES): number {
   const recent = s.bookings
@@ -118,7 +124,7 @@ export function playerUnits(s: GameState, r: Release, rules: ChartRules = CHART_
   const info = s.recordingInfo?.[r.recordingIds[0]];
   if (!info) return 0;
   const wobble = 1 + rules.playerWobble * (gameStream(s.seed, s.week, 'sales', r.id)() * 2 - 1);
-  const buzz = pressHype(s, r, rules) + radioAirplay(r.currentChartPos, rules) + gigMomentum(s, rules);
+  const buzz = pressHype(s, r, rules) + radioAirplay(r.currentChartPos, rules) + radioBoostUnits(s, r) + gigMomentum(s, rules);
   const units = baseAppeal(info.hitPotential) * labelMarketing(rules, r.marketingSupport ?? 0) * buzz * decayCurve(rules, weekOnSale(r, s.week) - 1) * wobble;
   return Math.max(0, Math.round(units));
 }

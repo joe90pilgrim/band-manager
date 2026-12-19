@@ -79,6 +79,8 @@ test('release: pitch, advance, sign, schedule and play the single', async ({ pag
   await expect(single).toHaveCount(1);
   await expect(single).toHaveAttribute('data-phase', 'scheduled');
   await expect(single.getByText(`Through ${labelName}`)).toBeVisible();
+  // g15: a single that went out through a label gets no "Push it yourself" panel
+  await expect(single.getByLabel('Push it yourself')).toHaveCount(0);
   await expect(ready).toHaveCount(0);
   await expect(actions).toHaveText('0');
 
@@ -93,6 +95,77 @@ test('release: pitch, advance, sign, schedule and play the single', async ({ pag
   await page.screenshot({ path: 'test/screens/release-single.png', fullPage: true });
   await stop.click();
   await expect(single.getByRole('button', { name: `Play ${title}` })).toBeVisible();
+
+  expect(errors.filter((e) => !/fonts\.(googleapis|gstatic)/.test(e) && !/ERR_/.test(e))).toEqual([]);
+});
+
+// g15: a self-released single can be pushed with a video or a radio session, and the result turns up in the week summary.
+test('release: push a self-released single with a video and a radio session', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(e.message));
+
+  await startGame(page);
+  await page.getByRole('tab', { name: 'Studio' }).click();
+  await page.getByRole('button', { name: 'Song catalogue' }).click();
+  const catalogue = page.getByRole('dialog', { name: 'Song catalogue' });
+  const buy = catalogue.getByRole('button', { name: /^Buy / }).first();
+  const title = (await buy.getAttribute('aria-label'))!.replace(/^Buy /, '');
+  await buy.click();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('radio', { name: /^Indie Basement/ }).check();
+  await page.getByRole('button', { name: /^Book Indie Basement/ }).click();
+  await page.getByRole('button', { name: 'Record master' }).click();
+  await expect(page.getByRole('status')).toContainText('is mastered');
+
+  // Put it out ourselves: no pitch, no label
+  await page.getByRole('tab', { name: 'Release' }).click();
+  await page.locator('article.song-card[data-recording-id]').getByRole('button', { name: `Release ${title}` }).click();
+  await page.getByLabel('Schedule a single').getByRole('button', { name: 'Schedule the release' }).click();
+  const single = page.locator('article.single-card');
+  await expect(single.getByText('Self-released')).toBeVisible();
+  const panel = single.getByLabel('Push it yourself');
+  await expect(panel).toBeVisible();
+
+  // No Release action left this week, so both buttons say why
+  await expect(panel.getByRole('button', { name: `Make a video for ${title}` })).toBeDisabled();
+  await expect(panel).toContainText('No Release actions left');
+
+  // Next week: book a video, then say it is booked and can't be booked twice
+  await advanceWeek(page);
+  await page.getByRole('tab', { name: 'Release' }).click();
+  const cash = page.getByText('Cash', { exact: true }).locator('xpath=..').locator('strong');
+  const cashBefore = Number((await cash.innerText()).replace(/[^0-9]/g, ''));
+  const video = panel.getByRole('button', { name: `Make a video for ${title}` });
+  await expect(video).toBeEnabled();
+  for (const b of await panel.getByRole('button').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await video.click();
+  await expect(page.getByRole('status')).toContainText('is filmed');
+  expect(Number((await cash.innerText()).replace(/[^0-9]/g, ''))).toBe(cashBefore - 150);
+  await expect(video).toBeDisabled();
+  await expect(panel).toContainText('Booked this week');
+  await page.screenshot({ path: 'test/screens/release-promo.png', fullPage: true });
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  // The result is in the summary
+  await page.getByRole('button', { name: 'Advance week' }).click();
+  const anyway = page.getByRole('button', { name: 'Advance anyway' });
+  if (await anyway.isVisible().catch(() => false)) await anyway.click();
+  await expect(page.getByRole('heading', { name: /in review$/ })).toBeVisible();
+  const seen: string[] = [];
+  const next = page.getByRole('button', { name: 'Next card' });
+  for (;;) {
+    seen.push(await page.locator('article.zine-card').innerText());
+    if (!(await next.isVisible().catch(() => false))) break;
+    await next.click();
+  }
+  const text = seen.join('\n');
+  expect(text).toMatch(/Buzz (up|held)/);
+  expect(text).toMatch(/doing it yourself/);
+  expect(text).toContain(title);
+  expect(text.toLowerCase()).toContain('video');
+  await page.getByRole('button', { name: /^On to week/ }).click();
 
   expect(errors.filter((e) => !/fonts\.(googleapis|gstatic)/.test(e) && !/ERR_/.test(e))).toEqual([]);
 });

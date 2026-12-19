@@ -17,11 +17,11 @@ import { OfferCard, percent } from '../components/OfferCard';
 import { fmt, money } from '../components/MemberCard';
 import {
   LABEL_RULES, isPitched, openOffers, pitchRecording, pitchRefusal, releaseActionsLeft, respondPromo, signOffer, signRefusal,
-  type LabelRefusal,
 } from '../sim/labels';
 import {
   RELEASE_RULES, isSelfRelease, releasePhase, scheduleRelease, scheduleRefusal, termsFor, weekOnSale,
 } from '../sim/release';
+import { bookPromo, promoOptions, PROMO_RULES, type PromoOption } from '../sim/promo';
 import { STUDIO_RULES, songById } from '../sim/studio';
 import {
   onStatus, playRecording, stopPreview, unlock, type AudioStatus, type PreviewHandle,
@@ -30,7 +30,7 @@ import './band.css';
 import './studio.css';
 import './release.css';
 
-const refusalText = (e: LabelRefusal): string => (en.release.refusal as Record<string, string>)[e] ?? e;
+const refusalText = (e: string): string => (en.release.refusal as Record<string, string>)[e] ?? (en.promo.refusal as Record<string, string>)[e] ?? e;
 const labelName = (id: string): string => LABEL_RULES.names[id] ?? en.release.selfReleased;
 const labelInfo = (id: string) => en.labels.find((l) => l.id === id);
 const PREVIEW_SECONDS = 60;
@@ -73,7 +73,7 @@ export function Release({ store = defaultStore }: { store?: Store } = {}) {
   useEffect(() => () => stopPreview(), []);
 
   /** Runs a release action: on success stores the new state and says what happened, otherwise says why not. */
-  function run(res: { state: GameState; error: LabelRefusal | null }, done: () => string, then?: () => void) {
+  function run(res: { state: GameState; error: string | null }, done: () => string, then?: () => void) {
     if (res.error) { setNote(refusalText(res.error)); return; }
     store.replace(res.state);
     setNote(done());
@@ -126,6 +126,7 @@ export function Release({ store = defaultStore }: { store?: Store } = {}) {
     .map((rec) => ({ rec, info: state.recordingInfo?.[rec.id] }))
     .filter((x): x is { rec: typeof x.rec; info: RecordingInfo } => !!x.info && !state.releases.some((r) => r.recordingIds.includes(x.rec.id)));
   const singles = [...state.releases].reverse();
+  const promoChoices = promoOptions(state);
 
   // ---- Scheduling panel ----
   const scheduling = schedulingId ? ready.find((x) => x.rec.id === schedulingId) : undefined;
@@ -194,6 +195,33 @@ export function Release({ store = defaultStore }: { store?: Store } = {}) {
     );
   };
 
+
+  // ---- Push it yourself (self-released singles only) ----
+  const promoPanel = (releaseId: string, title: string, options: PromoOption[]) => {
+    if (options.length === 0) return null;
+    const rules = PROMO_RULES;
+    return (
+      <div class="push-it" role="group" aria-label={en.promo.heading}>
+        <h4 class="sub">{en.promo.heading}</h4>
+        <p class="blurb">{en.promo.blurb}</p>
+        {options.map((o) => {
+          const meta = o.kind === 'youtube'
+            ? fmt(en.promo.youtubeMeta, { cost: money(o.cost), min: rules.youtube.hypeMin, max: rules.youtube.hypeMax })
+            : fmt(en.promo.radioMeta, { cost: money(o.cost), min: rules.radio.hypeMin, max: rules.radio.hypeMax, weeks: rules.radio.boostWeeks });
+          return (
+            <div class="push-row" key={o.kind}>
+              <button type="button" class="btn" disabled={o.refusal !== null} data-promo={o.kind}
+                aria-label={fmt(o.kind === 'youtube' ? en.promo.youtubeLabel : en.promo.radioLabel, { title })}
+                onClick={() => run(bookPromo(state, { kind: o.kind, releaseId }), () => fmt(en.promo.done[o.kind], { title }))}>
+                {o.kind === 'youtube' ? en.promo.youtube : en.promo.radio}
+              </button>
+              <span class="why">{o.refusal === 'alreadyBooked' ? en.promo.booked : o.refusal ? refusalText(o.refusal) : meta}</span>
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
 
   const noteLine = note && <p class="note" role="status">{note}</p>;
 
@@ -344,6 +372,7 @@ export function Release({ store = defaultStore }: { store?: Store } = {}) {
               </ul>
             )}
             <div class="song-actions">{playButton(r.recordingIds[0])}</div>
+            {promoPanel(r.id, r.title, promoChoices.filter((o) => o.release.id === r.id))}
           </article>
         );
       })}

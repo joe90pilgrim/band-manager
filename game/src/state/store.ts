@@ -6,8 +6,9 @@
 
 import { signal, type ReadonlySignal } from '@preact/signals';
 import { HUBS, SAVE_SCHEMA } from './types';
-import type { BandMember, GameState, Hub, RecordingRecord, SongRecord, GenreStyle } from './types';
+import type { BandMember, GameState, Hub, PromoKind, RecordingRecord, SongRecord, GenreStyle } from './types';
 import { intIn, streamFor } from './rng';
+import { bookPromo as bookPromoRules } from '../sim/promo';
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
 
@@ -79,6 +80,11 @@ export function spendAction(s: GameState, a: { hub: Hub }): GameState {
 
 export const canSpendAction = (s: GameState, hub: Hub): boolean => s.actionsLeft[hub] > 0;
 
+/** g15: pays for a promo (a video or a local radio session) for a self-released single. Unchanged if it can't be booked. */
+export function bookPromo(s: GameState, a: { kind: PromoKind; releaseId: string }): GameState {
+  return bookPromoRules(s, a).state;
+}
+
 export interface AdvanceWeekArgs {
   /** the weekly hype wobble is a whole number from -hypeWobble to +hypeWobble (0 for none) */
   hypeWobble: number;
@@ -118,6 +124,7 @@ export const ACTIONS = {
   addRecording,
   adjustCash,
   spendAction,
+  bookPromo,
   advanceWeek,
 } as const;
 

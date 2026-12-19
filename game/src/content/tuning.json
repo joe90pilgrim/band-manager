@@ -571,6 +571,11 @@
       "marketingSupport": 1
     }
   },
+  "promo": {
+    "limitPerKindPerWeek": 1,
+    "youtube": { "cost": 150, "hypeMin": 2, "hypeMax": 4, "viralChance": 0.05, "viralHype": 10, "mood": 2 },
+    "radio": { "cost": 60, "hypeMin": 2, "hypeMax": 3, "radioUnits": 30, "boostWeeks": 2 }
+  },
   "chart": {
     "size": 40,
     "decayPerWeek": 0.85,

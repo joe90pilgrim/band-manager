@@ -3,7 +3,7 @@
 // Events carry numbers and ids, plus content keys for any words. The words themselves live in
 // content/en.json (CLAUDE.md rule 8), never here.
 
-import type { GameOutcome, GigReviewResult } from '../state/types';
+import type { GameOutcome, GigReviewResult, PromoKind } from '../state/types';
 
 /** Step 1: wages, loan interest and overheads, all as positive amounts paid out. */
 export interface WageEvent {
@@ -93,12 +93,26 @@ export interface LabelPromoEvent {
   refused?: boolean;
 }
 
+/** Step 4 (g15): a promo the band booked for a self-released single was carried out. */
+export interface SelfPromoEvent {
+  type: 'selfPromo';
+  kind: PromoKind;
+  releaseId: string;
+  title: string;
+  /** the buzz it gave */
+  hype: number;
+  /** a video that took off */
+  viral?: boolean;
+  /** picks the result line from en.promo.outcomes */
+  lineIndex: number;
+}
+
 /** Hype moved: weekly decay (step 4), or a gig that went well or badly (step 3). */
 export interface HypeChangeEvent {
   type: 'hypeChange';
   from: number;
   to: number;
-  reason: 'decay' | 'gig' | 'review' | 'label';
+  reason: 'decay' | 'gig' | 'review' | 'label' | 'promo';
 }
 
 /** Step 5: copies sold this week for one release. */
@@ -182,6 +196,7 @@ export type WeekEvent =
   | DealEndedEvent
   | HypeChangeEvent
   | LabelPromoEvent
+  | SelfPromoEvent
   | SaleEvent
   | ChartMoveEvent
   | MagazineReviewEvent

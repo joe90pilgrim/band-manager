@@ -71,6 +71,10 @@
 .member-name { flex: 1; min-width: 0; margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; overflow-wrap: anywhere; }
 .member-style { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); }
 
+.member-quote { margin: 8px 0 0; font-style: italic; color: var(--ink-soft); overflow-wrap: anywhere; }
+.member-bio { display: grid; gap: 6px; padding: 10px 12px; border: 2px dashed var(--ink-soft); }
+.member-bio p { margin: 0; overflow-wrap: anywhere; }
+
 .meters { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin: 10px 0; }
 .meter { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px; min-width: 0; }
 .meter-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; min-width: 3.4em; }

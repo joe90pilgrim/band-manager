@@ -1,7 +1,7 @@
 # Ticket: Band members with personality
 
 ## Summary
-- **Status:** Ready
+- **Status:** Built on `feat/g17-band-member-personality` (19 Dec 2026), waiting on Joe's writing review: [g17-writing-review.md](g17-writing-review.md). Adds one key the Target Files didn't name: optional `BandMember.nextGigBoost` (a party animal's one-week buzz), because the gig step was out of scope.
 - **Ceiling:** Opus · High (mostly writing and judgement, with some sim work)
 - **Worker:** Claude Code
 - **Depends on:** –

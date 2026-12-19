@@ -9,7 +9,7 @@ import type { ComponentChildren } from 'preact';
 import en from '../content/en.json';
 import tuning from '../content/tuning.json';
 import scenario from '../content/scenarios/first-steps.json';
-import { MemberCard, Meter, fmt, money, roleName } from '../components/MemberCard';
+import { MemberCard, Meter, bioText, fmt, money, quirkText, roleName } from '../components/MemberCard';
 import { createStore, newGame, type Store } from '../state/store';
 import { gameStream, intIn } from '../state/rng';
 import type { Difficulty, GameState } from '../state/types';
@@ -189,6 +189,12 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
         <Sheet title={open.name} onClose={close}>
           {noteLine}
           <MemberCard member={open} lowMood={rules.mood.lowMood} footer={<>{money(open.weeklyWage)}{en.band.perWeek} · {roleName(open.role)}</>} />
+          {(bioText(open) || quirkText(open)) && (
+            <div class="member-bio">
+              {bioText(open) && <p>{bioText(open)}</p>}
+              {quirkText(open) && <p><strong>{en.members.quirkLabel}</strong> {quirkText(open)}</p>}
+            </div>
+          )}
           <ActionButton
             label={en.band.rest} hint={en.band.restBlurb}
             error={restMember(state, { memberId: open.id }, rules).error}

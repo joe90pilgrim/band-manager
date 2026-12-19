@@ -51,6 +51,13 @@ export interface EnContent {
   gifts: { id: string; name: string; blurb: string }[];
   magazines: { id: string; name: string; blurb: string }[];
   songReviews: { id: string; magazine: string; rating: number; text: string }[];
+  /** g17: member writing, each line tagged with the trait, role or 'any' it fits */
+  members: {
+    quirkLabel: string;
+    bios: { id: string; tag: string; text: string }[];
+    quirks: { id: string; tag: string; text: string }[];
+    quotes: { id: string; tag: string; happy: string; neutral: string; fedUp: string }[];
+  };
 }
 
 // ---- tuning.json (only the parts g04 adds) ----
@@ -73,7 +80,12 @@ export interface TuningContent {
   chart: Record<string, number>;
   reviews: { bands: { id: string; max: number }[]; flagThresholds: Record<string, number>; flagChance: number };
   mood: Record<string, number>;
-  gossip: { id: string; kind: 'mood' | 'ego' | 'chemistry'; delta: number; weight: number }[];
+  /** a gossip row with a trait is only told about members with that trait (g17) */
+  gossip: { id: string; kind: 'mood' | 'ego' | 'chemistry'; delta: number; weight: number; trait?: string }[];
+  band: {
+    personality: { gossipTraitChance: number; quoteHappyFrom: number; quoteFedUpBelow: number };
+    partyAnimal: { staminaPerWeek: number; gigBoostChance: number; gigBoost: number };
+  };
   magazines: { id: string; ratingMax: number; harshness: number; weights: Record<string, number>; styleBias: Partial<Record<GenreStyle, number>>; hypePerStar: number; reviewDelayWeeks: number }[];
   songReviews: { starThresholds: number[] };
   gifts: { id: string; cost: number; moodGain: number; liveReliabilityPenalty: number; favouriteBonus: number }[];
@@ -169,6 +181,12 @@ export function validateEn(x: unknown): Problems {
       num(p, `songReviews[${i}].rating`, r.rating, 1, 5);
     });
   }
+  if (isObj(e.members)) {
+    str(p, 'members.quirkLabel', e.members.quirkLabel);
+    rows('members.bios', e.members.bios, 40, ['id', 'tag', 'text']);
+    rows('members.quirks', e.members.quirks, 20, ['id', 'tag', 'text']);
+    rows('members.quotes', e.members.quotes, 20, ['id', 'tag', 'happy', 'neutral', 'fedUp']);
+  } else p.push('members: missing');
   if (Array.isArray(e.reviewHeadlines)) {
     e.reviewHeadlines.forEach((h, i) => {
       if (!h.band === !h.flag) p.push(`reviewHeadlines[${i}]: needs exactly one of band or flag`);
@@ -268,7 +286,17 @@ export function validateTuning(x: unknown): Problems {
     if (isObj(m.styleBias)) for (const [k, v] of Object.entries(m.styleBias)) { style(p, `${w}.styleBias.${k}`, k); num(p, `${w}.styleBias.${k}`, v, -1, 1); } else p.push(`${w}.styleBias: missing`);
   });
   if (isObj(t.songReviews) && arr(p, 'songReviews.starThresholds', t.songReviews.starThresholds, 4)) t.songReviews.starThresholds.forEach((n, i) => num(p, `songReviews.starThresholds[${i}]`, n, 0, 10));
-  if (arr(p, 'gossip', t.gossip, 25)) t.gossip.forEach((g, i) => { str(p, `gossip[${i}].id`, g.id); if (!['mood', 'ego', 'chemistry'].includes(g.kind)) p.push(`gossip[${i}].kind: unknown kind ${g.kind}`); num(p, `gossip[${i}].delta`, g.delta); num(p, `gossip[${i}].weight`, g.weight, 0); });
+  if (arr(p, 'gossip', t.gossip, 25)) t.gossip.forEach((g, i) => { str(p, `gossip[${i}].id`, g.id); if (!['mood', 'ego', 'chemistry'].includes(g.kind)) p.push(`gossip[${i}].kind: unknown kind ${g.kind}`); num(p, `gossip[${i}].delta`, g.delta); num(p, `gossip[${i}].weight`, g.weight, 0); if (g.trait !== undefined) str(p, `gossip[${i}].trait`, g.trait); });
+  const pers = t.band?.personality; const party = t.band?.partyAnimal;
+  if (isObj(pers)) {
+    num(p, 'band.personality.gossipTraitChance', pers.gossipTraitChance, 0, 1);
+    num(p, 'band.personality.quoteHappyFrom', pers.quoteHappyFrom, 0, 100); num(p, 'band.personality.quoteFedUpBelow', pers.quoteFedUpBelow, 0, 100);
+    if (pers.quoteFedUpBelow > pers.quoteHappyFrom) p.push('band.personality: quoteFedUpBelow is above quoteHappyFrom');
+  } else p.push('band.personality: missing');
+  if (isObj(party)) {
+    num(p, 'band.partyAnimal.staminaPerWeek', party.staminaPerWeek, 0, 50);
+    num(p, 'band.partyAnimal.gigBoostChance', party.gigBoostChance, 0, 1); num(p, 'band.partyAnimal.gigBoost', party.gigBoost, 0, 50);
+  } else p.push('band.partyAnimal: missing');
   if (arr(p, 'gifts', t.gifts, 10)) t.gifts.forEach((g, i) => { str(p, `gifts[${i}].id`, g.id); num(p, `gifts[${i}].cost`, g.cost, 0); num(p, `gifts[${i}].moodGain`, g.moodGain, 0); num(p, `gifts[${i}].liveReliabilityPenalty`, g.liveReliabilityPenalty, 0); });
   return p;
 }

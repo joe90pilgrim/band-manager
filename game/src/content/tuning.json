@@ -807,6 +807,174 @@
       "kind": "chemistry",
       "delta": 0.04,
       "weight": 1
+    },
+    {
+      "id": "g-party-01",
+      "kind": "mood",
+      "delta": 8,
+      "weight": 1,
+      "trait": "party_animal"
+    },
+    {
+      "id": "g-party-02",
+      "kind": "ego",
+      "delta": 6,
+      "weight": 1,
+      "trait": "party_animal"
+    },
+    {
+      "id": "g-party-03",
+      "kind": "chemistry",
+      "delta": 0.05,
+      "weight": 1,
+      "trait": "party_animal"
+    },
+    {
+      "id": "g-party-04",
+      "kind": "mood",
+      "delta": -5,
+      "weight": 1,
+      "trait": "party_animal"
+    },
+    {
+      "id": "g-perf-01",
+      "kind": "chemistry",
+      "delta": -0.04,
+      "weight": 1,
+      "trait": "perfectionist"
+    },
+    {
+      "id": "g-perf-02",
+      "kind": "mood",
+      "delta": -5,
+      "weight": 1,
+      "trait": "perfectionist"
+    },
+    {
+      "id": "g-perf-03",
+      "kind": "ego",
+      "delta": 5,
+      "weight": 1,
+      "trait": "perfectionist"
+    },
+    {
+      "id": "g-perf-04",
+      "kind": "mood",
+      "delta": 6,
+      "weight": 1,
+      "trait": "perfectionist"
+    },
+    {
+      "id": "g-sell-01",
+      "kind": "ego",
+      "delta": 7,
+      "weight": 1,
+      "trait": "sellout"
+    },
+    {
+      "id": "g-sell-02",
+      "kind": "chemistry",
+      "delta": -0.05,
+      "weight": 1,
+      "trait": "sellout"
+    },
+    {
+      "id": "g-sell-03",
+      "kind": "mood",
+      "delta": 6,
+      "weight": 1,
+      "trait": "sellout"
+    },
+    {
+      "id": "g-sell-04",
+      "kind": "ego",
+      "delta": 5,
+      "weight": 1,
+      "trait": "sellout"
+    },
+    {
+      "id": "g-pure-01",
+      "kind": "chemistry",
+      "delta": -0.04,
+      "weight": 1,
+      "trait": "purist"
+    },
+    {
+      "id": "g-pure-02",
+      "kind": "mood",
+      "delta": -5,
+      "weight": 1,
+      "trait": "purist"
+    },
+    {
+      "id": "g-pure-03",
+      "kind": "ego",
+      "delta": 6,
+      "weight": 1,
+      "trait": "purist"
+    },
+    {
+      "id": "g-pure-04",
+      "kind": "mood",
+      "delta": 6,
+      "weight": 1,
+      "trait": "purist"
+    },
+    {
+      "id": "g-rel-01",
+      "kind": "chemistry",
+      "delta": 0.04,
+      "weight": 1,
+      "trait": "reliable"
+    },
+    {
+      "id": "g-rel-02",
+      "kind": "mood",
+      "delta": -4,
+      "weight": 1,
+      "trait": "reliable"
+    },
+    {
+      "id": "g-unp-01",
+      "kind": "ego",
+      "delta": 6,
+      "weight": 1,
+      "trait": "unpredictable"
+    },
+    {
+      "id": "g-unp-02",
+      "kind": "chemistry",
+      "delta": -0.04,
+      "weight": 1,
+      "trait": "unpredictable"
+    },
+    {
+      "id": "g-live-01",
+      "kind": "ego",
+      "delta": 7,
+      "weight": 1,
+      "trait": "betterLive"
+    },
+    {
+      "id": "g-live-02",
+      "kind": "mood",
+      "delta": 6,
+      "weight": 1,
+      "trait": "betterLive"
+    },
+    {
+      "id": "g-studio-01",
+      "kind": "mood",
+      "delta": 6,
+      "weight": 1,
+      "trait": "betterStudio"
+    },
+    {
+      "id": "g-studio-02",
+      "kind": "chemistry",
+      "delta": -0.03,
+      "weight": 1,
+      "trait": "betterStudio"
     }
   ],
   "gifts": [
@@ -967,6 +1135,8 @@
       "overworkPenalty": 4,
       "missedRehearsalChance": 0.35,
       "chemistryClashPenalty": 0.08
-    }
+    },
+    "personality": { "gossipTraitChance": 0.6, "quoteHappyFrom": 70, "quoteFedUpBelow": 40 },
+    "partyAnimal": { "staminaPerWeek": 3, "gigBoostChance": 0.12, "gigBoost": 10 }
   }
 }

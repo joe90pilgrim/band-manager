@@ -5,6 +5,7 @@ import type { ComponentChildren } from 'preact';
 import { TRAITS } from '@music/gen/traits.mts';
 import en from '../content/en.json';
 import type { BandMember } from '../state/types';
+import { BAND_RULES, quoteMood } from '../sim/band';
 
 /** Fills {name}-style gaps in a line of text. */
 export const fmt = (text: string, vars: Record<string, string | number>): string =>
@@ -19,6 +20,16 @@ export const styleName = (style: string): string => lookup(en.band.style, style)
 
 /** Music traits keep the label the music system gives them; game-only traits are worded in en.json. */
 export const traitName = (id: string): string => TRAITS[id]?.label ?? lookup(en.band.traits, id);
+
+// g17: a member's bio, quirk and quote. Older saves have none of them, and then nothing is shown.
+export const bioText = (m: BandMember): string | undefined => en.members.bios.find((b) => b.id === m.bio)?.text;
+export const quirkText = (m: BandMember): string | undefined => en.members.quirks.find((q) => q.id === m.quirk)?.text;
+
+/** Their quote in the version that fits their mood today, in quote marks. */
+export function quoteText(m: BandMember): string | undefined {
+  const q = en.members.quotes.find((x) => x.id === m.quote);
+  return q && fmt(en.members.quoteFormat, { quote: q[quoteMood(m.mood, BAND_RULES.band.personality)] });
+}
 
 const METERS = ['skill', 'star', 'ego', 'stamina', 'mood'] as const;
 
@@ -48,6 +59,7 @@ export interface MemberCardProps {
 }
 
 export function MemberCard({ member: m, footer, actions, lowMood = 25 }: MemberCardProps) {
+  const quote = quoteText(m);
   return (
     <article class="member-card" aria-label={m.name}>
       <header class="member-head">
@@ -55,6 +67,7 @@ export function MemberCard({ member: m, footer, actions, lowMood = 25 }: MemberC
         <h3 class="member-name">{m.name}</h3>
         <span class="member-style">{styleName(m.primaryStyle)}</span>
       </header>
+      {quote && <p class="member-quote">{quote}</p>}
 
       <div class="meters">
         {METERS.map((k) => (
@@ -66,6 +79,7 @@ export function MemberCard({ member: m, footer, actions, lowMood = 25 }: MemberC
         {m.traits.map((t) => <span key={t} class="chip trait">{traitName(t)}</span>)}
         {m.resting && <span class="chip status">{en.band.status.resting}</span>}
         {(m.nextGigPenalty ?? 0) > 0 && <span class="chip status">{en.band.status.hungover}</span>}
+        {(m.nextGigBoost ?? 0) > 0 && <span class="chip status">{en.band.status.buzzing}</span>}
         {m.missedRehearsal && <span class="chip status">{en.band.status.missedRehearsal}</span>}
       </div>
 

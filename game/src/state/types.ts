@@ -34,6 +34,15 @@ export interface BandMember {
   nextGigPenalty?: number;
   /** missed a rehearsal last week, so the Studio has one action fewer this week */
   missedRehearsal?: boolean;
+  // Added by g17. Optional so older saves stay valid: a member without them shows their traits only.
+  /** id of their bio line, from en.members.bios */
+  bio?: string;
+  /** id of their quirk, from en.members.quirks */
+  quirk?: string;
+  /** id of their quote, from en.members.quotes (each has a happy, neutral and fed-up version) */
+  quote?: string;
+  /** skill points on at this week's gig: a party animal who is buzzing after a big night (step 6 sets and clears it) */
+  nextGigBoost?: number;
 }
 
 export interface Band {

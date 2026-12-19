@@ -2,13 +2,15 @@
 
 import { describe, it, expect } from 'vitest';
 import tuning from '../src/content/tuning.json';
+import en from '../src/content/en.json';
+import { bioText, quirkText, quoteText } from '../src/components/MemberCard';
 import { newGame } from '../src/state/store';
 import type { BandMember, GameState } from '../src/state/types';
 import { advanceWeek, type StepContext, type WeekContext } from '../src/sim/advanceWeek';
 import type { WeekEvent, GigReviewEvent } from '../src/sim/events';
 import {
   BAND_RULES, ROLES, availableMembers, chemistryOf, fireMember, formOffset, generateHirePool, giftMember,
-  hireMember, musicTraits, restMember, severanceFor, startBand, studioActionsLost, toMusicBand, toMusicMember,
+  hireMember, musicTraits, quoteMood, restMember, severanceFor, startBand, studioActionsLost, toMusicBand, toMusicMember,
   trainMember, wageFor, type BandRules,
 } from '../src/sim/band';
 import { makeMoodsAndEvents } from '../src/sim/steps/moodsAndEvents';
@@ -445,6 +447,142 @@ describe('in the week resolver', () => {
   it('is the same on every run', () => {
     const s = startBand(game([]), { roles: ['vocals', 'guitar', 'drums'], skillRange: [15, 35] }, R);
     expect(advanceWeek(s, WEEK)).toEqual(advanceWeek(s, WEEK));
+  });
+});
+
+// ---- g17: personality ----
+
+describe('personality', () => {
+  const lines = R.personality!;
+  const tagOf = (list: { id: string; tag: string }[], id: string | undefined) => list.find((l) => l.id === id)?.tag;
+  /** Every member of every hire pool for 20 seeds and 12 weeks, plus the starting bands. */
+  const everyone = (): BandMember[] => {
+    const out: BandMember[] = [];
+    for (let seed = 1; seed <= 20; seed++) {
+      const s = { ...game([]), seed };
+      out.push(...startBand(s, { roles: ['vocals', 'guitar', 'drums'], skillRange: [15, 35] }, R).band.members);
+      for (let week = 1; week <= 12; week++) out.push(...generateHirePool(s, R, week));
+    }
+    return out;
+  };
+
+  it('gives every new and starting member a bio, quirk and quote that fit their traits, or their role if they have none', () => {
+    const all = everyone();
+    expect(all.length).toBeGreaterThan(1000);
+    for (const m of all) {
+      for (const [list, id] of [[lines.bios, m.bio], [lines.quirks, m.quirk], [lines.quotes, m.quote]] as const) {
+        const tag = tagOf(list, id);
+        expect(tag, `${m.id} ${id}`).toBeDefined();
+        if (m.traits.length > 0) expect(m.traits, `${m.id} ${id}`).toContain(tag);
+        else expect([m.role, 'any'], `${m.id} ${id}`).toContain(tag);
+      }
+    }
+    // and the writing gets used: most bios turn up somewhere
+    expect(new Set(all.map((m) => m.bio)).size).toBeGreaterThan(lines.bios.length * 0.8);
+  });
+  it('does not move any other roll: without the writing, the pool and band are exactly what they were', () => {
+    const plain: BandRules = { ...R };
+    delete plain.personality;
+    const strip = (m: BandMember) => { const { bio: _b, quirk: _q, quote: _o, ...rest } = m; return rest; };
+    const s = game([]);
+    expect(generateHirePool(s, R, 3).map(strip)).toEqual(generateHirePool(s, plain, 3));
+    const roster = { roles: ['vocals', 'guitar', 'drums'], skillRange: [15, 35] as [number, number] };
+    expect(startBand(s, roster, R).band.members.map(strip)).toEqual(startBand(s, roster, plain).band.members);
+    expect(generateHirePool(s, plain, 3)[0]).not.toHaveProperty('bio');
+  });
+  it('picks the same writing for the same seed every time', () => {
+    expect(generateHirePool(game([]), R, 2)).toEqual(generateHirePool(game([]), R, 2));
+  });
+  it('picks the quote version by mood', () => {
+    const p = R.band.personality;
+    expect(quoteMood(p.quoteHappyFrom, p)).toBe('happy');
+    expect(quoteMood(p.quoteHappyFrom - 1, p)).toBe('neutral');
+    expect(quoteMood(p.quoteFedUpBelow, p)).toBe('neutral');
+    expect(quoteMood(p.quoteFedUpBelow - 1, p)).toBe('fedUp');
+    const m = member('a', 'vocals', { quote: lines.quotes[0].id });
+    const q = en.members.quotes[0];
+    expect(quoteText({ ...m, mood: 95 })).toContain(q.happy);
+    expect(quoteText({ ...m, mood: 55 })).toContain(q.neutral);
+    expect(quoteText({ ...m, mood: 10 })).toContain(q.fedUp);
+  });
+  it('leaves an old-save member without the new keys working, with nothing to show', () => {
+    const old = member('a', 'vocals', { traits: ['perfectionist'] });
+    expect(quoteText(old)).toBeUndefined();
+    expect(bioText(old)).toBeUndefined();
+    expect(quirkText(old)).toBeUndefined();
+    expect(() => runMoods(game([old, member('b', 'guitar'), member('c', 'drums')]), R)).not.toThrow();
+  });
+});
+
+describe('trait gossip', () => {
+  const chatty = rulesWith({ mood: { gossipChancePerWeek: 1 } });
+  const band = () => game([
+    member('a', 'vocals', { traits: ['party_animal'] }),
+    member('b', 'guitar', { traits: ['perfectionist'] }),
+    member('c', 'drums'),
+  ]);
+  const traitOf = (key: string) => R.gossip.find((g) => `gossip.${g.id}` === key)?.trait;
+
+  it('favours lines that fit the member, over 50 seeded weeks', () => {
+    const told: { who: string; trait: string | undefined }[] = [];
+    for (let week = 1; week <= 50; week++) {
+      for (const e of runMoods({ ...band(), week }, chatty).events) {
+        if (e.type === 'gossip' && e.textKey.startsWith('gossip.')) told.push({ who: e.memberId!, trait: traitOf(e.textKey) });
+      }
+    }
+    expect(told).toHaveLength(50);
+    const aboutTraited = told.filter((t) => t.who !== 'c');
+    const matched = aboutTraited.filter((t) => t.trait !== undefined);
+    // a trait story only ever goes to someone with that trait, and never to the member with no traits
+    for (const t of matched) expect(t.trait).toBe(t.who === 'a' ? 'party_animal' : 'perfectionist');
+    expect(told.filter((t) => t.who === 'c' && t.trait !== undefined)).toEqual([]);
+    // most stories about a member with a trait are about that trait (the chance is 0.6)
+    expect(matched.length / aboutTraited.length).toBeGreaterThan(0.4);
+  });
+  it('tells a band with no traits only the 25 generic stories, exactly as before', () => {
+    for (let week = 1; week <= 30; week++) {
+      for (const e of runMoods({ ...game(trio()), week }, chatty).events) if (e.type === 'gossip') expect(traitOf(e.textKey)).toBeUndefined();
+    }
+  });
+});
+
+describe('party animals', () => {
+  const pa = R.band.partyAnimal;
+  const party = (over: Partial<BandMember> = {}) => game([member('a', 'vocals', { traits: ['party_animal'], ...over }), member('b', 'guitar'), member('c', 'drums')]);
+
+  it('lose stamina faster than everyone else', () => {
+    const out = runMoods(party({ stamina: 50 }), STILL).state;
+    expect(out.band.members[0].stamina).toBe(50 + R.band.weekly.staminaRecoverPerWeek - pa.staminaPerWeek);
+    expect(out.band.members[1].stamina).toBe(70 + R.band.weekly.staminaRecoverPerWeek);
+  });
+  it('are now and then buzzing, which helps at the next gig only, and lasts one week', () => {
+    let buzzes = 0;
+    let first: GameState | null = null;
+    for (let seed = 1; seed <= 300; seed++) {
+      const out = runMoods({ ...party(), seed }, STILL);
+      const a = out.state.band.members[0];
+      if (a.nextGigBoost) {
+        buzzes++;
+        first ??= out.state;
+        expect(a.nextGigBoost).toBe(pa.gigBoost);
+        expect(out.events).toContainEqual({ type: 'gossip', textKey: 'band.event.partyBuzz', memberId: 'a' });
+      }
+      expect(out.state.band.members.slice(1).some((m) => 'nextGigBoost' in m)).toBe(false);
+    }
+    // a small chance: about 12 in 100
+    expect(buzzes).toBeGreaterThan(300 * pa.gigBoostChance * 0.5);
+    expect(buzzes).toBeLessThan(300 * pa.gigBoostChance * 1.6);
+    const a = first!.band.members[0];
+    expect(toMusicMember(a, 'live', R.band.form).skill).toBe(50 + formOffset(a.mood, R.band.form) + pa.gigBoost);
+    expect(toMusicMember(a, 'studio', R.band.form).skill).toBe(50 + formOffset(a.mood, R.band.form));
+    // a week later it is gone, unless they had another big night
+    const next = runMoods({ ...first!, week: first!.week + 1 }, { ...STILL, band: { ...STILL.band, partyAnimal: { ...pa, gigBoostChance: 0 } } }).state;
+    expect('nextGigBoost' in next.band.members[0]).toBe(false);
+  });
+  it('do not buzz while resting', () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      expect(runMoods({ ...party({ resting: true }), seed }, STILL).state.band.members[0].nextGigBoost).toBeUndefined();
+    }
   });
 });
 

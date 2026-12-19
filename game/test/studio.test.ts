@@ -265,7 +265,7 @@ describe('studio tiers (g16)', () => {
   it('the tuning keeps the garage as it was and gives the better rooms real perks', () => {
     expect(R.tiers.garage).toMatchObject({ price: 120, takes: 2, fidelityCap: 6.5, polish: 0, skillBoost: 0, hookBonus: 0, moodDelta: -2 });
     expect(R.tiers.indie).toMatchObject({ skillBoost: 6, hookBonus: 3, moodDelta: 2 });
-    expect(R.tiers.pro).toMatchObject({ skillBoost: 15, hookBonus: 8, moodDelta: 5 });
+    expect(R.tiers.pro).toMatchObject({ skillBoost: 15, hookBonus: 26, moodDelta: 5 });
   });
 
   it('the producer adds to the hook: more hit potential for the same take, never past 100', () => {
@@ -279,7 +279,7 @@ describe('studio tiers (g16)', () => {
     const g = tierRun('garage').sc.hit, i = tierRun('indie').sc.hit, p = tierRun('pro').sc.hit;
     expect(i).toBeGreaterThan(g);
     expect(p).toBeGreaterThan(i);
-    expect(p / g).toBeGreaterThan(1.25);
+    expect(p / g).toBeGreaterThan(1.4);
   });
 
   it('the engineer lifts the band for the session, so the take is played at a higher skill than the band has', () => {
@@ -293,7 +293,7 @@ describe('studio tiers (g16)', () => {
     // the same playing: indie 0.6 * 6 + 0.4 * 8.5 + 0.5 = 7.5, against the garage's 0.6 * 6 + 0.4 * 6.5 = 6.2
     expect(studioAdded({ tier: 'indie', technical: 6 })).toEqual({ production: 1.3, hook: 3 });
     // a take that reaches the pro cap of 10, against the garage's 6.5
-    expect(studioAdded({ tier: 'pro', technical: 10 })).toEqual({ production: 3.5, hook: 8 });
+    expect(studioAdded({ tier: 'pro', technical: 10 })).toEqual({ production: 3.5, hook: 26 });
   });
 
   it('mood changes by tier, with the perfectionist and purist exceptions', () => {

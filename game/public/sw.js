@@ -2,8 +2,9 @@
 //
 // Three caches:
 //   rm-shell-<version>  the app shell, precached on install. Replaced whole by every new build.
-//   rm-banks            audio banks, cache-first by their hash-named URLs. Kept across builds, because a
-//                       bank's URL changes whenever its contents do, so an old copy is never wrong.
+//   rm-banks            audio banks, cache-first, saved as they're played. Kept across builds: every bank sits in a
+//                       folder named with its version (/bank/rm-vocals-1/...), and a released bank never changes
+//                       (a change means a new version, so a new folder), so a saved copy is never wrong.
 //   rm-fonts            the web fonts, so the first look survives a dead signal.
 //
 // A new worker waits until the player taps "reload" in the toast (install.ts). It never takes over mid-week.
@@ -13,8 +14,9 @@ const PRECACHE = __PRECACHE__;
 const SHELL = `rm-shell-${VERSION}`;
 const BANKS = 'rm-banks';
 const FONTS = 'rm-fonts';
-const BANK_PATH = /\/banks?\/[^/]+-[0-9a-f]{8,}\.[a-z0-9]+$/i;   // e.g. /banks/rm-proc-1-3fa9c2d1.opus
-const MAX_BANK_FILES = 24;   // the banks a run needs, plus the current scenario's. Older ones are dropped.
+const BANK_PATH = /\/bank\/(rm-[a-z0-9-]+-\d+)\/[^?#]+$/i;   // e.g. /bank/rm-vocals-1/opus/ah-c4.ogg -> rm-vocals-1
+const MAX_BANKS = 12;   // whole bank folders kept (the game ships 7). When a new one arrives, the oldest go.
+const seenBanks = new Set();   // folders checked against MAX_BANKS since this worker started
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(SHELL).then((c) => c.addAll(PRECACHE)));
@@ -38,8 +40,9 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  if (url.origin === self.location.origin && BANK_PATH.test(url.pathname)) {
-    event.respondWith(cacheFirst(req, BANKS, MAX_BANK_FILES));
+  const bank = url.origin === self.location.origin && BANK_PATH.exec(url.pathname);
+  if (bank) {
+    event.respondWith(bankFirst(req, bank[1]));
     return;
   }
   if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
@@ -56,17 +59,27 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(caches.open(SHELL).then(async (c) => (await c.match(req, { ignoreSearch: true, ignoreVary: true })) ?? fetch(req)));
 });
 
-async function cacheFirst(req, name, limit) {
-  const cache = await caches.open(name);
+/** A bank file: the saved copy if there is one, otherwise fetch it and save it. */
+async function bankFirst(req, folder) {
+  const cache = await caches.open(BANKS);
   const hit = await cache.match(req);
   if (hit) return hit;
   const res = await fetch(req);
   if (res.ok && res.status === 200) {
     await cache.put(req, res.clone());
-    const keys = await cache.keys();
-    for (const k of keys.slice(0, Math.max(0, keys.length - limit))) await cache.delete(k);
+    if (!seenBanks.has(folder)) { seenBanks.add(folder); await trimBanks(cache, folder); }
   }
   return res;
+}
+
+/** Keeps at most MAX_BANKS bank folders, dropping whole folders in the order they were first saved. */
+async function trimBanks(cache, keep) {
+  const keys = await cache.keys();
+  const folderOf = (k) => BANK_PATH.exec(new URL(k.url).pathname)?.[1];
+  const folders = [...new Set(keys.map(folderOf).filter(Boolean))].filter((f) => f !== keep);
+  const drop = new Set(folders.slice(0, Math.max(0, folders.length + 1 - MAX_BANKS)));
+  if (drop.size === 0) return;
+  for (const k of keys) if (drop.has(folderOf(k))) await cache.delete(k);
 }
 
 async function staleWhileRevalidate(req, name) {

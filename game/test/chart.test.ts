@@ -15,6 +15,7 @@ import {
   MAGAZINE_RULES as M, attitudeScore, hypeFromStars, publishReviews, reviewScore, starsFor,
 } from '../src/sim/magazines';
 import { LABEL_RULES } from '../src/sim/labels';
+import { rulesFor } from '../src/sim/difficulty';
 
 const WEEK: WeekContext = {
   tuning: { actionsPerHub: { band: 2, studio: 2, release: 1, gigs: 2, prFixer: 1 }, overheadsPerWeek: 50, hypeDecayPerWeek: 2, minBandMembers: 3, bandCollapseWeeks: 2 },
@@ -360,5 +361,19 @@ describe('magazine reviews', () => {
         expect(e.stars).toBeLessThanOrEqual(5);
       }
     }
+  });
+});
+
+describe('difficulty (g13a)', () => {
+  it('a single sells the units per hype point the level sets; Normal is unchanged', () => {
+    const s = withSingle({ seed: 7, hit: 60, hype: 40, label: null, releaseWeek: 1 });
+    const copies = (ctx: WeekContext): number =>
+      advanceWeek(s, ctx).summary.events.filter((e): e is SaleEvent => e.type === 'sale').reduce((n, e) => n + e.copies, 0);
+    const normal = copies(WEEK);
+    expect(copies({ ...WEEK, rules: rulesFor('normal') })).toBe(normal);
+    expect(rulesFor('easy').chart.unitsPerHypePoint).toBe(Math.round(tuning.chart.unitsPerHypePoint * tuning.difficulty.easy.salesUnits));
+    expect(rulesFor('hard').chart.unitsPerHypePoint).toBe(Math.round(tuning.chart.unitsPerHypePoint * tuning.difficulty.hard.salesUnits));
+    expect(copies({ ...WEEK, rules: rulesFor('easy') })).toBeGreaterThan(normal);
+    expect(copies({ ...WEEK, rules: rulesFor('hard') })).toBeLessThan(normal);
   });
 });

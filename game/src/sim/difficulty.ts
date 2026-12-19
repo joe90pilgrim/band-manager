@@ -6,7 +6,12 @@
 //
 // Pure: no clock, no randomness.
 
+import tuningJson from '../content/tuning.json';
+import enJson from '../content/en.json';
 import type { Difficulty, GameState } from '../state/types';
+import { bandRulesFrom, type BandRules } from './band';
+import { gigRulesFrom, type GigRules } from './gigs';
+import { chartRulesFrom, type ChartRules } from './chart';
 
 export const DIFFICULTIES: readonly Difficulty[] = ['easy', 'normal', 'hard'];
 
@@ -50,3 +55,34 @@ export const startingCashFor = (base: Tunable, difficulty: Difficulty, cash: num
 
 /** Convenience for callers that hold a game state. */
 export const tuningForState = <T extends Tunable>(base: T, s: Pick<GameState, 'difficulty'>): T => tuningFor(base, difficultyOf(s));
+
+// ---- Rules per level (g13a) ----
+
+/** The band, gig and chart rules for one level: wages, venue fees and sales units as that level sets them. */
+export interface LevelRules {
+  band: BandRules;
+  gigs: GigRules;
+  chart: ChartRules;
+}
+
+const LEVEL_RULES: Partial<Record<Difficulty, LevelRules>> = {};
+
+/**
+ * The rules for a level, built once and then reused. They are plain data built from tuningFor(...), so the sim
+ * never asks which level it is on. Normal's numbers are exactly the ones BAND_RULES, GIG_RULES and CHART_RULES hold.
+ */
+export function rulesFor(difficulty: Difficulty): LevelRules {
+  const cached = LEVEL_RULES[difficulty];
+  if (cached) return cached;
+  const t = tuningFor(tuningJson as unknown as Tunable & typeof tuningJson, difficulty);
+  const built: LevelRules = {
+    band: bandRulesFrom(t, enJson.names.musician, enJson.members),
+    gigs: gigRulesFrom(t as unknown as Parameters<typeof gigRulesFrom>[0], enJson as unknown as Parameters<typeof gigRulesFrom>[1]),
+    chart: chartRulesFrom(t as unknown as Parameters<typeof chartRulesFrom>[0], enJson as unknown as Parameters<typeof chartRulesFrom>[1]),
+  };
+  LEVEL_RULES[difficulty] = built;
+  return built;
+}
+
+/** The rules for the level a game is on. */
+export const rulesForState = (s: Pick<GameState, 'difficulty'>): LevelRules => rulesFor(difficultyOf(s));

@@ -11,7 +11,7 @@
 import tuning from '../src/content/tuning.json';
 import scenario from '../src/content/scenarios/first-steps.json';
 import { newGame } from '../src/state/store';
-import { tuningFor, startingCashFor, type Tunable } from '../src/sim/difficulty';
+import { rulesFor, rulesForState, tuningFor, startingCashFor, type Tunable } from '../src/sim/difficulty';
 import type { BandMember, BandRole, Difficulty, GameState, GenreStyle, StudioTier } from '../src/state/types';
 import { advanceWeek, type ObjectiveDef, type WeekContext, type WeekTuning } from '../src/sim/advanceWeek';
 import { BAND_RULES, giftMember, hireMember, restMember, startBand, trainMember, type ActionResult } from '../src/sim/band';
@@ -21,7 +21,7 @@ import {
 } from '../src/sim/studio';
 import { openOffers, pitchRecording, signOffer, type LabelResult } from '../src/sim/labels';
 import { releasePhase, scheduleRelease, weekOnSale } from '../src/sim/release';
-import { GIG_RULES, attendanceFor, bookGig, leadSong, moneyFor, openVenues, styleBadge, type GigResult, type GigVenue } from '../src/sim/gigs';
+import { attendanceFor, bookGig, leadSong, moneyFor, openVenues, styleBadge, type GigResult, type GigVenue } from '../src/sim/gigs';
 
 // ---- The game as the app starts it ----
 
@@ -29,6 +29,7 @@ import { GIG_RULES, attendanceFor, bookGig, leadSong, moneyFor, openVenues, styl
 export const weekContextFor = (difficulty: Difficulty = 'normal'): WeekContext => ({
   tuning: tuningFor(tuning as Tunable & typeof tuning, difficulty).week as WeekTuning,
   scenario: { turnLimitWeeks: scenario.turnLimitWeeks, objectives: scenario.objectives as ObjectiveDef[] },
+  rules: rulesFor(difficulty),
 });
 export const WEEK_CONTEXT: WeekContext = weekContextFor('normal');
 
@@ -39,7 +40,7 @@ export const WEEK_CONTEXT: WeekContext = weekContextFor('normal');
 export function startingGame(seed: number, difficulty: Difficulty = 'normal'): GameState {
   const base = newGame({ seed, scenarioId: scenario.id, bandName: 'Bot Band', style: 'rock', cash: startingCashFor(tuning, difficulty, scenario.startingCash), actionsPerHub: 0 });
   const roster = { roles: scenario.startingRoster.roles, skillRange: scenario.startingRoster.skillRange as [number, number] };
-  const started = startBand({ ...base, actionsLeft: { ...tuning.week.actionsPerHub } }, roster, BAND_RULES);
+  const started = startBand({ ...base, actionsLeft: { ...tuning.week.actionsPerHub } }, roster, rulesFor(difficulty).band);
   return difficulty === 'normal' ? started : { ...started, difficulty };
 }
 
@@ -144,7 +145,7 @@ function hire(s: GameState, p: Policy): GameState {
         : p.hirePick === 'bigEgo' ? c.ego + c.starQuality
           : (c.skill + c.starQuality / 2) / c.weeklyWage;
     const pick = affordable.reduce((best, c) => (score(c) > score(best) ? c : best));
-    const next = take(state, hireMember(state, { candidateId: pick.id }, BAND_RULES));
+    const next = take(state, hireMember(state, { candidateId: pick.id }, rulesForState(state).band));
     if (next === state) break;
     state = next;
   }
@@ -162,21 +163,21 @@ function care(s: GameState, p: Policy): GameState {
     if (state.actionsLeft.band < 1) break;
     // never rest so many that the gigs can't go ahead
     if (state.band.members.filter((x) => x.resting).length >= 1) break;
-    state = take(state, restMember(state, { memberId: m.id }, BAND_RULES));
+    state = take(state, restMember(state, { memberId: m.id }, rulesForState(state).band));
   }
   // a favourite gift for anyone still low, when it is cheap enough
   for (const m of state.band.members) {
     if (state.actionsLeft.band < 1 || m.resting || m.mood >= 45) continue;
     const gift = BAND_RULES.gifts.find((g) => g.id === m.favoriteGift);
     if (!gift || gift.cost > 120 || !canSpend(state, p, gift.cost)) continue;
-    state = take(state, giftMember(state, { memberId: m.id, giftId: gift.id }, BAND_RULES));
+    state = take(state, giftMember(state, { memberId: m.id, giftId: gift.id }, rulesForState(state).band));
   }
   // spare cash and a spare action: train the weakest happy member
   if (state.cash > p.trainAbove && state.actionsLeft.band > 0) {
     const happy = state.band.members.filter((m) => !m.resting && m.mood >= 55 && m.stamina >= 50);
     if (happy.length > 0) {
       const weakest = happy.reduce((a, b) => (b.skill < a.skill ? b : a));
-      state = take(state, trainMember(state, { memberId: weakest.id }, BAND_RULES));
+      state = take(state, trainMember(state, { memberId: weakest.id }, rulesForState(state).band));
     }
   }
   return state;
@@ -282,6 +283,7 @@ function release(s: GameState, p: Policy): GameState {
 
 function gigs(s: GameState, p: Policy): GameState {
   let state = s;
+  const G = rulesForState(state).gigs;   // g13a: venue fees as the level sets them
   const lead = leadSong(state);
   if (!lead) return state;
   const playing = state.band.members.filter((m) => !m.resting);
@@ -291,14 +293,14 @@ function gigs(s: GameState, p: Policy): GameState {
   const want = worn ? Math.min(1, p.gigsPerWeek) : p.gigsPerWeek;
 
   // clubs are a tougher room: a careful player waits until the band has some following
-  const venues = openVenues(GIG_RULES).filter((v) => p.gigTiers.includes(v.tier) && (v.tier !== 'club' || state.band.hype >= p.clubsFromHype));
-  const priceAt = (v: GigVenue): number => Math.round(GIG_RULES.tiers[v.tier].fairPrice * p.priceFactor);
+  const venues = openVenues(G).filter((v) => p.gigTiers.includes(v.tier) && (v.tier !== 'club' || state.band.hype >= p.clubsFromHype));
+  const priceAt = (v: GigVenue): number => Math.round(G.tiers[v.tier].fairPrice * p.priceFactor);
   const takings = (v: GigVenue): number => {
     const price = priceAt(v);
-    return moneyFor(attendanceFor(state.band.hype, v, price, 0, GIG_RULES), price, 6, v, GIG_RULES).net;
+    return moneyFor(attendanceFor(state.band.hype, v, price, 0, G), price, 6, v, G).net;
   };
   const BADGE_ORDER = { greatFit: 0, risky: 1, clash: 2 } as const;
-  const badge = (v: GigVenue): number => BADGE_ORDER[styleBadge(lead.song.style, v, GIG_RULES).badge];
+  const badge = (v: GigVenue): number => BADGE_ORDER[styleBadge(lead.song.style, v, G).badge];
   const ranked = [...venues]
     .filter((v) => p.venuePick === 'biggest' || badge(v) < BADGE_ORDER.clash)
     .sort((a, b) =>
@@ -308,7 +310,7 @@ function gigs(s: GameState, p: Policy): GameState {
   for (let i = 0, booked = 0; i < ranked.length && booked < want; i++) {
     const v = ranked[i];
     if (p.care && takings(v) < 0) continue;
-    const next = take(state, bookGig(state, { venueId: v.id, week: state.week, price: priceAt(v) }, GIG_RULES));
+    const next = take(state, bookGig(state, { venueId: v.id, week: state.week, price: priceAt(v) }, G));
     if (next !== state) { state = next; booked++; }
   }
   return state;

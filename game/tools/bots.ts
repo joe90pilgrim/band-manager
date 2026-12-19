@@ -19,8 +19,9 @@ import {
   STUDIO_RULES, bestTake, bookSession, hitPotential, licenseSong, masterSession, openSession, originalHook,
   startOriginal, studioActionsAvailable, type StudioResult,
 } from '../src/sim/studio';
-import { openOffers, pitchRecording, signOffer, type LabelResult } from '../src/sim/labels';
-import { releasePhase, scheduleRelease, weekOnSale } from '../src/sim/release';
+import { openOffers, pitchRecording, respondPromo, signOffer, type LabelResult } from '../src/sim/labels';
+import { isSelfRelease, releasePhase, scheduleRelease, weekOnSale } from '../src/sim/release';
+import { bookPromo, promoCost, type PromoResult } from '../src/sim/promo';
 import { attendanceFor, bookGig, leadSong, moneyFor, openVenues, styleBadge, type GigResult, type GigVenue } from '../src/sim/gigs';
 
 // ---- The game as the app starts it ----
@@ -79,25 +80,34 @@ export interface Policy {
   care: boolean;
   /** pay for training when cash is above this (care bots only) */
   trainAbove: number;
+  /** g15: promo for its own self-released singles, with a spare Release action: none, local radio, radio or a
+   *  YouTube video when the band is fed up (a video cheers them up), or always the video */
+  promo: 'none' | 'radio' | 'radioOrVideo' | 'video';
+  /** g14: a label's promo stunt: always go along with it, or turn it down when the band is already unhappy */
+  labelPromo: 'accept' | 'unlessUnhappy';
 }
 
 export const POLICIES: Record<BotId, Policy> = {
   cautious: {
     bandSize: 3, hirePick: 'cheapest', maxWage: 140, maxEgo: 100, studio: 'garage', licence: 'never', label: 'never',
     gigTiers: ['pub'], clubsFromHype: Infinity, venuePick: 'bestFit', priceFactor: 1, gigsPerWeek: 2, reserveWeeks: 6, care: true, trainAbove: Infinity,
+    promo: 'radio', labelPromo: 'unlessUnhappy',
   },
   balanced: {
     bandSize: 4, hirePick: 'bestValue', maxWage: 180, maxEgo: 60, studio: 'indie', licence: 'whenBetter', label: 'preferMid',
     gigTiers: ['pub', 'club'], clubsFromHype: 15, venuePick: 'bestFit', priceFactor: 1, gigsPerWeek: 2, reserveWeeks: 3, care: true, trainAbove: 3500,
+    promo: 'radioOrVideo', labelPromo: 'unlessUnhappy',
   },
   reckless: {
     bandSize: 5, hirePick: 'bigEgo', maxWage: Infinity, maxEgo: 100, studio: 'pro', licence: 'priciest', label: 'biggestAdvance',
     gigTiers: ['club'], clubsFromHype: 0, venuePick: 'biggest', priceFactor: 1.6, gigsPerWeek: 2, reserveWeeks: 0, care: false, trainAbove: Infinity,
+    promo: 'video', labelPromo: 'accept',
   },
   idle: {
     idle: true,
     bandSize: 0, hirePick: 'cheapest', maxWage: 0, maxEgo: 0, studio: 'garage', licence: 'never', label: 'never',
     gigTiers: [], clubsFromHype: Infinity, venuePick: 'bestFit', priceFactor: 1, gigsPerWeek: 0, reserveWeeks: 0, care: false, trainAbove: Infinity,
+    promo: 'none', labelPromo: 'accept',
   },
 };
 
@@ -105,7 +115,7 @@ export const BOT_IDS: BotId[] = ['balanced', 'cautious', 'reckless', 'idle'];
 
 // ---- Small helpers ----
 
-type Result = ActionResult | StudioResult | LabelResult | GigResult;
+type Result = ActionResult | StudioResult | LabelResult | GigResult | PromoResult;
 /** Keep the new state if the action worked; a refused action changes nothing. */
 const take = (s: GameState, r: Result): GameState => (r.error ? s : r.state);
 
@@ -119,12 +129,16 @@ const weeksLeft = (s: GameState): number => scenario.turnLimitWeeks - s.week + 1
 /** Song ids that already have a mastered recording. */
 const recordedSongs = (s: GameState): Set<string> => new Set(Object.values(s.recordingInfo ?? {}).map((i) => i.songId));
 
-/** A rough hit potential for a song before it is recorded, assuming an average take. */
+/** The band's average mood. */
+const bandMood = (s: GameState): number =>
+  s.band.members.length === 0 ? 0 : s.band.members.reduce((sum, m) => sum + m.mood, 0) / s.band.members.length;
+
+/** A rough hit potential for a song before it is recorded, assuming an average take. g16: the room's producer adds hook points. */
 function guessHit(s: GameState, hook: number, songStyle: GenreStyle, tier: StudioTier): number {
   const technical = Math.min(6, STUDIO_RULES.tiers[tier].fidelityCap);
   const t = STUDIO_RULES.tiers[tier];
   const production = Math.min(t.fidelityCap, STUDIO_RULES.production.takeWeight * technical + STUDIO_RULES.production.tierWeight * t.fidelityCap + t.polish);
-  return hitPotential({ hook, technical, production, songStyle, bandStyle: s.band.style });
+  return hitPotential({ hook: hook + t.hookBonus, technical, production, songStyle, bandStyle: s.band.style });
 }
 
 // ---- Band: hiring and care ----
@@ -249,6 +263,10 @@ function songs(s: GameState, p: Policy): GameState {
 
 function release(s: GameState, p: Policy): GameState {
   let state = s;
+  // g14: the label's promo stunt this week (no answer counts as doing it)
+  if (state.promo && p.labelPromo === 'unlessUnhappy' && bandMood(state) < 45) {
+    state = take(state, respondPromo(state, { choice: 'refuse' }));
+  }
   if (weeksLeft(state) < 2) return state;
 
   // sign an offer that came back from last week's pitch
@@ -277,6 +295,19 @@ function release(s: GameState, p: Policy): GameState {
   if ((state.pitches ?? []).some((x) => x.recordingId === rec.id)) return state;   // still waiting for answers
   // signed for it, or no offer worth taking: out it goes (a self-release if there is no deal for it)
   return take(state, scheduleRelease(state, { recordingId: rec.id, leadWeeks: 1 }));
+}
+
+// ---- Promo for self-released singles (g15) ----
+
+function promo(s: GameState, p: Policy): GameState {
+  if (p.promo === 'none' || s.actionsLeft.release < 1) return s;
+  // the newest self-release still on sale (or about to be)
+  const singles = s.releases.filter((r) => isSelfRelease(r) && releasePhase(r, s.week) !== 'ended');
+  if (singles.length === 0) return s;
+  const single = singles.reduce((a, b) => (b.releaseWeek > a.releaseWeek ? b : a));
+  const kind = p.promo === 'video' || (p.promo === 'radioOrVideo' && bandMood(s) < 50) ? 'youtube' : 'radio';
+  if (!canSpend(s, p, promoCost(kind))) return s;
+  return take(s, bookPromo(s, { kind, releaseId: single.id }));
 }
 
 // ---- Gigs ----
@@ -325,6 +356,7 @@ export function botWeek(s: GameState, p: Policy): GameState {
   state = care(state, p);
   state = songs(state, p);
   state = release(state, p);
+  state = promo(state, p);
   state = gigs(state, p);
   return state;
 }
@@ -341,6 +373,16 @@ export interface RunResult {
   /** the first week a single was in the Top 20, null if never */
   firstTop20: number | null;
   singles: number;
+  /** g18: weeks played, and how many ended with less cash than they started (the week summary's money card) */
+  weeks: number;
+  redWeeks: number;
+  /** the longest run of weeks in a row in the red */
+  longestRed: number;
+  /** weeks played before a single first reached the Top 20 (all of them if none did), and how many were in the red */
+  weeksBeforeTop20: number;
+  redWeeksBeforeTop20: number;
+  /** the money card for week 4: gigs and sales less wages and overheads (null if the run ended sooner) */
+  week4Net: number | null;
 }
 
 export function playRun(bot: BotId, seed: number, difficulty: Difficulty = 'normal'): RunResult {
@@ -348,10 +390,19 @@ export function playRun(bot: BotId, seed: number, difficulty: Difficulty = 'norm
   const ctx = weekContextFor(difficulty);
   let s = startingGame(seed, difficulty);
   let firstTop20: number | null = null;
+  let weeks = 0, redWeeks = 0, longestRed = 0, run = 0, weeksBeforeTop20 = 0, redWeeksBeforeTop20 = 0;
+  let week4Net: number | null = null;
   while (!s.outcome) {
     s = botWeek(s, p);
     const week = s.week;
-    s = advanceWeek(s, ctx).state;
+    const { state, summary } = advanceWeek(s, ctx);
+    s = state;
+    const net = summary.cashAfter - summary.cashBefore;
+    const red = net < 0;
+    weeks++;
+    if (red) { redWeeks++; run++; longestRed = Math.max(longestRed, run); } else run = 0;
+    if (firstTop20 === null) { weeksBeforeTop20++; if (red) redWeeksBeforeTop20++; }
+    if (week === 4) week4Net = net;
     if (firstTop20 === null && s.releases.some((r) => r.currentChartPos !== null && r.currentChartPos <= tuning.chart.top20)) firstTop20 = week;
   }
   const peaks = s.releases.map((r) => r.peakChartPos).filter((x): x is number => x !== null);
@@ -364,5 +415,6 @@ export function playRun(bot: BotId, seed: number, difficulty: Difficulty = 'norm
     finalCash: Math.round(s.cash),
     firstTop20,
     singles: s.releases.length,
+    weeks, redWeeks, longestRed, weeksBeforeTop20, redWeeksBeforeTop20, week4Net,
   };
 }

@@ -18,8 +18,8 @@ test('gigs: book a gig, advance, read the report', async ({ page }) => {
   await page.getByRole('button', { name: 'Close' }).click();
 
   // The Gigs tab: venues with a style badge and the expected crowd and payout
-  await page.getByRole('tab', { name: 'Gigs' }).click();
-  await expect(page.getByRole('heading', { name: 'Gigs', level: 1 })).toBeVisible();
+  await page.getByRole('tab', { name: 'Live' }).click();
+  await expect(page.getByRole('heading', { name: 'Live', level: 1 })).toBeVisible();
   await expect(page.getByText(`Opens with "${title}"`)).toBeVisible();
   const venues = page.locator('article.venue-card');
   await expect.poll(async () => venues.count()).toBeGreaterThanOrEqual(6);
@@ -29,7 +29,7 @@ test('gigs: book a gig, advance, read the report', async ({ page }) => {
   await expect(first.locator('.style-badge')).toBeVisible();
   await expect(first.locator('.crowd-range')).toContainText('people');
   await expect(first.locator('.payout-range')).toContainText('to');
-  const actions = page.getByText('Gigs actions left').locator('xpath=..').locator('strong');
+  const actions = page.getByText('Live actions left').locator('xpath=..').locator('strong');
   await expect(actions).toHaveText('2');
 
   // Price: the stepper moves it, and the payout range moves with it

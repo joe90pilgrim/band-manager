@@ -10,7 +10,7 @@ test('shell: 4 tabs, switching, no errors, no horizontal scroll', async ({ page 
   const tabs = page.getByRole('tab');
   await expect(tabs).toHaveCount(4);
 
-  for (const name of ['Studio', 'Release', 'Gigs', 'Band']) {
+  for (const name of ['Studio', 'Release', 'Live', 'Band']) {
     await page.getByRole('tab', { name }).click();
     await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
   }

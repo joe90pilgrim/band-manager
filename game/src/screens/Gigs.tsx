@@ -11,6 +11,8 @@ import scenario from '../content/scenarios/first-steps.json';
 import { defaultStore } from './Band';
 import type { Store } from '../state/store';
 import type { GameState } from '../state/types';
+import { Sections, type SectionDef } from '../components/Section';
+import { scenarioById, FIRST_SCENARIO } from '../content/scenarios';
 import { PlanStrip } from '../components/PlanStrip';
 import { VenueCard } from '../components/VenueCard';
 import { GigReport } from '../components/GigReport';
@@ -60,20 +62,9 @@ export function Gigs({ store = defaultStore }: { store?: Store } = {}) {
   }
 
 
-  return (
-    <section class="gigs-screen band-screen">
-      <h1 class="stamp">{en.screens.gigs.title}</h1>
-
-      <div class="band-summary">
-        <div class="stat-line"><span>{en.gigs.cash}</span><strong>{money(state.cash)}</strong></div>
-        <div class="stat-line"><span>{en.gigs.hype}</span><strong>{Math.round(state.band.hype)}</strong></div>
-        <div class="stat-line"><span>{en.gigs.actionsLeft}</span><strong>{state.actionsLeft.gigs}</strong></div>
-      </div>
-
-      <PlanStrip lines={upcoming.map((b) => fmt(en.plan.gig, { venue: venueName(b.venueId ?? ''), week: b.week }))} />
-
-      {note && <p class="note" role="status">{note}</p>}
-
+  const unlocked = (scenarioById(state.scenarioId) ?? FIRST_SCENARIO).unlockedSystems;
+  const gigsBody = (
+    <>
       <div class="panel" aria-label={en.gigs.leadHeading}>
         <h2 class="section">{en.gigs.leadHeading}</h2>
         {lead
@@ -127,7 +118,27 @@ export function Gigs({ store = defaultStore }: { store?: Store } = {}) {
           <GigReport key={b.id} result={b.result!} venueName={venueName(b.venueId ?? '')} week={b.week} members={members} />
         ))}
       </div>
+    </>
+  );
+  const sections: SectionDef[] = [
+    { id: 'gigs', system: 'localGigs', title: en.sections.gigs.title, summary: en.sections.gigs.summary, body: gigsBody },
+  ];
 
+  return (
+    <section class="gigs-screen band-screen">
+      <h1 class="stamp">{en.screens.gigs.title}</h1>
+
+      <div class="band-summary">
+        <div class="stat-line"><span>{en.gigs.cash}</span><strong>{money(state.cash)}</strong></div>
+        <div class="stat-line"><span>{en.gigs.hype}</span><strong>{Math.round(state.band.hype)}</strong></div>
+        <div class="stat-line"><span>{en.gigs.actionsLeft}</span><strong>{state.actionsLeft.gigs}</strong></div>
+      </div>
+
+      <PlanStrip lines={upcoming.map((b) => fmt(en.plan.gig, { venue: venueName(b.venueId ?? ''), week: b.week }))} />
+
+      {note && <p class="note" role="status">{note}</p>}
+
+      <Sections defs={sections} unlocked={unlocked} />
     </section>
   );
 }

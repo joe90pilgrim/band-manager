@@ -8,6 +8,7 @@ afterEach(cleanup);
 function startGame() {
   render(<App />);
   fireEvent.click(screen.getByRole('button', { name: 'New game' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Play First Steps' }));
   fireEvent.click(screen.getByRole('button', { name: 'Next' }));
   fireEvent.click(screen.getByRole('button', { name: 'Start the band' }));
 }
@@ -16,6 +17,7 @@ describe('App shell', () => {
   it('opens on the title, starts a game and switches between the tabs', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'New game' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Play First Steps' }));
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('First Steps');
     fireEvent.click(screen.getByRole('button', { name: 'Start the band' }));

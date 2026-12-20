@@ -5,12 +5,14 @@ import { useState } from 'preact/hooks';
 import en from '../content/en.json';
 import { DIFFICULTIES } from '../sim/difficulty';
 import { cleanBandName, randomBandName } from './Band';
+import { fmt } from '../components/MemberCard';
+import { levelTitle } from './LevelSelect';
 import type { Difficulty } from '../state/types';
 import './newgame.css';
 
 const t = en.frame.newGame;
 
-export function NewGame(props: { seed: number; onNext: (name: string, difficulty: Difficulty) => void; onBack: () => void }) {
+export function NewGame(props: { seed: number; levelId: string; onNext: (name: string, difficulty: Difficulty) => void; onBack: () => void }) {
   const [shuffles, setShuffles] = useState(0);
   const [name, setName] = useState(() => randomBandName(props.seed));
   const [difficulty, setDifficulty] = useState<Difficulty>('normal');
@@ -24,6 +26,7 @@ export function NewGame(props: { seed: number; onNext: (name: string, difficulty
   return (
     <section class="frame-screen newgame">
       <h1 class="stamp">{t.title}</h1>
+      <p class="blurb">{fmt(t.level, { title: levelTitle(props.levelId) })}</p>
 
       <label class="field-label" for="band-name">{t.nameLabel}</label>
       <div class="name-row">

@@ -6,6 +6,7 @@ import en from '../content/en.json';
 import { fmt, money } from '../components/MemberCard';
 import { MANUAL_SLOTS, type LoadResult, type Saves as SavesApi, type SlotId, type SlotInfo } from '../state/save';
 import type { GameState } from '../state/types';
+import { levelTitle } from './LevelSelect';
 
 const t = en.frame.saves;
 
@@ -51,6 +52,7 @@ export function Saves(props: {
               <div class="slot-info">
                 <strong>{name}</strong>
                 {s.meta ? <span>{s.meta.name}</span> : <span>{t.empty}</span>}
+                {s.meta && <span>{levelTitle(s.meta.scenarioId)}</span>}
                 {s.meta && <span>{fmt(t.line, { week: s.meta.week, cash: money(s.meta.cash) })}</span>}
                 {s.problem && <span class="why">{s.problem === 'corrupt' ? t.problemCorrupt : t.problemFuture}</span>}
               </div>

@@ -49,6 +49,15 @@ test('flow: title to briefing to three weeks to save, reload, continue and a los
 
   // New game: name the band, pick a difficulty (Normal is the default)
   await page.getByRole('button', { name: 'New game' }).click();
+
+  // Level select: First Steps is open, the rest are locked or coming soon, and there is no frame around it
+  await expect(page.getByRole('heading', { name: 'Pick a level' })).toBeVisible();
+  await expect(page.getByText('Coming soon').first()).toBeVisible();
+  await expect(page.locator('header.status-bar')).toHaveCount(0);
+  await expect(page.getByRole('tablist')).toHaveCount(0);
+  await noSideScroll(page);
+  await shot(page, '1a-levels');
+  await page.getByRole('button', { name: 'Play First Steps' }).click();
   await expect(page.getByRole('radio', { name: /Normal/ })).toHaveAttribute('aria-checked', 'true');
   await page.getByLabel('Band name').fill('The Loud Pigeons');
   await shot(page, '1b-setup');
@@ -176,4 +185,15 @@ test('flow: reduced motion turns the card stack into a list', async ({ page }) =
   await expect(page.getByRole('button', { name: 'Next card' })).toHaveCount(0);
   await shot(page, 'reduced-motion-list');
   await page.getByRole('button', { name: /^On to week 2/ }).click();
+});
+
+test('level select: debug mode shows the Debug stamp and its line; a normal visit does not', async ({ page }) => {
+  await page.goto('/?seed=2001');
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(page.getByText('Debug', { exact: true })).toHaveCount(0);
+  await page.goto('/?seed=2001&debug=1');
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(page.getByText('Debug', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Wins here aren.t saved/)).toBeVisible();
+  await shot(page, '1a-levels-debug');
 });

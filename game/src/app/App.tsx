@@ -19,6 +19,8 @@ import { Gigs } from '../screens/Gigs';
 import { PrFixer } from '../screens/PrFixer';
 import { Briefing } from '../screens/Briefing';
 import { NewGame } from '../screens/NewGame';
+import { LevelSelect } from '../screens/LevelSelect';
+import { createCampaign, emptyProgress, type Campaign } from '../state/campaign';
 import { tuningFor, mergeTuning, difficultyOf, rulesFor, type Tunable } from '../sim/difficulty';
 import { WeekSummary } from '../screens/WeekSummary';
 import { Ending } from '../screens/Ending';
@@ -26,7 +28,7 @@ import { Saves } from '../screens/Saves';
 import { fmt } from '../components/MemberCard';
 import { advanceWeek, type ObjectiveDef, type WeekContext, type WeekTuning } from '../sim/advanceWeek';
 import type { WeekSummary as Summary } from '../sim/events';
-import { createSaves, memoryBackend, openBackend, type Saves as SavesApi } from '../state/save';
+import { createSaves, memoryBackend, openBackend, type KV, type Saves as SavesApi } from '../state/save';
 import type { Difficulty, GameState } from '../state/types';
 import './frame.css';
 
@@ -56,8 +58,14 @@ const store = defaultStore;
 
 // ---- Saves: opened once, on first use ----
 
-let savesPromise: Promise<SavesApi> | null = null;
-const getSaves = (): Promise<SavesApi> => (savesPromise ??= openBackend().then(createSaves).catch(() => createSaves(memoryBackend())));
+let backendPromise: Promise<KV> | null = null;
+const getBackend = (): Promise<KV> => (backendPromise ??= openBackend().catch(() => memoryBackend()));
+const getSaves = (): Promise<SavesApi> => getBackend().then(createSaves);
+/** Campaign progress: same storage as the saves, its own key. */
+const getCampaign = (): Promise<Campaign> => getBackend().then(createCampaign);
+
+/** ?debug=1 opens every level that has files, and stops wins being recorded. */
+const isDebug = (): boolean => new URLSearchParams(window.location.search).get('debug') === '1';
 
 // ---- The seed for a new game: ?seed=N makes a run repeatable (tests use it); otherwise it is different each time ----
 
@@ -67,7 +75,7 @@ function pickSeed(): number {
   return (Date.now() % 1_000_000_000) + 1;
 }
 
-type Phase = 'title' | 'loadMenu' | 'credits' | 'setup' | 'briefing' | 'game' | 'summary' | 'ending';
+type Phase = 'title' | 'loadMenu' | 'credits' | 'levels' | 'setup' | 'briefing' | 'game' | 'summary' | 'ending';
 interface Review { summary: Summary; before: GameState }
 
 /** Actions the player could still spend this week, on the tabs they can see. */
@@ -100,6 +108,7 @@ export function App() {
   const [confirming, setConfirming] = useState(false);
   const [menu, setMenu] = useState<null | 'menu' | 'save' | 'load'>(null);
   const [seed, setSeed] = useState(0);
+  const [levelId, setLevelId] = useState(FIRST_SCENARIO.id);
   const state = store.state.value;
 
   useEffect(() => {
@@ -115,6 +124,11 @@ export function App() {
 
   function startNew(withSeed: number) {
     setSeed(withSeed);
+    setPhase('levels');
+  }
+
+  function chooseLevel(id: string) {
+    setLevelId(id);
     setPhase('setup');
   }
 
@@ -128,6 +142,7 @@ export function App() {
     const before = store.get();
     const res = advanceWeek(before, weekContextFor(before));
     store.replace(res.state);
+    if (res.state.outcome?.result === 'won' && !isDebug()) void getCampaign().then((c) => c.recordWin(res.state));
     void getSaves().then((s) => s.autosave(res.state));
     setCanContinue(true);
     setReview({ summary: res.summary, before });
@@ -180,10 +195,19 @@ export function App() {
     );
   }
 
+  if (phase === 'levels') {
+    return (
+      <div class="shell"><main class="screen">
+        <LevelSelect load={() => getCampaign().then((c) => c.load()).catch(emptyProgress)} debug={isDebug()}
+          onPlay={chooseLevel} onBack={() => setPhase('title')} />
+      </main></div>
+    );
+  }
+
   if (phase === 'setup') {
     return (
       <div class="shell"><main class="screen">
-        <NewGame seed={seed} onNext={setUp} onBack={() => setPhase('title')} />
+        <NewGame seed={seed} levelId={levelId} onNext={setUp} onBack={() => setPhase('levels')} />
       </main></div>
     );
   }

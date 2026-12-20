@@ -227,7 +227,7 @@ describe.each(backends)('saves on %s', (_name, make) => {
     if (!r.ok) return;
     const s = r.state;
     expect(s.saveSchema).toBe(SAVE_SCHEMA);
-    expect(s).toMatchObject({ scenarioId: 'scenario-1', cash: 4321, week: 7, seed: 55, labelDeal: null });
+    expect(s).toMatchObject({ scenarioId: 'first-steps', cash: 4321, week: 7, seed: 55, labelDeal: null });
     expect(s).not.toHaveProperty('money');
     expect(s).not.toHaveProperty('scenario');
     expect(s.band).toMatchObject({ name: 'Old Timers', style: 'rock', hype: 0, chemistry: 0 });

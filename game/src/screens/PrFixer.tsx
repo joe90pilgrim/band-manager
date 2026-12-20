@@ -13,6 +13,7 @@ import { defaultStore } from './Band';
 import type { Store } from '../state/store';
 import type { GameState } from '../state/types';
 import { scenarioById, FIRST_SCENARIO } from '../content/scenarios';
+import { rivalView, type RivalView } from '../sim/rival';
 import {
   PRESS_RULES, UNPREDICTABLE, bookInterview, interviewRefusal, isScandal, oddsFor, queuedInterviews, type InterviewOdds, type InterviewRefusal,
 } from '../sim/press';
@@ -20,6 +21,7 @@ import './band.css';
 import './press.css';
 
 const t = en.press;
+const rt = en.rival;
 type OutletId = keyof typeof t.outlets;
 
 /** The one-line odds note: what is most likely, then how bad a disaster could be. Pure. */
@@ -27,6 +29,73 @@ export function oddsNote(o: InterviewOdds, unpredictable: boolean): { lead: stri
   const lead = o.viral >= 0.15 ? t.odds.lead.viral : o.good >= o.flat && o.good >= 0.4 ? t.odds.lead.good : o.flat > o.good && o.flat >= 0.4 ? t.odds.lead.flat : t.odds.lead.even;
   const risk = o.disaster < 0.05 ? t.odds.disaster.none : o.disaster < 0.15 ? t.odds.disaster.small : o.disaster < 0.3 ? t.odds.disaster.fair : t.odds.disaster.big;
   return { lead, rest: unpredictable ? `${risk} ${t.odds.wild}` : risk };
+}
+
+/** g35: how far a single moved since last week, in words ("up 6", "down 2", "new in", or nothing for a single that is staying put). */
+function moveText(moved: number | null): string {
+  if (moved === null) return rt.new;
+  if (moved === 0) return '';
+  return fmt(moved > 0 ? rt.up : rt.down, { n: Math.abs(moved) });
+}
+
+/** The rivalry meter: four blocks that stay ink at every level (orange and red are kept for the sibling feud). */
+function RivalryBlocks({ idx, states }: { idx: number; states: { id: string }[] }) {
+  const name = (id: string): string => (rt.states as Record<string, string>)[id] ?? id;
+  return (
+    <div class="rival-meter">
+      <div class="rival-meter-head">
+        <span class="rival-label">{rt.rivalry}</span>
+        <strong class="rival-level">{name(states[idx].id)}</strong>
+      </div>
+      <div class="rm-meter" role="meter" aria-label={rt.meterLabel} aria-valuemin={1} aria-valuemax={states.length} aria-valuenow={idx + 1} aria-valuetext={name(states[idx].id)}>
+        {states.map((st, i) => <span key={st.id} class={`rm-meter__seg${i <= idx ? ' on' : ''}`} />)}
+      </div>
+      <div class="feud-names" aria-hidden="true">
+        {states.map((st, i) => <span key={st.id} class={i === idx ? 'now' : ''}>{name(st.id)}</span>)}
+      </div>
+    </div>
+  );
+}
+
+/** The Rival band card: the two latest singles side by side, the head to head and the rivalry level (design/g31 screen 05). */
+function RivalCard({ v }: { v: RivalView }) {
+  const { wins, losses } = v.rival;
+  const tape = wins > losses ? rt.ahead : wins < losses ? rt.behind : rt.level;
+  const place = (p: number): string => fmt(rt.place, { n: p });
+  return (
+    <section class="rival-card" aria-label={v.name}>
+      <div class="rival-top">
+        <div>
+          <span class="rival-label">{rt.label}</span>
+          <h3 class="rival-name">{v.name}</h3>
+          <p class="rival-blurb">{v.blurb}</p>
+        </div>
+        <span class="feud-tape">{tape}</span>
+      </div>
+      <div class="rival-boxes">
+        <div class="rival-box">
+          <span class="rival-label">{rt.you}</span>
+          <span class="rival-single">{v.mine?.title ?? '–'}</span>
+          {v.mine
+            ? <span class="rival-place"><strong>{place(v.mine.position)}</strong><span>{moveText(v.mine.moved)}</span></span>
+            : <span class="rival-none">{rt.notCharting}</span>}
+        </div>
+        <div class="rival-box rival-box--them">
+          <span class="rival-label">{rt.them}</span>
+          <span class="rival-single">{v.single}</span>
+          {v.theirs
+            ? <span class="rival-place"><strong>{place(v.theirs.position)}</strong><span>{moveText(v.theirs.moved)}</span></span>
+            : <span class="rival-none">{rt.notCharting}</span>}
+        </div>
+      </div>
+      <div class="rival-h2h">
+        <span class="rival-label">{rt.headToHead}</span>
+        <p class="rival-score" aria-label={fmt(rt.scoreAria, { a: wins, b: losses })}>{fmt(rt.score, { a: wins, b: losses })}</p>
+      </div>
+      <p class="rival-note">{wins + losses === 0 ? rt.noBattles : rt.note}</p>
+      <RivalryBlocks idx={v.idx} states={v.setup.rules.states} />
+    </section>
+  );
 }
 
 const refusalText = (e: InterviewRefusal): string => (t.refusal as Record<string, string>)[e] ?? e;
@@ -63,6 +132,25 @@ export function PrFixer({ store = defaultStore }: { store?: Store } = {}) {
           )}
         </article>
       ))}
+    </div>
+  );
+
+  // ---- Rival band (g35) ----
+  const rival = rivalView(state);
+  const stunt = rival?.waiting ?? null;
+  const rivalBody = rival && (
+    <div class="rival-body">
+      {stunt && (
+        <article class="scandal-row rival-stunt" key={stunt.id}>
+          <div class="scandal-text">
+            <span class="rival-label">{fmt(rt.stuntLabel, { band: rival.name })}</span>
+            <h3 class="scandal-headline">{decisionText(stunt, 'headline')}</h3>
+            <p class="scandal-deadline">{fmt(rt.answerBy, { week: stunt.answerBy, choice: decisionText(stunt, `choices.${stunt.defaultChoice}.title`) })}</p>
+          </div>
+          <button type="button" class="btn" aria-label={`${rt.answer}: ${decisionText(stunt, 'headline')}`} onClick={() => setInbox(true)}>{rt.answer} ›</button>
+        </article>
+      )}
+      <RivalCard v={rival} />
     </div>
   );
 
@@ -117,12 +205,20 @@ export function PrFixer({ store = defaultStore }: { store?: Store } = {}) {
     </div>
   );
 
-  const defs: SectionDef[] = [
-    {
+  const scandalsDef: SectionDef = {
       id: 'scandals', system: 'scandals', title: en.sections.scandals.title, waiting: toAnswer > 0,
       summary: toAnswer > 0 ? fmt(t.toAnswer, { n: toAnswer }) : scandals.length > 0 ? t.answeredCount : en.sections.scandals.summary,
       body: scandalBody,
-    },
+  };
+  // the rival section comes first in the jump row while a stunt waits for an answer; otherwise it follows Scandals
+  const rivalDef: SectionDef[] = rival ? [{
+    id: 'rival', system: 'rival', title: en.sections.rival.title, waiting: stunt !== null,
+    summary: stunt ? fmt(rt.toAnswer, { n: 1 }) : en.sections.rival.summary, body: rivalBody,
+  }] : [];
+  const defs: SectionDef[] = [
+    ...(stunt ? rivalDef : []),
+    scandalsDef,
+    ...(stunt ? [] : rivalDef),
     { id: 'interviews', system: 'interviews', title: en.sections.interviews.title, summary: en.sections.interviews.summary, body: interviewBody },
   ];
   return (

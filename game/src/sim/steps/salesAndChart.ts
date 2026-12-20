@@ -5,6 +5,7 @@
 //    advance paid back first) into the cash, and a sale event records it.
 // 3. This week's Top 40 is ranked against last week's. Each single of the band gets its position and peak,
 //    and a chartMove event when it moved in, up, down or out.
+// 4. g35: on a level with a rival band, the two acts' best singles are compared and the head-to-head updated.
 // The week's cash is already logged by endWeek for the summary.
 
 import type { WeekStep } from '../advanceWeek';
@@ -15,6 +16,7 @@ import { MAGAZINE_RULES, publishReviews, type MagazineRules } from '../magazines
 import { payRoyalty } from '../labels';
 import { releasePhase } from '../release';
 import { onlineSales, recordSale } from '../merch';
+import { rivalBattle } from '../rival';
 
 const round2 = (x: number): number => Math.round(x * 100) / 100;
 
@@ -62,7 +64,9 @@ export function makeSalesAndChart(rules: ChartRules = CHART_RULES, mags: Magazin
       if (from !== to) events.push({ type: 'chartMove', releaseId: r.id, title: r.title, from, to });
     }
 
-    return { state: { ...state, releases, chart: { thisWeek, lastWeek: last } }, events };
+    const charted: GameState = { ...state, releases, chart: { thisWeek, lastWeek: last } };
+    const battle = rivalBattle(charted, thisWeek);
+    return { state: battle.state, events: [...events, ...battle.events] };
   };
 }
 

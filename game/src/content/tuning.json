@@ -1244,6 +1244,60 @@
         { "id": "spin", "effects": [{ "kind": "chance", "chance": 0.5, "then": [{ "kind": "hype", "amount": 3 }], "otherwise": [{ "kind": "hype", "amount": -5 }, { "kind": "mood", "amount": -4 }] }] },
         { "id": "leanIn", "effects": [{ "kind": "hype", "amount": 8 }, { "kind": "mood", "amount": -6 }] }
       ]
+    },
+    "rivalStunt1": {
+      "answerWeeks": 1,
+      "default": "riseAbove",
+      "choices": [
+        { "id": "riseAbove", "effects": [{ "kind": "hype", "amount": 1 }] },
+        { "id": "fireBack", "effects": [{ "kind": "chance", "chance": 0.55, "then": [{ "kind": "hype", "amount": "buzz" }], "otherwise": [{ "kind": "hype", "amount": "dent" }, { "kind": "moodAll", "amount": -2 }] }, { "kind": "rivalry", "amount": 1 }] },
+        { "id": "publicFeud", "effects": [{ "kind": "hype", "amount": "bigBuzz" }, { "kind": "moodAll", "amount": -2 }, { "kind": "rivalry", "amount": 2 }] }
+      ]
+    },
+    "rivalStunt2": {
+      "answerWeeks": 1,
+      "default": "riseAbove",
+      "choices": [
+        { "id": "riseAbove", "effects": [{ "kind": "hype", "amount": "dent" }] },
+        { "id": "hitBack", "effects": [{ "kind": "hype", "amount": "buzz" }, { "kind": "rivalry", "amount": 1 }] },
+        { "id": "moveGig", "effects": [{ "kind": "cash", "amount": -200 }] }
+      ]
+    },
+    "rivalStunt3": {
+      "answerWeeks": 1,
+      "default": "stickToDate",
+      "choices": [
+        { "id": "stickToDate", "effects": [{ "kind": "chance", "chance": 0.5, "then": [{ "kind": "hype", "amount": "buzz" }], "otherwise": [{ "kind": "hype", "amount": "dent" }] }, { "kind": "rivalry", "amount": 1 }] },
+        { "id": "buyAds", "effects": [{ "kind": "cash", "amount": -150 }, { "kind": "hype", "amount": "buzz" }, { "kind": "rivalry", "amount": 1 }] },
+        { "id": "laughItOff", "effects": [{ "kind": "hype", "amount": 1 }] }
+      ]
+    },
+    "rivalStunt4": {
+      "answerWeeks": 1,
+      "default": "letThem",
+      "choices": [
+        { "id": "letThem", "effects": [{ "kind": "hype", "amount": "dent" }, { "kind": "moodAll", "amount": -2 }] },
+        { "id": "outbid", "effects": [{ "kind": "cash", "amount": -250 }] },
+        { "id": "badMouth", "effects": [{ "kind": "chance", "chance": 0.5, "then": [{ "kind": "hype", "amount": "buzz" }], "otherwise": [{ "kind": "hype", "amount": "dent" }] }, { "kind": "rivalry", "amount": 1 }] }
+      ]
+    },
+    "rivalStunt5": {
+      "answerWeeks": 1,
+      "default": "riseAbove",
+      "choices": [
+        { "id": "riseAbove", "effects": [{ "kind": "hype", "amount": "dent" }] },
+        { "id": "ringBoss", "effects": [{ "kind": "chance", "chance": 0.6, "then": [{ "kind": "hype", "amount": 1 }], "otherwise": [{ "kind": "hype", "amount": "dent" }, { "kind": "moodAll", "amount": -2 }] }] },
+        { "id": "crashDinner", "effects": [{ "kind": "chance", "chance": 0.5, "then": [{ "kind": "hype", "amount": "bigBuzz" }], "otherwise": [{ "kind": "hype", "amount": "dent" }, { "kind": "moodAll", "amount": -3 }] }, { "kind": "rivalry", "amount": 1 }] }
+      ]
+    },
+    "rivalStunt6": {
+      "answerWeeks": 1,
+      "default": "ignore",
+      "choices": [
+        { "id": "ignore", "effects": [{ "kind": "moodAll", "amount": -1 }] },
+        { "id": "answerBack", "effects": [{ "kind": "hype", "amount": "buzz" }, { "kind": "rivalry", "amount": 1 }] },
+        { "id": "killWithKindness", "effects": [{ "kind": "hype", "amount": 1 }, { "kind": "rivalry", "amount": -1 }] }
+      ]
     }
   },
   "eventsDeck": {
@@ -1392,5 +1446,26 @@
     "pull": { "restWeek": 4, "giftBoth": 6, "chartHit": 5, "chartHitTop": 10, "greatReview": 4, "greatReviewScore": 8, "greatReviewStars": 4 },
     "stormOff": { "chance": 0.25, "minWeeks": 1, "maxWeeks": 2 },
     "peaceTalks": { "actions": 1, "cost": 150, "successBase": 0.9, "successPerPoint": 0.006, "successMin": 0.2, "talkedOut": 15, "walkedOut": 4 }
+  },
+  "rival": {
+    "from": 3,
+    "everyWeeks": 3,
+    "chance": 0.4,
+    "chancePerState": 0.1,
+    "states": [
+      { "id": "nodding", "from": 0 },
+      { "id": "simmering", "from": 2 },
+      { "id": "needle", "from": 4 },
+      { "id": "badBlood", "from": 6 }
+    ],
+    "maxRivalry": 8,
+    "swingPerState": 0.5,
+    "stunt": { "buzz": 3, "bigBuzz": 6, "dent": -3 },
+    "win": { "hype": 2, "mood": 2 },
+    "lose": { "hype": 1 },
+    "lossRun": { "weeks": 3, "mood": 2 },
+    "clashRivalry": 1,
+    "leaverRivalry": 4,
+    "act": { "popularityBonus": 12, "bonusWeeks": 10, "clashChance": 0.7 }
   }
 }

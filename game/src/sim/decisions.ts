@@ -25,6 +25,7 @@ export type TemplateEffect =
   | { kind: 'cash' | 'hype' | 'mood' | 'chemistry'; amount: TemplateAmount }
   | { kind: 'moodAll'; amount: TemplateAmount; byTrait?: Record<string, TemplateAmount> }
   | { kind: 'flag'; flag: string }
+  | { kind: 'rivalry'; amount: TemplateAmount }
   | { kind: 'chance'; chance: TemplateAmount; then: TemplateEffect[]; otherwise: TemplateEffect[] };
 
 export interface DecisionTemplate {
@@ -109,6 +110,7 @@ export function answerDecision(s: GameState, a: { id: string; choice: string }):
 // ---- Carrying them out ----
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
+const RIVAL_MAX = (tuningJson as unknown as { rival: { maxRivalry: number } }).rival.maxRivalry;
 
 function moodFor(traits: readonly string[], e: Extract<DecisionEffect, { kind: 'moodAll' }>): number {
   for (const [trait, v] of Object.entries(e.byTrait ?? {})) if (traits.includes(trait)) return v;
@@ -139,6 +141,12 @@ function apply(d: Decision, effects: readonly DecisionEffect[], r: Rng, acc: App
       case 'chemistry': {
         const chemistry = clamp(state.band.chemistry + e.amount, 0, 100);
         state = { ...state, band: { ...state.band, chemistry } };
+        break;
+      }
+      case 'rivalry': {
+        // g35: a rival stunt answered with a spat (or a kindness) moves the rivalry; the stunt that made it saved the rival
+        const rival = state.rival;
+        if (rival) state = { ...state, rival: { ...rival, level: clamp(rival.level + e.amount, 0, RIVAL_MAX) } };
         break;
       }
       case 'flag': state = { ...state, decisionFlags: { ...(state.decisionFlags ?? {}), [e.flag]: true } }; break;

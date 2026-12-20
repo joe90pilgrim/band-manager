@@ -364,6 +364,8 @@ export type DecisionEffect =
   | { kind: 'moodAll'; amount: number; byTrait?: Record<string, number> }
   | { kind: 'chemistry'; amount: number }
   | { kind: 'flag'; flag: string }
+  /** g35: rivalry points with the rival band (a rival stunt answered with a spat, or with kindness) */
+  | { kind: 'rivalry'; amount: number }
   | { kind: 'chance'; chance: number; then: DecisionEffect[]; otherwise: DecisionEffect[] };
 
 export interface DecisionChoice {
@@ -410,6 +412,24 @@ export interface FeudState {
   gifts?: { week: number; ids: string[] };
   /** the sibling who left for good, and when */
   left?: { memberId: string; name: string; week: number };
+}
+
+/**
+ * g35: the rival band, on levels that name one. Which chart act it is, how heated things are (rivalry points, four
+ * states in tuning.json "rival"), the head-to-head record and when the last stunt was. Only written once the rivalry
+ * has something to remember; a missing key means a fresh rivalry.
+ */
+export interface RivalState {
+  /** the id of the chart act (tuning.json rivals) that is the rival */
+  actId: string;
+  /** rivalry points; the states start at tuning rival.states[n].from */
+  level: number;
+  wins: number;
+  losses: number;
+  /** weeks lost in a row (a win or a week with no battle resets it) */
+  run: number;
+  /** the last week a stunt arrived */
+  lastStunt?: number;
 }
 
 /** How forgiving the game is. Picked on the new-game screen; a missing value means normal. */
@@ -463,4 +483,6 @@ export interface GameState {
   eventsSeen?: Record<string, number>;
   // Added by g34, optional for the same reason: the sibling feud meter, on levels that have one.
   feud?: FeudState;
+  // Added by g35, optional for the same reason: the rival band, on levels that name one.
+  rival?: RivalState;
 }

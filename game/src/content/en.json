@@ -75,7 +75,8 @@
     "gigs": { "title": "Gigs", "summary": "Pick a venue" },
     "merch": { "title": "Merch", "summary": "Order tat" },
     "scandals": { "title": "Scandals", "summary": "None waiting", "blurb": "Nothing in the papers about you today. Give it time." },
-    "interviews": { "title": "Interviews", "summary": "Free · 1 action", "blurb": "Chats with the papers will live here." }
+    "interviews": { "title": "Interviews", "summary": "Free · 1 action", "blurb": "Chats with the papers will live here." },
+    "rival": { "title": "Rival band", "summary": "Your rivals" }
   },
   "unlock": {
     "tape": "New!",
@@ -86,6 +87,7 @@
       "merch": { "name": "Merch", "text": "Sell tat at gigs and online. Order too much and you're stuck with a garage full of lunchboxes.", "tab": "gigs", "section": "merch" },
       "festivals": { "name": "Festivals", "text": "Big fields, big crowds and a very small tent for you. Invites come and go, so answer them.", "tab": "gigs", "section": "festivals" },
       "tours": { "name": "Tours", "text": "Plan a run of dates. The van is cheap, the miles are long and the band gets tired.", "tab": "gigs", "section": "tours" },
+      "rival": { "name": "Rival band", "text": "Another act in the chart has got you in its sights. Beat them to the better place, and watch what they get up to.", "tab": "prFixer", "section": "rival" },
       "prFixer": { "name": "Press", "text": "Scandals to put out and interviews to survive. Say the wrong thing and it's in the paper.", "tab": "prFixer", "section": "scandals" }
     }
   },
@@ -2445,7 +2447,7 @@
       "hypeUp": "Buzz up {n} to {to}: {parts}.",
       "hypeDown": "Buzz down {n} to {to}: {parts}.",
       "hypeHeld": "Buzz held at {to}: {parts}.",
-      "hypeReason": { "gig": "gig", "review": "press", "label": "label promo", "promo": "doing it yourself", "decay": "gone quiet", "decision": "your call", "press": "interviews" },
+      "hypeReason": { "gig": "gig", "review": "press", "label": "label promo", "promo": "doing it yourself", "decay": "gone quiet", "decision": "your call", "press": "interviews", "rival": "chart battle" },
       "promoLine": "{label}: {stunt}",
       "promoRefusedLine": "You turned down {label}'s promo stunt, and lost some buzz.",
       "moodLine": "{name}: mood {from} to {to}. {reason}.",
@@ -2677,6 +2679,78 @@
     "ignoredLine": "{headline}: nobody answered, so {choice}.",
     "summaryCard": "Decisions",
     "kinds": {
+      "rivalStunt1": {
+        "tag": "Rival stunt",
+        "headline": "{band} have slagged you off in a magazine",
+        "story": "{singer} gave a long interview to a music magazine. Eleven of its sentences were about you, and none of them were kind.",
+        "quote": "They play like a shed with ambitions.",
+        "quoteBy": "{singer}, {band}, in a magazine",
+        "choices": {
+          "riseAbove": { "title": "Rise above it", "hint": "A little buzz for taking it well. Nothing else happens." },
+          "fireBack": { "title": "Fire back", "hint": "Even-ish odds. If it lands, buzz goes up. If not, buzz and moods drop. The rivalry gets hotter." },
+          "publicFeud": { "title": "Start a public feud", "hint": "Big buzz, but everyone gets tetchy. The rivalry gets a lot hotter." }
+        }
+      },
+      "rivalStunt2": {
+        "tag": "Rival stunt",
+        "headline": "{band} have booked a room near yours, same night",
+        "story": "Their van was seen outside your venue with a poster. A very big poster. It has their faces on it, and a font.",
+        "quote": "We'll leave the door open for their fans. Both of them.",
+        "quoteBy": "{singer}, on local radio",
+        "choices": {
+          "riseAbove": { "title": "Rise above it", "hint": "You lose a little buzz as some of your crowd drifts over to theirs." },
+          "hitBack": { "title": "Hit back on air", "hint": "Buzz up. The rivalry gets hotter." },
+          "moveGig": { "title": "Move your gig", "hint": "Costs $200. A smaller crowd, but no clash." }
+        }
+      },
+      "rivalStunt3": {
+        "tag": "Rival stunt",
+        "headline": "{band} are putting a single out the same week as yours",
+        "story": "Their label has moved the date to land on yours. Somebody has checked your diary and it wasn't you.",
+        "quote": "Two singles, one chart. One of us is going to lose, and it isn't a coin toss.",
+        "quoteBy": "{singer}, in a press release",
+        "choices": {
+          "stickToDate": { "title": "Stick to your date", "hint": "Even odds. Buzz up if you win the week, down if you don't. The rivalry gets hotter." },
+          "buyAds": { "title": "Buy some ads", "hint": "Costs $150. Buzz up. The rivalry gets hotter." },
+          "laughItOff": { "title": "Laugh it off", "hint": "A little buzz for taking it well." }
+        }
+      },
+      "rivalStunt4": {
+        "tag": "Rival stunt",
+        "headline": "{band} have nicked your support slot",
+        "story": "A promoter you rang twice has put them on the bill instead. They sent you a fruit basket about it. Of course they did.",
+        "quote": "Honestly, we only wanted to help. Have you seen the size of your van?",
+        "quoteBy": "{singer}, backstage",
+        "choices": {
+          "letThem": { "title": "Let them have it", "hint": "Buzz drops and the band mutters." },
+          "outbid": { "title": "Outbid them", "hint": "Costs $250. You keep the slot, and your dignity." },
+          "badMouth": { "title": "Bad-mouth them to the promoter", "hint": "Even odds. Buzz up if it works, down if it gets back to them. The rivalry gets hotter." }
+        }
+      },
+      "rivalStunt5": {
+        "tag": "Rival stunt",
+        "headline": "{band} were seen having lunch with your label boss",
+        "story": "Soup, bread and a very long laugh. Someone took a photo, and someone else put it online with a caption.",
+        "quote": "We just talked about the weather. And money. Mostly money.",
+        "quoteBy": "{singer}, outside a sandwich shop",
+        "choices": {
+          "riseAbove": { "title": "Rise above it", "hint": "You lose a little buzz. They look very cosy." },
+          "ringBoss": { "title": "Ring the boss", "hint": "Likely a small win. If it goes badly, buzz and moods drop." },
+          "crashDinner": { "title": "Crash their dinner", "hint": "Even odds: a big night in the papers, or a big embarrassment. The rivalry gets hotter." }
+        }
+      },
+      "rivalStunt6": {
+        "tag": "Rival stunt",
+        "headline": "{band} turned up at your gig, front row, arms folded",
+        "story": "They stood at the barrier all night and clapped a beat late. One of them was filming, and not in a friendly way.",
+        "quote": "Great set. The bit between the songs was my favourite.",
+        "quoteBy": "{singer}, at the bar",
+        "choices": {
+          "ignore": { "title": "Ignore them", "hint": "The band is rattled. Everyone's mood drops a little." },
+          "answerBack": { "title": "Answer back from the stage", "hint": "Buzz up. The rivalry gets hotter." },
+          "killWithKindness": { "title": "Kill them with kindness", "hint": "A little buzz, and the rivalry cools off." }
+        }
+      },
       "labelPromo": {
         "tag": "Label promo",
         "headline": "The label wants a word",
@@ -2906,6 +2980,40 @@
           "save": { "title": "Save the money", "hint": "Sensible, and a bit grim. Everyone mutters." }
         }
       }
+    }
+  },
+  "rival": {
+    "tag": "Chart battle",
+    "label": "Your rivals",
+    "stuntLabel": "Rival stunt · {band}",
+    "toAnswer": "{n} to answer",
+    "answerBy": "Answer by week {week}, or \"{choice}\" happens",
+    "answer": "Answer",
+    "ahead": "You're ahead",
+    "behind": "They're ahead",
+    "level": "All square",
+    "you": "You · latest",
+    "them": "Them · latest",
+    "notCharting": "Not in the chart",
+    "place": "#{n}",
+    "up": "up {n}",
+    "down": "down {n}",
+    "new": "new in",
+    "headToHead": "Head to head",
+    "score": "You {a} – {b} Them",
+    "scoreAria": "Head to head: you {a}, them {b}",
+    "note": "A battle is any week you both have a single in the chart. The higher one wins the week.",
+    "noBattles": "No battles yet. A battle is any week you both have a single in the chart.",
+    "rivalry": "Rivalry",
+    "meterLabel": "Rivalry",
+    "states": { "nodding": "Nodding terms", "simmering": "Simmering", "needle": "Needle", "badBlood": "Bad blood" },
+    "from": "From",
+    "quoteLabel": "What they said",
+    "moodReason": { "win": "Beat the rivals in the chart", "loss": "Losing to the rivals again" },
+    "summary": {
+      "won": "Chart battle: you beat {name}. You were #{mine}, they were #{theirs}. Head to head: you {wins}, them {losses}.",
+      "lost": "Chart battle: {name} beat you. You were #{mine}, they were #{theirs}. Head to head: you {wins}, them {losses}.",
+      "clash": "You both put a single out this week, so things got personal."
     }
   },
   "feud": {

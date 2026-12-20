@@ -23,7 +23,8 @@
     ]
   },
   "feud": { "members": ["start-0", "start-1"], "newBandKey": "scenarios.siblings.feudNewBand" },
-  "unlockedSystems": ["hiring", "studio", "label", "localGigs", "chart", "prFixer", "scandals", "interviews", "merch", "events"],
+  "rival": { "actId": "rival-11", "nameKey": "scenarios.siblings.rivalName", "blurbKey": "scenarios.siblings.rivalBlurb", "singerKey": "scenarios.siblings.rivalSinger", "singleKey": "scenarios.siblings.rivalSingle" },
+  "unlockedSystems": ["hiring", "studio", "label", "localGigs", "chart", "prFixer", "scandals", "interviews", "merch", "events", "rival"],
   "startingHype": 25,
   "venues": [
     { "id": "union-bar", "tier": "pub", "capacity": 300, "demand": 0.35, "baseFee": 110, "ticketSplit": 0.5, "openness": 0.85, "crowdStyleWeights": { "indie": 0.4, "rock": 0.25, "pop": 0.15, "punk": 0.15, "metal": 0.05 } },

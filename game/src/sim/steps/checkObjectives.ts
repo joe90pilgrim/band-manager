@@ -11,6 +11,7 @@ import type { GameOutcome, GameState, ObjectiveProgress } from '../../state/type
 import type { ObjectiveDef, WeekStep } from '../advanceWeek';
 import type { ObjectiveEvent } from '../events';
 import { siblingLeft } from '../feud';
+import { bestSlotPlayed, festivalSlotReached, slotRank } from '../festivals';
 
 /** Releases that peaked at position `target` or better. Each release counts once. */
 const hitCount = (state: GameState, target: number): number =>
@@ -22,6 +23,7 @@ export function objectiveTarget(o: ObjectiveDef, locked: readonly string[] = [])
     case 'CHART_HITS': return o.count;
     case 'CHART_NUMBER_ONE_BY_WEEK': return 1;
     case 'BAND_INTACT': return (o.memberIds ?? locked).length;
+    case 'FESTIVAL_SLOT': return slotRank(o.minSlot) + 1;
     case 'ALL_OF': return o.objectives.length;
     default: return o.target;
   }
@@ -69,6 +71,11 @@ function measure(env: MeasureEnv, o: ObjectiveDef, inAll = false): ObjectiveProg
     case 'CHART_NUMBER_ONE_BY_WEEK': {
       const top = env.week === o.week && state.releases.some((r) => r.currentChartPos === 1);
       return sticky({ progress: top ? 1 : 0, done: top });
+    }
+    case 'FESTIVAL_SLOT': {
+      // progress is the best slot played so far: 0 for none, 1 opening, 2 afternoon, 3 headliner
+      const best = bestSlotPlayed(state, o.festivalId);
+      return sticky({ progress: best === null ? 0 : best + 1, done: festivalSlotReached(state, o.minSlot, o.festivalId) });
     }
     case 'BAND_INTACT': {
       const ids = o.memberIds ?? env.locked;

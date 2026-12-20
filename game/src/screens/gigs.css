@@ -120,3 +120,38 @@
 .size-chip[aria-checked='true'] { background: var(--ink); color: var(--paper); }
 .merch-cost { margin: 0; padding: var(--space-2) var(--space-3); border: var(--border-thin); background: var(--paper-dark); font-size: var(--fs-small); line-height: 1.35; }
 .merch-order { width: 100%; }
+
+/* Festivals section (g36, design/g31 screens 07 and 08): cards for each festival in its state. Tape, tag and away
+   styles come from band.css (.feud-tape, .feud-tag, .rm-card--away, .away-boxes). */
+.festival-list { display: grid; gap: var(--space-3); }
+.festival-card {
+  display: grid; gap: var(--space-2); padding: var(--space-3);
+  border: var(--border); background: var(--card); box-shadow: var(--shadow-card);
+}
+.festival-card.rm-card--away { box-shadow: none; }
+.festival-card--folded { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.festival-top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.festival-id { display: grid; gap: var(--space-1); min-width: 0; }
+.festival-name { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-title); line-height: 1.1; text-transform: uppercase; overflow-wrap: anywhere; }
+.festival-where, .festival-looks { margin: 0; font-size: var(--fs-label); line-height: 1.3; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); }
+.festival-deadline { margin: 0; flex: none; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-tape); line-height: 1.2; text-transform: uppercase; color: var(--accent-text); text-align: right; }
+.festival-line { margin: 0; font-size: var(--fs-small); line-height: 1.35; }
+.festival-hint { flex: 1; font-size: var(--fs-label); line-height: 1.3; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); }
+.festival-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.festival-label { margin: var(--space-1) 0 0; font-size: var(--fs-label); line-height: 1.3; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); }
+.festival-looklist { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.festival-looklist li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); font-size: var(--fs-body); line-height: 1.25; }
+.look-mark { font-weight: 800; }
+.festival-looklist .unmet .look-mark, .festival-looklist .unmet .look-value { color: var(--accent-text); }
+.look-value { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-number); line-height: 1; text-transform: uppercase; }
+.festival-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.festival-slot {
+  display: grid; gap: var(--space-1); align-content: center; text-align: left;
+  min-height: var(--tap); padding: var(--space-2);
+  border: var(--border-thin); border-radius: 0; background: var(--card); color: var(--ink);
+}
+.festival-slot strong { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-tab); line-height: 1.1; text-transform: uppercase; overflow-wrap: anywhere; }
+.festival-slot span { font-size: var(--fs-note); line-height: 1.2; }
+.festival-slot[aria-checked='true'] { background: var(--ink); color: var(--paper); }
+.festival-odds { overflow-wrap: anywhere; }
+.festival-apply { width: 100%; }

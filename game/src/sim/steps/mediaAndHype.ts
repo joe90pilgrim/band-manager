@@ -16,6 +16,7 @@ import { addDecision, resolveDecisions } from '../decisions';
 import { releaseEvents } from '../release';
 import { resolveInterviews, rollScandal } from '../press';
 import { rollRivalStunt } from '../rival';
+import { acceptFillIns, answerFestivals, rollFillIn } from '../festivals';
 
 export const mediaAndHype: WeekStep = (start, ctx) => {
   const events: WeekEvent[] = [];
@@ -48,9 +49,16 @@ export const mediaAndHype: WeekStep = (start, ctx) => {
   active = active || talked.active;
 
   // g22: answered decisions, and unanswered ones whose deadline is this week (their default), are carried out.
+  // g36: a fill-in the band said yes to books its festival first, as the decision is carried out right after.
+  state = acceptFillIns(state);
   const decided = resolveDecisions(state);
   state = decided.state;
   events.push(...decided.events);
+
+  // g36: festivals answer the week before their decision date, so the answer is there to read when it comes round.
+  const answered2 = answerFestivals(state);
+  state = answered2.state;
+  events.push(...answered2.events);
 
   const ticked = tickDeal(state);
   state = ticked.state;
@@ -67,6 +75,10 @@ export const mediaAndHype: WeekStep = (start, ctx) => {
   // g35: in a level with a rival band, it may pull a stunt now and then; it arrives in the inbox for next week.
   const stunt = rollRivalStunt(state);
   if (stunt) state = stunt;
+
+  // g36: in a level with festivals, an act may drop out of one and the band is asked to fill in; it arrives in the inbox.
+  const fillIn = rollFillIn(state);
+  if (fillIn) state = fillIn;
 
   // Quiet weeks: remember the last busy one, and cool off only once the band has been quiet long enough.
   const lastActive = active ? state.week : (state.lastActiveWeek ?? state.week);

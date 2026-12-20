@@ -5,12 +5,13 @@ import en from '../content/en.json';
 import tuning from '../content/tuning.json';
 import { LEVELS, scenarioById, FIRST_SCENARIO } from '../content/scenarios';
 import { fmt, money } from './MemberCard';
-import type { GameState } from '../state/types';
+import type { FestivalSlotId, GameState } from '../state/types';
+import { festivalSlotReached } from '../sim/festivals';
 
 /** What the screens need to know about an objective. The sim's ObjectiveDef fits this. */
 export type ObjectiveShape = {
   id: string; kind: string; target?: number; count?: number; week?: number; byWeek?: number;
-  memberIds?: string[]; objectives?: readonly ObjectiveShape[];
+  memberIds?: string[]; objectives?: readonly ObjectiveShape[]; minSlot?: string; festivalId?: string;
 };
 
 const lookup = (root: unknown, key: string): unknown => {
@@ -39,6 +40,7 @@ export function objectiveLabel(o: ObjectiveShape): string {
   return fmt(text, {
     target: o.kind === 'CASH_TARGET' ? money(target) : target.toLocaleString('en-GB'),
     count: o.count ?? 0, week: o.week ?? 0,
+    slot: (en.festivals.slotWord as Record<string, string>)[o.minSlot ?? ''] ?? '',
   });
 }
 
@@ -71,6 +73,10 @@ function counted(s: GameState, o: ObjectiveShape, lockedIds: readonly string[]):
     }
     case 'CHART_NUMBER_ONE_BY_WEEK': {
       const done = s.objectives[o.id]?.done === true || (s.week === o.week && s.releases.some((r) => r.currentChartPos === 1));
+      return { n: done ? 1 : 0, of: 1, done };
+    }
+    case 'FESTIVAL_SLOT': {
+      const done = s.objectives[o.id]?.done === true || festivalSlotReached(s, (o.minSlot ?? 'opening') as FestivalSlotId, o.festivalId);
       return { n: done ? 1 : 0, of: 1, done };
     }
     case 'BAND_INTACT': {
@@ -114,6 +120,7 @@ export function objectiveLines(s: GameState, o: ObjectiveShape, lockedIds: reado
     case 'CHART_HITS': return { short, long: fmt(c.of === 1 ? t.hitOne : t.hits, { n: c.n, of: c.of }) };
     case 'CHART_NUMBER_ONE_BY_WEEK':
       return { short: c.done ? t.doneShort : short, long: fmt(c.done ? t.numberOneDone : t.numberOne, { week: o.week ?? 0 }) };
+    case 'FESTIVAL_SLOT': return { short: c.done ? t.doneShort : short, long: c.done ? t.festivalDone : t.festival };
     case 'BAND_INTACT': return { short, long: fmt(t.intact, { n: c.n, of: c.of }) };
     default: return { short, long: fmt(t.allOf, { n: c.n, of: c.of }) };
   }

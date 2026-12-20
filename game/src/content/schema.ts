@@ -66,7 +66,7 @@ export interface EnContent {
 
 export interface TuningContent {
   difficulty: Record<'easy' | 'normal' | 'hard', Record<'startingCash' | 'wages' | 'overheadsPerWeek' | 'gigPay' | 'salesUnits', number>>;
-  week: { actionsPerHub: Record<Hub, number>; overheadsPerWeek: number; hypeDecayPerWeek: number; hypeDecayAfterIdleWeeks: number; hypeIdleDecayPerWeek: number; minBandMembers: number; bandCollapseWeeks: number };
+  week: { actionsPerHub: Record<Hub, number>; overheadsPerWeek: number; hypeDecayPerWeek: number; hypeDecayAfterIdleWeeks: number; hypeIdleDecayPerWeek: number; hypeDrainRampFromWeek: number; hypeDrainRampPerWeek: number; minBandMembers: number; bandCollapseWeeks: number };
   wages: { bySkill: { upToSkill: number; weekly: number }[]; egoSurchargePerPoint: number; hireFee: number };
   studio: Record<'garage' | 'indie' | 'pro', { price: number; takes: number; fidelityCap: number; polish: number; skillBoost: number; hookBonus: number; moodDelta: number }>;
   studioRules: { traitMood: Record<string, Partial<Record<'garage' | 'indie' | 'pro', number>>> };
@@ -253,7 +253,7 @@ export function validateTuning(x: unknown): Problems {
   } else p.push('difficulty: missing');
   if (isObj(t.week)) {
     for (const h of HUBS) num(p, `week.actionsPerHub.${h}`, t.week.actionsPerHub?.[h], 0, 20);
-    for (const k of ['overheadsPerWeek', 'hypeDecayPerWeek', 'hypeDecayAfterIdleWeeks', 'hypeIdleDecayPerWeek', 'minBandMembers', 'bandCollapseWeeks'] as const) num(p, `week.${k}`, t.week[k], 0);
+    for (const k of ['overheadsPerWeek', 'hypeDecayPerWeek', 'hypeDecayAfterIdleWeeks', 'hypeIdleDecayPerWeek', 'hypeDrainRampFromWeek', 'hypeDrainRampPerWeek', 'minBandMembers', 'bandCollapseWeeks'] as const) num(p, `week.${k}`, t.week[k], 0);
   } else p.push('week: missing');
   if (isObj(t.wages) && arr(p, 'wages.bySkill', t.wages.bySkill)) {
     t.wages.bySkill.forEach((w, i) => { num(p, `wages.bySkill[${i}].upToSkill`, w.upToSkill, 0, 100); num(p, `wages.bySkill[${i}].weekly`, w.weekly, 0); });

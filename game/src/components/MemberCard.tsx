@@ -84,6 +84,7 @@ export function MemberCard({ member: m, footer, actions, lowMood = 25 }: MemberC
         <div class="chips">
           <span class="member-style">{styleName(m.primaryStyle)}</span>
           {m.traits.map((t) => <span key={t} class="chip trait">{traitName(t)}</span>)}
+          {m.locked && <span class="chip">{en.band.status.locked}</span>}
           {m.resting && <span class="chip status">{en.band.status.resting}</span>}
           {(m.nextGigPenalty ?? 0) > 0 && <span class="chip status">{en.band.status.hungover}</span>}
           {(m.nextGigBoost ?? 0) > 0 && <span class="chip status">{en.band.status.buzzing}</span>}

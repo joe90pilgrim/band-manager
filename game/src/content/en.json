@@ -1338,9 +1338,12 @@
       "resting": "Resting",
       "hungover": "Hungover",
       "missedRehearsal": "Missed rehearsal",
-      "buzzing": "Buzzing"
+      "buzzing": "Buzzing",
+      "locked": "Can't be fired"
     },
+    "lockedNote": "{name} is part of the deal. You can't fire them, whatever their mood.",
     "refusal": {
+      "locked": "They can't be fired.",
       "noSuchMember": "That person is not in the band.",
       "noCandidate": "That candidate has gone to the pub.",
       "bandFull": "The band is full. The van has five seats.",
@@ -1381,6 +1384,8 @@
     "event": {
       "quitLowMood": "Had enough and walked out.",
       "missedRehearsal": "{name} missed rehearsal. Nobody knows where they were.",
+      "lockedSulk": "{name} is sulking. They can't leave, so everyone else will hear about it.",
+      "hypeDrainStarts": "The buzz is starting to drain away, a little more each week.",
       "partyBuzz": "{name} had a huge night out and is still buzzing. The next gig could be a special one."
     }
   },

@@ -357,3 +357,50 @@ describe('scenario validator, new kinds', () => {
     expect(problems([{ id: 'a', kind: 'NOPE' }])[0]).toContain('unknown kind');
   });
 });
+
+// ---- g27: the fame drain ----
+
+describe('fame drain (g27)', () => {
+  const withRamp = (from?: number, per?: number): WeekContext => ({
+    ...CTX, tuning: { ...CTX.tuning, ...(from === undefined ? {} : { hypeDrainRampFromWeek: from }), ...(per === undefined ? {} : { hypeDrainRampPerWeek: per }) },
+  });
+  /** hype after each of `weeks` weeks, starting at week 1 with 90 hype */
+  function run(ctx: WeekContext, weeks: number) {
+    let s: GameState = { ...game(), band: { ...game().band, hype: 90 } };
+    const hype: number[] = [];
+    const texts: string[] = [];
+    for (let i = 0; i < weeks; i++) {
+      const out = advanceWeek(s, ctx);
+      s = out.state;
+      hype.push(s.band.hype);
+      for (const e of out.summary.events) if (e.type === 'gossip') texts.push(e.textKey);
+    }
+    return { hype, texts };
+  }
+
+  it('starts on the ramp week and grows by one step each week, on top of the normal decay', () => {
+    const { hype } = run(withRamp(3, 1), 5);
+    // normal decay 2 a week; the drain adds 1, 2, 3 from week 3
+    expect(hype).toEqual([88, 86, 83, 79, 74]);
+  });
+  it('says so once, in the first drain week only', () => {
+    const { texts } = run(withRamp(3, 1), 6);
+    expect(texts.filter((t) => t === 'band.event.hypeDrainStarts')).toHaveLength(1);
+  });
+  it('is off when the settings are missing or zero, and then matches a game that never had them', () => {
+    const base = run(CTX, 6).hype;
+    expect(run(withRamp(0, 0), 6).hype).toEqual(base);
+    expect(run(withRamp(3), 6).hype).toEqual(base);
+    expect(run(withRamp(undefined, 1), 6).hype).toEqual(base);
+    expect(run(withRamp(0, 0), 6).texts).toEqual(run(CTX, 6).texts);
+  });
+  it('is off in First Steps and on in Talent Show, in the shipped data', async () => {
+    const { default: tuning } = await import('../src/content/tuning.json');
+    const ts = (await import('../src/content/scenarios/talent-show.json')).default as { tuningOverrides: { week: Record<string, number> }; startingRoster: { lockedMembers: string[] } };
+    expect(tuning.week.hypeDrainRampPerWeek).toBe(0);
+    expect(firstSteps.startingRoster.lockedMembers).toEqual([]);
+    expect(JSON.stringify((firstSteps as { tuningOverrides?: unknown }).tuningOverrides ?? {})).not.toContain('hypeDrain');
+    expect(ts.tuningOverrides.week.hypeDrainRampPerWeek).toBeGreaterThan(0);
+    expect(ts.startingRoster.lockedMembers).toEqual(['start-0']);
+  });
+});

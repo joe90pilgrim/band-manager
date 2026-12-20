@@ -57,7 +57,13 @@ export const mediaAndHype: WeekStep = (start, ctx) => {
   if (state.lastActiveWeek !== lastActive) state = { ...state, lastActiveWeek: lastActive };
   const idleAfter = ctx.tuning.hypeDecayAfterIdleWeeks;
   const idle = idleAfter !== undefined && state.week - lastActive >= idleAfter;
-  const loss = ctx.tuning.hypeDecayPerWeek + (idle ? (ctx.tuning.hypeIdleDecayPerWeek ?? 0) : 0);
+  // g27: from the ramp week the decay grows by a fixed step each week, on top of the normal decay. Off when either is missing.
+  const rampFrom = ctx.tuning.hypeDrainRampFromWeek;
+  const rampStep = ctx.tuning.hypeDrainRampPerWeek ?? 0;
+  const draining = rampFrom !== undefined && rampStep > 0 && state.week >= rampFrom;
+  const drain = draining ? rampStep * (state.week - rampFrom + 1) : 0;
+  if (draining && state.week === rampFrom) events.push({ type: 'gossip', textKey: 'band.event.hypeDrainStarts' });
+  const loss = ctx.tuning.hypeDecayPerWeek + (idle ? (ctx.tuning.hypeIdleDecayPerWeek ?? 0) : 0) + drain;
 
   const from = state.band.hype;
   const to = Math.max(0, from - loss);

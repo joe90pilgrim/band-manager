@@ -30,6 +30,9 @@ export interface WeekTuning {
   hypeDecayAfterIdleWeeks?: number;
   /** g14: hype lost each week once the band has gone quiet that long */
   hypeIdleDecayPerWeek?: number;
+  /** g27: from this week the weekly hype decay grows by hypeDrainRampPerWeek more each week (missing = never) */
+  hypeDrainRampFromWeek?: number;
+  hypeDrainRampPerWeek?: number;
   /** a band smaller than this is "collapsing" */
   minBandMembers: number;
   /** this many weeks running below minBandMembers loses the game */

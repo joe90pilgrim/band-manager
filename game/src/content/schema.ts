@@ -342,6 +342,7 @@ export function validateTuning(x: unknown): Problems {
   if (arr(p, 'gifts', t.gifts, 10)) t.gifts.forEach((g, i) => { str(p, `gifts[${i}].id`, g.id); num(p, `gifts[${i}].cost`, g.cost, 0); num(p, `gifts[${i}].moodGain`, g.moodGain, 0); num(p, `gifts[${i}].liveReliabilityPenalty`, g.liveReliabilityPenalty, 0); });
   if (isObj((x as Record<string, unknown>).decisions)) p.push(...validateDecisionTemplates((x as Record<string, unknown>).decisions));
   else p.push('decisions: missing');
+  p.push(...validateEventsDeck((x as Record<string, unknown>).eventsDeck));
   return p;
 }
 
@@ -388,6 +389,42 @@ export function validateDecisionTemplates(x: unknown): Problems {
     });
     if (!ids.includes(t.default as string)) p.push(`${w}.default: not one of the choices`);
   }
+  return p;
+}
+
+// ---- Backstage events deck (g32) ----
+
+const CONDITION_KINDS = ['trait', 'moodBelow', 'moodAbove', 'hypeBelow', 'hypeAbove', 'cashBelow', 'cashAbove', 'weeks', 'flagSet', 'flagNotSet', 'gigPlayed'];
+
+function eventList(p: Problems, where: string, list: unknown) {
+  if (!Array.isArray(list)) return void p.push(`${where}: expected a list`);
+  const seen = new Set<string>();
+  list.forEach((e, i) => {
+    const w = `${where}[${i}]`;
+    if (!isObj(e)) return void p.push(`${w}: not an object`);
+    str(p, `${w}.id`, e.id);
+    if (seen.has(e.id as string)) p.push(`${w}.id: "${String(e.id)}" is used twice`);
+    seen.add(e.id as string);
+    num(p, `${w}.weight`, e.weight, 0);
+    if (arr(p, `${w}.when`, e.when, 0)) (e.when as unknown[]).forEach((c, j) => {
+      if (!isObj(c) || !CONDITION_KINDS.includes(c.kind as string)) return void p.push(`${w}.when[${j}]: unknown condition`);
+      if (c.kind === 'trait') str(p, `${w}.when[${j}].trait`, c.trait);
+      else if (c.kind === 'flagSet' || c.kind === 'flagNotSet') str(p, `${w}.when[${j}].flag`, c.flag);
+      else if (c.kind === 'weeks') { for (const k of ['from', 'to']) if (c[k] !== undefined) num(p, `${w}.when[${j}].${k}`, c[k], 0); }
+      else if (c.kind !== 'gigPlayed') num(p, `${w}.when[${j}].value`, c.value);
+    });
+    p.push(...validateDecisionTemplates({ [String(e.id)]: { answerWeeks: e.answerWeeks, default: e.default, choices: e.choices } }).map((m) => `${w}: ${m}`));
+  });
+}
+
+/** tuning.json "eventsDeck": the weekly chance, the cooldown, the shared events and a level's extras. */
+export function validateEventsDeck(x: unknown): Problems {
+  const p: Problems = [];
+  if (!isObj(x)) return ['eventsDeck: missing'];
+  num(p, 'eventsDeck.weeklyChance', x.weeklyChance, 0, 1);
+  num(p, 'eventsDeck.cooldownWeeks', x.cooldownWeeks, 0, 100);
+  eventList(p, 'eventsDeck.events', x.events);
+  eventList(p, 'eventsDeck.extra', x.extra);
   return p;
 }
 

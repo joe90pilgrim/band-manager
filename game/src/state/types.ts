@@ -437,4 +437,6 @@ export interface GameState {
   pressQueue?: InterviewBooking[];
   // Added by g29, optional for the same reason: the merch range on order, and what is left of it.
   merch?: MerchStock;
+  // Added by g32, optional for the same reason: backstage event id to the last week it fired (for cooldowns).
+  eventsSeen?: Record<string, number>;
 }

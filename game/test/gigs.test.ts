@@ -392,3 +392,14 @@ describe('Advance Week', () => {
     expect(before(goodWeek.state)).toBeGreaterThan(before(badWeek.state));
   });
 });
+
+describe('merch on a level with a merch table (g29)', () => {
+  it('moneyFor keeps the flat per-head merch unless the level sells from stock', () => {
+    const v = venue(PUB);
+    const flat = moneyFor(200, 5, 6, v, R);
+    expect(flat.merch).toBeGreaterThan(0);
+    const stocked = moneyFor(200, 5, 6, v, { ...R, merch: { ...R.merch, stock: true } });
+    expect(stocked.merch).toBe(0);
+    expect(stocked.net).toBe(flat.net - flat.merch);
+  });
+});

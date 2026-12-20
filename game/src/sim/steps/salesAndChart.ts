@@ -14,6 +14,7 @@ import { CHART_RULES, buildChart, playerUnits, positionIn, rivalsOnlyChart, type
 import { MAGAZINE_RULES, publishReviews, type MagazineRules } from '../magazines';
 import { payRoyalty } from '../labels';
 import { releasePhase } from '../release';
+import { onlineSales, recordSale } from '../merch';
 
 const round2 = (x: number): number => Math.round(x * 100) / 100;
 
@@ -35,6 +36,13 @@ export function makeSalesAndChart(rules: ChartRules = CHART_RULES, mags: Magazin
       const paid = payRoyalty(state, { releaseId: r.id, revenue });
       state = paid.state;
       events.push({ type: 'sale', releaseId: r.id, title: r.title, copies, revenue, share: paid.share, recouped: paid.recouped, paid: paid.paid });
+    }
+
+    // g29: the online shop sells a little merch from hype alone (only when stock has been ordered)
+    const shop = onlineSales(state);
+    if (shop.units > 0) {
+      state = recordSale({ ...state, cash: state.cash + shop.revenue }, shop);
+      events.push({ type: 'merchSale', rangeId: state.merch?.rangeId ?? '', units: shop.units, revenue: shop.revenue, left: state.merch?.stock ?? 0 });
     }
 
     // last week's chart: the one the state holds, or on the very first week a rivals-only one

@@ -17,6 +17,7 @@ import tuningJson from '../content/tuning.json';
 import enJson from '../content/en.json';
 import type { Booking, GameState, GenreStyle, GigReviewResult, Venue } from '../state/types';
 import { gameStream } from '../state/rng';
+import { gigSales } from './merch';
 import { BAND_RULES, availableMembers, toMusicBand, type BandRules } from './band';
 
 export type VenueTier = Venue['tier'];
@@ -42,7 +43,8 @@ export interface GigRules {
   price: { min: number; max: number; step: number };
   tiers: Record<VenueTier, GigTierTuning>;
   attendance: { minFill: number; fillPerRatio: number; priceSensitivity: number; maxPriceBoost: number; wobble: number };
-  merch: { floor: number };
+  /** floor: the flat merch a night sells per head. stock (g29): true on a level with merch, where gigs sell from the ordered stock instead */
+  merch: { floor: number; stock?: boolean };
   review: { fameMax: number };
   hype: { neutralScore: number; perPoint: number; min: number; max: number; soldOutFrom: number; soldOutBonus: number };
   badge: { greatFitBelow: number; clashFrom: number };
@@ -146,7 +148,8 @@ export function moneyFor(attendance: number, price: number, score: number, venue
   const tier = rules.tiers[venue.tier];
   const fee = venue.baseFee;
   const ticketIncome = Math.round(attendance * price * venue.ticketSplit);
-  const merch = Math.round(attendance * tier.merchPerHead * (rules.merch.floor + (1 - rules.merch.floor) * (clamp(score, 0, 10) / 10)));
+  // g29: with a merch table the night sells from stock (playGig works it out), so the forecast counts none
+  const merch = rules.merch.stock ? 0 : Math.round(attendance * tier.merchPerHead * (rules.merch.floor + (1 - rules.merch.floor) * (clamp(score, 0, 10) / 10)));
   const costs = tier.costs;
   return { fee, ticketIncome, merch, costs, net: fee + ticketIncome + merch - costs };
 }
@@ -248,7 +251,7 @@ export function pickHeadline(rules: GigRules, score: number, flags: readonly str
  */
 export function playGig(
   s: GameState, booking: Booking, rules: GigRules = GIG_RULES, bandRules: BandRules = BAND_RULES,
-): { result: GigReviewResult; net: number; hypeAfter: number } | null {
+): { result: GigReviewResult; net: number; hypeAfter: number; merchUnits: number } | null {
   const venue = venueById(rules, booking.venueId ?? '');
   const lead = leadSong(s);
   if (!venue || !lead || availableMembers(s).length === 0) return null;
@@ -264,7 +267,10 @@ export function playGig(
 
   const luck = gameStream(s.seed, booking.week, 'gig-crowd', booking.id)() * 2 - 1;
   const attendance = attendanceFor(s.band.hype, venue, price, luck, rules);
-  const m = moneyFor(attendance, price, review.finalReviewOutOf10, venue, rules);
+  const flat = moneyFor(attendance, price, review.finalReviewOutOf10, venue, rules);
+  // g29: on a merch level the night sells out of the stock: no stock, no merch money
+  const sold = rules.merch.stock ? gigSales(s, attendance, review.finalReviewOutOf10) : { units: 0, revenue: flat.merch };
+  const m = { ...flat, merch: sold.revenue, net: flat.net + sold.revenue - flat.merch };
 
   const h = rules.hype;
   const soldOut = venue.capacity > 0 && attendance >= venue.capacity * h.soldOutFrom;
@@ -280,5 +286,5 @@ export function playGig(
     standoutMemberId: review.standout ?? '', weakLinkMemberId: review.weakLink ?? '',
     songId: lead.song.id, price, fee: m.fee, ticketIncome: m.ticketIncome, merch: m.merch, costs: m.costs, headlineId,
   };
-  return { result, net: m.net, hypeAfter };
+  return { result, net: m.net, hypeAfter, merchUnits: sold.units };
 }

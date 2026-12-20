@@ -12,6 +12,7 @@ import { bookPromo as bookPromoRules } from '../sim/promo';
 import { answerDecision as answerDecisionRules } from '../sim/decisions';
 import { liftLegacyPromo } from '../sim/labels';
 import { bookInterview as bookInterviewRules } from '../sim/press';
+import { orderMerch as orderMerchRules } from '../sim/merch';
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
 
@@ -98,6 +99,11 @@ export function bookInterview(s: GameState, a: { outletId: string; memberId: str
   return bookInterviewRules(s, a).state;
 }
 
+/** g29: orders merch (a range and a size): pays up front, uses a Live action, writes off what was left. Unchanged if it can't be ordered. */
+export function orderMerch(s: GameState, a: { rangeId: string; size: number }): GameState {
+  return orderMerchRules(s, a).state;
+}
+
 export interface AdvanceWeekArgs {
   /** the weekly hype wobble is a whole number from -hypeWobble to +hypeWobble (0 for none) */
   hypeWobble: number;
@@ -140,6 +146,7 @@ export const ACTIONS = {
   bookPromo,
   answerDecision,
   bookInterview,
+  orderMerch,
   advanceWeek,
 } as const;
 

@@ -512,6 +512,16 @@
     "hype": { "neutralScore": 4, "perPoint": 1.6, "min": -6, "max": 8, "soldOutFrom": 0.95, "soldOutBonus": 1 },
     "badge": { "greatFitBelow": 0.2, "clashFrom": 0.45 }
   },
+  "merch": {
+    "sizes": [100, 250, 500, 1000],
+    "ranges": [
+      { "id": "tat", "cost": 3, "price": 6, "gigRate": 0.2, "onlineRate": 30 },
+      { "id": "shirt", "cost": 6, "price": 15, "gigRate": 0.12, "onlineRate": 18 },
+      { "id": "boxset", "cost": 14, "price": 40, "gigRate": 0.05, "onlineRate": 6 }
+    ],
+    "scoreFloor": 0.3,
+    "actionCost": 1
+  },
   "labels": {
     "rustbucket": {
       "tier": "indie",

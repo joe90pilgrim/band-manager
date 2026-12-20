@@ -57,6 +57,12 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
   for (const e of of('sale')) chartLines.push(fmt(t.salesLine, { title: e.title, copies: e.copies.toLocaleString('en-GB') }));
   for (const e of of('magazineReview')) chartLines.push(fmt(t.reviewLine, { magazine: magazineName(e.magazineId), title: e.title, stars: e.stars, text: lineText(e.lineId) }));
   for (const e of of('releaseEnded')) chartLines.push(fmt(t.ended, { title: e.title }));
+  // g29: the online shop's merch sales
+  const shop = of('merchSale');
+  const itemOf = (id: string): string => (en.merch.ranges as Record<string, { item: string }>)[id]?.item ?? id;
+  for (const e of shop) {
+    chartLines.push(fmt(e.left === 0 ? en.merch.summary.onlineOut : en.merch.summary.online, { units: e.units.toLocaleString('en-GB'), item: itemOf(e.rangeId), money: money(e.revenue), left: e.left.toLocaleString('en-GB') }));
+  }
   if (chartLines.length > 0) cards.push({ id: 'chart', title: t.chart, body: <ul class="line-list">{chartLines.map((l, i) => <li key={i}>{l}</li>)}</ul> });
 
   const postLines: string[] = [];
@@ -77,6 +83,8 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
   }
   if (gigs.length > 0) rows.push([t.gigNet, signed(gigNet)]);
   if (paid !== 0) rows.push([t.sales, signed(paid)]);
+  const shopMoney = shop.reduce((n, e) => n + e.revenue, 0);
+  if (shopMoney !== 0) rows.push([en.merch.summary.shopRow, signed(shopMoney)]);
   rows.push([t.cashAfter, money(sum.cashAfter)]);
   cards.push({
     id: 'money', title: t.money,

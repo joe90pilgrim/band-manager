@@ -17,7 +17,7 @@
     "skillRange": [10, 30],
     "lockedMembers": ["start-0"]
   },
-  "unlockedSystems": ["hiring", "studio", "label", "localGigs", "chart", "prFixer", "scandals", "interviews"],
+  "unlockedSystems": ["hiring", "studio", "label", "localGigs", "chart", "prFixer", "scandals", "interviews", "merch"],
   "startingHype": 70,
   "venues": [
     { "id": "spendwell-stage", "tier": "pub", "capacity": 250, "demand": 0.3, "baseFee": 120, "ticketSplit": 0.5, "openness": 0.9, "crowdStyleWeights": { "pop": 0.6, "rock": 0.15, "indie": 0.1, "punk": 0.1, "metal": 0.05 } },
@@ -29,6 +29,7 @@
     { "id": "pudding-basin-arena", "tier": "arena", "capacity": 8000, "demand": 0.8, "baseFee": 6000, "ticketSplit": 0.7, "openness": 0.5, "crowdStyleWeights": { "pop": 0.5, "rock": 0.25, "indie": 0.1, "punk": 0.1, "metal": 0.05 } }
   ],
   "tuningOverrides": {
+    "gigRules": { "merch": { "stock": true } },
     "week": { "hypeDrainRampFromWeek": 5, "hypeDrainRampPerWeek": 1, "scandalsFromWeek": 2 },
     "band": { "lockedSulkLines": ["band.event.tsSulk1", "band.event.tsSulk2", "band.event.tsSulk3"] },
     "levelGossip": [

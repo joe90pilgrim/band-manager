@@ -8,6 +8,7 @@
 import type { WeekStep } from '../advanceWeek';
 import type { WeekEvent } from '../events';
 import { BAND_RULES, type BandRules } from '../band';
+import { recordSale } from '../merch';
 import { GIG_RULES, playGig, type GigRules } from '../gigs';
 
 export function makeRunGigs(rules: GigRules = GIG_RULES, bandRules: BandRules = BAND_RULES): WeekStep {
@@ -21,6 +22,7 @@ export function makeRunGigs(rules: GigRules = GIG_RULES, bandRules: BandRules = 
       if (!played) continue;
 
       const hypeFrom = state.band.hype;
+      state = recordSale(state, { units: played.merchUnits, revenue: played.result.merch ?? 0 });
       state = {
         ...state,
         cash: state.cash + played.net,

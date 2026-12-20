@@ -30,7 +30,8 @@
       "hired": "Hired",
       "fired": "Fired",
       "pitched": "Pitched",
-      "released": "Released"
+      "released": "Released",
+      "ordered": "Ordered"
     }
   },
   "plan": {
@@ -72,6 +73,7 @@
   "sections": {
     "jumpLabel": "Sections",
     "gigs": { "title": "Gigs", "summary": "Pick a venue" },
+    "merch": { "title": "Merch", "summary": "Order tat" },
     "scandals": { "title": "Scandals", "summary": "None waiting", "blurb": "Nothing in the papers about you today. Give it time." },
     "interviews": { "title": "Interviews", "summary": "Free · 1 action", "blurb": "Chats with the papers will live here." }
   },
@@ -2544,6 +2546,47 @@
       "none": "None"
     }
   },
+  "merch": {
+    "slip": "Ordered",
+    "done": "{n} {item}, {cost} paid up front.",
+    "stockHeading": "Stock",
+    "leftSummary": "{n} left",
+    "stockLeft": "Stock left",
+    "stockOf": "{left} of {ordered}",
+    "barLabel": "Stock left",
+    "soldLine": "Sold {n} for {money}. Selling about {rate} a week at this hype.",
+    "soldNone": "Nothing sold yet. Give it a gig or two.",
+    "soldOut": "Sold out. Sold {n} for {money}. The shop is empty and the band is not.",
+    "noStock": "No stock. Merch only sells what is on the shelf.",
+    "newOrder": "New order",
+    "rangesLabel": "Range",
+    "sizesLabel": "How many",
+    "unit": "{cost} each, sells for {price}",
+    "costLine": "{cost} up front.",
+    "writeOff": "The {left} {item} left get written off.",
+    "order": "Order",
+    "orderLabel": "Order {n} {item}",
+    "actionsLeft": "{n} Live action left",
+    "actionsLeftMany": "{n} Live actions left",
+    "ranges": {
+      "tat": { "tier": "Cheap tat", "item": "lunchboxes", "line": "Holds one sandwich and a lot of regret." },
+      "shirt": { "tier": "Standard", "item": "T-shirts", "line": "Comes in one size, and it is not yours." },
+      "boxset": { "tier": "Premium", "item": "box sets", "line": "Limited edition. Limited to however many we printed." }
+    },
+    "refusal": {
+      "gameOver": "The game is over.",
+      "locked": "There is no merch table on this level.",
+      "noRange": "Pick a range.",
+      "badSize": "Pick an order size.",
+      "noActions": "No Live actions left this week.",
+      "noCash": "You can't afford that order."
+    },
+    "summary": {
+      "shopRow": "Online shop",
+      "online": "The online shop sold {units} {item} for {money}. {left} left.",
+      "onlineOut": "The online shop sold the last {units} {item} for {money}."
+    }
+  },
   "press": {
     "heading": "Press",
     "actionsLeft": "{n} Press action left",

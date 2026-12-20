@@ -332,6 +332,18 @@ export interface PromoBooking {
   week: number;
 }
 
+/** g29: the merch the band has on order. A new order replaces it, and what was left is written off. */
+export interface MerchStock {
+  /** the range ordered (an id from tuning.json merch.ranges) */
+  rangeId: string;
+  /** units in the order, units still on the shelf, units sold from it and the money they made */
+  ordered: number;
+  stock: number;
+  sold: number;
+  earned: number;
+  orderedWeek: number;
+}
+
 /** g28: an interview the player has booked this week. It is carried out when the week ends. */
 export interface InterviewBooking {
   id: string;
@@ -423,4 +435,6 @@ export interface GameState {
   decisionFlags?: Record<string, boolean>;
   // Added by g28, optional for the same reason: interviews booked this week and not yet carried out.
   pressQueue?: InterviewBooking[];
+  // Added by g29, optional for the same reason: the merch range on order, and what is left of it.
+  merch?: MerchStock;
 }

@@ -5,11 +5,11 @@
 import { useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import en from '../content/en.json';
-import scenario from '../content/scenarios/first-steps.json';
+import { scenarioById, FIRST_SCENARIO } from '../content/scenarios';
 import { GigReport } from '../components/GigReport';
 import { decisionText } from '../components/DecisionCard';
 import { fmt, money } from '../components/MemberCard';
-import { objectiveFraction, objectiveLabel, textAt } from '../components/objectives';
+import { levelGossipText, objectiveFraction, objectiveLabel, textAt } from '../components/objectives';
 import { venueById } from '../sim/gigs';
 import { rulesForState } from '../sim/difficulty';
 import type { WeekEvent, WeekSummary as Summary } from '../sim/events';
@@ -122,7 +122,7 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
   for (const e of of('memberQuit')) moodLines.push(fmt(t.quitLine, { name: e.name, reason: textAt(e.reasonKey) }));
   for (const e of of('gossip')) {
     const id = e.textKey.replace(/^gossip\./, '');
-    const text = en.gossip.find((g) => g.id === id)?.text ?? textAt(e.textKey);
+    const text = en.gossip.find((g) => g.id === id)?.text ?? levelGossipText(id) ?? textAt(e.textKey);
     moodLines.push(fmt(text, { name: e.memberId ? nameOf(e.memberId) : '' }));
   }
   if (moodLines.length > 0) cards.push({ id: 'mood', title: t.mood, body: <ul class="line-list">{moodLines.map((l, i) => <li key={i}>{l}</li>)}</ul> });
@@ -134,6 +134,7 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
       body: (
         <ul class="objective-list">
           {objs.map((o) => {
+            const scenario = scenarioById(after.scenarioId) ?? FIRST_SCENARIO;
             const def = [...scenario.objectives, ...scenario.secondaryObjectives].find((d) => d.id === o.objectiveId);
             const frac = def ? objectiveFraction(after, def) : 0;
             return (

@@ -1,0 +1,53 @@
+{
+  "id": "talent-show-winners",
+  "titleKey": "scenarios.talentShow.title",
+  "patronKey": "scenarios.talentShow.patron",
+  "briefingKey": "scenarios.talentShow.briefing",
+  "winKey": "scenarios.talentShow.win",
+  "loseKeys": {
+    "bankrupt": "scenarios.talentShow.loseBankrupt",
+    "timeout": "scenarios.talentShow.loseTimeout",
+    "bandCollapse": "scenarios.talentShow.loseBandCollapse"
+  },
+  "startingCash": 8000,
+  "turnLimitWeeks": 16,
+  "startingRoster": {
+    "size": 4,
+    "roles": ["vocals", "guitar", "bass", "drums"],
+    "skillRange": [10, 30],
+    "lockedMembers": []
+  },
+  "unlockedSystems": ["hiring", "studio", "label", "localGigs", "chart"],
+  "startingHype": 70,
+  "venues": [
+    { "id": "spendwell-stage", "tier": "pub", "capacity": 250, "demand": 0.3, "baseFee": 120, "ticketSplit": 0.5, "openness": 0.9, "crowdStyleWeights": { "pop": 0.6, "rock": 0.15, "indie": 0.1, "punk": 0.1, "metal": 0.05 } },
+    { "id": "year-nine-disco", "tier": "pub", "capacity": 200, "demand": 0.3, "baseFee": 80, "ticketSplit": 0.6, "openness": 0.95, "crowdStyleWeights": { "pop": 0.7, "indie": 0.1, "rock": 0.1, "punk": 0.05, "metal": 0.05 } },
+    { "id": "sunnyside-ballroom", "tier": "club", "capacity": 400, "demand": 0.4, "baseFee": 180, "ticketSplit": 0.55, "openness": 0.8, "crowdStyleWeights": { "pop": 0.5, "rock": 0.25, "indie": 0.1, "punk": 0.1, "metal": 0.05 } },
+    { "id": "lower-mumbling-pier", "tier": "club", "capacity": 350, "demand": 0.45, "baseFee": 150, "ticketSplit": 0.55, "openness": 0.7, "crowdStyleWeights": { "pop": 0.45, "rock": 0.3, "indie": 0.1, "punk": 0.1, "metal": 0.05 } },
+    { "id": "midshire-theatre", "tier": "theatre", "capacity": 900, "demand": 0.6, "baseFee": 700, "ticketSplit": 0.6, "openness": 0.6, "crowdStyleWeights": { "pop": 0.4, "rock": 0.25, "indie": 0.2, "punk": 0.1, "metal": 0.05 } },
+    "grand-parade",
+    { "id": "pudding-basin-arena", "tier": "arena", "capacity": 8000, "demand": 0.8, "baseFee": 6000, "ticketSplit": 0.7, "openness": 0.5, "crowdStyleWeights": { "pop": 0.5, "rock": 0.25, "indie": 0.1, "punk": 0.1, "metal": 0.05 } }
+  ],
+  "tuningOverrides": {
+    "levelGossip": [
+      { "id": "ts-gossip-01", "kind": "ego", "delta": 6, "weight": 1 },
+      { "id": "ts-gossip-02", "kind": "ego", "delta": 5, "weight": 1 },
+      { "id": "ts-gossip-03", "kind": "mood", "delta": -6, "weight": 1 },
+      { "id": "ts-gossip-04", "kind": "mood", "delta": 6, "weight": 1 },
+      { "id": "ts-gossip-05", "kind": "ego", "delta": 7, "weight": 1 },
+      { "id": "ts-gossip-06", "kind": "chemistry", "delta": -0.05, "weight": 1 },
+      { "id": "ts-gossip-07", "kind": "mood", "delta": 8, "weight": 1 },
+      { "id": "ts-gossip-08", "kind": "ego", "delta": 4, "weight": 1 },
+      { "id": "ts-gossip-09", "kind": "mood", "delta": -5, "weight": 1 },
+      { "id": "ts-gossip-10", "kind": "chemistry", "delta": -0.04, "weight": 1 },
+      { "id": "ts-gossip-11", "kind": "ego", "delta": 3, "weight": 1 },
+      { "id": "ts-gossip-12", "kind": "mood", "delta": -4, "weight": 1 }
+    ]
+  },
+  "objectives": [
+    { "id": "two-top-tens", "kind": "CHART_HITS", "count": 2, "target": 10 }
+  ],
+  "secondaryObjectives": [
+    { "id": "stay-solvent", "kind": "CASH_TARGET", "target": 0 }
+  ]
+}

@@ -11,7 +11,7 @@ import enJson from '../content/en.json';
 import type { Difficulty, GameState } from '../state/types';
 import type { ScenarioDefinition } from '../content/schema';
 import { scenarioById, scenarioTextById, FIRST_SCENARIO } from '../content/scenarios';
-import { bandRulesFrom, type BandRules } from './band';
+import { bandRulesFrom, ROLES, type BandRules } from './band';
 import { gigRulesFrom, type GigRules } from './gigs';
 import { chartRulesFrom, type ChartRules } from './chart';
 
@@ -76,6 +76,22 @@ export function mergeTuning<T>(base: T, over: Record<string, unknown>): T {
   return out as T;
 }
 
+type Lines = { id: string; tag: string }[];
+/** A level's own generic gossip rows (tuningOverrides.levelGossip) replace the shared generic ones; trait stories stay. */
+function levelGossip(base: { trait?: string }[], own: unknown): unknown {
+  return Array.isArray(own) ? [...base.filter((g) => g.trait), ...own] : base;
+}
+/** A level's own bios, quirks and quotes replace the shared role and 'any' lines of that kind; trait lines stay. */
+function levelMembers(own: unknown): typeof enJson.members {
+  const o = isPlain(own) ? own : {};
+  const keep = (k: 'bios' | 'quirks' | 'quotes') => {
+    const mine = Array.isArray(o[k]) ? (o[k] as Lines) : [];
+    const base = enJson.members[k] as unknown as Lines;
+    return (mine.length === 0 ? base : [...base.filter((l) => !(l.tag === 'any' || (ROLES as readonly string[]).includes(l.tag))), ...mine]) as never;
+  };
+  return { ...enJson.members, bios: keep('bios'), quirks: keep('quirks'), quotes: keep('quotes') };
+}
+
 const LEVEL_RULES = new Map<string, LevelRules>();
 
 /**
@@ -99,7 +115,7 @@ export function rulesForLevel(scenario: ScenarioDefinition, text: Record<string,
   const ownWords = Array.isArray(text.venues) ? (text.venues as typeof enJson.venues) : [];
   const words = { ...enJson, venues: [...ownWords, ...enJson.venues] };
   const built: LevelRules = {
-    band: bandRulesFrom(t, enJson.names.musician, enJson.members),
+    band: bandRulesFrom({ ...t, gossip: levelGossip(t.gossip as unknown as { trait?: string }[], (merged as unknown as Record<string, unknown>).levelGossip) }, enJson.names.musician, levelMembers(text.members)),
     gigs: gigRulesFrom(t as unknown as Parameters<typeof gigRulesFrom>[0], words as unknown as Parameters<typeof gigRulesFrom>[1]),
     chart: chartRulesFrom(t as unknown as Parameters<typeof chartRulesFrom>[0], enJson as unknown as Parameters<typeof chartRulesFrom>[1]),
   };

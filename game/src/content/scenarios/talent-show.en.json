@@ -1,0 +1,51 @@
+{
+  "scenarios": {
+    "talentShow": {
+      "title": "Talent Show Winners",
+      "patron": "Marcus Veldt, producer of Britain's Got Mediocre",
+      "briefing": "On Saturday night four strangers sang a medley in matching jackets and eleven million people voted for them, mostly by accident. Marcus Veldt, producer of Britain's Got Mediocre, has now handed them to you with a firm handshake and a bigger invoice. Hype is sky-high, skill is rather lower, and the nation will forget all about them by spring. You have sixteen weeks to turn a TV moment into two proper Top 10 singles. Play the shopping centres while the fame lasts, keep the cash from draining away, and don't let the winner get ideas about a solo career.",
+      "win": "Two Top 10 singles! Marcus Veldt calls it 'a really positive series outcome' and signs the next four strangers before you've left the building. The jackets go to a charity shop. You keep the credit.",
+      "loseBankrupt": "The money's gone, and so has the nation's attention. Marcus Veldt describes the whole thing as 'a learning series'. The invoice, he adds, is not.",
+      "loseTimeout": "Sixteen weeks, and fewer than two Top 10 singles. The nation has moved on to a man who juggles spoons. The band is now opening a garden centre in Rotherham.",
+      "loseBandCollapse": "There aren't enough of you left to call a band. A foursome became a trio became a group chat nobody answers. Marcus Veldt has already found their replacements."
+    }
+  },
+  "venues": [
+    { "id": "spendwell-stage", "name": "Spendwell Centre Signing Stage", "blurb": "A plywood box between the phone shop and the pet food aisle. Shoppers will stop for a free balloon." },
+    { "id": "year-nine-disco", "name": "The Year Nine Disco Circuit", "blurb": "Gyms, glitter and a teacher on the door. The audience can be difficult to impress, mostly because they're thirteen." },
+    { "id": "sunnyside-ballroom", "name": "Sunnyside Holiday Camp Ballroom", "blurb": "Three hundred people in lanyards, on a fortnight of mandatory fun. Bingo finishes at nine." },
+    { "id": "lower-mumbling-pier", "name": "Lower Mumbling Pier", "blurb": "The gulls are heckling and the sea is coming in. Chips are available on all sides." },
+    { "id": "midshire-theatre", "name": "Midshire Regional Theatre", "blurb": "Velvet seats, a proper curtain and a pantomime in the diary. Behave yourselves." },
+    { "id": "pudding-basin-arena", "name": "The Pudding Basin Arena", "blurb": "Eight thousand seats, one ice rink underneath. A real test of whether the nation still remembers you." }
+  ],
+  "members": {
+    "bios": [
+      { "id": "ts-bio-01", "tag": "any", "text": "Won the show on Saturday. Has signed four autographs since, all for the same dentist." },
+      { "id": "ts-bio-02", "tag": "vocals", "text": "Sang a ballad on national television and cried on cue. The tears were real; the song was about a hamster." },
+      { "id": "ts-bio-03", "tag": "guitar", "text": "Learned three chords for the audition and has been asked to keep them secret." },
+      { "id": "ts-bio-04", "tag": "bass", "text": "Hired because the show needed someone to stand at the back looking moody." },
+      { "id": "ts-bio-05", "tag": "drums", "text": "Previously a children's entertainer. Still counts in with 'Are we all ready, boys and girls?'" },
+      { "id": "ts-bio-06", "tag": "any", "text": "Their stylist is paid more than the rest of the band put together." }
+    ],
+    "quotes": [
+      { "id": "ts-quote-01", "tag": "any", "happy": "Eleven million votes! Can't see that going away.", "neutral": "Is the bus laid on, or do we walk?", "fedUp": "I was meant to be on a cruise ship by now." },
+      { "id": "ts-quote-02", "tag": "vocals", "happy": "They love me out there. Properly love me.", "neutral": "Can the monitor be louder? Just my bit.", "fedUp": "Marcus said I was a solo star in waiting." },
+      { "id": "ts-quote-03", "tag": "guitar", "happy": "I think I've nearly got a fourth chord.", "neutral": "Does it have to be in G again?", "fedUp": "Nobody's even clapped at my solo. It's one note." },
+      { "id": "ts-quote-04", "tag": "drums", "happy": "Are we all ready, boys and girls?", "neutral": "One, two, three, four. Probably.", "fedUp": "I used to make balloon animals for a living." }
+    ]
+  },
+  "gossip": [
+    { "id": "ts-gossip-01", "kind": "ego", "text": "{name} has asked for a green room with a green room inside it." },
+    { "id": "ts-gossip-02", "kind": "ego", "text": "{name} signed an autograph for a lamppost, just in case." },
+    { "id": "ts-gossip-03", "kind": "mood", "text": "{name} cried at the voting results, then at the catering." },
+    { "id": "ts-gossip-04", "kind": "mood", "text": "{name}'s nan has put the whole series on a loop." },
+    { "id": "ts-gossip-05", "kind": "ego", "text": "{name} insists on being introduced as 'the one off the telly'." },
+    { "id": "ts-gossip-06", "kind": "chemistry", "text": "{name} wants the matching jackets burnt. The others disagree." },
+    { "id": "ts-gossip-07", "kind": "mood", "text": "{name} was recognised at the garage and has never felt more alive." },
+    { "id": "ts-gossip-08", "kind": "ego", "text": "{name} has been seen practising a surprised face for the next interview." },
+    { "id": "ts-gossip-09", "kind": "mood", "text": "{name} has been told the nation will forget them by spring and has taken it badly." },
+    { "id": "ts-gossip-10", "kind": "chemistry", "text": "{name} thinks the group hug before every show is a bit much." },
+    { "id": "ts-gossip-11", "kind": "ego", "text": "{name}'s agent is, it turns out, their cousin with a briefcase." },
+    { "id": "ts-gossip-12", "kind": "mood", "text": "{name} found an old voicemail from Marcus saying 'brilliant, whoever you are'." }
+  ]
+}

@@ -1,12 +1,13 @@
 // Briefing.tsx -- the patron's letter, the objectives and a Start button. Words come from the scenario and en.json.
 
 import en from '../content/en.json';
-import scenario from '../content/scenarios/first-steps.json';
+import { scenarioById, FIRST_SCENARIO } from '../content/scenarios';
 import { objectiveLabel, textAt } from '../components/objectives';
 
 const t = en.frame.briefing;
 
-export function Briefing({ onStart, onBack }: { onStart: () => void; onBack: () => void }) {
+export function Briefing({ levelId, onStart, onBack }: { levelId: string; onStart: () => void; onBack: () => void }) {
+  const scenario = scenarioById(levelId) ?? FIRST_SCENARIO;
   return (
     <section class="frame-screen briefing">
       <h1 class="stamp">{textAt(scenario.titleKey)}</h1>

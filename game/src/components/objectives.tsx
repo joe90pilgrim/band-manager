@@ -3,8 +3,7 @@
 
 import en from '../content/en.json';
 import tuning from '../content/tuning.json';
-import { LEVELS } from '../content/scenarios';
-import scenario from '../content/scenarios/first-steps.json';
+import { LEVELS, scenarioById, FIRST_SCENARIO } from '../content/scenarios';
 import { fmt, money } from './MemberCard';
 import type { GameState } from '../state/types';
 
@@ -26,6 +25,10 @@ export function textAt(key: string): string {
   const v = lookup(en, key);
   return typeof v === 'string' ? v : key;
 }
+
+/** A level's own gossip line by id (a level's text file lists them under "gossip"). */
+export const levelGossipText = (id: string): string | undefined =>
+  LEVELS.flatMap((l) => (l.text.gossip as { id: string; text: string }[] | undefined) ?? []).find((g) => g.id === id)?.text;
 
 export function objectiveLabel(o: ObjectiveShape): string {
   const byId = (en.frame.objectives.byId as Record<string, string>)[o.id];
@@ -136,4 +139,4 @@ export function objectiveFraction(s: GameState, o: ObjectiveShape, lockedIds: re
   }
 }
 
-export const weeksLeft = (s: GameState): number => Math.max(0, scenario.turnLimitWeeks - s.week + 1);
+export const weeksLeft = (s: GameState): number => Math.max(0, (scenarioById(s.scenarioId) ?? FIRST_SCENARIO).turnLimitWeeks - s.week + 1);

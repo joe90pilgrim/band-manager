@@ -220,6 +220,19 @@ describe('rest', () => {
   });
 });
 
+describe('a sibling who stormed off (g34)', () => {
+  it('sits out gigs and the studio, is still paid, and gets no rest-week mood', () => {
+    const members = [member('start-0', 'vocals', { mood: 40 }), member('start-1', 'guitar', { mood: 40, resting: true }), member('c', 'drums', { mood: 40 })];
+    const s = game(members, { scenarioId: 'level-3', feud: { level: 85, members: ['start-0', 'start-1'], away: { memberId: 'start-1', fromWeek: 1, untilWeek: 2 } } });
+    expect(availableMembers(s).map((m) => m.id)).toEqual(['start-0', 'c']);
+    expect(toMusicBand(s, 'live', R).members.find((m) => m.id === 'start-1')!.active).toBe(false);
+    expect(restMember(s, { memberId: 'start-1' }, R).error).toBe('resting');
+    const { state } = runMoods(s);
+    expect(moodOf(state, 'start-1')).toBe(40);
+    expect(state.band.members.find((m) => m.id === 'start-1')!.resting).toBe(true);   // still away next week
+  });
+});
+
 describe('training', () => {
   it('adds one to three skill, costs cash, an action and mood', () => {
     const s = game(trio());

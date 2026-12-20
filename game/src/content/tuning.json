@@ -1378,5 +1378,19 @@
         ]
       }
     ]
+  },
+  "feud": {
+    "start": 30,
+    "leaveAt": 100,
+    "states": [
+      { "id": "gettingOn", "from": 0, "chemistryPenalty": 0, "gigWobble": 0 },
+      { "id": "bickering", "from": 40, "chemistryPenalty": 0.04, "gigWobble": 0 },
+      { "id": "rows", "from": 60, "chemistryPenalty": 0.1, "gigWobble": 6 },
+      { "id": "edge", "from": 80, "chemistryPenalty": 0.15, "gigWobble": 10 }
+    ],
+    "push": { "busyWeek": 2, "perSession": 2, "creditGig": 4, "lowMoodBelow": 35, "lowMood": 3, "namedStory": 3, "namedEvents": [] },
+    "pull": { "restWeek": 4, "giftBoth": 6, "chartHit": 5, "chartHitTop": 10, "greatReview": 4, "greatReviewScore": 8, "greatReviewStars": 4 },
+    "stormOff": { "chance": 0.25, "minWeeks": 1, "maxWeeks": 2 },
+    "peaceTalks": { "actions": 1, "cost": 150, "successBase": 0.9, "successPerPoint": 0.006, "successMin": 0.2, "talkedOut": 15, "walkedOut": 4 }
   }
 }

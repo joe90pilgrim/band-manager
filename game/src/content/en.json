@@ -2907,5 +2907,78 @@
         }
       }
     }
+  },
+  "feud": {
+    "label": "Sibling feud · {a} and {b}",
+    "meterLabel": "Sibling feud",
+    "compact": "Feud",
+    "compactAria": "Sibling feud: {state}.",
+    "briefLeft": "{n} left",
+    "sibling": "Sibling",
+    "newTape": "New",
+    "states": {
+      "gettingOn": "Getting on",
+      "bickering": "Bickering",
+      "rows": "Rows",
+      "edge": "On the edge"
+    },
+    "feel": {
+      "gettingOn": "Finishing each other's choruses. Mum is delighted.",
+      "bickering": "Snide comments in the van. Rehearsals run long and nobody enjoys them.",
+      "rows": "Shouting in the car park. Sets get cut short.",
+      "edge": "One more row and someone walks out for good."
+    },
+    "awayFeel": "{name}'s gone to their mum's. Peace talks might bring them back sooner.",
+    "quitReason": "The feud finally got too much.",
+    "talks": {
+      "button": "Peace talks",
+      "cost": "{actions} Band action · {cost}",
+      "costMany": "{actions} Band actions · {cost}",
+      "doneThisWeek": "Talks done this week. You can try again in week {week}.",
+      "downFrom": "Down from {state}",
+      "slipGood": "Talked it out",
+      "slipBad": "Walked out",
+      "goodCross": "{a} and {b} shook hands. Back to {state}.",
+      "goodSame": "{a} and {b} shook hands. Still {state}, but calmer.",
+      "goodBack": "{a} and {b} shook hands. {name} is coming back. Now {state}.",
+      "badSame": "{name} left after ten minutes. Still on {state}.",
+      "badCross": "{name} left after ten minutes. Now {state}.",
+      "refusal": {
+        "noActions": "No band actions left this week.",
+        "noCash": "Not enough cash for that.",
+        "doneThisWeek": "Talks done this week.",
+        "noFeud": "There's nothing to talk about."
+      }
+    },
+    "away": {
+      "tag": "Away",
+      "story": "Stormed off after a row. Says they're “finding themselves”.",
+      "dueBack": "Due back",
+      "dueWeek": "Week {week}",
+      "awayFor": "Away for",
+      "weeks": "{n} more wks",
+      "week1": "1 more wk",
+      "meaning": "No gigs or recording with {name} this week. Their wages are still due.",
+      "members": "{n} away"
+    },
+    "summary": {
+      "tag": "Feud",
+      "cross": "{from} → {to}",
+      "worse": "Worse",
+      "better": "Better",
+      "storyWorse": {
+        "bickering": "{a} borrowed {b}'s jacket without asking. Nobody has mentioned it since. Loudly.",
+        "rows": "{b} changed the setlist without asking. {a} changed the locks.",
+        "edge": "{a} and {b} are now only speaking through the drummer."
+      },
+      "storyBetter": {
+        "gettingOn": "{a} and {b} were seen laughing at the same joke. Mum has been told.",
+        "bickering": "{a} and {b} are back to snide comments. Progress.",
+        "rows": "{a} and {b} have stopped throwing things. Mostly."
+      },
+      "stormOff": "{name} stormed off after a row. Due back in week {week}.",
+      "back": "{name} is back, acting as though nothing happened.",
+      "left": "{name} has left for good to start a new band, {band}."
+    }
   }
 }

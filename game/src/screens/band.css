@@ -141,3 +141,68 @@
 
 /* Tape labels (traits, tags): the tape-label style. Overrides the plain .chip in theme.css. */
 .chip { padding: var(--space-1) var(--space-3); font-weight: 700; font-size: var(--fs-tape); line-height: 1.2; letter-spacing: 0.04em; box-shadow: none; }
+
+/* g34: the sibling feud meter (design/g31 screens 01-04). Four blocks with the state names under them. */
+.feud-card {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--border);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+.feud-top { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); min-height: 24px; }
+.feud-label, .feud-cost { font-size: var(--fs-label); line-height: 1.3; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.feud-state { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-headline); line-height: 1; text-transform: uppercase; color: var(--ink); }
+.feud-state[data-state='2'] { color: var(--warn-text); }
+.feud-state[data-state='3'] { color: var(--accent-text); }
+.rm-meter { display: flex; gap: var(--space-1); }
+.rm-meter__seg { flex: 1; height: 14px; border: var(--border-thin); background: var(--paper); box-sizing: border-box; }
+.rm-meter__seg.on { background: var(--ink); }
+.rm-meter[data-state='2'] .rm-meter__seg.on { background: var(--warn); }
+.rm-meter--warn .rm-meter__seg.on, .rm-meter[data-state='3'] .rm-meter__seg.on { background: var(--accent-text); }
+.feud-names { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-1); }
+.feud-names span { font-size: var(--fs-label); line-height: 1.2; letter-spacing: 0.06em; text-transform: uppercase; text-align: center; color: var(--ink-soft); font-weight: 400; }
+.feud-names span.now { font-weight: 600; color: var(--ink); }
+.feud-names[data-state='2'] span.now { color: var(--warn-text); }
+.feud-names[data-state='3'] span.now { color: var(--accent-text); }
+.feud-feel { margin: 0; font-size: var(--fs-note); line-height: 1.35; color: var(--ink-soft); }
+.feud-talks { display: flex; align-items: center; gap: var(--space-2); }
+.feud-talks .feud-cost, .feud-talks .why { flex: 1; }
+.feud-tape { display: inline-block; padding: 2px var(--space-2); background: var(--tape); color: var(--tape-ink); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-tape); line-height: 1.2; letter-spacing: 0.04em; text-transform: uppercase; transform: rotate(-2deg); }
+.feud-tape--outline { background: var(--card); border: var(--border-thin); }
+.feud-tag { display: inline-block; padding: 2px var(--space-2); background: var(--ink); color: var(--paper); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-tape); line-height: 1.2; text-transform: uppercase; }
+
+/* The rail that joins the meter to the two siblings' cards (decoration only) */
+.sib-wrap { position: relative; margin-left: 26px; }
+.sib-rail { position: absolute; left: -16px; top: -12px; bottom: -12px; width: 3px; background: var(--ink); }
+.sib-wrap.last .sib-rail { bottom: auto; height: 37px; }
+.sib-tick { position: absolute; left: -16px; top: 22px; width: 16px; height: 3px; background: var(--ink); }
+
+/* A sibling who has stormed off: the locked-row look, no bars and no Manage */
+.rm-card--away { display: grid; gap: var(--space-2); padding: var(--space-3); border: 3px dashed var(--ink-soft); background: var(--paper-dark); }
+.away-story, .away-meaning { margin: 0; font-size: var(--fs-note); line-height: 1.35; color: var(--ink-soft); }
+.away-story { font-size: var(--fs-small); color: var(--ink); }
+.away-boxes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.away-box { display: grid; gap: 2px; padding: 6px var(--space-2); border: var(--border-thin); }
+.away-box span { font-size: var(--fs-label); line-height: 1.3; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.away-box strong { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-number); line-height: 1; text-transform: uppercase; }
+
+/* Compact version in the brief strip: 8 x 14 px blocks. Rows uses --warn-text, as --warn is too close to the tape. */
+.brief-feud { display: flex; align-items: center; gap: var(--space-1); flex: none; font-size: var(--fs-tape); }
+.brief-feud .rm-meter { gap: 2px; }
+.brief-feud .rm-meter__seg { flex: none; width: 8px; }
+.brief-feud .rm-meter[data-state='2'] .rm-meter__seg.on { background: var(--warn-text); }
+.brief-feud .feud-tape { font-size: var(--fs-label); padding: 0 var(--space-1); }
+
+/* The week summary's feud line */
+.feud-summary { display: grid; gap: var(--space-2); }
+.feud-summary-head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.feud-cross { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-section); line-height: 1; text-transform: uppercase; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .rm-meter__seg.newseg { animation: feud-fillin 0.3s ease-out; transform-origin: left; }
+}
+@keyframes feud-fillin { from { transform: scaleX(0); } }

@@ -16,6 +16,9 @@
   --card: #f6f1e3;
   --on-ink-muted: #cfc8b6;
   --accent-text: #c4260c;
+  /* g31: the Rows state of the sibling feud. --warn is for fills only; --warn-text for orange words and the compact meter. */
+  --warn: #f08a1c;
+  --warn-text: #a34a00;
   --scrim: rgba(17, 17, 17, 0.55);
   --brief-h: 34px;
   --border-thin: 2px solid var(--ink);

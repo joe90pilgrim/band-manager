@@ -14,6 +14,7 @@ import { venueById } from '../sim/gigs';
 import { rulesForState } from '../sim/difficulty';
 import type { WeekEvent, WeekSummary as Summary } from '../sim/events';
 import type { GameState } from '../state/types';
+import { FeudBlocks } from './Band';
 
 const t = en.frame.summary;
 const t2 = en.decisions;
@@ -140,6 +141,40 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
     moodLines.push(fmt(text, { name: e.memberId ? nameOf(e.memberId) : '' }));
   }
   if (moodLines.length > 0) cards.push({ id: 'mood', title: t.mood, body: <ul class="line-list">{moodLines.map((l, i) => <li key={i}>{l}</li>)}</ul> });
+
+  // g34: the sibling feud: crossing into a new state, storming off, coming back, leaving for good
+  const feud = of('feud');
+  if (feud.length > 0) {
+    const fs = en.feud.summary;
+    const stateName = (id: string): string => (en.feud.states as Record<string, string>)[id] ?? id;
+    const order = ['gettingOn', 'bickering', 'rows', 'edge'];
+    const pair = after.feud?.members ?? before.feud?.members ?? [];
+    const names = { a: nameOf(pair[0] ?? ''), b: nameOf(pair[1] ?? '') };
+    cards.push({
+      id: 'feud', title: fs.tag,
+      body: feud.map((e, i) => {
+        if (e.kind === 'cross') {
+          const worse = order.indexOf(e.toState) > order.indexOf(e.fromState);
+          const story = (worse ? fs.storyWorse : fs.storyBetter) as Record<string, string>;
+          return (
+            <div class="feud-summary" key={i}>
+              <div class="feud-summary-head">
+                <span class="feud-tag">{fs.tag}</span>
+                <p class="feud-cross">{fmt(fs.cross, { from: stateName(e.fromState), to: stateName(e.toState) })}</p>
+                <span class="feud-tape">{worse ? fs.worse : fs.better}</span>
+              </div>
+              {story[e.toState] && <p>{fmt(story[e.toState], names)}</p>}
+              <FeudBlocks state={order.indexOf(e.toState)} fresh={worse} label={en.feud.meterLabel} />
+            </div>
+          );
+        }
+        const line = e.kind === 'stormOff' ? fmt(fs.stormOff, { name: e.name ?? '', week: (e.untilWeek ?? sum.week) + 1 })
+          : e.kind === 'back' ? fmt(fs.back, { name: e.name ?? '' })
+          : fmt(fs.left, { name: e.name ?? '', band: textAt(e.bandKey ?? '') });
+        return <p class="feud-summary" key={i}>{line}</p>;
+      }),
+    });
+  }
 
   const objs = of('objective');
   if (objs.length > 0) {

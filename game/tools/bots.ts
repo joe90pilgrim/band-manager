@@ -1,6 +1,9 @@
 // bots.ts -- scripted players for the balance sweep (ticket g11).
 //
-// A bot plays Scenario 1 through the same pure sim functions the screens call (sim/band, sim/studio,
+// g24: a bot plays any level it is given (its venues, overrides, unlocked systems and objectives), and answers
+// the decision inbox with its own simple policy.
+//
+// A bot plays a level through the same pure sim functions the screens call (sim/band, sim/studio,
 // sim/labels, sim/release, sim/gigs) and the same Advance Week resolver. It never changes the rules and
 // never reaches into the state behind the sim's back: anything it does, a player could do with taps.
 //
@@ -9,40 +12,106 @@
 // they look after the band. The engine is deterministic: the same seed always gives the same run.
 
 import tuning from '../src/content/tuning.json';
-import scenario from '../src/content/scenarios/first-steps.json';
+import testLevel from '../test/fixtures/test-level.json';
+import testLevelText from '../test/fixtures/test-level.en.json';
 import { newGame } from '../src/state/store';
-import { rulesFor, rulesForState, tuningFor, startingCashFor, type Tunable } from '../src/sim/difficulty';
-import type { BandMember, BandRole, Difficulty, GameState, GenreStyle, StudioTier } from '../src/state/types';
+import { mergeTuning, rulesForLevel, tuningFor, startingCashFor, type LevelRules, type Tunable } from '../src/sim/difficulty';
+import { scenarioById, scenarioTextById } from '../src/content/scenarios';
+import type { ScenarioDefinition } from '../src/content/schema';
+import type { BandMember, BandRole, Decision, DecisionEffect, Difficulty, GameState, GenreStyle, ObjectiveProgress, StudioTier } from '../src/state/types';
 import { advanceWeek, type ObjectiveDef, type WeekContext, type WeekTuning } from '../src/sim/advanceWeek';
+import { checkObjectives } from '../src/sim/steps/checkObjectives';
+import { answerDecision } from '../src/sim/decisions';
 import { BAND_RULES, giftMember, hireMember, restMember, startBand, trainMember, type ActionResult } from '../src/sim/band';
 import {
   STUDIO_RULES, bestTake, bookSession, hitPotential, licenseSong, masterSession, openSession, originalHook,
   startOriginal, studioActionsAvailable, type StudioResult,
 } from '../src/sim/studio';
-import { openOffers, pitchRecording, respondPromo, signOffer, type LabelResult } from '../src/sim/labels';
+import { openOffers, pitchRecording, signOffer, type LabelResult } from '../src/sim/labels';
 import { isSelfRelease, releasePhase, scheduleRelease, weekOnSale } from '../src/sim/release';
 import { bookPromo, promoCost, type PromoResult } from '../src/sim/promo';
 import { attendanceFor, bookGig, leadSong, moneyFor, openVenues, styleBadge, type GigResult, type GigVenue } from '../src/sim/gigs';
 
-// ---- The game as the app starts it ----
+// ---- The level, and the game as the app starts it ----
 
-/** The Advance Week context, built exactly as App.tsx builds it. */
-export const weekContextFor = (difficulty: Difficulty = 'normal'): WeekContext => ({
-  tuning: tuningFor(tuning as Tunable & typeof tuning, difficulty).week as WeekTuning,
-  scenario: { turnLimitWeeks: scenario.turnLimitWeeks, objectives: scenario.objectives as ObjectiveDef[] },
-  rules: rulesFor(difficulty),
+export interface Level { scenario: ScenarioDefinition; text: Record<string, unknown> }
+
+/** Levels that only exist for testing (not in the campaign), by id. */
+const TEST_LEVELS: Record<string, Level> = {
+  'test-level': { scenario: testLevel as unknown as ScenarioDefinition, text: testLevelText },
+};
+
+/** A campaign level, or a test level, by id. Throws on an id nobody knows. */
+export function levelById(id: string): Level {
+  const scenario = scenarioById(id);
+  if (scenario) return { scenario, text: scenarioTextById(id) ?? {} };
+  const test = TEST_LEVELS[id];
+  if (test) return test;
+  throw new Error(`unknown level "${id}"`);
+}
+
+type Tuning = Tunable & typeof tuning;
+/** tuning.json with the level's overrides on top (before difficulty). */
+const levelTuning = (level: Level): Tuning => mergeTuning(tuning as Tuning, level.scenario.tuningOverrides ?? {});
+
+/** The Advance Week context, built as App.tsx builds it. */
+export const weekContextFor = (difficulty: Difficulty = 'normal', level: Level = levelById('first-steps')): WeekContext => ({
+  tuning: tuningFor(levelTuning(level), difficulty).week as WeekTuning,
+  scenario: { turnLimitWeeks: level.scenario.turnLimitWeeks, objectives: level.scenario.objectives as ObjectiveDef[] },
+  rules: rulesForLevel(level.scenario, level.text, difficulty),
 });
 export const WEEK_CONTEXT: WeekContext = weekContextFor('normal');
 
 /**
- * A fresh Scenario 1 game, as screens/Band.tsx startingGame makes it (that file is a screen, so it can't be
+ * A fresh game on a level, as screens/Band.tsx startingGame makes it (that file is a screen, so it can't be
  * loaded in Node). The band name is left out: it comes from its own stream and changes nothing else.
  */
-export function startingGame(seed: number, difficulty: Difficulty = 'normal'): GameState {
-  const base = newGame({ seed, scenarioId: scenario.id, bandName: 'Bot Band', style: 'rock', cash: startingCashFor(tuning, difficulty, scenario.startingCash), actionsPerHub: 0 });
-  const roster = { roles: scenario.startingRoster.roles, skillRange: scenario.startingRoster.skillRange as [number, number] };
-  const started = startBand({ ...base, actionsLeft: { ...tuning.week.actionsPerHub } }, roster, rulesFor(difficulty).band);
+export function startingGame(seed: number, difficulty: Difficulty = 'normal', level: Level = levelById('first-steps')): GameState {
+  const sc = level.scenario;
+  const base = newGame({ seed, scenarioId: sc.id, bandName: 'Bot Band', style: 'rock', cash: startingCashFor(levelTuning(level), difficulty, sc.startingCash), actionsPerHub: 0 });
+  const roster = { roles: sc.startingRoster.roles as BandRole[], skillRange: sc.startingRoster.skillRange };
+  const started = startBand({ ...base, actionsLeft: { ...tuning.week.actionsPerHub } }, roster, rulesForLevel(sc, level.text, difficulty).band);
   return difficulty === 'normal' ? started : { ...started, difficulty };
+}
+
+/** g24: the level's objectives boiled down to what a bot plays towards. */
+export interface Goals {
+  /** a cash objective: money counts for more when weighing up decisions */
+  cash: boolean;
+  /** keep the band together: look after the band, and count mood in every decision */
+  bandIntact: boolean;
+  /** singles that need to chart (CHART_HITS count); 1 for a single chart goal */
+  hits: number;
+}
+
+const flatten = (os: readonly ObjectiveDef[]): ObjectiveDef[] => os.flatMap((o) => (o.kind === 'ALL_OF' ? flatten(o.objectives) : [o]));
+
+export function goalsFor(objectives: readonly ObjectiveDef[]): Goals {
+  const all = flatten(objectives);
+  return {
+    cash: all.some((o) => o.kind === 'CASH_TARGET'),
+    bandIntact: all.some((o) => o.kind === 'BAND_INTACT'),
+    hits: Math.max(1, ...all.map((o) => (o.kind === 'CHART_HITS' ? o.count : 1))),
+  };
+}
+
+/** Everything about the level a bot needs while it plays. */
+interface Env {
+  rules: LevelRules;
+  tuning: Tuning;
+  turnLimitWeeks: number;
+  unlocked: Set<string>;
+  goals: Goals;
+}
+
+function envFor(level: Level, difficulty: Difficulty): Env {
+  return {
+    rules: rulesForLevel(level.scenario, level.text, difficulty),
+    tuning: levelTuning(level),
+    turnLimitWeeks: level.scenario.turnLimitWeeks,
+    unlocked: new Set(level.scenario.unlockedSystems),
+    goals: goalsFor(level.scenario.objectives as ObjectiveDef[]),
+  };
 }
 
 // ---- Policies ----
@@ -83,31 +152,31 @@ export interface Policy {
   /** g15: promo for its own self-released singles, with a spare Release action: none, local radio, radio or a
    *  YouTube video when the band is fed up (a video cheers them up), or always the video */
   promo: 'none' | 'radio' | 'radioOrVideo' | 'video';
-  /** g14: a label's promo stunt: always go along with it, or turn it down when the band is already unhappy */
-  labelPromo: 'accept' | 'unlessUnhappy';
+  /** g24: how it answers the decision inbox: the best expected outcome, the safest, the riskiest, or not at all */
+  decisions: 'best' | 'safest' | 'riskiest' | 'ignore';
 }
 
 export const POLICIES: Record<BotId, Policy> = {
   cautious: {
     bandSize: 3, hirePick: 'cheapest', maxWage: 140, maxEgo: 100, studio: 'garage', licence: 'never', label: 'never',
     gigTiers: ['pub'], clubsFromHype: Infinity, venuePick: 'bestFit', priceFactor: 1, gigsPerWeek: 2, reserveWeeks: 6, care: true, trainAbove: Infinity,
-    promo: 'radio', labelPromo: 'unlessUnhappy',
+    promo: 'radio', decisions: 'safest',
   },
   balanced: {
     bandSize: 4, hirePick: 'bestValue', maxWage: 180, maxEgo: 60, studio: 'indie', licence: 'whenBetter', label: 'preferMid',
     gigTiers: ['pub', 'club'], clubsFromHype: 15, venuePick: 'bestFit', priceFactor: 1, gigsPerWeek: 2, reserveWeeks: 3, care: true, trainAbove: 3500,
-    promo: 'radioOrVideo', labelPromo: 'unlessUnhappy',
+    promo: 'radioOrVideo', decisions: 'best',
   },
   reckless: {
     bandSize: 5, hirePick: 'bigEgo', maxWage: Infinity, maxEgo: 100, studio: 'pro', licence: 'priciest', label: 'biggestAdvance',
     gigTiers: ['club'], clubsFromHype: 0, venuePick: 'biggest', priceFactor: 1.6, gigsPerWeek: 2, reserveWeeks: 0, care: false, trainAbove: Infinity,
-    promo: 'video', labelPromo: 'accept',
+    promo: 'video', decisions: 'riskiest',
   },
   idle: {
     idle: true,
     bandSize: 0, hirePick: 'cheapest', maxWage: 0, maxEgo: 0, studio: 'garage', licence: 'never', label: 'never',
     gigTiers: [], clubsFromHype: Infinity, venuePick: 'bestFit', priceFactor: 1, gigsPerWeek: 0, reserveWeeks: 0, care: false, trainAbove: Infinity,
-    promo: 'none', labelPromo: 'accept',
+    promo: 'none', decisions: 'ignore',
   },
 };
 
@@ -119,12 +188,12 @@ type Result = ActionResult | StudioResult | LabelResult | GigResult | PromoResul
 /** Keep the new state if the action worked; a refused action changes nothing. */
 const take = (s: GameState, r: Result): GameState => (r.error ? s : r.state);
 
-const upkeep = (s: GameState): number =>
-  s.band.members.reduce((sum, m) => sum + m.weeklyWage, 0) + tuning.week.overheadsPerWeek;
+const upkeep = (s: GameState, e: Env): number =>
+  s.band.members.reduce((sum, m) => sum + m.weeklyWage, 0) + e.tuning.week.overheadsPerWeek;
 
-const canSpend = (s: GameState, p: Policy, cost: number): boolean => s.cash - cost >= upkeep(s) * p.reserveWeeks;
+const canSpend = (s: GameState, p: Policy, e: Env, cost: number): boolean => s.cash - cost >= upkeep(s, e) * p.reserveWeeks;
 
-const weeksLeft = (s: GameState): number => scenario.turnLimitWeeks - s.week + 1;
+const weeksLeft = (s: GameState, e: Env): number => e.turnLimitWeeks - s.week + 1;
 
 /** Song ids that already have a mastered recording. */
 const recordedSongs = (s: GameState): Set<string> => new Set(Object.values(s.recordingInfo ?? {}).map((i) => i.songId));
@@ -143,7 +212,8 @@ function guessHit(s: GameState, hook: number, songStyle: GenreStyle, tier: Studi
 
 // ---- Band: hiring and care ----
 
-function hire(s: GameState, p: Policy): GameState {
+function hire(s: GameState, p: Policy, e: Env): GameState {
+  if (!e.unlocked.has('hiring')) return s;
   const want = Math.max(p.bandSize, BAND_RULES.band.minMembers);
   let state = s;
   while (state.band.members.length < Math.min(want, BAND_RULES.band.maxMembers)) {
@@ -152,22 +222,23 @@ function hire(s: GameState, p: Policy): GameState {
     const desperate = state.band.members.length < BAND_RULES.band.minMembers;
     const pool = state.market.hirePool.filter((c) => !taken.has(c.role) && (desperate || (c.weeklyWage <= p.maxWage && c.ego <= p.maxEgo)));
     // after a hire, the wages still have to leave enough to live on for the cautious ones
-    const affordable = pool.filter((c) => p.reserveWeeks === 0 || state.cash - BAND_RULES.wages.hireFee >= (upkeep(state) + c.weeklyWage) * p.reserveWeeks);
+    const affordable = pool.filter((c) => p.reserveWeeks === 0 || state.cash - BAND_RULES.wages.hireFee >= (upkeep(state, e) + c.weeklyWage) * p.reserveWeeks);
     if (affordable.length === 0) break;
     const score = (c: BandMember): number =>
       p.hirePick === 'cheapest' ? -c.weeklyWage
         : p.hirePick === 'bigEgo' ? c.ego + c.starQuality
           : (c.skill + c.starQuality / 2) / c.weeklyWage;
     const pick = affordable.reduce((best, c) => (score(c) > score(best) ? c : best));
-    const next = take(state, hireMember(state, { candidateId: pick.id }, rulesForState(state).band));
+    const next = take(state, hireMember(state, { candidateId: pick.id }, e.rules.band));
     if (next === state) break;
     state = next;
   }
   return state;
 }
 
-function care(s: GameState, p: Policy): GameState {
-  if (!p.care) return s;
+function care(s: GameState, p: Policy, e: Env): GameState {
+  // a level that needs the band kept together gets looked after by every bot
+  if (!p.care && !e.goals.bandIntact) return s;
   let state = s;
   // the most worn-out first: a rest week brings mood and stamina back
   const tired = [...state.band.members]
@@ -177,21 +248,21 @@ function care(s: GameState, p: Policy): GameState {
     if (state.actionsLeft.band < 1) break;
     // never rest so many that the gigs can't go ahead
     if (state.band.members.filter((x) => x.resting).length >= 1) break;
-    state = take(state, restMember(state, { memberId: m.id }, rulesForState(state).band));
+    state = take(state, restMember(state, { memberId: m.id }, e.rules.band));
   }
   // a favourite gift for anyone still low, when it is cheap enough
   for (const m of state.band.members) {
     if (state.actionsLeft.band < 1 || m.resting || m.mood >= 45) continue;
     const gift = BAND_RULES.gifts.find((g) => g.id === m.favoriteGift);
-    if (!gift || gift.cost > 120 || !canSpend(state, p, gift.cost)) continue;
-    state = take(state, giftMember(state, { memberId: m.id, giftId: gift.id }, rulesForState(state).band));
+    if (!gift || gift.cost > 120 || !canSpend(state, p, e, gift.cost)) continue;
+    state = take(state, giftMember(state, { memberId: m.id, giftId: gift.id }, e.rules.band));
   }
   // spare cash and a spare action: train the weakest happy member
   if (state.cash > p.trainAbove && state.actionsLeft.band > 0) {
     const happy = state.band.members.filter((m) => !m.resting && m.mood >= 55 && m.stamina >= 50);
     if (happy.length > 0) {
       const weakest = happy.reduce((a, b) => (b.skill < a.skill ? b : a));
-      state = take(state, trainMember(state, { memberId: weakest.id }, rulesForState(state).band));
+      state = take(state, trainMember(state, { memberId: weakest.id }, e.rules.band));
     }
   }
   return state;
@@ -200,14 +271,15 @@ function care(s: GameState, p: Policy): GameState {
 // ---- Studio: songs and recording ----
 
 /** Is a new single needed soon? Nothing out, nothing waiting, and the last one is past its best. */
-function wantsNewSingle(s: GameState): boolean {
-  if (weeksLeft(s) < 3) return false;
+function wantsNewSingle(s: GameState, e: Env): boolean {
+  if (weeksLeft(s, e) < 3) return false;
   const unreleased = s.recordings.some((r) => !s.releases.some((x) => x.recordingIds.includes(r.id)));
   if (unreleased) return false;
   return s.releases.every((r) => releasePhase(r, s.week) === 'ended' || (releasePhase(r, s.week) === 'live' && weekOnSale(r, s.week) >= 3));
 }
 
-function songs(s: GameState, p: Policy): GameState {
+function songs(s: GameState, p: Policy, e: Env): GameState {
+  if (!e.unlocked.has('studio')) return s;
   let state = s;
   const recorded = recordedSongs(state);
   const fresh = state.songs.filter((x) => !recorded.has(x.id));
@@ -230,14 +302,14 @@ function songs(s: GameState, p: Policy): GameState {
         if (g > bar && (!pick || g > guessHit(state, pick.hookPotential, pick.style, p.studio))) pick = c;
       }
     }
-    if (pick && canSpend(state, p, pick.fee + STUDIO_RULES.tiers[p.studio].price)) {
+    if (pick && canSpend(state, p, e, pick.fee + STUDIO_RULES.tiers[p.studio].price)) {
       state = take(state, licenseSong(state, { songId: pick.id }));
     }
   }
 
   // record the best unrecorded song when a new single is wanted
   const price = STUDIO_RULES.tiers[p.studio].price;
-  if (wantsNewSingle(state) && !openSession(state) && studioActionsAvailable(state) > 0 && canSpend(state, p, price)) {
+  if (wantsNewSingle(state, e) && !openSession(state) && studioActionsAvailable(state) > 0 && canSpend(state, p, e, price)) {
     const nowRecorded = recordedSongs(state);
     const candidates = state.songs.filter((x) => !nowRecorded.has(x.id));
     if (candidates.length > 0) {
@@ -261,18 +333,15 @@ function songs(s: GameState, p: Policy): GameState {
 
 // ---- Release: labels and singles ----
 
-function release(s: GameState, p: Policy): GameState {
+function release(s: GameState, p: Policy, e: Env): GameState {
   let state = s;
-  // g14: the label's promo stunt this week (no answer counts as doing it)
-  if (state.promo && p.labelPromo === 'unlessUnhappy' && bandMood(state) < 45) {
-    state = take(state, respondPromo(state, { choice: 'refuse' }));
-  }
-  if (weeksLeft(state) < 2) return state;
+  if (weeksLeft(state, e) < 2) return state;
+  const labels = e.unlocked.has('label');
 
   // sign an offer that came back from last week's pitch
   const offers = openOffers(state);
-  if (offers.length > 0 && !state.labelDeal) {
-    const mid = offers.find((o) => tuning.labels[o.labelId as 'voltage']?.tier === 'mid');
+  if (labels && offers.length > 0 && !state.labelDeal) {
+    const mid = offers.find((o) => e.tuning.labels[o.labelId as 'voltage']?.tier === 'mid');
     const biggest = offers.reduce((a, b) => (b.advanceCash > a.advanceCash ? b : a));
     const pick = p.label === 'preferMid' ? mid ?? biggest : biggest;
     state = take(state, signOffer(state, { offerId: pick.id }));
@@ -289,7 +358,7 @@ function release(s: GameState, p: Policy): GameState {
   const pitched = (state.pitches ?? []).some((x) => x.recordingId === rec.id)
     || (state.offers ?? []).some((x) => x.recordingId === rec.id)
     || (state.rejections ?? []).some((x) => x.recordingId === rec.id);
-  if (p.label !== 'never' && !state.labelDeal && !pitched && weeksLeft(state) >= 4) {
+  if (labels && p.label !== 'never' && !state.labelDeal && !pitched && weeksLeft(state, e) >= 4) {
     return take(state, pitchRecording(state, { recordingId: rec.id }));
   }
   if ((state.pitches ?? []).some((x) => x.recordingId === rec.id)) return state;   // still waiting for answers
@@ -299,22 +368,23 @@ function release(s: GameState, p: Policy): GameState {
 
 // ---- Promo for self-released singles (g15) ----
 
-function promo(s: GameState, p: Policy): GameState {
+function promo(s: GameState, p: Policy, e: Env): GameState {
   if (p.promo === 'none' || s.actionsLeft.release < 1) return s;
   // the newest self-release still on sale (or about to be)
   const singles = s.releases.filter((r) => isSelfRelease(r) && releasePhase(r, s.week) !== 'ended');
   if (singles.length === 0) return s;
   const single = singles.reduce((a, b) => (b.releaseWeek > a.releaseWeek ? b : a));
   const kind = p.promo === 'video' || (p.promo === 'radioOrVideo' && bandMood(s) < 50) ? 'youtube' : 'radio';
-  if (!canSpend(s, p, promoCost(kind))) return s;
+  if (!canSpend(s, p, e, promoCost(kind))) return s;
   return take(s, bookPromo(s, { kind, releaseId: single.id }));
 }
 
 // ---- Gigs ----
 
-function gigs(s: GameState, p: Policy): GameState {
+function gigs(s: GameState, p: Policy, e: Env): GameState {
+  if (!e.unlocked.has('localGigs')) return s;
   let state = s;
-  const G = rulesForState(state).gigs;   // g13a: venue fees as the level sets them
+  const G = e.rules.gigs;   // g13a: venue fees as the level sets them
   const lead = leadSong(state);
   if (!lead) return state;
   const playing = state.band.members.filter((m) => !m.resting);
@@ -347,17 +417,98 @@ function gigs(s: GameState, p: Policy): GameState {
   return state;
 }
 
+// ---- Decisions (g24) ----
+//
+// Each choice is boiled down to what it does to cash, hype, the band's average mood and chemistry, one branch per
+// way its chances can fall. A branch is worth: hype + chemistry / 2 + cash / 100 (doubled on a cash goal), plus
+// mood at 10 a point when the band is unhappy (below 45) or the level needs it kept together. Reckless never
+// counts mood unless the level needs it. Balanced takes the best average, Cautious the best worst case, Reckless
+// the widest spread and then the best case, and Idle leaves the default.
+
+interface Branch { p: number; cash: number; hype: number; mood: number; chemistry: number }
+
+function branches(s: GameState, d: Decision, effects: readonly DecisionEffect[]): Branch[] {
+  let out: Branch[] = [{ p: 1, cash: 0, hype: 0, mood: 0, chemistry: 0 }];
+  const n = Math.max(1, s.band.members.length);
+  for (const e of effects) {
+    if (e.kind === 'chance') {
+      const yes = branches(s, d, e.then);
+      const no = branches(s, d, e.otherwise);
+      out = out.flatMap((b) => [
+        ...yes.map((y) => ({ p: b.p * e.chance * y.p, cash: b.cash + y.cash, hype: b.hype + y.hype, mood: b.mood + y.mood, chemistry: b.chemistry + y.chemistry })),
+        ...no.map((y) => ({ p: b.p * (1 - e.chance) * y.p, cash: b.cash + y.cash, hype: b.hype + y.hype, mood: b.mood + y.mood, chemistry: b.chemistry + y.chemistry })),
+      ]);
+      continue;
+    }
+    const add = (k: 'cash' | 'hype' | 'mood' | 'chemistry', v: number) => { out = out.map((b) => ({ ...b, [k]: b[k] + v })); };
+    switch (e.kind) {
+      case 'cash': add('cash', e.amount); break;
+      case 'hype': add('hype', e.amount); break;
+      case 'chemistry': add('chemistry', e.amount); break;
+      case 'mood': if (d.memberId !== undefined) add('mood', e.amount / n); break;
+      case 'moodAll': {
+        const each = s.band.members.map((m) => {
+          for (const [trait, v] of Object.entries(e.byTrait ?? {})) if (m.traits.includes(trait)) return v;
+          return e.amount;
+        });
+        add('mood', each.reduce((a, b) => a + b, 0) / n);
+        break;
+      }
+      case 'flag': break;
+    }
+  }
+  return out;
+}
+
+function pickChoice(s: GameState, d: Decision, p: Policy, e: Env): string | null {
+  if (p.decisions === 'ignore' || d.choices.length === 0) return null;
+  const moodMatters = e.goals.bandIntact || (p.decisions !== 'riskiest' && bandMood(s) < 45);
+  const worth = (b: Branch): number =>
+    b.hype + b.chemistry / 2 + (b.cash / 100) * (e.goals.cash ? 2 : 1) + (moodMatters ? b.mood * 10 : 0);
+  const score = (effects: readonly DecisionEffect[]): number => {
+    const bs = branches(s, d, effects);
+    const ws = bs.map(worth);
+    const mean = bs.reduce((t, b, i) => t + b.p * ws[i], 0);
+    const lo = Math.min(...ws);
+    const hi = Math.max(...ws);
+    // the riskiest: widest spread first, best case to break a tie
+    return p.decisions === 'best' ? mean : p.decisions === 'safest' ? lo : (hi - lo) * 1000 + hi;
+  };
+  // ties keep the default, then the first listed
+  let best = d.choices.find((c) => c.id === d.defaultChoice) ?? d.choices[0];
+  let bestScore = score(best.effects);
+  for (const c of d.choices) {
+    const v = score(c.effects);
+    if (v > bestScore) { best = c; bestScore = v; }
+  }
+  return best.id;
+}
+
+function answer(s: GameState, p: Policy, e: Env): GameState {
+  let state = s;
+  for (const d of state.decisions ?? []) {
+    if (d.answer !== undefined) continue;
+    const choice = pickChoice(state, d, p, e);
+    if (choice === null) continue;
+    const r = answerDecision(state, { id: d.id, choice });
+    if (!r.error) state = r.state;
+  }
+  return state;
+}
+
 // ---- One week, and one whole run ----
 
 /** Everything a bot does in one week, before it presses Advance Week. */
-export function botWeek(s: GameState, p: Policy): GameState {
+export function botWeek(s: GameState, p: Policy, e: Env): GameState {
   if (p.idle) return s;
-  let state = hire(s, p);
-  state = care(state, p);
-  state = songs(state, p);
-  state = release(state, p);
-  state = promo(state, p);
-  state = gigs(state, p);
+  let state = hire(s, p, e);
+  state = care(state, p, e);
+  state = songs(state, p, e);
+  // answered after the band is looked after, so the mood it sees is this week's
+  state = answer(state, p, e);
+  state = release(state, p, e);
+  state = promo(state, p, e);
+  state = gigs(state, p, e);
   return state;
 }
 
@@ -383,27 +534,39 @@ export interface RunResult {
   redWeeksBeforeTop20: number;
   /** the money card for week 4: gigs and sales less wages and overheads (null if the run ended sooner) */
   week4Net: number | null;
+  /** g24: every objective by id: main ones (and the parts of an ALL_OF) as the game judged them, side ones as they stood at the end */
+  objectives: Record<string, boolean>;
 }
 
-export function playRun(bot: BotId, seed: number, difficulty: Difficulty = 'normal'): RunResult {
+export function playRun(bot: BotId, seed: number, difficulty: Difficulty = 'normal', levelId = 'first-steps'): RunResult {
   const p = POLICIES[bot];
-  const ctx = weekContextFor(difficulty);
-  let s = startingGame(seed, difficulty);
+  const level = levelById(levelId);
+  const e = envFor(level, difficulty);
+  const ctx = weekContextFor(difficulty, level);
+  // side objectives aren't judged by the game; the bots measure them the same way, as they stand when the run ends
+  const side = ((level.scenario as { secondaryObjectives?: ObjectiveDef[] }).secondaryObjectives ?? []);
+  let sideProgress: Record<string, ObjectiveProgress> = {};
+  let s = startingGame(seed, difficulty, level);
   let firstTop20: number | null = null;
   let weeks = 0, redWeeks = 0, longestRed = 0, run = 0, weeksBeforeTop20 = 0, redWeeksBeforeTop20 = 0;
   let week4Net: number | null = null;
   while (!s.outcome) {
-    s = botWeek(s, p);
+    s = botWeek(s, p, e);
     const week = s.week;
+    const before = s;
     const { state, summary } = advanceWeek(s, ctx);
     s = state;
+    if (side.length > 0) {
+      const measured = checkObjectives({ ...s, objectives: {} }, { ...ctx, scenario: { ...ctx.scenario, objectives: side }, start: before, events: [] } as never);
+      sideProgress = measured.state.objectives;
+    }
     const net = summary.cashAfter - summary.cashBefore;
     const red = net < 0;
     weeks++;
     if (red) { redWeeks++; run++; longestRed = Math.max(longestRed, run); } else run = 0;
     if (firstTop20 === null) { weeksBeforeTop20++; if (red) redWeeksBeforeTop20++; }
     if (week === 4) week4Net = net;
-    if (firstTop20 === null && s.releases.some((r) => r.currentChartPos !== null && r.currentChartPos <= tuning.chart.top20)) firstTop20 = week;
+    if (firstTop20 === null && s.releases.some((r) => r.currentChartPos !== null && r.currentChartPos <= e.tuning.chart.top20)) firstTop20 = week;
   }
   const peaks = s.releases.map((r) => r.peakChartPos).filter((x): x is number => x !== null);
   return {
@@ -416,5 +579,6 @@ export function playRun(bot: BotId, seed: number, difficulty: Difficulty = 'norm
     firstTop20,
     singles: s.releases.length,
     weeks, redWeeks, longestRed, weeksBeforeTop20, redWeeksBeforeTop20, week4Net,
+    objectives: Object.fromEntries(Object.entries({ ...s.objectives, ...sideProgress }).map(([id, o]) => [id, o.done])),
   };
 }

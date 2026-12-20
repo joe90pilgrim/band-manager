@@ -7,8 +7,11 @@ import en from '../src/content/en.json';
 import tuning from '../src/content/tuning.json';
 import scenario from '../src/content/scenarios/first-steps.json';
 import scenarioText from '../src/content/scenarios/first-steps.en.json';
+import talent from '../src/content/scenarios/talent-show.json';
+import talentText from '../src/content/scenarios/talent-show.en.json';
 import { SCENARIOS, scenarioById } from '../src/content/scenarios';
 import { validateEn, validateTuning, validateScenario, validateScenarioText, FLAGS, SCORE_BANDS } from '../src/content/schema';
+import { rulesFor } from '../src/sim/difficulty';
 import { BAND_RULES, ROLES, allTraitIds } from '../src/sim/band';
 
 // Names from the original 2001 game must never appear in our text. Joe: add any you know of here.
@@ -38,7 +41,7 @@ describe('validators', () => {
   it('accept the scenario', () => expect(validateScenario(scenario)).toEqual([]));
   it('accept the level text file', () => expect(validateScenarioText(scenarioText)).toEqual([]));
   it('lists the levels in order and finds them by id', () => {
-    expect(SCENARIOS.map((s) => s.id)).toEqual(['first-steps']);
+    expect(SCENARIOS.map((s) => s.id)).toEqual(['first-steps', 'talent-show']);
     expect(scenarioById('first-steps')).toBe(SCENARIOS[0]);
     expect(scenarioById('nope')).toBeUndefined();
   });
@@ -79,6 +82,45 @@ describe('scenario 1', () => {
     const words = (lookup(scenarioText, scenario.briefingKey) as string).split(/\s+/).length;
     expect(words).toBeGreaterThan(90);
     expect(words).toBeLessThan(150);
+  });
+});
+
+describe('scenario 2: Talent Show', () => {
+  it('is valid and has the agreed setup', () => {
+    expect(validateScenario(talent)).toEqual([]);
+    expect(validateScenarioText(talentText)).toEqual([]);
+    expect(scenarioById('talent-show')).toBe(SCENARIOS[1]);
+    expect(talent.startingRoster.size).toBe(4);
+    expect(talent.startingHype).toBe(70);
+    expect(talent.turnLimitWeeks).toBe(16);
+    expect(talent.startingCash).toBeGreaterThan(scenario.startingCash);
+    expect(talent.objectives).toEqual([{ id: 'two-top-tens', kind: 'CHART_HITS', count: 2, target: 10 }]);
+  });
+  it('points only at text keys that exist', () => {
+    const keys = [talent.titleKey, talent.patronKey, talent.briefingKey, talent.winKey, ...Object.values(talent.loseKeys)];
+    for (const k of keys) expect(typeof lookup(talentText, k), k).toBe('string');
+  });
+  it('has a word for every own venue, and every other venue exists in tuning.json', () => {
+    const own = talent.venues.filter((v) => typeof v !== 'string') as { id: string }[];
+    for (const v of own) expect(talentText.venues.some((w) => w.id === v.id), v.id).toBe(true);
+    for (const v of talent.venues) if (typeof v === 'string') expect(tuning.venues.some((t) => t.id === v), v).toBe(true);
+    expect(talent.venues.length).toBe(7);
+  });
+  it('has a rules set that builds, with every venue named', () => {
+    const rules = rulesFor('talent-show', 'normal');
+    expect(rules.gigs.venues.length).toBe(7);
+    for (const v of rules.gigs.venues) expect(v.blurb.length, v.id).toBeGreaterThan(0);
+  });
+  it('has 10 to 12 gossip lines with the {name} gap, and short member lines', () => {
+    expect(talentText.gossip.length).toBeGreaterThanOrEqual(10);
+    expect(talentText.gossip.length).toBeLessThanOrEqual(12);
+    for (const g of talentText.gossip) expect(g.text).toContain('{name}');
+    for (const b of talentText.members.bios) expect(b.text.length, b.id).toBeLessThanOrEqual(110);
+    for (const q of talentText.members.quotes) for (const v of [q.happy, q.neutral, q.fedUp]) expect(v.length, q.id).toBeLessThanOrEqual(70);
+  });
+  it('keeps the banned words out', () => {
+    const text = strings(talentText).join('\n').toLowerCase();
+    for (const w of BANNED) expect(text.includes(w), w).toBe(false);
   });
 });
 

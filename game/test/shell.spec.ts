@@ -20,7 +20,7 @@ test('shell: 4 tabs, switching, no errors, no horizontal scroll', async ({ page 
     expect(box.height).toBeGreaterThanOrEqual(44);
     expect(box.width).toBeGreaterThanOrEqual(44);
   }
-  const btn = (await page.getByRole('button', { name: 'Open objectives' }).boundingBox())!;
+  const btn = (await page.getByRole('button', { name: 'End week' }).boundingBox())!;
   expect(btn.height).toBeGreaterThanOrEqual(44);
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

@@ -5,7 +5,7 @@ import { startGame, advanceWeek } from './helpers';
 async function playWeekAndPreview(page: Page): Promise<void> {
   await startGame(page);
   await advanceWeek(page);
-  await expect(page.getByRole('button', { name: 'Advance week' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'End week' })).toBeVisible();
 
   await page.getByRole('tab', { name: 'Studio' }).click();
   await page.getByRole('button', { name: 'Song catalogue' }).click();

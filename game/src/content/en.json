@@ -8,7 +8,35 @@
     "hype": "Hype",
     "chart": "Chart",
     "objectives": "Goals",
-    "objectivesLabel": "Open objectives"
+    "objectivesLabel": "Open objectives",
+    "menu": "Menu",
+    "endWeek": "End week"
+  },
+  "brief": {
+    "line": "Brief: {label}",
+    "progress": "{pct}%",
+    "best": "best #{n}",
+    "actionsLeft": "{n} actions left",
+    "actionOne": "1 action left",
+    "actionsNone": "No actions left"
+  },
+  "slip": {
+    "dismiss": "Dismiss",
+    "undo": "Undo",
+    "verbs": {
+      "booked": "Booked",
+      "bought": "Bought",
+      "recorded": "Recorded",
+      "hired": "Hired",
+      "fired": "Fired",
+      "pitched": "Pitched",
+      "released": "Released"
+    }
+  },
+  "plan": {
+    "heading": "This week's plan",
+    "gig": "Gig at {venue}, week {week}",
+    "studio": "Studio: {title}, {tier}"
   },
   "tabs": {
     "band": "Band",
@@ -2307,12 +2335,12 @@
       "extra": "And don't run out of money."
     },
     "advance": {
-      "button": "Advance week",
-      "confirmTitle": "Advance the week?",
+      "button": "End week",
+      "confirmTitle": "End week {week}?",
       "unused": "You still have {n} actions unused. Once the week is over they're gone.",
       "unusedOne": "You still have 1 action unused. Once the week is over it's gone.",
       "keep": "Not yet",
-      "go": "Advance anyway"
+      "go": "End it anyway"
     },
     "summary": {
       "title": "Week {week} in review",

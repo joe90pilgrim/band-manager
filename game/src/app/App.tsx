@@ -8,7 +8,11 @@ import tuning from '../content/tuning.json';
 import { scenarioById, FIRST_SCENARIO } from '../content/scenarios';
 import { StatusBar } from './StatusBar';
 import { TabBar, visibleTabs, type TabId } from './TabBar';
-import { Band, Sheet, defaultStore, startingGame } from '../screens/Band';
+import { Band, defaultStore, startingGame } from '../screens/Band';
+import { Sheet } from '../components/Sheet';
+import { BriefStrip } from '../components/BriefStrip';
+import { ResultSlip } from '../components/ResultSlip';
+import type { ObjectiveShape } from '../components/objectives';
 import { Studio } from '../screens/Studio';
 import { Release } from '../screens/Release';
 import { Gigs } from '../screens/Gigs';
@@ -212,18 +216,18 @@ export function App() {
   const Screen = SCREENS[tab];
   return (
     <div class="shell" data-seed={seed || undefined}>
-      <StatusBar state={state} />
+      <StatusBar state={state} turnLimit={scenarioOf(state).turnLimitWeeks} onMenu={() => setMenu('menu')} onEndWeek={startAdvance} />
+      <BriefStrip state={state} actionsLeft={unused}
+        objectives={scenarioOf(state).objectives as ObjectiveShape[]}
+        secondary={((scenarioOf(state) as { secondaryObjectives?: ObjectiveShape[] }).secondaryObjectives ?? [])} />
       <main class="screen" role="tabpanel">
         <Screen />
       </main>
-      <div class="advance-bar">
-        <button type="button" class="btn menu-btn" onClick={() => setMenu('menu')}>{en.frame.title.menu}</button>
-        <button type="button" class="stamp-btn" onClick={startAdvance}>{en.frame.advance.button}</button>
-      </div>
+      <ResultSlip store={store} />
       <TabBar active={tab} unlocked={scenarioOf(state).unlockedSystems} onSelect={setTab} />
 
       {confirming && (
-        <Sheet title={en.frame.advance.confirmTitle} onClose={() => setConfirming(false)}>
+        <Sheet title={fmt(en.frame.advance.confirmTitle, { week: state.week })} onClose={() => setConfirming(false)}>
           <p>{unused === 1 ? en.frame.advance.unusedOne : fmt(en.frame.advance.unused, { n: unused })}</p>
           <div class="frame-actions">
             <button type="button" class="btn" onClick={() => setConfirming(false)}>{en.frame.advance.keep}</button>

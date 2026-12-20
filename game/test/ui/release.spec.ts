@@ -149,8 +149,8 @@ test('release: push a self-released single with a video and a radio session', as
   expect(overflow).toBeLessThanOrEqual(0);
 
   // The result is in the summary
-  await page.getByRole('button', { name: 'Advance week' }).click();
-  const anyway = page.getByRole('button', { name: 'Advance anyway' });
+  await page.getByRole('button', { name: 'End week' }).click();
+  const anyway = page.getByRole('button', { name: 'End it anyway' });
   if (await anyway.isVisible().catch(() => false)) await anyway.click();
   await expect(page.getByRole('heading', { name: /in review$/ })).toBeVisible();
   const seen: string[] = [];

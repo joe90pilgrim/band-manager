@@ -11,9 +11,9 @@ const noSideScroll = async (page: Page) =>
 
 /** Advance Week, taking a screenshot of each summary card, and land back in the game (or on the ending). */
 async function advanceWithShots(page: Page, label: string) {
-  await page.getByRole('button', { name: 'Advance week' }).click();
+  await page.getByRole('button', { name: 'End week' }).click();
   await shot(page, `${label}-confirm`);
-  await page.getByRole('button', { name: 'Advance anyway' }).click();
+  await page.getByRole('button', { name: 'End it anyway' }).click();
   await expect(page.getByRole('heading', { name: /in review$/ })).toBeVisible();
   await noSideScroll(page);
   let n = 1;
@@ -32,7 +32,8 @@ async function bookFirstGig(page: Page) {
   await page.getByRole('tab', { name: 'Gigs' }).click();
   const first = page.locator('article.venue-card').first();
   await first.getByRole('button', { name: /^Book / }).click();
-  await expect(page.getByRole('status')).toContainText('Booked');
+  await expect(page.locator('.result-slip')).toContainText('Booked');
+  await expect(page.getByRole('region', { name: "This week's plan" })).toBeVisible();
 }
 
 test('flow: title to briefing to three weeks to save, reload, continue and a loss', async ({ page }) => {
@@ -60,7 +61,7 @@ test('flow: title to briefing to three weeks to save, reload, continue and a los
   await shot(page, '2-briefing');
   await page.getByRole('button', { name: 'Start the band' }).click();
 
-  // The game: status bar, objectives drawer, big Advance week button
+  // The game: status bar, objectives drawer, big End week button
   const status = page.locator('header.status-bar');
   await expect(status).toContainText('1/24');
   await page.getByRole('button', { name: 'Open objectives' }).click();
@@ -70,8 +71,9 @@ test('flow: title to briefing to three weeks to save, reload, continue and a los
   await expect(drawer.getByRole('progressbar').first()).toHaveAttribute('aria-valuenow', '0');
   await shot(page, '3-objectives');
   await drawer.getByRole('button', { name: 'Close' }).click();
-  const advanceBox = (await page.getByRole('button', { name: 'Advance week' }).boundingBox())!;
+  const advanceBox = (await page.getByRole('button', { name: 'End week' }).boundingBox())!;
   expect(advanceBox.height).toBeGreaterThanOrEqual(44);
+  await expect(page.locator('header.status-bar').getByRole('button', { name: 'End week' })).toBeVisible();
   await shot(page, '4-game');
 
   // Week 1: buy a song and book a gig. Advance, and keep Not yet working on the confirmation first.
@@ -80,8 +82,8 @@ test('flow: title to briefing to three weeks to save, reload, continue and a los
   await page.getByRole('dialog', { name: 'Song catalogue' }).getByRole('button', { name: /^Buy / }).first().click();
   await page.getByRole('button', { name: 'Close' }).click();
   await bookFirstGig(page);
-  await page.getByRole('button', { name: 'Advance week' }).click();
-  await expect(page.getByRole('dialog', { name: 'Advance the week?' })).toContainText('unused');
+  await page.getByRole('button', { name: 'End week' }).click();
+  await expect(page.getByRole('dialog', { name: 'End week 1?' })).toContainText('unused');
   await page.getByRole('button', { name: 'Not yet' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await advanceWithShots(page, 'week1');
@@ -167,8 +169,8 @@ test('flow: title to briefing to three weeks to save, reload, continue and a los
 test('flow: reduced motion turns the card stack into a list', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await startGame(page);
-  await page.getByRole('button', { name: 'Advance week' }).click();
-  await page.getByRole('button', { name: 'Advance anyway' }).click();
+  await page.getByRole('button', { name: 'End week' }).click();
+  await page.getByRole('button', { name: 'End it anyway' }).click();
   await expect(page.locator('article.zine-card').first()).toBeVisible();
   expect(await page.locator('article.zine-card').count()).toBeGreaterThanOrEqual(2);
   await expect(page.getByRole('button', { name: 'Next card' })).toHaveCount(0);

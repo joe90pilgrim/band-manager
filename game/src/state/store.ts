@@ -144,7 +144,23 @@ export const applyActions = (s: GameState, calls: readonly ActionCall[]): GameSt
 
 // ---- The store ----
 
+/** What the last action did, for the result slip. UI state only: never saved, never read by the sim. */
+export interface LastResult {
+  /** counts up, so a second action replaces the first and restarts the slip's timer */
+  id: number;
+  verb: string;
+  detail: string;
+  /** present only where the action can be undone this week */
+  undo?: () => void;
+}
+
 export interface Store {
+  /** The last action's result, or null. */
+  readonly result: ReadonlySignal<LastResult | null>;
+  /** Shows a result slip. Replaces any slip already showing. */
+  announce(r: { verb: string; detail: string; undo?: () => void }): void;
+  /** Hides the slip, but only if it is still the one with this id (so a late timer can't hide a newer slip). */
+  dismissResult(id?: number): void;
   /** The state as a Preact signal, so components that read `.value` re-render on change. */
   readonly state: ReadonlySignal<GameState>;
   get(): GameState;
@@ -162,8 +178,13 @@ export interface StoreOptions {
 
 export function createStore(initial: GameState, opts: StoreOptions = {}): Store {
   const state = signal(initial);
+  const result = signal<LastResult | null>(null);
+  let slips = 0;
   return {
     state,
+    result,
+    announce(r) { result.value = { ...r, id: ++slips }; },
+    dismissResult(id) { if (id === undefined || result.peek()?.id === id) result.value = null; },
     get: () => state.peek(),
     subscribe(fn) {
       let first = true;   // a signal calls back at once with the current value; callers only want changes
@@ -182,6 +203,7 @@ export function createStore(initial: GameState, opts: StoreOptions = {}): Store 
       return after;
     },
     replace(s) {
+      result.value = null;   // a loaded or new game starts with no slip
       state.value = s;
     },
   };

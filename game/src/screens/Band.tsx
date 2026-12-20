@@ -50,7 +50,7 @@ export function startingGame(seed: number = DEV_SEED, options: { name?: string; 
     seed, scenarioId: scenario.id, bandName, style: 'rock', cash: startingCashFor(tuning, difficulty, scenario.startingCash), actionsPerHub: 0,
   });
   const roster = { roles: scenario.startingRoster.roles, skillRange: scenario.startingRoster.skillRange as [number, number] };
-  const started = startBand({ ...base, actionsLeft: { ...tuning.week.actionsPerHub } }, roster, rulesFor(difficulty).band);
+  const started = startBand({ ...base, actionsLeft: { ...tuning.week.actionsPerHub } }, roster, rulesFor(scenario.id, difficulty).band);
   // Normal is stored as "no difficulty" so a Normal game is byte-for-byte the game it always was.
   return difficulty === 'normal' ? started : { ...started, difficulty };
 }

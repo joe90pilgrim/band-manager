@@ -27,6 +27,11 @@ export interface ScenarioDefinition {
   turnLimitWeeks: number;
   startingRoster: { size: number; roles: string[]; skillRange: [number, number]; lockedMembers: string[] };
   unlockedSystems: string[];
+  /** Venues this level uses: an id from tuning.json, or a full venue of its own (words in the level's text file). */
+  venues: (string | Record<string, unknown>)[];
+  /** A partial copy of tuning.json, deep-merged over it (arrays replace). */
+  tuningOverrides: Record<string, unknown>;
+  startingHype: number;
   /** Winning any one of these wins the run (what the week resolver reads). */
   objectives: ScenarioObjective[];
   /** Shown to the player but never end the run; failing them is a loss elsewhere (bankruptcy). */
@@ -36,7 +41,6 @@ export interface ScenarioDefinition {
 // ---- en.json (only the parts g04 adds) ----
 
 export interface EnContent {
-  scenarios: Record<string, Record<string, string>>;
   names: {
     band: { patterns: string[]; a: string[]; b: string[] };
     musician: { pattern: string; first: string[]; nick: string[] };
@@ -144,8 +148,28 @@ export function validateScenario(x: unknown): Problems {
     if (!Array.isArray(r.lockedMembers)) p.push('startingRoster.lockedMembers: expected a list');
   } else p.push('startingRoster: missing');
   strList(p, 'unlockedSystems', x.unlockedSystems);
+  num(p, 'startingHype', x.startingHype, 0, 100);
+  if (!isObj(x.tuningOverrides)) p.push('tuningOverrides: expected an object');
+  if (arr(p, 'venues', x.venues, 1)) x.venues.forEach((v, i) => {
+    if (typeof v === 'string') return;
+    if (!isObj(v)) return void p.push(`venues[${i}]: expected an id or a venue`);
+    str(p, `venues[${i}].id`, v.id);
+    for (const k of ['capacity', 'baseFee']) num(p, `venues[${i}].${k}`, v[k], 0);
+  });
   if (arr(p, 'objectives', x.objectives)) x.objectives.forEach((o, i) => objective(p, `objectives[${i}]`, o));
   if (arr(p, 'secondaryObjectives', x.secondaryObjectives, 0)) x.secondaryObjectives.forEach((o, i) => objective(p, `secondaryObjectives[${i}]`, o));
+  return p;
+}
+
+/** A level's own text file: { scenarios: { <camelId>: { key: string } }, venues?: [{ id, name, blurb }] }. */
+export function validateScenarioText(x: unknown): Problems {
+  const p: Problems = [];
+  if (!isObj(x) || !isObj(x.scenarios)) return ['scenario text: scenarios missing'];
+  for (const [sid, s] of Object.entries(x.scenarios)) {
+    if (!isObj(s)) p.push(`scenarios.${sid}: not an object`);
+    else for (const [k, v] of Object.entries(s)) str(p, `scenarios.${sid}.${k}`, v);
+  }
+  if (x.venues !== undefined && arr(p, 'venues', x.venues, 0)) x.venues.forEach((v, i) => { if (!isObj(v)) p.push(`venues[${i}]: not an object`); else for (const f of ['id', 'name', 'blurb']) str(p, `venues[${i}].${f}`, v[f]); });
   return p;
 }
 
@@ -153,8 +177,6 @@ export function validateEn(x: unknown): Problems {
   const p: Problems = [];
   if (!isObj(x)) return ['en: not an object'];
   const e = x as unknown as EnContent;
-  if (!isObj(e.scenarios)) p.push('scenarios: missing');
-  else for (const [sid, s] of Object.entries(e.scenarios)) for (const [k, v] of Object.entries(s)) str(p, `scenarios.${sid}.${k}`, v);
   const n = e.names;
   if (isObj(n) && isObj(n.band) && isObj(n.musician)) {
     strList(p, 'names.band.patterns', n.band.patterns); strList(p, 'names.band.a', n.band.a, 10); strList(p, 'names.band.b', n.band.b, 10);

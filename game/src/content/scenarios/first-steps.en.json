@@ -1,0 +1,13 @@
+{
+  "scenarios": {
+    "firstSteps": {
+      "title": "First Steps",
+      "patron": "Derek Plumley, landlord of The Sticky Anchor",
+      "briefing": "Derek Plumley owns The Sticky Anchor, a pub with a leaking roof and a licence he's rather nervous about. Trade is dreadful and he has decided that a famous band is cheaper than a plumber. He's handing you five thousand pounds' worth of his pension, three musicians who owe him money, and twenty-four weeks. Hire, rehearse, license a song, get it recorded and persuade a label that you're a sound investment. Land a single in the Top 20 and Derek will call you a genius. Run out of cash and he'll call his solicitor, then his brother-in-law.",
+      "win": "Top 20! Derek has framed the chart printout and hung it above the pool table, next to the health inspection. Your name is now 'that bloke from the telly', which is more than anyone expected.",
+      "loseBankrupt": "The money's gone. Derek says he 'wasn't angry, just disappointed', and then he was angry. The band is now playing weddings to pay him back.",
+      "loseTimeout": "Twenty-four weeks, and no Top 20. Derek has turned the stage back into a quiz corner. The drummer took the cymbals as 'severance'.",
+      "loseBandCollapse": "There aren't enough of you left to call a band. A trio became a duo became an argument. Derek has put the karaoke machine back out."
+    }
+  }
+}

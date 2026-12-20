@@ -1,5 +1,4 @@
 import en from '../content/en.json';
-import tuning from '../content/tuning.json';
 
 export type TabId = 'band' | 'studio' | 'release' | 'gigs' | 'prFixer';
 
@@ -11,14 +10,15 @@ const ALL_TABS: { id: TabId; label: string; system?: 'prFixer' }[] = [
   { id: 'prFixer', label: en.tabs.prFixer, system: 'prFixer' },
 ];
 
-export function visibleTabs(unlocked: Record<string, boolean> = tuning.unlockedSystems) {
-  return ALL_TABS.filter((t) => !t.system || unlocked[t.system]);
+/** The tabs a level shows: the four always-on tabs, plus a system tab only if the level unlocks it. */
+export function visibleTabs(unlocked: readonly string[]) {
+  return ALL_TABS.filter((t) => !t.system || unlocked.includes(t.system));
 }
 
-export function TabBar({ active, onSelect }: { active: TabId; onSelect: (id: TabId) => void }) {
+export function TabBar({ active, unlocked, onSelect }: { active: TabId; unlocked: readonly string[]; onSelect: (id: TabId) => void }) {
   return (
     <nav class="tab-bar" role="tablist" aria-label={en.tabs.navLabel}>
-      {visibleTabs().map((t) => (
+      {visibleTabs(unlocked).map((t) => (
         <button
           key={t.id}
           class="tab"

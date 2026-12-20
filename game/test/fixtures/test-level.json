@@ -1,0 +1,78 @@
+{
+  "id": "test-level",
+  "titleKey": "scenarios.firstSteps.title",
+  "patronKey": "scenarios.firstSteps.patron",
+  "briefingKey": "scenarios.firstSteps.briefing",
+  "winKey": "scenarios.firstSteps.win",
+  "loseKeys": {
+    "bankrupt": "scenarios.firstSteps.loseBankrupt",
+    "timeout": "scenarios.firstSteps.loseTimeout",
+    "bandCollapse": "scenarios.firstSteps.loseBandCollapse"
+  },
+  "startingCash": 5000,
+  "turnLimitWeeks": 24,
+  "startingRoster": {
+    "size": 3,
+    "roles": [
+      "vocals",
+      "guitar",
+      "drums"
+    ],
+    "skillRange": [
+      15,
+      35
+    ],
+    "lockedMembers": []
+  },
+  "unlockedSystems": [
+    "hiring",
+    "studio",
+    "label",
+    "localGigs",
+    "chart",
+    "prFixer"
+  ],
+  "startingHype": 10,
+  "venues": [
+    "dog-and-bucket",
+    "last-orders",
+    {
+      "id": "test-barn",
+      "tier": "pub",
+      "capacity": 333,
+      "demand": 0.15,
+      "baseFee": 400,
+      "ticketSplit": 0.6,
+      "openness": 0.95,
+      "crowdStyleWeights": {
+        "rock": 0.3,
+        "pop": 0.3,
+        "punk": 0.2,
+        "indie": 0.1,
+        "metal": 0.1
+      }
+    }
+  ],
+  "tuningOverrides": {
+    "week": {
+      "overheadsPerWeek": 99
+    },
+    "chart": {
+      "unitsPerHypePoint": 7
+    }
+  },
+  "objectives": [
+    {
+      "id": "top20",
+      "kind": "CHART_PEAK",
+      "target": 20
+    }
+  ],
+  "secondaryObjectives": [
+    {
+      "id": "stay-solvent",
+      "kind": "CASH_TARGET",
+      "target": 0
+    }
+  ]
+}

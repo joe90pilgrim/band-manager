@@ -371,10 +371,10 @@ describe('difficulty (g13a)', () => {
     const copies = (ctx: WeekContext): number =>
       advanceWeek(s, ctx).summary.events.filter((e): e is SaleEvent => e.type === 'sale').reduce((n, e) => n + e.copies, 0);
     const normal = copies(WEEK);
-    expect(copies({ ...WEEK, rules: rulesFor('normal') })).toBe(normal);
-    expect(rulesFor('easy').chart.unitsPerHypePoint).toBe(Math.round(tuning.chart.unitsPerHypePoint * tuning.difficulty.easy.salesUnits));
-    expect(rulesFor('hard').chart.unitsPerHypePoint).toBe(Math.round(tuning.chart.unitsPerHypePoint * tuning.difficulty.hard.salesUnits));
-    expect(copies({ ...WEEK, rules: rulesFor('easy') })).toBeGreaterThan(normal);
-    expect(copies({ ...WEEK, rules: rulesFor('hard') })).toBeLessThan(normal);
+    expect(copies({ ...WEEK, rules: rulesFor('first-steps', 'normal') })).toBe(normal);
+    expect(rulesFor('first-steps', 'easy').chart.unitsPerHypePoint).toBe(Math.round(tuning.chart.unitsPerHypePoint * tuning.difficulty.easy.salesUnits));
+    expect(rulesFor('first-steps', 'hard').chart.unitsPerHypePoint).toBe(Math.round(tuning.chart.unitsPerHypePoint * tuning.difficulty.hard.salesUnits));
+    expect(copies({ ...WEEK, rules: rulesFor('first-steps', 'easy') })).toBeGreaterThan(normal);
+    expect(copies({ ...WEEK, rules: rulesFor('first-steps', 'hard') })).toBeLessThan(normal);
   });
 });

@@ -312,9 +312,9 @@ describe('Advance Week', () => {
   it('g13a: a gig pays the venue fee the level sets, and the Gigs tab forecast agrees', () => {
     const s = game(70, 'rock', {});
     const pay = (level: 'easy' | 'normal' | 'hard') => {
-      const rules = rulesFor(level).gigs;
+      const rules = rulesFor('first-steps', level).gigs;
       const booked = bookGig(s, { venueId: 'cellar-door', price: 7 }, rules).state;
-      const ctx: WeekContext = level === 'normal' ? WEEK : { ...WEEK, rules: rulesFor(level) };
+      const ctx: WeekContext = level === 'normal' ? WEEK : { ...WEEK, rules: rulesFor('first-steps', level) };
       const { state } = advanceWeek(booked, ctx);
       const fee = venueById(rules, 'cellar-door')!.baseFee;
       return { net: state.cash - booked.cash, fee, forecastFee: forecast(s, venueById(rules, 'cellar-door')!, 7, rules) };

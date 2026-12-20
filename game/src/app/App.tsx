@@ -5,7 +5,7 @@ import { useEffect, useState } from 'preact/hooks';
 import en from '../content/en.json';
 import credits from '../content/credits.json';
 import tuning from '../content/tuning.json';
-import scenario from '../content/scenarios/first-steps.json';
+import { scenarioById, FIRST_SCENARIO } from '../content/scenarios';
 import { StatusBar } from './StatusBar';
 import { TabBar, visibleTabs, type TabId } from './TabBar';
 import { Band, Sheet, defaultStore, startingGame } from '../screens/Band';
@@ -15,7 +15,7 @@ import { Gigs } from '../screens/Gigs';
 import { PrFixer } from '../screens/PrFixer';
 import { Briefing } from '../screens/Briefing';
 import { NewGame } from '../screens/NewGame';
-import { tuningFor, difficultyOf, rulesFor, type Tunable } from '../sim/difficulty';
+import { tuningFor, mergeTuning, difficultyOf, rulesFor, type Tunable } from '../sim/difficulty';
 import { WeekSummary } from '../screens/WeekSummary';
 import { Ending } from '../screens/Ending';
 import { Saves } from '../screens/Saves';
@@ -34,12 +34,19 @@ const SCREENS: Record<TabId, () => preact.JSX.Element> = {
   prFixer: PrFixer,
 };
 
-/** The week's context for a game: the tuning is adjusted for that game's difficulty (Normal is untouched). */
-const weekContextFor = (s: GameState): WeekContext => ({
-  tuning: tuningFor(tuning as Tunable & typeof tuning, difficultyOf(s)).week as WeekTuning,
+/** The level a game is on. An id nobody knows (an old save) plays as the first level. */
+const scenarioOf = (s: GameState) => scenarioById(s.scenarioId) ?? FIRST_SCENARIO;
+
+/** The week's context for a game: the level's overrides, then that game's difficulty (Normal is untouched). */
+const weekContextFor = (s: GameState): WeekContext => {
+  const scenario = scenarioOf(s);
+  const rules = rulesFor(scenario.id, difficultyOf(s));
+  return {
+  tuning: tuningFor(mergeTuning(tuning as Tunable & typeof tuning, scenario.tuningOverrides), difficultyOf(s)).week as WeekTuning,
   scenario: { turnLimitWeeks: scenario.turnLimitWeeks, objectives: scenario.objectives as ObjectiveDef[] },
-  rules: rulesFor(difficultyOf(s)),
-});
+  rules,
+  };
+};
 
 const store = defaultStore;
 
@@ -61,7 +68,7 @@ interface Review { summary: Summary; before: GameState }
 
 /** Actions the player could still spend this week, on the tabs they can see. */
 function unusedActions(s: GameState): number {
-  return visibleTabs().reduce((n, t) => n + (s.actionsLeft[t.id] ?? 0), 0);
+  return visibleTabs(scenarioOf(s).unlockedSystems).reduce((n, t) => n + (s.actionsLeft[t.id] ?? 0), 0);
 }
 
 function Title(props: { canContinue: boolean; onContinue: () => void; onNew: () => void; onLoad: () => void; onCredits: () => void }) {
@@ -213,7 +220,7 @@ export function App() {
         <button type="button" class="btn menu-btn" onClick={() => setMenu('menu')}>{en.frame.title.menu}</button>
         <button type="button" class="stamp-btn" onClick={startAdvance}>{en.frame.advance.button}</button>
       </div>
-      <TabBar active={tab} onSelect={setTab} />
+      <TabBar active={tab} unlocked={scenarioOf(state).unlockedSystems} onSelect={setTab} />
 
       {confirming && (
         <Sheet title={en.frame.advance.confirmTitle} onClose={() => setConfirming(false)}>

@@ -45,7 +45,7 @@
     { "id": "ts-gossip-08", "kind": "ego", "text": "{name} has been seen practising a surprised face for the next interview." },
     { "id": "ts-gossip-09", "kind": "mood", "text": "{name} has been told the nation will forget them by spring and has taken it badly." },
     { "id": "ts-gossip-10", "kind": "chemistry", "text": "{name} thinks the group hug before every show is a bit much." },
-    { "id": "ts-gossip-11", "kind": "ego", "text": "{name}'s agent is, it turns out, {name}'s cousin with a briefcase." },
+    { "id": "ts-gossip-11", "kind": "ego", "text": "{name}'s agent is, it turns out, their cousin with a briefcase." },
     { "id": "ts-gossip-12", "kind": "mood", "text": "{name} found an old voicemail from Marcus saying 'brilliant, whoever you are'." }
   ]
 }

@@ -7,7 +7,7 @@
 import { useState } from 'preact/hooks';
 import en from '../content/en.json';
 import tuning from '../content/tuning.json';
-import scenario from '../content/scenarios/first-steps.json';
+import { scenarioById, FIRST_SCENARIO } from '../content/scenarios';
 import { Sheet } from '../components/Sheet';
 import { MemberCard, Meter, bioText, fmt, money, quirkText } from '../components/MemberCard';
 import { createStore, newGame, type Store } from '../state/store';
@@ -42,15 +42,17 @@ export function cleanBandName(typed: string, fallback: string): string {
   return t === '' ? fallback : t;
 }
 
-/** A fresh Scenario 1 game for the given seed (g10's New game and Retry use this). */
-export function startingGame(seed: number = DEV_SEED, options: { name?: string; difficulty?: Difficulty } = {}): GameState {
+/** A fresh game of the chosen level (First Steps when none is named) for the given seed (g10's New game and Retry use this). */
+export function startingGame(seed: number = DEV_SEED, options: { name?: string; difficulty?: Difficulty; levelId?: string } = {}): GameState {
+  const scenario = scenarioById(options.levelId ?? FIRST_SCENARIO.id) ?? FIRST_SCENARIO;
   const difficulty = options.difficulty ?? 'normal';
   const bandName = cleanBandName(options.name ?? '', randomBandName(seed));
   const base = newGame({
     seed, scenarioId: scenario.id, bandName, style: 'rock', cash: startingCashFor(tuning, difficulty, scenario.startingCash), actionsPerHub: 0,
   });
   const roster = { roles: scenario.startingRoster.roles, skillRange: scenario.startingRoster.skillRange as [number, number] };
-  const started = startBand({ ...base, actionsLeft: { ...tuning.week.actionsPerHub } }, roster, rulesFor(scenario.id, difficulty).band);
+  const seeded = startBand({ ...base, actionsLeft: { ...tuning.week.actionsPerHub } }, roster, rulesFor(scenario.id, difficulty).band);
+  const started = scenario.startingHype > 0 ? { ...seeded, band: { ...seeded.band, hype: scenario.startingHype } } : seeded;
   // Normal is stored as "no difficulty" so a Normal game is byte-for-byte the game it always was.
   return difficulty === 'normal' ? started : { ...started, difficulty };
 }

@@ -70,7 +70,8 @@ export function startingGame(seed: number, difficulty: Difficulty = 'normal', le
   const sc = level.scenario;
   const base = newGame({ seed, scenarioId: sc.id, bandName: 'Bot Band', style: 'rock', cash: startingCashFor(levelTuning(level), difficulty, sc.startingCash), actionsPerHub: 0 });
   const roster = { roles: sc.startingRoster.roles as BandRole[], skillRange: sc.startingRoster.skillRange };
-  const started = startBand({ ...base, actionsLeft: { ...tuning.week.actionsPerHub } }, roster, rulesForLevel(sc, level.text, difficulty).band);
+  const seeded = startBand({ ...base, actionsLeft: { ...tuning.week.actionsPerHub } }, roster, rulesForLevel(sc, level.text, difficulty).band);
+  const started = sc.startingHype > 0 ? { ...seeded, band: { ...seeded.band, hype: sc.startingHype } } : seeded;
   return difficulty === 'normal' ? started : { ...started, difficulty };
 }
 

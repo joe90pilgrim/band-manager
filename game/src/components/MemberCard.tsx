@@ -4,6 +4,7 @@
 import type { ComponentChildren } from 'preact';
 import { TRAITS } from '@music/gen/traits.mts';
 import en from '../content/en.json';
+import { LEVELS } from '../content/scenarios';
 import type { BandMember } from '../state/types';
 import { BAND_RULES, quoteMood } from '../sim/band';
 
@@ -22,12 +23,16 @@ export const styleName = (style: string): string => lookup(en.band.style, style)
 export const traitName = (id: string): string => TRAITS[id]?.label ?? lookup(en.band.traits, id);
 
 // g17: a member's bio, quirk and quote. Older saves have none of them, and then nothing is shown.
-export const bioText = (m: BandMember): string | undefined => en.members.bios.find((b) => b.id === m.bio)?.text;
-export const quirkText = (m: BandMember): string | undefined => en.members.quirks.find((q) => q.id === m.quirk)?.text;
+// A level's own lines (its text file's "members") are looked up before en.json's.
+const ownLines = (k: 'bios' | 'quirks' | 'quotes'): unknown[] => LEVELS.flatMap((l) => ((l.text.members as Record<string, unknown[]> | undefined)?.[k] ?? []));
+const lineById = <T extends { id: string }>(k: 'bios' | 'quirks' | 'quotes', shared: readonly T[], id: string | undefined): T | undefined =>
+  id === undefined ? undefined : ((ownLines(k) as T[]).find((x) => x.id === id) ?? shared.find((x) => x.id === id));
+export const bioText = (m: BandMember): string | undefined => lineById('bios', en.members.bios, m.bio)?.text;
+export const quirkText = (m: BandMember): string | undefined => lineById('quirks', en.members.quirks, m.quirk)?.text;
 
 /** Their quote in the version that fits their mood today, in quote marks. */
 export function quoteText(m: BandMember): string | undefined {
-  const q = en.members.quotes.find((x) => x.id === m.quote);
+  const q = lineById('quotes', en.members.quotes, m.quote);
   return q && fmt(en.members.quoteFormat, { quote: q[quoteMood(m.mood, BAND_RULES.band.personality)] });
 }
 

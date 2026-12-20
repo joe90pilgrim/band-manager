@@ -1,5 +1,5 @@
 {
-  "id": "talent-show",
+  "id": "talent-show-winners",
   "titleKey": "scenarios.talentShow.title",
   "patronKey": "scenarios.talentShow.patron",
   "briefingKey": "scenarios.talentShow.briefing",
@@ -28,7 +28,22 @@
     "grand-parade",
     { "id": "pudding-basin-arena", "tier": "arena", "capacity": 8000, "demand": 0.8, "baseFee": 6000, "ticketSplit": 0.7, "openness": 0.5, "crowdStyleWeights": { "pop": 0.5, "rock": 0.25, "indie": 0.1, "punk": 0.1, "metal": 0.05 } }
   ],
-  "tuningOverrides": {},
+  "tuningOverrides": {
+    "levelGossip": [
+      { "id": "ts-gossip-01", "kind": "ego", "delta": 6, "weight": 1 },
+      { "id": "ts-gossip-02", "kind": "ego", "delta": 5, "weight": 1 },
+      { "id": "ts-gossip-03", "kind": "mood", "delta": -6, "weight": 1 },
+      { "id": "ts-gossip-04", "kind": "mood", "delta": 6, "weight": 1 },
+      { "id": "ts-gossip-05", "kind": "ego", "delta": 7, "weight": 1 },
+      { "id": "ts-gossip-06", "kind": "chemistry", "delta": -0.05, "weight": 1 },
+      { "id": "ts-gossip-07", "kind": "mood", "delta": 8, "weight": 1 },
+      { "id": "ts-gossip-08", "kind": "ego", "delta": 4, "weight": 1 },
+      { "id": "ts-gossip-09", "kind": "mood", "delta": -5, "weight": 1 },
+      { "id": "ts-gossip-10", "kind": "chemistry", "delta": -0.04, "weight": 1 },
+      { "id": "ts-gossip-11", "kind": "ego", "delta": 3, "weight": 1 },
+      { "id": "ts-gossip-12", "kind": "mood", "delta": -4, "weight": 1 }
+    ]
+  },
   "objectives": [
     { "id": "two-top-tens", "kind": "CHART_HITS", "count": 2, "target": 10 }
   ],

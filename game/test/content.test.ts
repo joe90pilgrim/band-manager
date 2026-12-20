@@ -11,6 +11,9 @@ import talent from '../src/content/scenarios/talent-show.json';
 import talentText from '../src/content/scenarios/talent-show.en.json';
 import { SCENARIOS, scenarioById } from '../src/content/scenarios';
 import { validateEn, validateTuning, validateScenario, validateScenarioText, FLAGS, SCORE_BANDS } from '../src/content/schema';
+import { startingGame } from '../src/screens/Band';
+import { bioText, quoteText } from '../src/components/MemberCard';
+import { levelGossipText } from '../src/components/objectives';
 import { rulesFor } from '../src/sim/difficulty';
 import { BAND_RULES, ROLES, allTraitIds } from '../src/sim/band';
 
@@ -41,7 +44,7 @@ describe('validators', () => {
   it('accept the scenario', () => expect(validateScenario(scenario)).toEqual([]));
   it('accept the level text file', () => expect(validateScenarioText(scenarioText)).toEqual([]));
   it('lists the levels in order and finds them by id', () => {
-    expect(SCENARIOS.map((s) => s.id)).toEqual(['first-steps', 'talent-show']);
+    expect(SCENARIOS.map((s) => s.id)).toEqual(['first-steps', 'talent-show-winners']);
     expect(scenarioById('first-steps')).toBe(SCENARIOS[0]);
     expect(scenarioById('nope')).toBeUndefined();
   });
@@ -89,7 +92,7 @@ describe('scenario 2: Talent Show', () => {
   it('is valid and has the agreed setup', () => {
     expect(validateScenario(talent)).toEqual([]);
     expect(validateScenarioText(talentText)).toEqual([]);
-    expect(scenarioById('talent-show')).toBe(SCENARIOS[1]);
+    expect(scenarioById('talent-show-winners')).toBe(SCENARIOS[1]);
     expect(talent.startingRoster.size).toBe(4);
     expect(talent.startingHype).toBe(70);
     expect(talent.turnLimitWeeks).toBe(16);
@@ -107,7 +110,7 @@ describe('scenario 2: Talent Show', () => {
     expect(talent.venues.length).toBe(7);
   });
   it('has a rules set that builds, with every venue named', () => {
-    const rules = rulesFor('talent-show', 'normal');
+    const rules = rulesFor('talent-show-winners', 'normal');
     expect(rules.gigs.venues.length).toBe(7);
     for (const v of rules.gigs.venues) expect(v.blurb.length, v.id).toBeGreaterThan(0);
   });
@@ -117,6 +120,25 @@ describe('scenario 2: Talent Show', () => {
     for (const g of talentText.gossip) expect(g.text).toContain('{name}');
     for (const b of talentText.members.bios) expect(b.text.length, b.id).toBeLessThanOrEqual(110);
     for (const q of talentText.members.quotes) for (const v of [q.happy, q.neutral, q.fedUp]) expect(v.length, q.id).toBeLessThanOrEqual(70);
+  });
+  it('starts as its own level, with its own hype, roster and words', () => {
+    const g = startingGame(7, { levelId: 'talent-show-winners' });
+    expect(g.scenarioId).toBe('talent-show-winners');
+    expect(g.band.hype).toBe(70);
+    expect(g.cash).toBe(8000);
+    expect(g.band.members.length).toBe(4);
+    for (const m of g.band.members) {
+      expect(bioText(m), m.id).toBeTruthy();
+      expect(quoteText(m), m.id).toBeTruthy();
+    }
+    expect(startingGame(7).scenarioId).toBe('first-steps');
+    expect(startingGame(7).band.hype).toBe(0);
+  });
+  it('uses its own gossip, and First Steps keeps the shared gossip', () => {
+    const own = rulesFor('talent-show-winners', 'normal').band.gossip.filter((x) => !x.trait);
+    expect(own.map((x) => x.id)).toEqual(talentText.gossip.map((x) => x.id));
+    for (const x of own) expect(levelGossipText(x.id), x.id).toContain('{name}');
+    expect(rulesFor('first-steps', 'normal').band.gossip.filter((x) => !x.trait).length).toBe(25);
   });
   it('keeps the banned words out', () => {
     const text = strings(talentText).join('\n').toLowerCase();

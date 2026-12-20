@@ -155,7 +155,7 @@ export function App() {
   }
 
   function setUp(name: string, difficulty: Difficulty) {
-    store.replace(startingGame(seed, { name, difficulty }));
+    store.replace(startingGame(seed, { name, difficulty, levelId }));
     setPhase('briefing');
   }
 
@@ -237,7 +237,7 @@ export function App() {
   if (phase === 'briefing') {
     return (
       <div class="shell"><main class="screen">
-        <Briefing onStart={() => begin(store.get())} onBack={() => setPhase('title')} />
+        <Briefing levelId={state.scenarioId} onStart={() => begin(store.get())} onBack={() => setPhase('title')} />
       </main></div>
     );
   }
@@ -254,7 +254,7 @@ export function App() {
   if (phase === 'ending') {
     return (
       <div class="shell"><main class="screen">
-        <Ending state={state} onRetry={() => { store.replace(startingGame(state.seed, { name: state.band.name, difficulty: difficultyOf(state) })); setSeed(state.seed); begin(store.get()); }} onTitle={() => setPhase('title')} />
+        <Ending state={state} onRetry={() => { store.replace(startingGame(state.seed, { name: state.band.name, difficulty: difficultyOf(state), levelId: state.scenarioId })); setSeed(state.seed); begin(store.get()); }} onTitle={() => setPhase('title')} />
       </main></div>
     );
   }

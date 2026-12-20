@@ -1,7 +1,7 @@
 // Ending.tsx -- the win or loss card: the cause, a few stats, and Retry / Back to title.
 
 import en from '../content/en.json';
-import scenario from '../content/scenarios/first-steps.json';
+import { scenarioById, FIRST_SCENARIO } from '../content/scenarios';
 import { fmt, money } from '../components/MemberCard';
 import { bestChartPosition, bestSales, textAt } from '../components/objectives';
 import type { GameState } from '../state/types';
@@ -15,6 +15,7 @@ export function Ending({ state, onRetry, onTitle }: { state: GameState; onRetry:
   const out = state.outcome;
   if (!out) return null;
   const won = out.result === 'won';
+  const scenario = scenarioById(state.scenarioId) ?? FIRST_SCENARIO;
   const key = won ? scenario.winKey : (scenario.loseKeys as Record<string, string>)[out.cause];
   const best = bestChartPosition(state);
   const gigs = state.bookings.filter((b) => b.kind === 'gig' && b.result).length;

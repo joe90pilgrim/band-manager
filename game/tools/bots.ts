@@ -32,6 +32,7 @@ import { openOffers, pitchRecording, signOffer, type LabelResult } from '../src/
 import { isSelfRelease, releasePhase, scheduleRelease, weekOnSale } from '../src/sim/release';
 import { bookPromo, promoCost, type PromoResult } from '../src/sim/promo';
 import { bookInterview, qualityOf, type InterviewResult } from '../src/sim/press';
+import { SLOT_IDS, anyChance, applyToFestival, festivalDefs, festivalScore, festivalStatus, slotChance } from '../src/sim/festivals';
 import { orderCost, orderMerch, rangeById, stockLeft, type MerchResult } from '../src/sim/merch';
 import { attendanceFor, bookGig, leadSong, moneyFor, openVenues, styleBadge, type GigResult, type GigVenue } from '../src/sim/gigs';
 
@@ -414,6 +415,22 @@ function merch(s: GameState, p: Policy, e: Env): GameState {
   return take(s, orderMerch(s, { rangeId: p.merch, size: MERCH_ORDER }));
 }
 
+// ---- Festivals (g36) ----
+
+/** Applies to an open festival with a Live action to spare: for the best slot with an even chance, else the lowest slot if it has any chance at all. */
+function festivals(s: GameState, p: Policy, e: Env): GameState {
+  if (!e.unlocked.has('festivals') || s.actionsLeft.gigs < 1) return s;
+  for (const d of festivalDefs(s)) {
+    if (festivalStatus(s, d) !== 'open') continue;
+    const score = festivalScore(s, d);
+    const slot = [...SLOT_IDS].reverse().find((id) => slotChance(score, d, id) >= 0.5) ?? (anyChance(score, d, SLOT_IDS[0]) > 0 ? SLOT_IDS[0] : null);
+    if (!slot) continue;
+    const next = applyToFestival(s, { festivalId: d.id, slot });
+    if (next.error === null) return next.state;
+  }
+  return s;
+}
+
 // ---- Gigs ----
 
 function gigs(s: GameState, p: Policy, e: Env): GameState {
@@ -545,6 +562,7 @@ export function botWeek(s: GameState, p: Policy, e: Env): GameState {
   state = promo(state, p, e);
   state = interview(state, p, e);
   state = merch(state, p, e);   // first, so it keeps its Live action
+  state = festivals(state, p, e);   // a festival slot is worth a Live action; the rest go on gigs
   state = gigs(state, p, e);
   return state;
 }

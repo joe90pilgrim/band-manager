@@ -31,13 +31,16 @@
       "fired": "Fired",
       "pitched": "Pitched",
       "released": "Released",
-      "ordered": "Ordered"
+      "ordered": "Ordered",
+      "applied": "Applied",
+      "withdrawn": "Withdrawn"
     }
   },
   "plan": {
     "heading": "This week's plan",
     "gig": "Gig at {venue}, week {week}",
-    "studio": "Studio: {title}, {tier}"
+    "studio": "Studio: {title}, {tier}",
+    "festival": "Festival · {name} · wk {week} · {slot} slot"
   },
   "tabs": {
     "band": "Band",
@@ -76,7 +79,8 @@
     "merch": { "title": "Merch", "summary": "Order tat" },
     "scandals": { "title": "Scandals", "summary": "None waiting", "blurb": "Nothing in the papers about you today. Give it time." },
     "interviews": { "title": "Interviews", "summary": "Free · 1 action", "blurb": "Chats with the papers will live here." },
-    "rival": { "title": "Rival band", "summary": "Your rivals" }
+    "rival": { "title": "Rival band", "summary": "Your rivals" },
+    "festivals": { "title": "Festivals", "summary": "Season" }
   },
   "unlock": {
     "tape": "New!",
@@ -2491,7 +2495,8 @@
         "CHART_HITS": "{count} different singles in the Top {target}",
         "CHART_NUMBER_ONE_BY_WEEK": "Be number 1 in week {week}",
         "BAND_INTACT": "Keep the band together",
-        "ALL_OF": "All of these"
+        "ALL_OF": "All of these",
+        "FESTIVAL_SLOT": "Play a festival, {slot} slot or better"
       },
       "joiner": " and ",
       "line": {
@@ -2504,7 +2509,9 @@
         "numberOne": "Week {week}: not there yet",
         "numberOneDone": "Week {week}: number 1!",
         "intact": "{n} of {of} still in the band",
-        "allOf": "{n} of {of} done"
+        "allOf": "{n} of {of} done",
+        "festival": "Not played one yet",
+        "festivalDone": "Played a festival"
       },
       "byId": {
         "stay-solvent": "Don't go bust"
@@ -2679,6 +2686,15 @@
     "ignoredLine": "{headline}: nobody answered, so {choice}.",
     "summaryCard": "Decisions",
     "kinds": {
+      "festivalFillIn": {
+        "tag": "Festival",
+        "headline": "{festival} needs someone to fill in",
+        "story": "An act has dropped out of {festival} with a sore throat and a very sudden contract dispute. They want you in the opening slot, week {week}. The fee is fair and the tent is damp.",
+        "choices": {
+          "accept": { "title": "Say yes", "hint": "A little buzz, and the band is tired from the rush. It goes on your plan, and nothing else can be booked that week." },
+          "decline": { "title": "Say no", "hint": "Nothing happens. Somebody else gets the slot." }
+        }
+      },
       "rivalStunt1": {
         "tag": "Rival stunt",
         "headline": "{band} have slagged you off in a magazine",
@@ -2980,6 +2996,64 @@
           "save": { "title": "Save the money", "hint": "Sensible, and a bit grim. Everyone mutters." }
         }
       }
+    }
+  },
+  "festivals": {
+    "slots": { "opening": "Opening act", "afternoon": "Afternoon", "headliner": "Headliner" },
+    "slotWord": { "opening": "opening", "afternoon": "afternoon", "headliner": "headline" },
+    "season": "Season wk {from}–{to} · {n} in",
+    "seasonNone": "Season wk {from}–{to} · none yet",
+    "weekPlace": "Week {week} · {place}",
+    "applyBy": "Apply by wk {week}",
+    "looksFor": "What they look for",
+    "looksFolded": "Looks for {looks}",
+    "looksJoiner": " and ",
+    "buzz": { "name": "Buzz", "want": "hype {n}+", "short": "buzz", "help": "buzz" },
+    "chart": { "name": "Chart place", "want": "a top {n} single", "short": "chart place", "help": "a higher single", "none": "None" },
+    "reviews": { "name": "Good reviews", "want": "average {n} out of 10", "short": "good reviews", "help": "reviews", "none": "None" },
+    "figure": { "buzz": "{n}", "chart": "#{n}", "reviews": "{n}" },
+    "met": "Met",
+    "notYet": "Not yet",
+    "askingFor": "Slot you're asking for",
+    "apply": "Apply",
+    "applyMore": "Apply ›",
+    "applyLabel": "Apply to {festival} for the {slot} slot",
+    "openLabel": "Open {festival}",
+    "chances": { "likely": "Likely", "good": "Good chance", "fair": "Fair chance", "slim": "Slim chance", "none": "No chance" },
+    "odds": "{chance}. {hint} They answer in week {week}.",
+    "hintHelp": "Better {thing} would help.",
+    "hintFine": "You're looking good.",
+    "hintCheek": "Asking for that much might get you laughed at.",
+    "waiting": "Waiting to hear",
+    "waitingLine": "You asked for the {slot} slot. They'll answer in week {week}.",
+    "withdrawNote": "You can withdraw until then",
+    "withdraw": "Withdraw",
+    "withdrawLabel": "Withdraw from {festival}",
+    "accepted": "Accepted",
+    "inTape": "In · {slot}",
+    "playedTape": "Played · {slot}",
+    "fillInTape": "Fill-in",
+    "yourSlot": "Your slot",
+    "fee": "Fee",
+    "onPlan": "It's on your plan for week {week}. Nothing else can be booked that week.",
+    "fillInNote": "A last-minute fill-in, so the opening slot is all they could offer. It's on your plan for week {week}.",
+    "playedNote": "Played in week {week}. The review is in your gig reports.",
+    "turnedDown": "Turned down",
+    "lowReason": "They wanted more than you've got yet. Next season, maybe.",
+    "cheekReason": "You asked for a slot well above your station, and they noticed.",
+    "closedTag": "Closed",
+    "closedLine": "Applications closed in week {week}. You missed it.",
+    "none": "No festivals this level.",
+    "slip": { "applied": "{festival}, {slot} slot. Answer in week {week}.", "withdrawn": "{festival}. Your application is back with you." },
+    "refusal": {
+      "gameOver": "The game is over.",
+      "unknownFestival": "That festival isn't on this season.",
+      "unknownSlot": "That isn't a slot.",
+      "closed": "Applications have closed.",
+      "alreadyApplied": "You've already applied.",
+      "noActions": "No Live actions left this week.",
+      "noSong": "You need a song to play first.",
+      "noBand": "There's nobody to play."
     }
   },
   "rival": {

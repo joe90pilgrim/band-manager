@@ -512,6 +512,28 @@
     "hype": { "neutralScore": 4, "perPoint": 1.6, "min": -6, "max": 8, "soldOutFrom": 0.95, "soldOutBonus": 1 },
     "badge": { "greatFitBelow": 0.2, "clashFrom": 0.45 }
   },
+  "festivals": {
+    "actionCost": 1,
+    "luck": 8,
+    "reach": 12,
+    "slots": [
+      { "id": "opening", "fee": 4500, "crowd": 0.4, "hype": 0.8 },
+      { "id": "afternoon", "fee": 8000, "crowd": 0.7, "hype": 1 },
+      { "id": "headliner", "fee": 15000, "crowd": 1, "hype": 1.4 }
+    ],
+    "venue": {
+      "capacity": 6000, "demand": 0.45, "ticketSplit": 0.03, "openness": 0.6,
+      "crowdStyleWeights": { "indie": 0.4, "rock": 0.25, "pop": 0.15, "punk": 0.1, "metal": 0.1 }
+    },
+    "fillIn": { "chance": 0.4, "leadWeeks": 2, "slot": "opening" },
+    "chances": [
+      { "id": "likely", "from": 0.85 },
+      { "id": "good", "from": 0.6 },
+      { "id": "fair", "from": 0.35 },
+      { "id": "slim", "from": 0.1 },
+      { "id": "none", "from": 0 }
+    ]
+  },
   "merch": {
     "sizes": [100, 250, 500, 1000],
     "ranges": [
@@ -1297,6 +1319,14 @@
         { "id": "ignore", "effects": [{ "kind": "moodAll", "amount": -1 }] },
         { "id": "answerBack", "effects": [{ "kind": "hype", "amount": "buzz" }, { "kind": "rivalry", "amount": 1 }] },
         { "id": "killWithKindness", "effects": [{ "kind": "hype", "amount": 1 }, { "kind": "rivalry", "amount": -1 }] }
+      ]
+    },
+    "festivalFillIn": {
+      "answerWeeks": 0,
+      "default": "decline",
+      "choices": [
+        { "id": "accept", "effects": [{ "kind": "hype", "amount": 1 }, { "kind": "moodAll", "amount": -1 }] },
+        { "id": "decline", "effects": [] }
       ]
     }
   },

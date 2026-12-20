@@ -264,6 +264,27 @@ export interface Booking {
   /** gigs: the ticket price the player set (g08) */
   price?: number;
   result?: GigReviewResult;
+  /** g36: a festival slot played as a gig: which festival, the slot, and whether it was a last-minute fill-in */
+  festival?: { id: string; slot: FestivalSlotId; fillIn?: boolean };
+}
+
+/** g36: the three slots a festival can offer, lowest first. */
+export type FestivalSlotId = 'opening' | 'afternoon' | 'headliner';
+
+/**
+ * g36: one application to a festival: the slot asked for and the week it went in. `answer` arrives on the festival's
+ * decision date: the slot on offer, or null for a no (`low`: not good enough yet; `cheek`: asked for far more than the band is).
+ */
+export interface FestivalApplication {
+  id: string;
+  slot: FestivalSlotId;
+  week: number;
+  answer?: { week: number; slot: FestivalSlotId | null; reason?: 'low' | 'cheek' };
+}
+
+/** g36: the festivals the band has applied to, on levels that list festivals. */
+export interface FestivalsState {
+  applications: FestivalApplication[];
 }
 
 export interface ChartEntry {
@@ -485,4 +506,6 @@ export interface GameState {
   feud?: FeudState;
   // Added by g35, optional for the same reason: the rival band, on levels that name one.
   rival?: RivalState;
+  // Added by g36, optional for the same reason: festival applications and their answers, on levels that list festivals.
+  festivals?: FestivalsState;
 }

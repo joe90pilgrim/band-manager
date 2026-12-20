@@ -24,7 +24,30 @@
   },
   "feud": { "members": ["start-0", "start-1"], "newBandKey": "scenarios.siblings.feudNewBand" },
   "rival": { "actId": "rival-11", "nameKey": "scenarios.siblings.rivalName", "blurbKey": "scenarios.siblings.rivalBlurb", "singerKey": "scenarios.siblings.rivalSinger", "singleKey": "scenarios.siblings.rivalSingle" },
-  "unlockedSystems": ["hiring", "studio", "label", "localGigs", "chart", "prFixer", "scandals", "interviews", "merch", "events", "rival"],
+  "festivals": [
+    {
+      "id": "mudbath", "nameKey": "scenarios.siblings.festivalMudbath", "placeKey": "scenarios.siblings.festivalMudbathPlace",
+      "yesKey": "scenarios.siblings.festivalMudbathYes", "noKey": "scenarios.siblings.festivalMudbathNo",
+      "week": 11, "closes": 5, "answers": 7,
+      "looks": { "buzz": { "weight": 0.5, "want": 40 }, "chart": { "weight": 0.1, "want": 30 }, "reviews": { "weight": 0.4, "want": 5 } },
+      "bars": { "opening": 30, "afternoon": 50, "headliner": 70 }
+    },
+    {
+      "id": "pier-pressure", "nameKey": "scenarios.siblings.festivalPier", "placeKey": "scenarios.siblings.festivalPierPlace",
+      "yesKey": "scenarios.siblings.festivalPierYes", "noKey": "scenarios.siblings.festivalPierNo",
+      "week": 13, "closes": 8, "answers": 9,
+      "looks": { "buzz": { "weight": 0.35, "want": 60 }, "chart": { "weight": 0.55, "want": 10 }, "reviews": { "weight": 0.1, "want": 6 } },
+      "bars": { "opening": 45, "afternoon": 65, "headliner": 85 }
+    },
+    {
+      "id": "bramley-fields", "nameKey": "scenarios.siblings.festivalBramley", "placeKey": "scenarios.siblings.festivalBramleyPlace",
+      "yesKey": "scenarios.siblings.festivalBramleyYes", "noKey": "scenarios.siblings.festivalBramleyNo",
+      "week": 15, "closes": 12, "answers": 13,
+      "looks": { "buzz": { "weight": 0.2, "want": 50 }, "chart": { "weight": 0.3, "want": 20 }, "reviews": { "weight": 0.5, "want": 7 } },
+      "bars": { "opening": 40, "afternoon": 60, "headliner": 80 }
+    }
+  ],
+  "unlockedSystems": ["hiring", "studio", "label", "localGigs", "chart", "prFixer", "scandals", "interviews", "merch", "events", "rival", "festivals"],
   "startingHype": 25,
   "venues": [
     { "id": "union-bar", "tier": "pub", "capacity": 300, "demand": 0.35, "baseFee": 110, "ticketSplit": 0.5, "openness": 0.85, "crowdStyleWeights": { "indie": 0.4, "rock": 0.25, "pop": 0.15, "punk": 0.15, "metal": 0.05 } },
@@ -98,7 +121,8 @@
       "id": "proper-act", "kind": "ALL_OF",
       "objectives": [
         { "id": "top-ten-single", "kind": "CHART_PEAK", "target": 10 },
-        { "id": "both-siblings", "kind": "BAND_INTACT", "memberIds": ["start-0", "start-1"] }
+        { "id": "both-siblings", "kind": "BAND_INTACT", "memberIds": ["start-0", "start-1"] },
+        { "id": "festival-slot", "kind": "FESTIVAL_SLOT", "minSlot": "opening", "byWeek": 15 }
       ]
     }
   ],

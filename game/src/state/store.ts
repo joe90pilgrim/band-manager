@@ -6,7 +6,7 @@
 
 import { signal, type ReadonlySignal } from '@preact/signals';
 import { HUBS, SAVE_SCHEMA } from './types';
-import type { BandMember, GameState, Hub, PromoKind, RecordingRecord, SongRecord, GenreStyle } from './types';
+import type { BandMember, FestivalSlotId, GameState, Hub, PromoKind, RecordingRecord, SongRecord, GenreStyle } from './types';
 import { intIn, streamFor } from './rng';
 import { bookPromo as bookPromoRules } from '../sim/promo';
 import { answerDecision as answerDecisionRules } from '../sim/decisions';
@@ -14,6 +14,7 @@ import { liftLegacyPromo } from '../sim/labels';
 import { bookInterview as bookInterviewRules } from '../sim/press';
 import { orderMerch as orderMerchRules } from '../sim/merch';
 import { peaceTalks as peaceTalksRules } from '../sim/feud';
+import { applyToFestival as applyToFestivalRules, withdrawFestival as withdrawFestivalRules } from '../sim/festivals';
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
 
@@ -110,6 +111,16 @@ export function peaceTalks(s: GameState, _a: Record<string, never> = {}): GameSt
   return peaceTalksRules(s).state;
 }
 
+/** g36: applies to a festival for a slot: one Live action. Unchanged if it can't be done (closed, already applied, no actions). */
+export function applyToFestival(s: GameState, a: { festivalId: string; slot: FestivalSlotId }): GameState {
+  return applyToFestivalRules(s, a).state;
+}
+
+/** g36: takes an application back before it is answered; the Live action comes back if it was spent this week. */
+export function withdrawFestival(s: GameState, a: { festivalId: string }): GameState {
+  return withdrawFestivalRules(s, a);
+}
+
 export interface AdvanceWeekArgs {
   /** the weekly hype wobble is a whole number from -hypeWobble to +hypeWobble (0 for none) */
   hypeWobble: number;
@@ -154,6 +165,8 @@ export const ACTIONS = {
   bookInterview,
   orderMerch,
   peaceTalks,
+  applyToFestival,
+  withdrawFestival,
   advanceWeek,
 } as const;
 

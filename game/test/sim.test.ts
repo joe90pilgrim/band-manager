@@ -240,6 +240,21 @@ describe('CHART_HITS', () => {
   });
 });
 
+describe('FESTIVAL_SLOT (g36)', () => {
+  const o: ObjectiveShape = { id: 'fest', kind: 'FESTIVAL_SLOT', minSlot: 'afternoon', byWeek: 13 };
+  const played = (slot: 'opening' | 'afternoon'): GameState['bookings'] => [{ id: 'f', week: 11, kind: 'gig', venueId: 'festival:mudbath', festival: { id: 'mudbath', slot }, result: {} as never }];
+  it('reads as not yet, then done, then missed', () => {
+    expect(objectiveLines({ ...at(9, game()) }, o)?.long).toBe('Not played one yet');
+    expect(objectiveLines({ ...at(12, game()), bookings: played('afternoon') }, o)).toMatchObject({ short: 'Done', long: 'Played a festival' });
+    expect(objectiveLines({ ...at(14, game()), bookings: played('opening') }, o)?.short).toBe('Missed');
+  });
+  it('is judged by the week step, and is a valid objective', () => {
+    const ctx = withObjectives([{ id: 'fest', kind: 'FESTIVAL_SLOT', minSlot: 'opening' }]);
+    expect(advanceWeek(at(11, { ...game(), bookings: played('opening') }), ctx).state.outcome).toMatchObject({ result: 'won', objectiveId: 'fest' });
+    expect(validateScenario({ ...firstSteps, objectives: [{ id: 'fest', kind: 'FESTIVAL_SLOT', minSlot: 'headliner' }] })).toEqual([]);
+  });
+});
+
 // the full week re-works the chart from sales, so these test the objectives step on its own
 const checkOnly = (s: GameState, c: WeekContext) => runSteps(s, c, [{ run: checkObjectives }]);
 

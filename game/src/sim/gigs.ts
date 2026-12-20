@@ -19,12 +19,15 @@ import type { Booking, GameState, GenreStyle, GigReviewResult, Venue } from '../
 import { gameStream } from '../state/rng';
 import { gigSales } from './merch';
 import { BAND_RULES, availableMembers, toMusicBand, type BandRules } from './band';
+import { festivalVenueById, venueForBooking } from './festivals';
 
 export type VenueTier = Venue['tier'];
 
 /** A venue as the game shows it: the numbers from tuning.json and the name and blurb from en.json. */
 export interface GigVenue extends Venue {
   blurb: string;
+  /** g36: a festival slot swings the hype by this much more (or less) than the tier alone does */
+  hypeMult?: number;
 }
 
 // ---- Rules (tuning.json + en.json) ----
@@ -82,7 +85,8 @@ export function toMusicVenue(v: Pick<Venue, 'id' | 'name' | 'crowdStyleWeights' 
   return { id: v.id, name: v.name, crowd: v.crowdStyleWeights, openness: v.openness };
 }
 
-export const venueById = (rules: GigRules, id: string): GigVenue | undefined => rules.venues.find((v) => v.id === id);
+/** A venue by id. A festival (id "festival:<id>", g36) is found by its name only; its slot is on the booking. */
+export const venueById = (rules: GigRules, id: string): GigVenue | undefined => rules.venues.find((v) => v.id === id) ?? festivalVenueById(id);
 
 /** The venues the player can book right now. */
 export const openVenues = (rules: GigRules = GIG_RULES): GigVenue[] => rules.venues.filter((v) => rules.openTiers.includes(v.tier));
@@ -202,7 +206,7 @@ export function bookRefusal(s: GameState, a: { venueId: string; week?: number; p
   if (s.actionsLeft.gigs < rules.actionCost) return 'noActions';
   if (!leadSong(s)) return 'noSong';
   if (availableMembers(s).length === 0) return 'noBand';
-  if (gigsOn(s, week).length >= rules.maxPerWeek) return 'weekFull';
+  if (gigsOn(s, week).length >= rules.maxPerWeek || gigsOn(s, week).some((b) => b.festival)) return 'weekFull';   // g36: a festival week is booked solid
   return null;
 }
 
@@ -252,7 +256,7 @@ export function pickHeadline(rules: GigRules, score: number, flags: readonly str
 export function playGig(
   s: GameState, booking: Booking, rules: GigRules = GIG_RULES, bandRules: BandRules = BAND_RULES,
 ): { result: GigReviewResult; net: number; hypeAfter: number; merchUnits: number } | null {
-  const venue = venueById(rules, booking.venueId ?? '');
+  const venue = (booking.festival ? venueForBooking(s, booking) : undefined) ?? venueById(rules, booking.venueId ?? '');
   const lead = leadSong(s);
   if (!venue || !lead || availableMembers(s).length === 0) return null;
   const price = booking.price ?? rules.tiers[venue.tier].fairPrice;
@@ -274,7 +278,7 @@ export function playGig(
 
   const h = rules.hype;
   const soldOut = venue.capacity > 0 && attendance >= venue.capacity * h.soldOutFrom;
-  const swing = (review.finalReviewOutOf10 - h.neutralScore) * h.perPoint * rules.tiers[venue.tier].hypeScale + (soldOut ? h.soldOutBonus : 0);
+  const swing = (review.finalReviewOutOf10 - h.neutralScore) * h.perPoint * rules.tiers[venue.tier].hypeScale * (venue.hypeMult ?? 1) + (soldOut ? h.soldOutBonus : 0);
   const hypeDelta = Math.round(clamp(swing, h.min, h.max));
   const hypeAfter = clamp(s.band.hype + hypeDelta, 0, 100);
 

@@ -10,7 +10,7 @@ import tuning from '../content/tuning.json';
 import scenario from '../content/scenarios/first-steps.json';
 import { defaultStore } from './Band';
 import type { Store } from '../state/store';
-import type { GameState } from '../state/types';
+import type { FestivalSlotId, GameState } from '../state/types';
 import { Sections, type SectionDef } from '../components/Section';
 import { scenarioById, FIRST_SCENARIO } from '../content/scenarios';
 import { PlanStrip } from '../components/PlanStrip';
@@ -22,6 +22,11 @@ import {
   type GigRefusal, type GigVenue,
 } from '../sim/gigs';
 import { rulesForState } from '../sim/difficulty';
+import {
+  FESTIVAL_RULES, SLOT_IDS, anyChance, applicationFor, applyRefusal, chanceWord, festivalBooking, festivalDefs, festivalOn, festivalScore,
+  festivalStatus, festivalWords, festivalsIn, lookParts, seasonWeeks, slotChance,
+  type FestivalDef, type FestivalRefusal, type LookPart,
+} from '../sim/festivals';
 import { MERCH_RULES, orderCost, orderMerch, orderRefusal, rangeById, stockLeft, weeklyGuess, type MerchRefusal } from '../sim/merch';
 import './band.css';
 import './studio.css';
@@ -36,8 +41,166 @@ const rangeText = (id: string): RangeText => (mt.ranges as Record<string, RangeT
 const merchRefusalText = (e: MerchRefusal): string => (mt.refusal as Record<string, string>)[e] ?? e;
 
 
+const ft = en.festivals;
+const slotName = (id: FestivalSlotId): string => ft.slots[id];
+const slotWord = (id: FestivalSlotId): string => ft.slotWord[id];
+const festivalRefusalText = (e: FestivalRefusal): string => (ft.refusal as Record<string, string>)[e] ?? e;
+type LookText = { name: string; want: string; short: string; help: string; none?: string };
+const lookText = (k: LookPart['key']): LookText => ft[k] as LookText;
+
+/** "hype 50+", "a top 20 single" or "average 6 out of 10" */
+const wantText = (p: LookPart): string => fmt(lookText(p.key).want, { n: p.want });
+/** the band's own figure, or the word for "none yet" */
+const valueText = (p: LookPart): string => p.value === null ? (lookText(p.key).none ?? '–') : fmt(ft.figure[p.key], { n: p.key === 'reviews' ? p.value.toFixed(1) : Math.round(p.value) });
+
 const dateLabel = (state: GameState, week: number): string =>
   week === state.week ? fmt(en.gigs.dateThis, { week }) : fmt(en.gigs.dateLater, { week });
+
+/** The Festivals section on the Live tab (design/g31 screens 07 and 08). */
+function FestivalsBody({ state, store, setNote }: { state: GameState; store: Store; setNote: (s: string) => void }) {
+  const defs = festivalDefs(state);
+  const firstOpen = defs.find((d) => festivalStatus(state, d) === 'open')?.id ?? null;
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [asks, setAsks] = useState<Record<string, FestivalSlotId>>({});
+  const showing = openId !== null && defs.some((d) => d.id === openId && festivalStatus(state, d) === 'open') ? openId : firstOpen;
+
+  function apply(d: FestivalDef, slot: FestivalSlotId) {
+    const why = applyRefusal(state, { festivalId: d.id, slot });
+    if (why) { setNote(festivalRefusalText(why)); return; }
+    store.dispatch({ type: 'applyToFestival', args: { festivalId: d.id, slot } });
+    setNote('');
+    store.announce({
+      verb: en.slip.verbs.applied,
+      detail: fmt(ft.slip.applied, { festival: festivalWords(state, d).name, slot: slotWord(slot), week: d.answers }),
+      undo: () => store.dispatch({ type: 'withdrawFestival', args: { festivalId: d.id } }),
+    });
+  }
+
+  function withdraw(d: FestivalDef) {
+    store.dispatch({ type: 'withdrawFestival', args: { festivalId: d.id } });
+    store.announce({ verb: en.slip.verbs.withdrawn, detail: fmt(ft.slip.withdrawn, { festival: festivalWords(state, d).name }) });
+  }
+
+  return (
+    <div class="festival-list">
+      {defs.map((d) => {
+        const words = festivalWords(state, d);
+        const status = festivalStatus(state, d);
+        const app = applicationFor(state, d.id);
+        const booking = festivalBooking(state, d.id);
+        const slot = booking?.festival?.slot ?? app?.answer?.slot ?? null;
+        const where = fmt(ft.weekPlace, { week: d.week, place: words.place });
+        const looks = lookParts(state, d);
+
+        if (status === 'declined' || status === 'closed') {
+          return (
+            <section class="festival-card rm-card--away" key={d.id} aria-label={words.name}>
+              <div class="festival-top">
+                <div class="festival-id"><h3 class="festival-name">{words.name}</h3><p class="festival-where">{where}</p></div>
+                <span class="feud-tag">{status === 'declined' ? ft.turnedDown : ft.closedTag}</span>
+              </div>
+              <p class="festival-line">
+                {status === 'closed' ? fmt(ft.closedLine, { week: d.closes })
+                  : app?.answer?.reason === 'cheek' ? ft.cheekReason : ft.lowReason}
+              </p>
+            </section>
+          );
+        }
+
+        if (status === 'waiting') {
+          return (
+            <section class="festival-card" key={d.id} aria-label={words.name}>
+              <div class="festival-top">
+                <div class="festival-id"><h3 class="festival-name">{words.name}</h3><p class="festival-where">{where}</p></div>
+                <span class="feud-tape feud-tape--outline">{ft.waiting}</span>
+              </div>
+              <p class="festival-line">{fmt(ft.waitingLine, { slot: slotWord(app!.slot), week: d.answers })}</p>
+              <div class="festival-actions">
+                <span class="festival-hint">{ft.withdrawNote}</span>
+                <button type="button" class="btn big" aria-label={fmt(ft.withdrawLabel, { festival: words.name })} onClick={() => withdraw(d)}>{ft.withdraw}</button>
+              </div>
+            </section>
+          );
+        }
+
+        if (status === 'accepted' || status === 'played') {
+          const fee = FESTIVAL_RULES.slots.find((x) => x.id === slot)?.fee ?? 0;
+          const fill = booking?.festival?.fillIn === true;
+          return (
+            <section class="festival-card" key={d.id} aria-label={words.name}>
+              <div class="festival-top">
+                <div class="festival-id"><h3 class="festival-name">{words.name}</h3><p class="festival-where">{where}</p></div>
+                <span class="feud-tape">{status === 'played' ? fmt(ft.playedTape, { slot: slotName(slot!) }) : fill ? ft.fillInTape : ft.accepted}</span>
+              </div>
+              <div class="away-boxes">
+                <div class="away-box"><span>{ft.yourSlot}</span><strong>{slotName(slot!)}</strong></div>
+                <div class="away-box"><span>{ft.fee}</span><strong>{money(fee)}</strong></div>
+              </div>
+              <p class="festival-line">{status === 'played' ? fmt(ft.playedNote, { week: d.week }) : fmt(fill ? ft.fillInNote : ft.onPlan, { week: d.week })}</p>
+            </section>
+          );
+        }
+
+        // open: the full card for the one being looked at, a folded row for the rest
+        if (d.id !== showing) {
+          const names = looks.filter((p) => p.weight >= 0.3).map((p) => lookText(p.key).short);
+          return (
+            <section class="festival-card festival-card--folded" key={d.id} aria-label={words.name}>
+              <div class="festival-id">
+                <h3 class="festival-name">{words.name}</h3>
+                <p class="festival-where">{fmt(ft.weekPlace, { week: d.week, place: words.place })}</p>
+                <p class="festival-looks">{fmt(ft.looksFolded, { looks: names.join(ft.looksJoiner) })}</p>
+                <p class="festival-deadline">{fmt(ft.applyBy, { week: d.closes })}</p>
+              </div>
+              <button type="button" class="btn primary big" aria-label={fmt(ft.openLabel, { festival: words.name })} onClick={() => setOpenId(d.id)}>{ft.applyMore}</button>
+            </section>
+          );
+        }
+
+        const ask = asks[d.id] ?? 'afternoon';
+        const score = festivalScore(state, d);
+        const word = chanceWord(anyChance(score, d, ask));
+        const weakest = looks.filter((p) => !p.met).sort((a, b) => b.weight * (1 - b.frac) - a.weight * (1 - a.frac))[0];
+        const why = applyRefusal(state, { festivalId: d.id, slot: ask });
+        const hint = anyChance(score, d, ask) < slotChance(score, d, ask) ? ft.hintCheek
+          : weakest ? fmt(ft.hintHelp, { thing: lookText(weakest.key).help }) : ft.hintFine;
+        return (
+          <section class="festival-card" key={d.id} aria-label={words.name}>
+            <div class="festival-top">
+              <div class="festival-id"><h3 class="festival-name">{words.name}</h3><p class="festival-where">{where}</p></div>
+              <span class="festival-deadline">{fmt(ft.applyBy, { week: d.closes })}</span>
+            </div>
+            <p class="festival-label">{ft.looksFor}</p>
+            <ul class="festival-looklist">
+              {looks.map((p) => (
+                <li key={p.key} class={p.met ? 'met' : 'unmet'}>
+                  <span class="look-mark" role="img" aria-label={p.met ? ft.met : ft.notYet}>{p.met ? '✓' : '✕'}</span>
+                  <span class="look-text"><strong>{lookText(p.key).name}</strong> · {wantText(p)}</span>
+                  <strong class="look-value">{valueText(p)}</strong>
+                </li>
+              ))}
+            </ul>
+            <p class="festival-label" id={`ask-${d.id}`}>{ft.askingFor}</p>
+            <div class="festival-slots" role="radiogroup" aria-labelledby={`ask-${d.id}`}>
+              {SLOT_IDS.map((id) => (
+                <button type="button" key={id} class="festival-slot" role="radio" aria-checked={id === ask} onClick={() => setAsks({ ...asks, [d.id]: id })}>
+                  <strong>{slotName(id)}</strong>
+                  <span>{(ft.chances as Record<string, string>)[chanceWord(slotChance(score, d, id))]}</span>
+                </button>
+              ))}
+            </div>
+            <p class="odds-note festival-odds" aria-live="polite">
+              {fmt(ft.odds, { chance: (ft.chances as Record<string, string>)[word], hint, week: d.answers })}
+            </p>
+            <button type="button" class="btn primary big festival-apply" disabled={why !== null}
+              aria-label={fmt(ft.applyLabel, { festival: words.name, slot: slotWord(ask) })} onClick={() => apply(d, ask)}>{ft.apply}</button>
+            {why && <p class="why">{festivalRefusalText(why)}</p>}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
 
 export function Gigs({ store = defaultStore }: { store?: Store } = {}) {
   const state: GameState = store.state.value;
@@ -135,6 +298,7 @@ export function Gigs({ store = defaultStore }: { store?: Store } = {}) {
     </div>
   );
 
+  const season = seasonWeeks(state);
   const unlocked = (scenarioById(state.scenarioId) ?? FIRST_SCENARIO).unlockedSystems;
   const gigsBody = (
     <>
@@ -200,6 +364,11 @@ export function Gigs({ store = defaultStore }: { store?: Store } = {}) {
       summary: merch && merch.stock > 0 ? fmt(mt.leftSummary, { n: left.toLocaleString('en-GB') }) : en.sections.merch.summary,
       body: merchBody,
     },
+    ...(festivalOn(state) && season ? [{
+      id: 'festivals', system: 'festivals', title: en.sections.festivals.title,
+      summary: fmt(festivalsIn(state) > 0 ? ft.season : ft.seasonNone, { from: season.from, to: season.to, n: festivalsIn(state) }),
+      body: <FestivalsBody state={state} store={store} setNote={setNote} />,
+    }] : []),
   ];
 
   return (
@@ -212,7 +381,9 @@ export function Gigs({ store = defaultStore }: { store?: Store } = {}) {
         <div class="stat-line"><span>{en.gigs.actionsLeft}</span><strong>{state.actionsLeft.gigs}</strong></div>
       </div>
 
-      <PlanStrip lines={upcoming.map((b) => fmt(en.plan.gig, { venue: venueName(b.venueId ?? ''), week: b.week }))} />
+      <PlanStrip lines={upcoming.map((b) => (b.festival
+        ? fmt(en.plan.festival, { name: venueName(b.venueId ?? ''), week: b.week, slot: slotWord(b.festival.slot) })
+        : fmt(en.plan.gig, { venue: venueName(b.venueId ?? ''), week: b.week })))} />
 
       {note && <p class="note" role="status">{note}</p>}
 

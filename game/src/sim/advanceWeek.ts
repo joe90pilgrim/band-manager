@@ -4,7 +4,7 @@
 // The week runs as a fixed list of steps (SPEC-gameplay.md section 3). Each step lives in steps/ and is a
 // plug-in: g05-g09 replace the stubs with real rules but never change the order.
 
-import type { GameState, Hub } from '../state/types';
+import type { FestivalSlotId, GameState, Hub } from '../state/types';
 import type { WeekEvent, WeekSummary } from './events';
 import type { LevelRules } from './difficulty';
 import { payUpkeep } from './steps/payUpkeep';
@@ -51,6 +51,7 @@ export type ObjectiveDef =
   | (ObjectiveBase & { kind: 'CHART_PEAK'; target: number })     // a release peaks at position target or better
   | (ObjectiveBase & { kind: 'CHART_HITS'; count: number; target: number })   // count different releases each peak at target or better
   | (ObjectiveBase & { kind: 'CHART_NUMBER_ONE_BY_WEEK'; week: number })      // a release is number 1 in week `week`, and only then
+  | (ObjectiveBase & { kind: 'FESTIVAL_SLOT'; minSlot: FestivalSlotId; festivalId?: string })   // g36: play a festival at this slot or better (at one festival, if named)
   | (ObjectiveBase & { kind: 'BAND_INTACT'; memberIds?: string[] })           // these members (default: the locked ones) are all still in the band at the end
   | (ObjectiveBase & { kind: 'ALL_OF'; objectives: ObjectiveDef[] });         // every one of these is done
 

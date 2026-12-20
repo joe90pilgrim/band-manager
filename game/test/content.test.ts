@@ -162,6 +162,7 @@ describe('scenario 3: Siblings', () => {
     expect(siblings.unlockedSystems).toEqual(expect.arrayContaining([...talent.unlockedSystems, 'events']));
     expect(siblings.objectives).toEqual([{ id: 'proper-act', kind: 'ALL_OF', objectives: [
       { id: 'top-ten-single', kind: 'CHART_PEAK', target: 10 }, { id: 'both-siblings', kind: 'BAND_INTACT', memberIds: ['start-0', 'start-1'] },
+      { id: 'festival-slot', kind: 'FESTIVAL_SLOT', minSlot: 'opening', byWeek: 15 },   // g36
     ] }]);
   });
   it('points only at text keys that exist', () => {

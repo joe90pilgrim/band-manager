@@ -4,6 +4,7 @@
 import type { GenreStyle, Hub } from '../state/types';
 import { HUBS } from '../state/types';
 import type { ObjectiveDef } from '../sim/advanceWeek';
+import type { FestivalDef } from '../sim/festivals';
 
 export const STYLES: readonly GenreStyle[] = ['rock', 'metal', 'punk', 'pop', 'indie'];
 export const FLAGS = ['tight', 'sloppy', 'style_clash', 'capped', 'greatNight'] as const;
@@ -42,6 +43,8 @@ export interface ScenarioDefinition {
   feud?: { members: string[]; newBandKey: string };
   /** g35: names one of the chart's rival acts as this level's rival band; the keys point at the level's text file */
   rival?: { actId: string; nameKey: string; blurbKey: string; singerKey: string; singleKey: string };
+  /** g36: the festivals this level lists (when, what they look for, the bar for each slot); the keys point at the level's text file */
+  festivals?: FestivalDef[];
 }
 
 // ---- en.json (only the parts g04 adds) ----
@@ -127,7 +130,9 @@ function style(p: Problems, where: string, x: unknown) {
 
 // ---- validators ----
 
-const OBJECTIVE_KINDS = ['CASH_TARGET', 'SALES_TARGET', 'CHART_PEAK', 'CHART_HITS', 'CHART_NUMBER_ONE_BY_WEEK', 'BAND_INTACT', 'ALL_OF'];
+const OBJECTIVE_KINDS = ['CASH_TARGET', 'SALES_TARGET', 'CHART_PEAK', 'CHART_HITS', 'CHART_NUMBER_ONE_BY_WEEK', 'BAND_INTACT', 'ALL_OF', 'FESTIVAL_SLOT'];
+
+const SLOT_NAMES = ['opening', 'afternoon', 'headliner'];
 
 function objective(p: Problems, where: string, o: unknown) {
   if (!isObj(o)) return p.push(`${where}: not an object`);
@@ -144,6 +149,10 @@ function objective(p: Problems, where: string, o: unknown) {
       break;
     case 'BAND_INTACT':
       if (o.memberIds !== undefined) strList(p, `${where}.memberIds`, o.memberIds, 0);
+      break;
+    case 'FESTIVAL_SLOT':
+      if (!SLOT_NAMES.includes(o.minSlot as string)) p.push(`${where}.minSlot: expected opening, afternoon or headliner`);
+      if (o.festivalId !== undefined) str(p, `${where}.festivalId`, o.festivalId);
       break;
     case 'ALL_OF':
       if (arr(p, `${where}.objectives`, o.objectives, 1)) o.objectives.forEach((c, i) => objective(p, `${where}.objectives[${i}]`, c));
@@ -197,6 +206,29 @@ export function validateScenario(x: unknown): Problems {
       if (isObj(x.loseKeys)) str(p, 'loseKeys.siblingLeft', x.loseKeys.siblingLeft);
     }
   }
+  if (x.festivals !== undefined && arr(p, 'festivals', x.festivals, 1)) x.festivals.forEach((f, i) => {
+    const w = `festivals[${i}]`;
+    if (!isObj(f)) return void p.push(`${w}: not an object`);
+    for (const k of ['id', 'nameKey', 'placeKey', 'yesKey', 'noKey']) str(p, `${w}.${k}`, f[k]);
+    for (const k of ['week', 'closes', 'answers']) num(p, `${w}.${k}`, f[k], 1, 104);
+    if (isNum(f.closes) && isNum(f.answers) && isNum(f.week) && !(f.closes < f.answers && f.answers < f.week)) p.push(`${w}: expected closes, then answers, then the festival week`);
+    if (!isObj(f.looks)) p.push(`${w}.looks: missing`);
+    else {
+      let total = 0;
+      for (const k of ['buzz', 'chart', 'reviews']) {
+        const l = f.looks[k];
+        if (!isObj(l)) { p.push(`${w}.looks.${k}: missing`); continue; }
+        num(p, `${w}.looks.${k}.weight`, l.weight, 0, 1); num(p, `${w}.looks.${k}.want`, l.want, 1, 100);
+        if (isNum(l.weight)) total += l.weight;
+      }
+      if (Math.abs(total - 1) > 0.001) p.push(`${w}.looks: the weights add up to ${total}, not 1`);
+    }
+    if (!isObj(f.bars)) p.push(`${w}.bars: missing`);
+    else {
+      for (const k of SLOT_NAMES) num(p, `${w}.bars.${k}`, f.bars[k], 0, 100);
+      if (!(isNum(f.bars.opening) && isNum(f.bars.afternoon) && isNum(f.bars.headliner) && f.bars.opening < f.bars.afternoon && f.bars.afternoon < f.bars.headliner)) p.push(`${w}.bars: each slot needs a higher bar than the one before`);
+    }
+  });
   if (x.rival !== undefined) {
     if (!isObj(x.rival)) p.push('rival: expected an object');
     else for (const k of ['actId', 'nameKey', 'blurbKey', 'singerKey', 'singleKey']) str(p, `rival.${k}`, x.rival[k]);
@@ -371,6 +403,24 @@ export function validateTuning(x: unknown): Problems {
   p.push(...validateEventsDeck((x as Record<string, unknown>).eventsDeck));
   p.push(...validateFeud((x as Record<string, unknown>).feud));
   p.push(...validateRival((x as Record<string, unknown>).rival));
+  p.push(...validateFestivals((x as Record<string, unknown>).festivals));
+  return p;
+}
+
+/** tuning.json "festivals" (g36): the slots (fee, crowd, hype), the festival venue, luck, reach, fill-ins and the words for a chance. */
+export function validateFestivals(x: unknown): Problems {
+  const p: Problems = [];
+  if (!isObj(x)) return ['festivals: missing'];
+  num(p, 'festivals.actionCost', x.actionCost, 0, 5); num(p, 'festivals.luck', x.luck, 0, 50); num(p, 'festivals.reach', x.reach, 0, 100);
+  if (arr(p, 'festivals.slots', x.slots, 3)) {
+    if (x.slots.length !== 3 || x.slots.some((s, i) => !isObj(s) || s.id !== SLOT_NAMES[i])) p.push('festivals.slots: expected opening, afternoon and headliner, in that order');
+    x.slots.forEach((s, i) => { if (isObj(s)) { num(p, `festivals.slots[${i}].fee`, s.fee, 0); num(p, `festivals.slots[${i}].crowd`, s.crowd, 0.01, 1); num(p, `festivals.slots[${i}].hype`, s.hype, 0, 10); } });
+  }
+  if (isObj(x.venue)) { num(p, 'festivals.venue.capacity', x.venue.capacity, 1); num(p, 'festivals.venue.demand', x.venue.demand, 0.01, 1); num(p, 'festivals.venue.ticketSplit', x.venue.ticketSplit, 0, 1); num(p, 'festivals.venue.openness', x.venue.openness, 0, 1); }
+  else p.push('festivals.venue: missing');
+  if (isObj(x.fillIn)) { num(p, 'festivals.fillIn.chance', x.fillIn.chance, 0, 1); num(p, 'festivals.fillIn.leadWeeks', x.fillIn.leadWeeks, 1, 10); if (!SLOT_NAMES.includes(x.fillIn.slot as string)) p.push('festivals.fillIn.slot: unknown slot'); }
+  else p.push('festivals.fillIn: missing');
+  if (arr(p, 'festivals.chances', x.chances, 2)) x.chances.forEach((c, i) => { if (isObj(c)) { str(p, `festivals.chances[${i}].id`, c.id); num(p, `festivals.chances[${i}].from`, c.from, 0, 1); } });
   return p;
 }
 

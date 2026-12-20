@@ -1,6 +1,7 @@
-// balance.ts -- runs every bot over many seeds, on every difficulty, and writes the balance report (tickets g11, g18).
+// balance.ts -- runs every bot over many seeds, on every difficulty, and writes the balance report (tickets g11, g18, g24).
 //
 //   npx vite-node tools/balance.ts                 300 seeds per bot and difficulty, writes reports/balance-first-steps.md
+//   npx vite-node tools/balance.ts --level ID      any level (a campaign level or test-level), writes reports/balance-ID.md
 //   npx vite-node tools/balance.ts --seeds 50      a quick look
 //   npx vite-node tools/balance.ts --no-write      print the tables only
 //   npx vite-node tools/balance.ts --levels normal only some difficulties (comma-separated)
@@ -17,7 +18,8 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import tuning from '../src/content/tuning.json';
 import type { Difficulty } from '../src/state/types';
-import { BOT_IDS, playRun, type BotId, type RunResult } from './bots';
+import type { ObjectiveDef } from '../src/sim/advanceWeek';
+import { BOT_IDS, levelById, playRun, type BotId, type RunResult } from './bots';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const GAME = resolve(HERE, '..');
@@ -31,7 +33,10 @@ const arg = (name: string): string | undefined => {
 };
 const SEEDS = Number(arg('--seeds') ?? 300);
 const BASELINE = arg('--baseline') ?? '1497f4e';
-const OUT = resolve(GAME, arg('--out') ?? 'reports/balance-first-steps.md');
+const LEVEL_ID = arg('--level') ?? 'first-steps';
+const LEVEL = levelById(LEVEL_ID);
+const FIRST_STEPS = LEVEL_ID === 'first-steps';
+const OUT = resolve(GAME, arg('--out') ?? `reports/balance-${LEVEL_ID}.md`);
 const WRITE = !args.includes('--no-write');
 const ONLY = (arg('--bots')?.split(',') as BotId[] | undefined) ?? BOT_IDS;
 const ALL_LEVELS: Difficulty[] = ['easy', 'normal', 'hard'];
@@ -118,8 +123,11 @@ function summarise(level: Difficulty, bot: BotId, runs: RunResult[]): Summary {
   };
 }
 
+/** The targets are First Steps' (g18); other levels have none yet. */
+const targetFor = (level: Difficulty, bot: BotId): Target | undefined => (FIRST_STEPS ? TARGETS[level][bot] : undefined);
+
 function verdict(s: Summary): { ok: boolean; why: string } | null {
-  const t = TARGETS[s.level][s.bot];
+  const t = targetFor(s.level, s.bot);
   if (!t) return null;
   const fails: string[] = [];
   if (s.win < t.winMin || s.win > t.winMax) fails.push(`win rate outside ${pct(t.winMin)}–${pct(t.winMax)}`);
@@ -148,7 +156,47 @@ function table(rows: Summary[]): string {
   const body = rows.map((s) => {
     const v = verdict(s);
     const met = v === null ? '–' : v.ok ? 'yes' : `**no**: ${v.why}`;
-    return `| ${s.bot} | ${pct(s.win)} | ${targetText(TARGETS[s.level][s.bot])} | ${pct(s.bankrupt)} | ${pct(s.timeout)} | ${pct(s.collapse)} | ${pct(s.charted)} | ${num(s.medianPeak)} | ${num(s.medianWinWeek)} | ${cash(s.medianCash)} | ${pct(s.red)} | ${pct(s.redBeforeTop20)} | ${num(s.medianLongestRed)} / ${s.worstLongestRed} | ${cash(s.medianWeek4)} | ${met} |`;
+    return `| ${s.bot} | ${pct(s.win)} | ${targetText(targetFor(s.level, s.bot))} | ${pct(s.bankrupt)} | ${pct(s.timeout)} | ${pct(s.collapse)} | ${pct(s.charted)} | ${num(s.medianPeak)} | ${num(s.medianWinWeek)} | ${cash(s.medianCash)} | ${pct(s.red)} | ${pct(s.redBeforeTop20)} | ${num(s.medianLongestRed)} / ${s.worstLongestRed} | ${cash(s.medianWeek4)} | ${met} |`;
+  });
+  return [head, line, ...body].join('\n');
+}
+
+// ---- Objectives, one column each (g24) ----
+
+interface ObjectiveColumn { id: string; label: string }
+
+function describe(o: ObjectiveDef): string {
+  const by = o.byWeek !== undefined ? ` by week ${o.byWeek}` : '';
+  switch (o.kind) {
+    case 'CASH_TARGET': return `cash at least ${cash(o.target)}${by}`;
+    case 'SALES_TARGET': return `a single sells ${o.target.toLocaleString('en-GB')}${by}`;
+    case 'CHART_PEAK': return `a single reaches number ${o.target}${by}`;
+    case 'CHART_HITS': return `${o.count} singles reach number ${o.target}${by}`;
+    case 'CHART_NUMBER_ONE_BY_WEEK': return `number 1 in week ${o.week}`;
+    case 'BAND_INTACT': return `band kept together${by}`;
+    case 'ALL_OF': return `all of: ${o.objectives.map((c) => c.id).join(', ')}${by}`;
+  }
+}
+
+function objectiveColumns(): ObjectiveColumn[] {
+  const out: ObjectiveColumn[] = [];
+  const add = (o: ObjectiveDef, side: boolean, part: boolean): void => {
+    out.push({ id: o.id, label: `${o.id} (${side ? 'side, at the end' : part ? 'part' : 'main'}: ${describe(o)})` });
+    if (o.kind === 'ALL_OF') for (const c of o.objectives) add(c, side, true);
+  };
+  for (const o of LEVEL.scenario.objectives as ObjectiveDef[]) add(o, false, false);
+  for (const o of ((LEVEL.scenario as { secondaryObjectives?: ObjectiveDef[] }).secondaryObjectives ?? [])) add(o, true, false);
+  return out;
+}
+
+function objectiveTable(level: Difficulty, all: Record<string, RunResult[]>): string {
+  const cols = objectiveColumns();
+  const head = `| Bot | Won | ${cols.map((c) => c.label).join(' | ')} |`;
+  const line = `|---|---|${cols.map(() => '---|').join('')}`;
+  const body = ONLY.map((bot) => {
+    const runs = all[key(level, bot)];
+    const met = (id: string): string => pct(runs.filter((r) => r.objectives[id]).length / runs.length);
+    return `| ${bot} | ${pct(runs.filter((r) => r.won).length / runs.length)} | ${cols.map((c) => met(c.id)).join(' | ')} |`;
   });
   return [head, line, ...body].join('\n');
 }
@@ -228,7 +276,7 @@ function playSeeds(k: number, n: number): Record<string, RunResult[]> {
   for (const level of LEVELS) {
     for (const bot of ONLY) {
       const runs: RunResult[] = [];
-      for (let seed = 1; seed <= SEEDS; seed++) if (seed % n === k) runs.push(playRun(bot, seed, level));
+      for (let seed = 1; seed <= SEEDS; seed++) if (seed % n === k) runs.push(playRun(bot, seed, level, LEVEL_ID));
       out[key(level, bot)] = runs;
     }
   }
@@ -240,7 +288,7 @@ function playAll(): Promise<Record<string, RunResult[]>> {
   if (n === 1) return Promise.resolve(playSeeds(0, 1));
   const cli = resolve(GAME, 'node_modules/vite-node/vite-node.mjs');
   const jobs = Array.from({ length: n }, (_, k) => new Promise<Record<string, RunResult[]>>((done, fail) => {
-    const child = spawn(process.execPath, [cli, 'tools/balance.ts', '--seeds', String(SEEDS), '--bots', ONLY.join(','), '--levels', LEVELS.join(','), '--worker', `${k}/${n}`], { cwd: GAME });
+    const child = spawn(process.execPath, [cli, 'tools/balance.ts', '--seeds', String(SEEDS), '--bots', ONLY.join(','), '--levels', LEVELS.join(','), '--level', LEVEL_ID, '--worker', `${k}/${n}`], { cwd: GAME });
     let text = '';
     let err = '';
     child.stdout.on('data', (d) => { text += d; });
@@ -271,16 +319,31 @@ const results: Summary[] = LEVELS.flatMap((level) => ONLY.map((bot) => summarise
 
 const { changes, error } = tuningChanges();
 const allMet = results.every((s) => verdict(s)?.ok ?? true);
-const sections = LEVELS.map((level) => `### ${LEVEL_NAME[level]}\n\n${table(results.filter((s) => s.level === level))}`).join('\n\n');
+const sections = LEVELS.map((level) => `### ${LEVEL_NAME[level]}\n\n${table(results.filter((s) => s.level === level))}\n\nEach objective: the share of runs that met it.\n\n${objectiveTable(level, all)}`).join('\n\n');
 
 console.log(sections);
-console.log(`\n${ONLY.length} bots x ${LEVELS.length} levels x ${SEEDS} seeds in ${total.toFixed(1)} s. Targets ${allMet ? 'all met' : 'NOT all met'}. ${changes.length} tuning changes.`);
+console.log(`\n${LEVEL_ID}: ${ONLY.length} bots x ${LEVELS.length} levels x ${SEEDS} seeds in ${total.toFixed(1)} s. Targets ${allMet ? 'all met' : 'NOT all met'}. ${changes.length} tuning changes.`);
 if (error) console.log(error);
 
 if (WRITE) {
-  const doc = `# Balance report: Scenario 1 (First Steps)
+  const title = FIRST_STEPS ? 'Scenario 1 (First Steps)' : `level \`${LEVEL_ID}\``;
+  const rerun = FIRST_STEPS ? 'npx vite-node tools/balance.ts' : `npx vite-node tools/balance.ts --level ${LEVEL_ID}`;
+  const tuningSection = FIRST_STEPS ? `## Changes to tuning.json
 
-Generated by \`game/tools/balance.ts\` (tickets g11 and g18). Don't edit by hand: run \`npx vite-node tools/balance.ts\` from \`game/\` again.
+Compared with \`${BASELINE}\`, the last commit before g18. The ticket allows each number to move by up to 50%, and the difficulty multipliers to be set freely.
+
+${error ? `_${error}_\n\n` : ''}${changeTable(changes)}
+${NOTES.length > 0 ? `\n## Notes\n\n${NOTES.map((n) => `- ${n}`).join('\n')}\n` : ''}
+## Decision needed from Joe
+
+Play Easy and Normal, and say whether Normal now feels right. The bots only show the game can be won; they can't tell us whether it feels fair.
+` : `## Targets
+
+This level has no targets yet, so every "Met?" is a dash. Set them in the level's balancing ticket.
+`;
+  const doc = `# Balance report: ${title}
+
+Generated by \`game/tools/balance.ts\` (tickets g11, g18 and g24). Don't edit by hand: run \`${rerun}\` from \`game/\` again.
 
 - **Seeds:** 1 to ${SEEDS} for every bot on every difficulty (${SEEDS * ONLY.length * LEVELS.length} runs).
 - **Time:** ${total.toFixed(1)} seconds in Node.
@@ -293,7 +356,9 @@ Generated by \`game/tools/balance.ts\` (tickets g11 and g18). Don't edit by hand
 - **Reckless:** fills the band to five with the biggest egos going, buys the priciest song, records at the Pro studio from week 1, signs the biggest advance, plays the biggest clubs at 1.6 times the fair price, books YouTube videos, goes along with every label stunt and never rests anyone.
 - **Idle:** presses Advance Week and nothing else.
 
-Every bot guesses a song's chances with the studio's producer bonus included (g16).
+Every bot guesses a song's chances with the studio's producer bonus included (g16). Bots only use the systems the level has unlocked, and they read its objectives: a level that needs the band kept together gets every bot looking after the band.
+
+Decisions in the inbox (g24): Balanced picks the choice with the best expected outcome for its goal, Cautious the one with the best worst case, Reckless the riskiest (the widest spread, then the best case), and Idle answers nothing, so the defaults happen. Mood only counts when the band is unhappy (below 45) or the level needs the band kept together, and Reckless ignores mood unless the level needs it. For the label's promo stunt this means Balanced and Cautious turn it down when the band is unhappy, and Reckless always goes along with it, as before.
 
 ## Results
 
@@ -307,16 +372,7 @@ How to read the money columns:
 
 Reckless has no target this time; it is there to show what wild play does.
 
-## Changes to tuning.json
-
-Compared with \`${BASELINE}\`, the last commit before g18. The ticket allows each number to move by up to 50%, and the difficulty multipliers to be set freely.
-
-${error ? `_${error}_\n\n` : ''}${changeTable(changes)}
-${NOTES.length > 0 ? `\n## Notes\n\n${NOTES.map((n) => `- ${n}`).join('\n')}\n` : ''}
-## Decision needed from Joe
-
-Play Easy and Normal, and say whether Normal now feels right. The bots only show the game can be won; they can't tell us whether it feels fair.
-`;
+${tuningSection}`;
   mkdirSync(dirname(OUT), { recursive: true });
   writeFileSync(OUT, doc);
   console.log(`Wrote ${OUT}`);

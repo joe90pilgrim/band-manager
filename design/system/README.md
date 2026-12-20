@@ -15,7 +15,7 @@ The live version, with previews, is the "Rock Manager zine" design system: https
 
 ## Foundations
 
-**Colour.** Everything sits on `paper`. Cards are `card` with a 3px `ink` border. `accent` is for fills only (primary buttons, the selected tab, End week). Red **words** use `accent-text` (#C4260C), because `accent` on paper is only 2.9:1. `tape` is for good news, labels, the brief strip, slips and sheet headers.
+**Colour.** Everything sits on `paper`. Cards are `card` with a 3px `ink` border. `accent` is for fills only (primary buttons, the selected tab, End week). Red **words** use `accent-text` (#C4260C), because `accent` on paper is only 2.9:1. `tape` is for good news, labels, the brief strip, slips and sheet headers. Orange (added in g31) is only for the feud meter's Rows state: `warn` (#F08A1C) for fills, `warn-text` (#A34A00) for words; red still means the worst state.
 
 **Type.** Two families. `display` (Barlow Condensed, always uppercase) for stamps, headings, numbers, buttons and tabs. `body` (Work Sans) for anything you read as a sentence. Use only the styles in the type scale; nothing is smaller than 12px.
 

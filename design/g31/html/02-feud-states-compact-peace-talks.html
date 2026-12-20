@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Feud meter · states</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Work+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+p{margin:0}
+.d{font-family:'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase}
+.lab{font-size:12px;line-height:1.3;letter-spacing:.08em;text-transform:uppercase;color:#3b3a36}
+.sl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#cfc8b6}
+.sv{font:800 20px/1 'Barlow Condensed',sans-serif}
+.card{background:#f6f1e3;border:3px solid #111;box-shadow:4px 4px 0 #111;padding:12px}
+.btn{min-height:44px;min-width:44px;border:3px solid #111;background:#f6f1e3;color:#111;font:800 19px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.04em;padding:0 14px}
+.btn.p{background:#ff3b1d;color:#fff}
+.h2{margin:0;font:800 22px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.h3{margin:0;font:700 19px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.tape{display:inline-block;background:#e8c547;color:#111;padding:2px 8px;font:700 15px/1.2 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.04em}
+.tag{display:inline-block;background:#111;color:#ece6d6;padding:2px 8px;font:700 15px/1.2 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.chip{min-height:44px;flex:1;border:2px solid #111;background:#f6f1e3;color:#111;font:700 16px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;padding:0 6px}
+.chip.on{background:#111;color:#ece6d6}
+.tab{flex:1;border:0;background:transparent;color:#ece6d6;font:600 16px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.04em;min-height:44px}
+.tab.on{background:#ff3b1d;color:#fff}
+.bar{height:10px;border:2px solid #111;background:#ece6d6}
+.bar span{display:block;height:100%;background:#111}
+.box{border:2px solid #111;padding:6px 8px;display:flex;flex-direction:column;gap:2px}
+.sec{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;border-bottom:3px solid #111}
+.role{border:2px solid #c4260c;color:#c4260c;font:700 14px/1.2 'Barlow Condensed',sans-serif;text-transform:uppercase;padding:1px 6px}
+@media (prefers-reduced-motion:no-preference){.slip{animation:slipin .18s ease-out}.newseg{animation:fillin .3s ease-out;transform-origin:left}}
+@keyframes slipin{from{transform:translateY(16px);opacity:0}}
+@keyframes fillin{from{transform:scaleX(0)}}
+</style>
+</head>
+<body>
+<div style="width:390px;min-height:1600px;box-sizing:border-box;background:#ece6d6;color:#111;font-family:'Work Sans',system-ui,sans-serif;font-size:16px;display:flex;flex-direction:column;gap:12px;padding:24px 0">
+<div style="padding:0 16px;display:flex;flex-direction:column;gap:12px">
+<h1 class="d" style="align-self:flex-start;margin:0;padding:0 12px;border:3px solid #111;font-size:36px;font-weight:800;line-height:1.1;color:#c4260c;transform:rotate(-2deg)">Feud meter</h1>
+<p class="d" style="font-weight:800;font-size:22px;line-height:1;border-bottom:3px solid #111;padding-bottom:6px;margin-top:12px">The four states</p>
+<div class="card" style="display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><p class="d" style="font-weight:800;font-size:22px;line-height:1;color:#111">Getting on</p><span class="lab">1 of 4</span></div>
+<div role="meter" aria-label="Sibling feud" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1" aria-valuetext="Getting on" style="display:flex;gap:4px"><span style="flex:1;height:14px;border:2px solid #111;background:#111;box-sizing:border-box"></span><span style="flex:1;height:14px;border:2px solid #111;background:#ece6d6;box-sizing:border-box"></span><span style="flex:1;height:14px;border:2px solid #111;background:#ece6d6;box-sizing:border-box"></span><span style="flex:1;height:14px;border:2px solid #111;background:#ece6d6;box-sizing:border-box"></span></div>
+<p style="font-size:14px;line-height:1.35;color:#3b3a36">Finishing each other's choruses. Mum is delighted.</p>
+</div>
+<div class="card" style="display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><p class="d" style="font-weight:800;font-size:22px;line-height:1;color:#111">Bickering</p><span class="lab">2 of 4</span></div>
+<div role="meter" aria-label="Sibling feud" aria-valuemin="1" aria-valuemax="4" aria-valuenow="2" aria-valuetext="Bickering" style="display:flex;gap:4px"><span style="flex:1;height:14px;border:2px solid #111;background:#111;box-sizing:border-box"></span><span style="flex:1;height:14px;border:2px solid #111;background:#111;box-sizing:border-box"></span><span style="flex:1;height:14px;border:2px solid #111;background:#ece6d6;box-sizing:border-box"></span><span style="flex:1;height:14px;border:2px solid #111;background:#ece6d6;box-sizing:border-box"></span></div>
+<p style="font-size:14px;line-height:1.35;color:#3b3a36">Snide comments in the van. Rehearsals run long.</p>
+</div>
+<div class="card" style="display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><p class="d" style="font-weight:800;font-size:22px;line-height:1;color:#a34a00">Rows</p><span class="lab">3 of 4</span></div>
+<div role="meter" aria-label="Sibling feud" aria-valuemin="1" aria-valuemax="4" aria-valuenow="3" aria-valuetext="Rows" style="display:flex;gap:4px"><span style="flex:1;height:14px;border:2px solid #111;background:#f08a1c;box-sizing:border-box"></span><span style="flex:1;height:14px;border:2px solid #111;background:#f08a1c;box-sizing:border-box"></span><span style="flex:1;height:14px;border:2px solid #111;background:#f08a1c;box-sizing:border-box"></span><span style="flex:1;height:14px;border:2px solid #111;background:#ece6d6;box-sizing:border-box"></span></div>
+<p style="font-size:14px;line-height:1.35;color:#3b3a36">Shouting in the car park. Sets get cut short.</p>
+</div>
+<div class="card" style="display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><p class="d" style="font-weight:800;font-size:22px;line-height:1;color:#c4260c">On the edge</p><span class="lab">4 of 4</span></div>
+<div role="meter" aria-label="Sibling feud" aria-valuemin="1" aria-valuemax="4" aria-valuenow="4" aria-valuetext="On the edge" style="display:flex;gap:4px"><span style="flex:1;height:14px;border:2px solid #111;background:#c4260c;box-sizing:border-box"></span><span style="flex:1;height:14px;border:2px solid #111;background:#c4260c;box-sizing:border-box"></span><span style="flex:1;height:14px;border:2px solid #111;background:#c4260c;box-sizing:border-box"></span><span style="flex:1;height:14px;border:2px solid #111;background:#c4260c;box-sizing:border-box"></span></div>
+<p style="font-size:14px;line-height:1.35;color:#3b3a36">One more row and someone walks out for good.</p>
+</div>
+<p class="d" style="font-weight:800;font-size:22px;line-height:1;border-bottom:3px solid #111;padding-bottom:6px;margin-top:12px">Crossing into a new state</p>
+<div class="card" style="display:flex;flex-direction:column;gap:8px">
+<span class="lab">End of week 6 · what happened</span>
+<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="tag">Feud</span><span class="d" style="font-weight:800;font-size:19px;flex:1">Bickering → Rows</span><span class="tape" style="transform:rotate(-2deg)">Worse</span></div>
+<p style="font-size:15px;line-height:1.4;color:#3b3a36">Nell changed the setlist without asking. Leah changed the locks.</p>
+<div role="meter" aria-label="Sibling feud" aria-valuemin="1" aria-valuemax="4" aria-valuenow="3" aria-valuetext="Rows" style="display:flex;gap:4px"><span style="flex:1;height:14px;border:2px solid #111;background:#f08a1c;box-sizing:border-box"></span><span style="flex:1;height:14px;border:2px solid #111;background:#f08a1c;box-sizing:border-box"></span><span class="newseg" style="flex:1;height:14px;border:2px solid #111;background:#f08a1c;box-sizing:border-box"></span><span style="flex:1;height:14px;border:2px solid #111;background:#ece6d6;box-sizing:border-box"></span></div>
+<div aria-hidden="true" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px"><span style="font-size:12px;line-height:1.2;letter-spacing:.06em;text-transform:uppercase;text-align:center;color:#3b3a36;font-weight:400">Getting on</span><span style="font-size:12px;line-height:1.2;letter-spacing:.06em;text-transform:uppercase;text-align:center;color:#3b3a36;font-weight:400">Bickering</span><span style="font-size:12px;line-height:1.2;letter-spacing:.06em;text-transform:uppercase;text-align:center;color:#a34a00;font-weight:600">Rows</span><span style="font-size:12px;line-height:1.2;letter-spacing:.06em;text-transform:uppercase;text-align:center;color:#3b3a36;font-weight:400">On the edge</span></div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px">
+<p class="d" style="font-weight:800;font-size:22px;line-height:1;border-bottom:3px solid #111;padding:0 0 6px;margin:12px 16px 0">Compact: brief strip, every tab</p>
+<div style="display:flex;flex-direction:column;gap:4px"><span class="lab" style="padding:0 16px">Getting on</span><button aria-label="Brief: Top 10 single · 0 of 1. Sibling feud: Getting on. 2 left. Open objectives" style="flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;height:34px;border:0;border-bottom:3px solid #111;background:#e8c547;color:#111;width:100%;box-sizing:border-box">
+<span class="d" style="font-weight:700;font-size:16px;flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Top 10 single · 0 of 1</span>
+<span aria-hidden="true" style="display:flex;align-items:center;gap:4px;flex:none"><span class="d" style="font-weight:700;font-size:15px">Feud</span><span style="display:flex;gap:2px"><span style="width:8px;height:14px;border:2px solid #111;background:#111;box-sizing:border-box"></span><span style="width:8px;height:14px;border:2px solid #111;background:#ece6d6;box-sizing:border-box"></span><span style="width:8px;height:14px;border:2px solid #111;background:#ece6d6;box-sizing:border-box"></span><span style="width:8px;height:14px;border:2px solid #111;background:#ece6d6;box-sizing:border-box"></span></span></span>
+<span class="d" style="font-weight:700;font-size:16px;flex:none">2 left ›</span>
+</button></div><div style="display:flex;flex-direction:column;gap:4px"><span class="lab" style="padding:0 16px">Bickering</span><button aria-label="Brief: Top 10 single · 0 of 1. Sibling feud: Bickering. 2 left. Open objectives" style="flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;height:34px;border:0;border-bottom:3px solid #111;background:#e8c547;color:#111;width:100%;box-sizing:border-box">
+<span class="d" style="font-weight:700;font-size:16px;flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Top 10 single · 0 of 1</span>
+<span aria-hidden="true" style="display:flex;align-items:center;gap:4px;flex:none"><span class="d" style="font-weight:700;font-size:15px">Feud</span><span style="display:flex;gap:2px"><span style="width:8px;height:14px;border:2px solid #111;background:#111;box-sizing:border-box"></span><span style="width:8px;height:14px;border:2px solid #111;background:#111;box-sizing:border-box"></span><span style="width:8px;height:14px;border:2px solid #111;background:#ece6d6;box-sizing:border-box"></span><span style="width:8px;height:14px;border:2px solid #111;background:#ece6d6;box-sizing:border-box"></span></span></span>
+<span class="d" style="font-weight:700;font-size:16px;flex:none">2 left ›</span>
+</button></div><div style="display:flex;flex-direction:column;gap:4px"><span class="lab" style="padding:0 16px">Rows</span><button aria-label="Brief: Top 10 single · 0 of 1. Sibling feud: Rows. 2 left. Open objectives" style="flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;height:34px;border:0;border-bottom:3px solid #111;background:#e8c547;color:#111;width:100%;box-sizing:border-box">
+<span class="d" style="font-weight:700;font-size:16px;flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Top 10 single · 0 of 1</span>
+<span aria-hidden="true" style="display:flex;align-items:center;gap:4px;flex:none"><span class="d" style="font-weight:700;font-size:15px">Feud</span><span style="display:flex;gap:2px"><span style="width:8px;height:14px;border:2px solid #111;background:#a34a00;box-sizing:border-box"></span><span style="width:8px;height:14px;border:2px solid #111;background:#a34a00;box-sizing:border-box"></span><span style="width:8px;height:14px;border:2px solid #111;background:#a34a00;box-sizing:border-box"></span><span style="width:8px;height:14px;border:2px solid #111;background:#ece6d6;box-sizing:border-box"></span></span></span>
+<span class="d" style="font-weight:700;font-size:16px;flex:none">2 left ›</span>
+</button></div><div style="display:flex;flex-direction:column;gap:4px"><span class="lab" style="padding:0 16px">On the edge</span><button aria-label="Brief: Top 10 single · 0 of 1. Sibling feud: On the edge. 2 left. Open objectives" style="flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;height:34px;border:0;border-bottom:3px solid #111;background:#e8c547;color:#111;width:100%;box-sizing:border-box">
+<span class="d" style="font-weight:700;font-size:16px;flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Top 10 single · 0 of 1</span>
+<span aria-hidden="true" style="display:flex;align-items:center;gap:4px;flex:none"><span class="d" style="font-weight:700;font-size:15px">Feud</span><span style="display:flex;gap:2px"><span style="width:8px;height:14px;border:2px solid #111;background:#c4260c;box-sizing:border-box"></span><span style="width:8px;height:14px;border:2px solid #111;background:#c4260c;box-sizing:border-box"></span><span style="width:8px;height:14px;border:2px solid #111;background:#c4260c;box-sizing:border-box"></span><span style="width:8px;height:14px;border:2px solid #111;background:#c4260c;box-sizing:border-box"></span></span></span>
+<span class="d" style="font-weight:700;font-size:16px;flex:none">2 left ›</span>
+</button></div>
+<div style="display:flex;flex-direction:column;gap:4px"><span class="lab" style="padding:0 16px">Just crossed, first week only</span><button aria-label="Brief: Top 10 single · 0 of 1. Sibling feud: Rows. 2 left. Open objectives" style="flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;height:34px;border:0;border-bottom:3px solid #111;background:#e8c547;color:#111;width:100%;box-sizing:border-box">
+<span class="d" style="font-weight:700;font-size:16px;flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Top 10 single · 0 of 1</span>
+<span aria-hidden="true" style="display:flex;align-items:center;gap:4px;flex:none"><span class="tape" style="font-size:15px;padding:0 4px;transform:rotate(2deg);background:#f6f1e3;border:2px solid #111">New</span><span class="d" style="font-weight:700;font-size:15px">Feud</span><span style="display:flex;gap:2px"><span style="width:8px;height:14px;border:2px solid #111;background:#a34a00;box-sizing:border-box"></span><span style="width:8px;height:14px;border:2px solid #111;background:#a34a00;box-sizing:border-box"></span><span style="width:8px;height:14px;border:2px solid #111;background:#a34a00;box-sizing:border-box"></span><span style="width:8px;height:14px;border:2px solid #111;background:#ece6d6;box-sizing:border-box"></span></span></span>
+<span class="d" style="font-weight:700;font-size:16px;flex:none">2 left ›</span>
+</button></div>
+</div>
+<div style="padding:0 16px;display:flex;flex-direction:column;gap:12px">
+<p class="d" style="font-weight:800;font-size:22px;line-height:1;border-bottom:3px solid #111;padding-bottom:6px;margin-top:12px">Peace talks: the two results</p>
+<div role="status" class="slip" style="display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;background:#e8c547;border:3px solid #111;box-shadow:4px 4px 0 #111">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="3" aria-hidden="true" style="flex:none"><path d="M4 12l5 5L20 6"/></svg>
+<p style="flex:1;font-size:15px;line-height:1.3"><strong class="d" style="font-size:19px">Talked it out</strong><br>Leah and Nell shook hands. Back to Bickering.</p>
+<button class="btn" aria-label="Dismiss" style="flex:none;width:44px;padding:0">×</button>
+</div>
+<div role="status" class="slip" style="display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;background:#e8c547;border:3px solid #111;box-shadow:4px 4px 0 #111">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="3" aria-hidden="true" style="flex:none"><path d="M4 12l5 5L20 6"/></svg>
+<p style="flex:1;font-size:15px;line-height:1.3"><strong class="d" style="font-size:19px">Walked out</strong><br>Nell left after ten minutes. Still on Rows.</p>
+<button class="btn" aria-label="Dismiss" style="flex:none;width:44px;padding:0">×</button>
+</div>
+</div>
+</div>
+</body>
+</html>

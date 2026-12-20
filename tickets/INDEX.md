@@ -21,7 +21,21 @@ From g19 onwards, **the ticket number is the order to run them in**. Work down t
 | g29 | [Talent Show: merch](g29-talent-show-merch.md) | Sonnet · High | g25, g26 | |
 | g30 | [Talent Show: balance and playtest](g30-talent-show-balance-and-playtest.md) | Opus · High | g24, g26–g29 | Joe playtests |
 
-Levels 3 (Siblings), 4 (Christmas Number 1) and 5 (Final World Tour) get their tickets after the Talent Show playtest. See `SPEC-gameplay.md` §2.2.
+g19–g30 are done. Talent Show playtested 20 Dec 2026.
+
+### Level 3: Siblings
+
+| # | Ticket | Model | Depends on | Notes |
+|---|---|---|---|---|
+| g31 | [**Claude Design:** Siblings screens](g31-claude-design-siblings-screens.md) | Claude Design | – | Joe runs it; can start now, alongside g32–g33 |
+| g32 | [Backstage events deck](g32-backstage-events-deck.md) | Sonnet · High | g22, g24 | Shared by every level from 3 on |
+| g33 | [Siblings: the level and its words](g33-siblings-scenario-and-words.md) | Sonnet · High | g32 | Level 3 starts |
+| g34 | [Siblings: the feud meter](g34-siblings-feud-meter.md) | Opus · High | g31 approved, g33 | |
+| g35 | [The rival band](g35-rival-band.md) | Sonnet · High | g31 approved, g32, g33 | alongside g34, g36 |
+| g36 | [Festivals](g36-festivals.md) | Sonnet · High | g31 approved, g33 | alongside g34, g35 |
+| g37 | [Siblings: balance and playtest](g37-siblings-balance-and-playtest.md) | Opus · High | g32–g36 | Joe playtests |
+
+Levels 4 (Christmas Number 1) and 5 (Final World Tour) get their tickets after the Siblings playtest. See `SPEC-gameplay.md` §2.2.
 
 Screen work follows `design/` (see CLAUDE.md, hard rule 10).
 
@@ -93,4 +107,8 @@ Order: g13, then g13a; g14 and g16 in any order, then g15, then g18. g17 can run
 - Edit the Talent Show writing (g26–g29) and playtest it (g30).
 
 ## Later (not ticketed yet)
-Levels 3 to 5 and their systems (decision inbox content, sibling feud, rival band, festivals, licensing to TV and adverts, calendar, tours, crew, albums), one level at a time. The Fixer and cover designer come in where a level needs them.
+Levels 4 and 5 and their systems (licensing to TV and adverts, calendar, tours, crew, albums), one level at a time. The Fixer and cover designer come in where a level needs them.
+
+**At the very end (not level dependent):**
+- Shared balance fix: the Pro studio's producer bonus plus the major label make the Reckless route far too strong (about 97% wins on Talent Show, Normal). Fix it in the shared numbers, then re-run every level's balance report and replay First Steps.
+- Joe's polish list from the playtests (Joe is keeping track).

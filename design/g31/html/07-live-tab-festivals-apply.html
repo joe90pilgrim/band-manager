@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Live tab · festivals</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Work+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+p{margin:0}
+.d{font-family:'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase}
+.lab{font-size:12px;line-height:1.3;letter-spacing:.08em;text-transform:uppercase;color:#3b3a36}
+.sl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#cfc8b6}
+.sv{font:800 20px/1 'Barlow Condensed',sans-serif}
+.card{background:#f6f1e3;border:3px solid #111;box-shadow:4px 4px 0 #111;padding:12px}
+.btn{min-height:44px;min-width:44px;border:3px solid #111;background:#f6f1e3;color:#111;font:800 19px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.04em;padding:0 14px}
+.btn.p{background:#ff3b1d;color:#fff}
+.h2{margin:0;font:800 22px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.h3{margin:0;font:700 19px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.tape{display:inline-block;background:#e8c547;color:#111;padding:2px 8px;font:700 15px/1.2 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.04em}
+.tag{display:inline-block;background:#111;color:#ece6d6;padding:2px 8px;font:700 15px/1.2 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.chip{min-height:44px;flex:1;border:2px solid #111;background:#f6f1e3;color:#111;font:700 16px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;padding:0 6px}
+.chip.on{background:#111;color:#ece6d6}
+.tab{flex:1;border:0;background:transparent;color:#ece6d6;font:600 16px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.04em;min-height:44px}
+.tab.on{background:#ff3b1d;color:#fff}
+.bar{height:10px;border:2px solid #111;background:#ece6d6}
+.bar span{display:block;height:100%;background:#111}
+.box{border:2px solid #111;padding:6px 8px;display:flex;flex-direction:column;gap:2px}
+.sec{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;border-bottom:3px solid #111}
+.role{border:2px solid #c4260c;color:#c4260c;font:700 14px/1.2 'Barlow Condensed',sans-serif;text-transform:uppercase;padding:1px 6px}
+@media (prefers-reduced-motion:no-preference){.slip{animation:slipin .18s ease-out}.newseg{animation:fillin .3s ease-out;transform-origin:left}}
+@keyframes slipin{from{transform:translateY(16px);opacity:0}}
+@keyframes fillin{from{transform:scaleX(0)}}
+</style>
+</head>
+<body>
+<div style="width:390px;height:1120px;position:relative;overflow:hidden;background:#ece6d6;color:#111;font-family:'Work Sans',system-ui,sans-serif;font-size:16px;display:flex;flex-direction:column">
+<div style="background:#111;color:#ece6d6;display:flex;align-items:center;gap:6px;padding:6px 8px;height:56px;box-sizing:border-box;flex:none">
+<button aria-label="Menu" style="width:40px;height:44px;border:0;background:transparent;color:#ece6d6;flex:none;padding:0"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+<div style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:0"><span class="sl">Wk</span><span class="sv">6/20</span></div>
+<div style="display:flex;flex-direction:column;gap:2px;flex:1.4;min-width:0"><span class="sl">Cash</span><span class="sv">$6,210</span></div>
+<div style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:0"><span class="sl">Hype</span><span class="sv">51</span></div>
+<button aria-label="Inbox, 1 waiting" style="position:relative;width:44px;height:44px;border:2px solid #ece6d6;background:transparent;color:#ece6d6;flex:none;padding:0;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/></svg><span style="position:absolute;top:-8px;right:-8px;min-width:22px;height:22px;border-radius:11px;border:2px solid #111;background:#e8c547;color:#111;font:800 14px/18px 'Barlow Condensed',sans-serif;box-sizing:border-box">1</span></button>
+<button class="d" style="height:44px;border:2px solid #ece6d6;background:#ff3b1d;color:#fff;font-weight:800;font-size:19px;padding:0 8px;transform:rotate(-2deg);flex:none;margin-left:2px">End week ›</button>
+</div>
+<button aria-label="Brief: Top 10 single · 0 of 1. Sibling feud: Bickering. 2 left. Open objectives" style="flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;height:34px;border:0;border-bottom:3px solid #111;background:#e8c547;color:#111;width:100%;box-sizing:border-box">
+<span class="d" style="font-weight:700;font-size:16px;flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Top 10 single · 0 of 1</span>
+<span aria-hidden="true" style="display:flex;align-items:center;gap:4px;flex:none"><span class="d" style="font-weight:700;font-size:15px">Feud</span><span style="display:flex;gap:2px"><span style="width:8px;height:14px;border:2px solid #111;background:#111;box-sizing:border-box"></span><span style="width:8px;height:14px;border:2px solid #111;background:#111;box-sizing:border-box"></span><span style="width:8px;height:14px;border:2px solid #111;background:#ece6d6;box-sizing:border-box"></span><span style="width:8px;height:14px;border:2px solid #111;background:#ece6d6;box-sizing:border-box"></span></span></span>
+<span class="d" style="font-weight:700;font-size:16px;flex:none">2 left ›</span>
+</button>
+<div style="flex:1;min-height:0;overflow:hidden;padding:16px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none"><h1 class="d" style="margin:0;padding:0 12px;border:3px solid #111;font-size:36px;font-weight:800;line-height:1.1;color:#c4260c;transform:rotate(-2deg)">Live</h1><span class="lab">2 Live actions left</span></div>
+<nav aria-label="Sections" style="display:flex;gap:6px;flex:none;margin:0 -16px;padding:8px 16px;background:#ece6d6;border-bottom:2px solid #111"><button class="chip" aria-pressed="false">Gigs</button><button class="chip" aria-pressed="false">Merch</button><button class="chip on" aria-pressed="true">Festivals</button><button class="chip" aria-pressed="false">Tours</button></nav>
+<div style="flex:none;display:flex;align-items:center;gap:10px;background:#111;color:#ece6d6;padding:8px 8px 8px 12px">
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><p class="lab" style="color:#cfc8b6">This week's plan</p><p style="font-size:15px;line-height:1.35"><strong>Sticky Anchor</strong> · wk 6 · $6<br><span class="tape" style="font-size:15px;padding:0 6px">Festival</span> <strong>Mudbath</strong> · wk 11 · afternoon slot</p></div>
+<button class="btn" style="background:transparent;color:#ece6d6;border-color:#ece6d6;flex:none">Change</button>
+</div>
+<button class="sec" aria-expanded="false" style="width:100%;background:transparent;border-left:0;border-right:0;border-top:0;padding:0;color:#111;flex:none"><span class="h2">Gigs</span><span style="display:flex;align-items:center;gap:8px"><span class="lab">Pick a venue</span><span class="d" aria-hidden="true" style="font-size:24px;font-weight:800">+</span></span></button>
+<button class="sec" aria-expanded="false" style="width:100%;background:transparent;border-left:0;border-right:0;border-top:0;padding:0;color:#111;flex:none"><span class="h2">Merch</span><span style="display:flex;align-items:center;gap:8px"><span class="lab">312 left</span><span class="d" aria-hidden="true" style="font-size:24px;font-weight:800">+</span></span></button>
+<button class="sec" aria-expanded="true" style="width:100%;background:transparent;border-left:0;border-right:0;border-top:0;padding:0;color:#111;flex:none"><span class="h2">Festivals</span><span style="display:flex;align-items:center;gap:8px"><span class="lab">Season wk 10–16 · 1 in</span><span class="d" aria-hidden="true" style="font-size:24px;font-weight:800">–</span></span></button>
+<div class="card" style="flex:none;display:flex;align-items:center;gap:10px">
+<div style="flex:1;min-width:0"><h3 class="h3">Mudbath</h3><p class="lab" style="margin-top:2px">Week 11 · a field near Frome</p></div>
+<span class="tape" style="transform:rotate(-2deg)">In · Afternoon</span>
+</div>
+<div style="flex:none"><div class="card" style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><h3 class="h3">Pier Pressure Long Weekender</h3><p class="lab" style="margin-top:2px">Weeks 13 to 14 · on the seafront</p></div><span class="d" style="flex:none;color:#c4260c;font-weight:800;font-size:17px">Apply by wk 8</span></div>
+<span class="lab">What they look for</span>
+<div style="display:flex;flex-direction:column;gap:2px">
+<div style="display:flex;align-items:center;gap:8px;min-height:28px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="3" role="img" aria-label="Yes" style="flex:none"><path d="M4 12l5 5L20 6"/></svg><span style="flex:1;font-size:15px"><strong>Buzz</strong> · hype 50+</span><span class="d" style="font-weight:800;font-size:19px;color:#111">51</span></div>
+<div style="display:flex;align-items:center;gap:8px;min-height:28px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="3" role="img" aria-label="Yes" style="flex:none"><path d="M4 12l5 5L20 6"/></svg><span style="flex:1;font-size:15px"><strong>Chart place</strong> · a top 20 single</span><span class="d" style="font-weight:800;font-size:19px;color:#111">#14</span></div>
+<div style="display:flex;align-items:center;gap:8px;min-height:28px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c4260c" stroke-width="3" role="img" aria-label="Not yet" style="flex:none"><path d="M6 6l12 12M18 6L6 18"/></svg><span style="flex:1;font-size:15px"><strong>Good reviews</strong> · 3 of your last 5 gigs</span><span class="d" style="font-weight:800;font-size:19px;color:#c4260c">2 of 5</span></div>
+</div>
+<span class="lab">Slot you're asking for</span>
+<div role="radiogroup" aria-label="Slot" style="display:flex;gap:6px"><button role="radio" aria-checked="false" style="flex:1;min-height:56px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;padding:6px 8px;border:3px solid #111;background:#f6f1e3;color:#111;text-align:left"><span class="d" style="font-weight:800;font-size:17px;line-height:1.05">Opening act</span><span style="font-size:14px;color:#3b3a36">Likely</span></button><button role="radio" aria-checked="true" style="flex:1;min-height:56px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;padding:6px 8px;border:3px solid #111;background:#111;color:#ece6d6;text-align:left"><span class="d" style="font-weight:800;font-size:17px;line-height:1.05">Afternoon</span><span style="font-size:14px;color:#cfc8b6">Fair chance</span></button><button role="radio" aria-checked="false" style="flex:1;min-height:56px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;padding:6px 8px;border:3px solid #111;background:#f6f1e3;color:#111;text-align:left"><span class="d" style="font-weight:800;font-size:17px;line-height:1.05">Headliner</span><span style="font-size:14px;color:#3b3a36">No chance</span></button></div>
+<p style="font-size:14px;line-height:1.35;padding:6px 8px;background:#ece6d6;border:2px solid #111"><strong>Fair chance.</strong> Better reviews would help. They answer in week 9.</p>
+<button class="btn p" style="width:100%">Apply</button>
+</div></div>
+</div>
+<div role="tablist" style="display:flex;background:#111;height:60px;flex:none"><button class="tab" aria-selected="false">Band</button><button class="tab" aria-selected="false">Studio</button><button class="tab" aria-selected="false">Release</button><button class="tab on" aria-selected="true">Live</button><button class="tab" aria-selected="false">Press</button></div>
+
+</div>
+</body>
+</html>

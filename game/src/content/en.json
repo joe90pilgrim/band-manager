@@ -2765,6 +2765,146 @@
           "spin": { "title": "Spin it", "hint": "Say it was a surprise appearance. Usually a small win; if it flops, buzz and {name}'s mood drop." },
           "leanIn": { "title": "Lean in", "hint": "Do a second fete, for the cameras. Big buzz, but {name} feels used." }
         }
+      },
+      "event_vanBreakdown": {
+        "tag": "Breakdown",
+        "headline": "The van gives up",
+        "story": "The van made a noise like a goose being sat on, and now it will not start. Your next gig is in a car park three towns away.",
+        "choices": {
+          "fixIt": { "title": "Pay the mechanic", "hint": "It costs 150, but the band gets there in one piece." },
+          "borrow": { "title": "Borrow a minibus", "hint": "Usually works and earns a story. If it goes wrong it costs 250 and everyone sulks." },
+          "shrug": { "title": "Walk and hope", "hint": "You turn up late and smelling of hedge. Buzz and moods dip a little." }
+        }
+      },
+      "event_soloDeal": {
+        "tag": "Offer",
+        "headline": "{name} has been offered a solo deal",
+        "story": "A man in a very shiny jacket has told {name} they are \"the real talent\". He has also told the bin the same thing.",
+        "choices": {
+          "sign": { "title": "Wish them luck", "hint": "{name} is delighted, but the rest of the band feel left behind." },
+          "decline": { "title": "Ask them to stay", "hint": "{name} is a bit sore, but the band pulls closer." },
+          "negotiate": { "title": "Talk to the jacket man", "hint": "A coin toss. A good deal pleases {name}; a bad one pleases nobody." }
+        }
+      },
+      "event_fanSong": {
+        "tag": "Fans",
+        "headline": "A fan wants a song named after them",
+        "story": "Brenda from the second row has written to say she has \"always been a Brenda\" and expects a song about it by Friday.",
+        "choices": {
+          "write": { "title": "Write \"Brenda\"", "hint": "It costs 100 in studio time, but Brenda tells everyone." },
+          "napkin": { "title": "Send a signed napkin", "hint": "Cheap and cheerful. A tiny bit of buzz." },
+          "ignore": { "title": "Ignore the letter", "hint": "Brenda tells everyone that too. You lose some buzz." }
+        }
+      },
+      "event_sideProject": {
+        "tag": "Side project",
+        "headline": "{name}'s side project",
+        "story": "{name} has been caught rehearsing with a second band, \"Mild Weather\". They have one song and four hats.",
+        "choices": {
+          "allow": { "title": "Let them get on with it", "hint": "{name} is happy and a little buzz leaks out, but the band feels the split." },
+          "ban": { "title": "Ban it", "hint": "{name} is furious. The rest of the band like being the priority." },
+          "joinIn": { "title": "Turn up with a tambourine", "hint": "Could be a hit, could be an embarrassment. Even odds." }
+        }
+      },
+      "event_chefJingle": {
+        "tag": "Business",
+        "headline": "A celebrity chef wants a jingle",
+        "story": "Chef Pascal Gravy would like thirty seconds about his new soup range. He says the soup is \"emotional\".",
+        "choices": {
+          "accept": { "title": "Take the money", "hint": "You get 300, lose a little buzz, and purists are appalled." },
+          "decline": { "title": "Politely decline", "hint": "A small boost for having standards." },
+          "haggle": { "title": "Haggle", "hint": "Win and you get 600. Lose and the chef tells the papers you were rude." }
+        }
+      },
+      "event_lostPassport": {
+        "tag": "Travel",
+        "headline": "{name} has lost their passport",
+        "story": "{name} swears it was in their coat. The coat is now a swan, as far as anyone can tell.",
+        "choices": {
+          "emergency": { "title": "Pay for an emergency one", "hint": "It costs 250 but the problem goes away." },
+          "leave": { "title": "Leave them at the airport", "hint": "{name} will remember this. Buzz drops a little." },
+          "wait": { "title": "Wait and hope", "hint": "Free, but a miserable week for everyone." }
+        }
+      },
+      "event_dodgyPromoter": {
+        "tag": "Business",
+        "headline": "A promoter with a lot of rings",
+        "story": "Mr Trevor Cashley offers a \"guaranteed\" gig fee, paid in advance, in an envelope, in a car park.",
+        "choices": {
+          "take": { "title": "Take the envelope", "hint": "Even odds: 400 in your pocket, or you lose 300 and some respect." },
+          "deposit": { "title": "Ask for a deposit", "hint": "A safe 150, and he takes it surprisingly well." },
+          "refuse": { "title": "Walk away", "hint": "Nothing gained, nothing lost. A little pride." }
+        }
+      },
+      "event_charitySingle": {
+        "tag": "Good cause",
+        "headline": "Invite: a charity single",
+        "story": "Forty bands are recording \"We Are The Weather\", to help people who are fed up of it. You get one line, probably.",
+        "choices": {
+          "join": { "title": "Join in", "hint": "Costs 100 in travel, but you look kind. Sell-outs love the cameras." },
+          "decline": { "title": "Send best wishes", "hint": "Fine, but someone notices you were not there." },
+          "demand": { "title": "Demand a solo line", "hint": "It might work. If not, it is in all the papers." }
+        }
+      },
+      "event_realityTv": {
+        "tag": "Television",
+        "headline": "A reality TV offer",
+        "story": "\"Bands In A Shed\" wants cameras in your rehearsal room for a month. They would also like you to shout more.",
+        "choices": {
+          "accept": { "title": "Sign up", "hint": "Big buzz, but the band fall out on camera. Purists hate it." },
+          "decline": { "title": "No thank you", "hint": "Quiet life. A tiny dip in buzz." },
+          "negotiate": { "title": "Ask for a fee", "hint": "They might pay 300 and give you a good edit. They might not." }
+        }
+      },
+      "event_museumGuitar": {
+        "tag": "Mischief",
+        "headline": "{name} has \"borrowed\" a guitar",
+        "story": "It was in a glass case at the Regional Museum of Strings. {name} says it was \"just lying about\".",
+        "choices": {
+          "returnIt": { "title": "Take it back", "hint": "{name} sulks, but the museum is oddly grateful." },
+          "keep": { "title": "Keep it", "hint": "Even odds: a legendary stage prop, or a 400 fine and a headline." },
+          "blame": { "title": "Blame the drummer", "hint": "It works, but the band does not forget it." }
+        }
+      },
+      "event_purist": {
+        "tag": "Artistic",
+        "headline": "{name} objects to the setlist",
+        "story": "{name} says the new songs are \"too enjoyable\". They have brought a petition. It is a napkin with one name on it.",
+        "choices": {
+          "letThem": { "title": "Let them pick", "hint": "{name} is thrilled. The crowd is slightly less so." },
+          "overrule": { "title": "Overrule them", "hint": "The crowd is happy, {name} is not." },
+          "compromise": { "title": "Buy them a coffee", "hint": "It costs 50 and a long talk about strings." }
+        }
+      },
+      "event_perfectionist": {
+        "tag": "Artistic",
+        "headline": "{name} wants to redo the intro",
+        "story": "{name} has noticed the intro is \"one hundredth of a second late\". Nobody else can hear it. Nobody else is allowed to try.",
+        "choices": {
+          "pay": { "title": "Book the studio", "hint": "It costs 200, but {name} will be happy." },
+          "refuse": { "title": "Say it sounds fine", "hint": "Free, and {name} takes it personally." },
+          "oneMore": { "title": "Do one more take", "hint": "Could settle things, could drag on until midnight." }
+        }
+      },
+      "event_sulking": {
+        "tag": "Morale",
+        "headline": "{name} is not speaking to anyone",
+        "story": "{name} has spent three days communicating by sighing. It is very expressive but not very helpful.",
+        "choices": {
+          "dayOff": { "title": "Give them a day off", "hint": "{name} cheers up a lot." },
+          "pepTalk": { "title": "Give a pep talk", "hint": "Usually helps. Occasionally you say the wrong thing." },
+          "ignore": { "title": "Ignore it", "hint": "It gets worse, and the others notice." }
+        }
+      },
+      "event_flushWithCash": {
+        "tag": "Treat",
+        "headline": "The band wants a treat",
+        "story": "Somebody has seen the bank balance and started saying \"we deserve this\". Nobody will say what \"this\" is.",
+        "choices": {
+          "party": { "title": "Throw a party", "hint": "Costs 400. Everyone is delighted and a photo gets out." },
+          "amps": { "title": "Buy new amps", "hint": "Costs 300. The band feels like a proper band." },
+          "save": { "title": "Save the money", "hint": "Sensible, and a bit grim. Everyone mutters." }
+        }
       }
     }
   }

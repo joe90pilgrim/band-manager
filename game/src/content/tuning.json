@@ -1245,5 +1245,138 @@
         { "id": "leanIn", "effects": [{ "kind": "hype", "amount": 8 }, { "kind": "mood", "amount": -6 }] }
       ]
     }
+  },
+  "eventsDeck": {
+    "weeklyChance": 0.3,
+    "cooldownWeeks": 8,
+    "extra": [],
+    "events": [
+      {
+        "id": "vanBreakdown", "weight": 3, "member": false, "when": [ { "kind": "gigPlayed" } ],
+        "answerWeeks": 1, "default": "shrug",
+        "choices": [
+          { "id": "fixIt", "effects": [ { "kind": "cash", "amount": -150 } ] },
+          { "id": "borrow", "effects": [ { "kind": "chance", "chance": 0.6, "then": [ { "kind": "hype", "amount": 2 } ], "otherwise": [ { "kind": "cash", "amount": -250 }, { "kind": "moodAll", "amount": -3 } ] } ] },
+          { "id": "shrug", "effects": [ { "kind": "hype", "amount": -3 }, { "kind": "moodAll", "amount": -2 } ] }
+        ]
+      },
+      {
+        "id": "soloDeal", "weight": 2, "member": true, "when": [ { "kind": "moodAbove", "value": 65 }, { "kind": "weeks", "from": 3 } ],
+        "answerWeeks": 1, "default": "decline",
+        "choices": [
+          { "id": "sign", "effects": [ { "kind": "mood", "amount": 8 }, { "kind": "chemistry", "amount": -8 } ] },
+          { "id": "decline", "effects": [ { "kind": "mood", "amount": -6 }, { "kind": "chemistry", "amount": 3 } ] },
+          { "id": "negotiate", "effects": [ { "kind": "chance", "chance": 0.5, "then": [ { "kind": "mood", "amount": 4 }, { "kind": "hype", "amount": 2 } ], "otherwise": [ { "kind": "mood", "amount": -4 }, { "kind": "chemistry", "amount": -4 } ] } ] }
+        ]
+      },
+      {
+        "id": "fanSong", "weight": 2, "member": false, "when": [ { "kind": "hypeAbove", "value": 30 } ],
+        "answerWeeks": 1, "default": "napkin",
+        "choices": [
+          { "id": "write", "effects": [ { "kind": "cash", "amount": -100 }, { "kind": "hype", "amount": 5 } ] },
+          { "id": "napkin", "effects": [ { "kind": "hype", "amount": 1 } ] },
+          { "id": "ignore", "effects": [ { "kind": "hype", "amount": -3 } ] }
+        ]
+      },
+      {
+        "id": "sideProject", "weight": 2, "member": true, "when": [ { "kind": "moodAbove", "value": 50 }, { "kind": "weeks", "from": 3 } ],
+        "answerWeeks": 1, "default": "allow",
+        "choices": [
+          { "id": "allow", "effects": [ { "kind": "mood", "amount": 6 }, { "kind": "chemistry", "amount": -4 }, { "kind": "hype", "amount": 2 } ] },
+          { "id": "ban", "effects": [ { "kind": "mood", "amount": -8 }, { "kind": "chemistry", "amount": 2 } ] },
+          { "id": "joinIn", "effects": [ { "kind": "chance", "chance": 0.5, "then": [ { "kind": "hype", "amount": 5 }, { "kind": "chemistry", "amount": 3 } ], "otherwise": [ { "kind": "hype", "amount": -3 }, { "kind": "chemistry", "amount": -5 } ] } ] }
+        ]
+      },
+      {
+        "id": "chefJingle", "weight": 2, "member": false, "when": [ { "kind": "hypeAbove", "value": 40 } ],
+        "answerWeeks": 1, "default": "decline",
+        "choices": [
+          { "id": "accept", "effects": [ { "kind": "cash", "amount": 300 }, { "kind": "hype", "amount": -2 }, { "kind": "moodAll", "amount": 0, "byTrait": { "purist": -6 } } ] },
+          { "id": "decline", "effects": [ { "kind": "hype", "amount": 1 } ] },
+          { "id": "haggle", "effects": [ { "kind": "chance", "chance": 0.4, "then": [ { "kind": "cash", "amount": 600 } ], "otherwise": [ { "kind": "hype", "amount": -3 } ] } ] }
+        ]
+      },
+      {
+        "id": "lostPassport", "weight": 2, "member": true, "when": [ { "kind": "weeks", "from": 4 }, { "kind": "cashAbove", "value": 300 } ],
+        "answerWeeks": 1, "default": "emergency",
+        "choices": [
+          { "id": "emergency", "effects": [ { "kind": "cash", "amount": -250 } ] },
+          { "id": "leave", "effects": [ { "kind": "mood", "amount": -8 }, { "kind": "hype", "amount": -3 } ] },
+          { "id": "wait", "effects": [ { "kind": "mood", "amount": -3 }, { "kind": "moodAll", "amount": -1 } ] }
+        ]
+      },
+      {
+        "id": "dodgyPromoter", "weight": 2, "member": false, "when": [ { "kind": "cashBelow", "value": 1500 } ],
+        "answerWeeks": 1, "default": "refuse",
+        "choices": [
+          { "id": "take", "effects": [ { "kind": "chance", "chance": 0.5, "then": [ { "kind": "cash", "amount": 400 } ], "otherwise": [ { "kind": "cash", "amount": -300 }, { "kind": "hype", "amount": -3 } ] } ] },
+          { "id": "deposit", "effects": [ { "kind": "cash", "amount": 150 } ] },
+          { "id": "refuse", "effects": [ { "kind": "hype", "amount": 1 } ] }
+        ]
+      },
+      {
+        "id": "charitySingle", "weight": 2, "member": false, "when": [ { "kind": "hypeAbove", "value": 25 }, { "kind": "weeks", "from": 3 } ],
+        "answerWeeks": 1, "default": "join",
+        "choices": [
+          { "id": "join", "effects": [ { "kind": "cash", "amount": -100 }, { "kind": "hype", "amount": 4 }, { "kind": "moodAll", "amount": 0, "byTrait": { "sellout": 3 } } ] },
+          { "id": "decline", "effects": [ { "kind": "hype", "amount": -1 } ] },
+          { "id": "demand", "effects": [ { "kind": "chance", "chance": 0.5, "then": [ { "kind": "hype", "amount": 6 } ], "otherwise": [ { "kind": "hype", "amount": -4 }, { "kind": "chemistry", "amount": -3 } ] } ] }
+        ]
+      },
+      {
+        "id": "realityTv", "weight": 1, "member": false, "when": [ { "kind": "hypeAbove", "value": 45 }, { "kind": "weeks", "from": 5 }, { "kind": "flagNotSet", "flag": "realityTv" } ],
+        "answerWeeks": 1, "default": "decline",
+        "choices": [
+          { "id": "accept", "effects": [ { "kind": "hype", "amount": 9 }, { "kind": "chemistry", "amount": -6 }, { "kind": "moodAll", "amount": -2, "byTrait": { "purist": -8 } }, { "kind": "flag", "flag": "realityTv" } ] },
+          { "id": "decline", "effects": [ { "kind": "hype", "amount": -1 } ] },
+          { "id": "negotiate", "effects": [ { "kind": "chance", "chance": 0.5, "then": [ { "kind": "hype", "amount": 6 }, { "kind": "cash", "amount": 300 } ], "otherwise": [ { "kind": "hype", "amount": -5 } ] } ] }
+        ]
+      },
+      {
+        "id": "museumGuitar", "weight": 1, "member": true, "when": [ { "kind": "trait", "trait": "party_animal" } ],
+        "answerWeeks": 1, "default": "returnIt",
+        "choices": [
+          { "id": "returnIt", "effects": [ { "kind": "mood", "amount": -3 }, { "kind": "hype", "amount": 2 } ] },
+          { "id": "keep", "effects": [ { "kind": "chance", "chance": 0.5, "then": [ { "kind": "hype", "amount": 5 } ], "otherwise": [ { "kind": "cash", "amount": -400 }, { "kind": "hype", "amount": -6 } ] } ] },
+          { "id": "blame", "effects": [ { "kind": "hype", "amount": -1 }, { "kind": "chemistry", "amount": -3 } ] }
+        ]
+      },
+      {
+        "id": "purist", "weight": 2, "member": true, "when": [ { "kind": "trait", "trait": "purist" } ],
+        "answerWeeks": 1, "default": "compromise",
+        "choices": [
+          { "id": "letThem", "effects": [ { "kind": "mood", "amount": 6 }, { "kind": "hype", "amount": -1 } ] },
+          { "id": "overrule", "effects": [ { "kind": "mood", "amount": -7 }, { "kind": "hype", "amount": 2 } ] },
+          { "id": "compromise", "effects": [ { "kind": "cash", "amount": -50 }, { "kind": "mood", "amount": 2 } ] }
+        ]
+      },
+      {
+        "id": "perfectionist", "weight": 2, "member": true, "when": [ { "kind": "trait", "trait": "perfectionist" } ],
+        "answerWeeks": 1, "default": "oneMore",
+        "choices": [
+          { "id": "pay", "effects": [ { "kind": "cash", "amount": -200 }, { "kind": "mood", "amount": 8 } ] },
+          { "id": "refuse", "effects": [ { "kind": "mood", "amount": -6 } ] },
+          { "id": "oneMore", "effects": [ { "kind": "chance", "chance": 0.5, "then": [ { "kind": "mood", "amount": 5 } ], "otherwise": [ { "kind": "mood", "amount": -5 }, { "kind": "chemistry", "amount": -3 } ] } ] }
+        ]
+      },
+      {
+        "id": "sulking", "weight": 2, "member": true, "when": [ { "kind": "moodBelow", "value": 40 } ],
+        "answerWeeks": 1, "default": "dayOff",
+        "choices": [
+          { "id": "dayOff", "effects": [ { "kind": "mood", "amount": 10 } ] },
+          { "id": "pepTalk", "effects": [ { "kind": "chance", "chance": 0.6, "then": [ { "kind": "mood", "amount": 8 } ], "otherwise": [ { "kind": "mood", "amount": -4 } ] } ] },
+          { "id": "ignore", "effects": [ { "kind": "mood", "amount": -5 }, { "kind": "chemistry", "amount": -3 } ] }
+        ]
+      },
+      {
+        "id": "flushWithCash", "weight": 1, "member": false, "when": [ { "kind": "cashAbove", "value": 3000 } ],
+        "answerWeeks": 1, "default": "save",
+        "choices": [
+          { "id": "party", "effects": [ { "kind": "cash", "amount": -400 }, { "kind": "moodAll", "amount": 6 }, { "kind": "hype", "amount": 1 } ] },
+          { "id": "amps", "effects": [ { "kind": "cash", "amount": -300 }, { "kind": "chemistry", "amount": 4 } ] },
+          { "id": "save", "effects": [ { "kind": "moodAll", "amount": -1 } ] }
+        ]
+      }
+    ]
   }
 }

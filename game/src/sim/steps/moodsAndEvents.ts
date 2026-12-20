@@ -12,6 +12,7 @@ import type { WeekStep } from '../advanceWeek';
 import type { WeekEvent, WageEvent, GigReviewEvent, ChartMoveEvent } from '../events';
 import type { BandMember } from '../../state/types';
 import { intIn, streamFor } from '../../state/rng';
+import { deckFor, drawEvent } from '../eventsDeck';
 import { BAND_RULES, chemistryOf, clashPairs, generateHirePool, type BandRules, type GossipTuning } from '../band';
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
@@ -154,8 +155,11 @@ export function makeMoodsAndEvents(rules: BandRules): WeekStep {
     const chemistry = chemistryOf(staying, rules, chemistryNudge);
     const next = { ...state, band: { ...state.band, members: staying, chemistry } };
     const refresh = bt.hire.refreshWeeks > 0 && state.week % bt.hire.refreshWeeks === 0;
+    // 5. g32: a backstage event, on the levels that have switched the deck on
+    const deck = deckFor(state);
+    const drawn = deck ? drawEvent(next, deck, { gigPlayed: reviews.length > 0 }).state : next;
     return {
-      state: refresh ? { ...next, market: { ...next.market, hirePool: generateHirePool(next, rules, state.week + 1) } } : next,
+      state: refresh ? { ...drawn, market: { ...drawn.market, hirePool: generateHirePool(next, rules, state.week + 1) } } : drawn,
       events,
     };
   };

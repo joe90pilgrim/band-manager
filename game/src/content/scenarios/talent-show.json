@@ -15,7 +15,7 @@
     "size": 4,
     "roles": ["vocals", "guitar", "bass", "drums"],
     "skillRange": [10, 30],
-    "lockedMembers": []
+    "lockedMembers": ["start-0"]
   },
   "unlockedSystems": ["hiring", "studio", "label", "localGigs", "chart"],
   "startingHype": 70,
@@ -29,6 +29,8 @@
     { "id": "pudding-basin-arena", "tier": "arena", "capacity": 8000, "demand": 0.8, "baseFee": 6000, "ticketSplit": 0.7, "openness": 0.5, "crowdStyleWeights": { "pop": 0.5, "rock": 0.25, "indie": 0.1, "punk": 0.1, "metal": 0.05 } }
   ],
   "tuningOverrides": {
+    "week": { "hypeDrainRampFromWeek": 5, "hypeDrainRampPerWeek": 1 },
+    "band": { "lockedSulkLines": ["band.event.tsSulk1", "band.event.tsSulk2", "band.event.tsSulk3"] },
     "levelGossip": [
       { "id": "ts-gossip-01", "kind": "ego", "delta": 6, "weight": 1 },
       { "id": "ts-gossip-02", "kind": "ego", "delta": 5, "weight": 1 },

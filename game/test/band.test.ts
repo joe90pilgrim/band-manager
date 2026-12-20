@@ -601,3 +601,56 @@ describe('tuning', () => {
     expect(tuning.mood.lowMood).toBe(25);
   });
 });
+
+// ---- g27: a locked member ----
+
+describe('a locked member (g27)', () => {
+  const sure = rulesWith({
+    mood: { walkoutChanceBelowLow: 1, weeklyDrift: 0, gossipChancePerWeek: 0, sulkMoodPenalty: 3, sulkChemistryPenalty: 0.03 },
+    weekly: { wagesPaidBonus: 0, missedRehearsalChance: 0 },
+  });
+  const team = (lockedMood: number) => game([
+    member('a', 'vocals', { mood: lockedMood, locked: true }), member('b', 'guitar'), member('c', 'drums'), member('d', 'bass'),
+  ]);
+
+  it('cannot be fired, and the state does not change', () => {
+    const s = { ...team(60), actionsLeft: { ...team(60).actionsLeft, band: 2 }, cash: 5000 };
+    const out = fireMember(s, { memberId: 'a' }, R);
+    expect(out.error).toBe('locked');
+    expect(out.state).toBe(s);
+    expect(fireMember(s, { memberId: 'b' }, R).error).toBeNull();
+    expect((en.band.refusal as Record<string, string>).locked).toBeTruthy();
+  });
+  it('never walks out, even when the walkout chance is certain', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const out = runMoods({ ...team(5), seed }, sure);
+      expect(out.events.some((e) => e.type === 'memberQuit'), `seed ${seed}`).toBe(false);
+      expect(out.state.band.members.map((m) => m.id)).toContain('a');
+    }
+  });
+  it('sulks at low mood: less mood, less chemistry, and a story', () => {
+    const calm = runMoods(team(60), sure);
+    const out = runMoods(team(10), sure);
+    expect(moodOf(out.state, 'a')).toBe(7);
+    expect(out.events).toContainEqual({ type: 'gossip', textKey: 'band.event.lockedSulk', memberId: 'a' });
+    const sameMoods = chemistryOf(out.state.band.members, sure);
+    expect(out.state.band.chemistry).toBeCloseTo(sameMoods - 0.03, 3);
+    expect(calm.events.some((e) => e.type === 'gossip')).toBe(false);
+  });
+  it('picks the level\'s own sulk lines when it has them', () => {
+    const own = { ...sure, band: { ...sure.band, lockedSulkLines: ['band.event.tsSulk1', 'band.event.tsSulk2'] } };
+    const out = runMoods(team(10), own);
+    const g = out.events.find((e) => e.type === 'gossip');
+    expect(['band.event.tsSulk1', 'band.event.tsSulk2']).toContain(g && g.type === 'gossip' ? g.textKey : '');
+  });
+  it('a sulk below low mood does nothing to an ordinary member who is fine', () => {
+    const out = runMoods(team(60), sure);
+    expect(moodOf(out.state, 'a')).toBe(60);
+  });
+  it('startBand marks only the named starting members', () => {
+    const s = startBand(game([]), { roles: ['vocals', 'guitar', 'bass', 'drums'], skillRange: [10, 30], lockedMembers: ['start-0'] }, R);
+    expect(s.band.members.map((m) => m.locked)).toEqual([true, undefined, undefined, undefined]);
+    const plain = startBand(game([]), { roles: ['vocals', 'guitar'], skillRange: [10, 30], lockedMembers: [] }, R);
+    expect(plain.band.members.some((m) => 'locked' in m)).toBe(false);
+  });
+});

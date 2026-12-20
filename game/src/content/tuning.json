@@ -23,6 +23,8 @@
     "hypeDecayPerWeek": 0,
     "hypeDecayAfterIdleWeeks": 3,
     "hypeIdleDecayPerWeek": 1,
+    "hypeDrainRampFromWeek": 0,
+    "hypeDrainRampPerWeek": 0,
     "minBandMembers": 3,
     "bandCollapseWeeks": 2
   },
@@ -650,6 +652,8 @@
     "restWeekGain": 12,
     "weeklyDrift": 1,
     "walkoutChanceBelowLow": 0.25,
+    "sulkMoodPenalty": 3,
+    "sulkChemistryPenalty": 0.03,
     "egoClashThreshold": 70,
     "egoClashMoodPenalty": 6,
     "gossipChancePerWeek": 0.5

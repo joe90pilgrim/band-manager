@@ -131,6 +131,15 @@ export function makeMoodsAndEvents(rules: BandRules): WeekStep {
     const staying: BandMember[] = [];
     for (const m of members) {
       if (m.mood >= mt.lowMood) { staying.push(m); continue; }
+      if (m.locked) {
+        // g27: a locked member never walks out. They sulk: a mood and chemistry penalty, and a story about it.
+        const lines = bt.lockedSulkLines ?? [];
+        const line = lines.length > 0 ? lines[intIn(streamFor(state, 'sulk-line', m.id), 0, lines.length - 1)] : 'band.event.lockedSulk';
+        events.push({ type: 'gossip', textKey: line, memberId: m.id });
+        chemistryNudge -= mt.sulkChemistryPenalty ?? 0;
+        staying.push({ ...m, mood: clamp(m.mood - (mt.sulkMoodPenalty ?? 0), mt.min, mt.max) });
+        continue;
+      }
       if (streamFor(state, 'mood-quit', m.id)() < mt.walkoutChanceBelowLow) {
         events.push({ type: 'memberQuit', memberId: m.id, name: m.name, reasonKey: 'band.event.quitLowMood' });
         continue;

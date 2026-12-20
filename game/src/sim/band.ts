@@ -45,12 +45,16 @@ export interface BandTuning {
   personality: { gossipTraitChance: number; quoteHappyFrom: number; quoteFedUpBelow: number };
   /** g17: a party animal tires faster, and now and then is buzzing for a gig */
   partyAnimal: { staminaPerWeek: number; gigBoostChance: number; gigBoost: number };
+  /** g27: text keys of the lines a sulking locked member is given (from a level's text file). Missing: the shared line. */
+  lockedSulkLines?: string[];
 }
 
 export interface MoodTuning {
   min: number; max: number; startMood: number; lowMood: number;
   unpaidWagePenalty: number; goodReviewBonus: number; badReviewPenalty: number; chartClimbBonus: number;
   restWeekGain: number; weeklyDrift: number; walkoutChanceBelowLow: number;
+  /** g27: a locked member below lowMood sulks instead of leaving: this much mood and this much chemistry (missing = nothing) */
+  sulkMoodPenalty?: number; sulkChemistryPenalty?: number;
   egoClashThreshold: number; egoClashMoodPenalty: number; gossipChancePerWeek: number;
 }
 
@@ -304,7 +308,7 @@ export function generateHirePool(s: GameState, rules: BandRules, week: number = 
 /** Fills the starting band and the first hire pool for a new game. */
 export function startBand(
   s: GameState,
-  a: { roles: readonly string[]; skillRange: [number, number] },
+  a: { roles: readonly string[]; skillRange: [number, number]; /** g27: ids of starting members who can't be fired */ lockedMembers?: readonly string[] },
   rules: BandRules,
 ): GameState {
   const taken = new Set<string>();
@@ -313,7 +317,8 @@ export function startBand(
       role: role as BandRole, bandStyle: s.band.style, forceStyle: true, skillRange: a.skillRange, taken,
       personality: gameStream(s.seed, s.week, 'personality', `start-${i}`),
     }));
-  const withBand = withMembers(s, members, rules);
+  const locked = a.lockedMembers ?? [];
+  const withBand = withMembers(s, locked.length === 0 ? members : members.map((m) => (locked.includes(m.id) ? { ...m, locked: true } : m)), rules);
   return { ...withBand, market: { ...withBand.market, hirePool: generateHirePool(withBand, rules) } };
 }
 
@@ -321,7 +326,7 @@ export function startBand(
 
 export type Refusal =
   | 'noSuchMember' | 'noCandidate' | 'bandFull' | 'roleTaken' | 'tooFewMembers'
-  | 'noCash' | 'noActions' | 'resting' | 'noSuchGift';
+  | 'noCash' | 'noActions' | 'resting' | 'noSuchGift' | 'locked';
 
 export interface ActionResult {
   state: GameState;
@@ -368,6 +373,7 @@ export const severanceFor = (m: BandMember, rules: BandRules): number => m.weekl
 export function fireMember(s: GameState, a: { memberId: string }, rules: BandRules): ActionResult {
   const m = s.band.members.find((x) => x.id === a.memberId);
   if (!m) return refuse(s, 'noSuchMember');
+  if (m.locked) return refuse(s, 'locked');
   if (s.band.members.length <= rules.band.minMembers) return refuse(s, 'tooFewMembers');
   const paid = pay(s, rules.band.actionCost.fire, severanceFor(m, rules));
   if (typeof paid === 'string') return refuse(s, paid);

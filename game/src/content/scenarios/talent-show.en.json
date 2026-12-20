@@ -34,6 +34,10 @@
       { "id": "ts-quote-04", "tag": "drums", "happy": "Are we all ready, boys and girls?", "neutral": "One, two, three, four. Probably.", "fedUp": "I used to make balloon animals for a living." }
     ]
   },
+  "band": { "event": { "hypeDrainStarts": "The nation is starting to forget you. The buzz drains away a little faster every week.",
+    "tsSulk1": "{name} is sulking in the dressing room. They signed the contract on live television, so there is no way out.",
+    "tsSulk2": "{name} wants a solo career and has been reminded, again, that the fine print says otherwise.",
+    "tsSulk3": "{name} has refused to speak to anyone except the tour bus window." } },
   "gossip": [
     { "id": "ts-gossip-01", "kind": "ego", "text": "{name} has asked for a green room with a green room inside it." },
     { "id": "ts-gossip-02", "kind": "ego", "text": "{name} signed an autograph for a lamppost, just in case." },

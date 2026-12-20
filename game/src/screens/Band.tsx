@@ -50,7 +50,7 @@ export function startingGame(seed: number = DEV_SEED, options: { name?: string; 
   const base = newGame({
     seed, scenarioId: scenario.id, bandName, style: 'rock', cash: startingCashFor(tuning, difficulty, scenario.startingCash), actionsPerHub: 0,
   });
-  const roster = { roles: scenario.startingRoster.roles, skillRange: scenario.startingRoster.skillRange as [number, number] };
+  const roster = { roles: scenario.startingRoster.roles, skillRange: scenario.startingRoster.skillRange as [number, number], lockedMembers: scenario.startingRoster.lockedMembers };
   const seeded = startBand({ ...base, actionsLeft: { ...tuning.week.actionsPerHub } }, roster, rulesFor(scenario.id, difficulty).band);
   const started = scenario.startingHype > 0 ? { ...seeded, band: { ...seeded.band, hype: scenario.startingHype } } : seeded;
   // Normal is stored as "no difficulty" so a Normal game is byte-for-byte the game it always was.
@@ -198,11 +198,15 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
             error={state.actionsLeft.band < rules.band.actionCost.gift ? 'noActions' : null}
             onClick={() => { setNote(''); setSheet({ kind: 'gift', id: open.id }); }}
           />
-          <ActionButton
-            label={`${en.band.fire} (${money(severanceFor(open, rules))})`} danger
-            error={fireMember(state, { memberId: open.id }, rules).error}
-            onClick={() => { setNote(''); setSheet({ kind: 'fire', id: open.id }); }}
-          />
+          {open.locked
+            ? <p class="note">{fmt(en.band.lockedNote, { name: open.name })}</p>
+            : (
+              <ActionButton
+                label={`${en.band.fire} (${money(severanceFor(open, rules))})`} danger
+                error={fireMember(state, { memberId: open.id }, rules).error}
+                onClick={() => { setNote(''); setSheet({ kind: 'fire', id: open.id }); }}
+              />
+            )}
         </Sheet>
       )}
 

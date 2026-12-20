@@ -35,6 +35,8 @@ export interface BandMember {
   /** missed a rehearsal last week, so the Studio has one action fewer this week */
   missedRehearsal?: boolean;
   // Added by g17. Optional so older saves stay valid: a member without them shows their traits only.
+  // Added by g27. A locked member can't be fired and never walks out; a missing key means "no".
+  locked?: boolean;
   /** id of their bio line, from en.members.bios */
   bio?: string;
   /** id of their quirk, from en.members.quirks */

@@ -93,6 +93,17 @@ export interface LabelPromoEvent {
   refused?: boolean;
 }
 
+/** Step 4 (g22): a decision was carried out: the player's answer, or its default when nobody answered. */
+export interface DecisionResolvedEvent {
+  type: 'decisionResolved';
+  decisionId: string;
+  kind: string;
+  choice: string;
+  /** nobody answered, so the default happened */
+  defaulted: boolean;
+  vars?: Record<string, string | number>;
+}
+
 /** Step 4 (g15): a promo the band booked for a self-released single was carried out. */
 export interface SelfPromoEvent {
   type: 'selfPromo';
@@ -112,7 +123,7 @@ export interface HypeChangeEvent {
   type: 'hypeChange';
   from: number;
   to: number;
-  reason: 'decay' | 'gig' | 'review' | 'label' | 'promo';
+  reason: 'decay' | 'gig' | 'review' | 'label' | 'promo' | 'decision';
 }
 
 /** Step 5: copies sold this week for one release. */
@@ -197,6 +208,7 @@ export type WeekEvent =
   | HypeChangeEvent
   | LabelPromoEvent
   | SelfPromoEvent
+  | DecisionResolvedEvent
   | SaleEvent
   | ChartMoveEvent
   | MagazineReviewEvent

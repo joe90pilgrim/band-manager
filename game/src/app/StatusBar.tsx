@@ -1,9 +1,15 @@
-// StatusBar.tsx -- the black bar on every in-game screen: Menu, Wk, Cash, Hype, then End week.
-// (g22 adds the inbox button between Hype and End week.)
+// StatusBar.tsx -- the black bar on every in-game screen: Menu, Wk, Cash, Hype, the inbox (g22), then End week.
+// The inbox button carries a badge with the number of decisions waiting for an answer and opens the Inbox sheet.
+
+import { useState } from 'preact/hooks';
 
 import en from '../content/en.json';
-import { money } from '../components/MemberCard';
+import { fmt, money } from '../components/MemberCard';
 import type { GameState } from '../state/types';
+import type { Store } from '../state/store';
+import { defaultStore } from '../screens/Band';
+import { Inbox } from '../components/Inbox';
+import { unansweredCount } from '../sim/decisions';
 
 function Stat({ label, value, cash }: { label: string; value: string; cash?: boolean }) {
   return (
@@ -14,12 +20,15 @@ function Stat({ label, value, cash }: { label: string; value: string; cash?: boo
   );
 }
 
-export function StatusBar({ state, turnLimit, onMenu, onEndWeek }: {
+export function StatusBar({ state, turnLimit, onMenu, onEndWeek, store = defaultStore }: {
   state: GameState;
+  store?: Store;
   turnLimit: number;
   onMenu: () => void;
   onEndWeek: () => void;
 }) {
+  const [inbox, setInbox] = useState(false);
+  const waiting = unansweredCount(state);
   return (
     <header class="status-bar">
       <button type="button" class="menu-icon" aria-label={en.status.menu} onClick={onMenu}>
@@ -30,7 +39,14 @@ export function StatusBar({ state, turnLimit, onMenu, onEndWeek }: {
       <Stat label={en.status.week} value={`${state.week}/${turnLimit}`} />
       <Stat label={en.status.cash} value={money(state.cash)} cash />
       <Stat label={en.status.hype} value={String(state.band.hype)} />
+      <button type="button" class="inbox-btn" aria-label={fmt(en.decisions.inboxLabel, { n: waiting })} onClick={() => setInbox(true)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round">
+          <path d="M3 13l3-8h12l3 8v6H3z" /><path d="M3 13h5l1 3h6l1-3h5" />
+        </svg>
+        {waiting > 0 && <span class="inbox-badge" aria-hidden="true">{waiting}</span>}
+      </button>
       <button type="button" class="end-week" onClick={onEndWeek}>{en.status.endWeek} ›</button>
+      {inbox && <Inbox store={store} onClose={() => setInbox(false)} />}
     </header>
   );
 }

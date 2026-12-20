@@ -216,6 +216,9 @@ export function validateEn(x: unknown): Problems {
       if (h.flag && !FLAGS.includes(h.flag as never)) p.push(`reviewHeadlines[${i}]: unknown flag ${h.flag}`);
     });
   }
+  const d = (x as Record<string, unknown>).decisions;
+  if (isObj(d) && isObj(d.kinds)) p.push(...validateDecisionText(d.kinds));
+  else p.push('decisions.kinds: missing');
   return p;
 }
 
@@ -320,5 +323,83 @@ export function validateTuning(x: unknown): Problems {
     num(p, 'band.partyAnimal.gigBoostChance', party.gigBoostChance, 0, 1); num(p, 'band.partyAnimal.gigBoost', party.gigBoost, 0, 50);
   } else p.push('band.partyAnimal: missing');
   if (arr(p, 'gifts', t.gifts, 10)) t.gifts.forEach((g, i) => { str(p, `gifts[${i}].id`, g.id); num(p, `gifts[${i}].cost`, g.cost, 0); num(p, `gifts[${i}].moodGain`, g.moodGain, 0); num(p, `gifts[${i}].liveReliabilityPenalty`, g.liveReliabilityPenalty, 0); });
+  if (isObj((x as Record<string, unknown>).decisions)) p.push(...validateDecisionTemplates((x as Record<string, unknown>).decisions));
+  else p.push('decisions: missing');
+  return p;
+}
+
+// ---- Decisions (g22) ----
+
+const EFFECT_KINDS = ['cash', 'hype', 'mood', 'moodAll', 'chemistry', 'flag', 'chance'];
+
+/** A template number: a number, or the name of a parameter the game fills in. */
+function amount(p: Problems, where: string, x: unknown) {
+  if (!isNum(x) && !isStr(x)) p.push(`${where}: expected a number or a parameter name`);
+}
+
+function effect(p: Problems, where: string, e: unknown) {
+  if (!isObj(e)) return void p.push(`${where}: not an object`);
+  if (!EFFECT_KINDS.includes(e.kind as string)) return void p.push(`${where}.kind: unknown effect ${String(e.kind)}`);
+  if (e.kind === 'flag') return void str(p, `${where}.flag`, e.flag);
+  if (e.kind === 'chance') {
+    if (isNum(e.chance)) num(p, `${where}.chance`, e.chance, 0, 1); else amount(p, `${where}.chance`, e.chance);
+    for (const k of ['then', 'otherwise']) if (arr(p, `${where}.${k}`, e[k], 0)) (e[k] as unknown[]).forEach((x, i) => effect(p, `${where}.${k}[${i}]`, x));
+    return;
+  }
+  amount(p, `${where}.amount`, e.amount);
+  if (e.kind === 'moodAll' && e.byTrait !== undefined) {
+    if (!isObj(e.byTrait)) p.push(`${where}.byTrait: expected an object`);
+    else for (const [k, v] of Object.entries(e.byTrait)) amount(p, `${where}.byTrait.${k}`, v);
+  }
+}
+
+/** tuning.json "decisions" (or a level's override of it): kind -> { answerWeeks, default, choices: [{ id, effects }] }. */
+export function validateDecisionTemplates(x: unknown): Problems {
+  const p: Problems = [];
+  if (!isObj(x)) return ['decisions: expected an object'];
+  for (const [kind, t] of Object.entries(x)) {
+    const w = `decisions.${kind}`;
+    if (!isObj(t)) { p.push(`${w}: not an object`); continue; }
+    num(p, `${w}.answerWeeks`, t.answerWeeks, 0, 52);
+    if (!arr(p, `${w}.choices`, t.choices, 2)) continue;
+    if (t.choices.length > 3) p.push(`${w}.choices: two or three, not ${t.choices.length}`);
+    const ids = t.choices.map((c, i) => {
+      if (!isObj(c)) { p.push(`${w}.choices[${i}]: not an object`); return ''; }
+      str(p, `${w}.choices[${i}].id`, c.id);
+      if (arr(p, `${w}.choices[${i}].effects`, c.effects, 0)) c.effects.forEach((e, j) => effect(p, `${w}.choices[${i}].effects[${j}]`, e));
+      return c.id as string;
+    });
+    if (!ids.includes(t.default as string)) p.push(`${w}.default: not one of the choices`);
+  }
+  return p;
+}
+
+/**
+ * The words for each decision kind: { tag, headline, story, choices: { <id>: { title, hint } } }. Given the templates
+ * too, it also checks every kind and choice has its words.
+ */
+export function validateDecisionText(kinds: unknown, templates?: unknown): Problems {
+  const p: Problems = [];
+  if (!isObj(kinds)) return ['decisions.kinds: expected an object'];
+  for (const [kind, k] of Object.entries(kinds)) {
+    const w = `decisions.kinds.${kind}`;
+    if (!isObj(k)) { p.push(`${w}: not an object`); continue; }
+    for (const f of ['tag', 'headline', 'story']) str(p, `${w}.${f}`, k[f]);
+    if (!isObj(k.choices)) { p.push(`${w}.choices: missing`); continue; }
+    for (const [id, c] of Object.entries(k.choices)) {
+      if (!isObj(c)) p.push(`${w}.choices.${id}: not an object`);
+      else { str(p, `${w}.choices.${id}.title`, c.title); str(p, `${w}.choices.${id}.hint`, c.hint); }
+    }
+  }
+  if (isObj(templates)) {
+    for (const [kind, t] of Object.entries(templates)) {
+      const k = kinds[kind];
+      if (!isObj(k)) { p.push(`decisions.kinds.${kind}: no words for this decision`); continue; }
+      const words = isObj(k.choices) ? k.choices : {};
+      if (isObj(t) && Array.isArray(t.choices)) for (const c of t.choices) {
+        if (isObj(c) && !isObj(words[c.id as string])) p.push(`decisions.kinds.${kind}.choices.${String(c.id)}: no words for this choice`);
+      }
+    }
+  }
   return p;
 }

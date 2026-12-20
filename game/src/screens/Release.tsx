@@ -16,7 +16,7 @@ import { ChartTable } from '../components/ChartTable';
 import { OfferCard, percent } from '../components/OfferCard';
 import { fmt, money } from '../components/MemberCard';
 import {
-  LABEL_RULES, isPitched, openOffers, pitchRecording, pitchRefusal, releaseActionsLeft, respondPromo, signOffer, signRefusal,
+  LABEL_RULES, isPitched, openOffers, pitchRecording, pitchRefusal, releaseActionsLeft, signOffer, signRefusal,
 } from '../sim/labels';
 import {
   RELEASE_RULES, isSelfRelease, releasePhase, scheduleRelease, scheduleRefusal, termsFor, weekOnSale,
@@ -254,23 +254,6 @@ export function Release({ store = defaultStore }: { store?: Store } = {}) {
           </footer>
         </blockquote>
       ))}
-
-      {/* ---- This week's promo ---- */}
-      {state.promo && (
-        <div class="deal-card" aria-label={en.release.promoHeading}>
-          <h2 class="section">{en.release.promoHeading}</h2>
-          <p class="blurb">{fmt(en.release.promoLine, { label: labelName(state.promo.labelId), stunt: (en.labelPromo as Record<string, string[]>)[state.promo.labelId]?.[state.promo.stuntIndex] ?? '' })}</p>
-          <p class="blurb">{fmt(en.release.promoGood, { hype: state.promo.hype, mood: -LABEL_RULES.promoMood.default })}</p>
-          <p class="blurb">{fmt(en.release.promoBad, { cost: LABEL_RULES.labels[state.promo.labelId]?.promo?.refuseHype ?? 0 })}</p>
-          <div class="action-row">
-            <button type="button" class="btn primary big" aria-pressed={state.promo.choice !== 'refuse'}
-              onClick={() => run(respondPromo(state, { choice: 'accept' }), () => en.release.done.promoAccepted)}>{en.release.promoDo}</button>
-            <button type="button" class="btn big" aria-pressed={state.promo.choice === 'refuse'}
-              onClick={() => run(respondPromo(state, { choice: 'refuse' }), () => en.release.done.promoRefused)}>{en.release.promoNo}</button>
-          </div>
-          {!state.promo.choice && <p class="why">{en.release.promoDefault}</p>}
-        </div>
-      )}
 
       {/* ---- Deal ---- */}
       {deal && (

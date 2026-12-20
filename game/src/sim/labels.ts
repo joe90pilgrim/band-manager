@@ -13,11 +13,12 @@ import { styleDistance } from '@music/gen/review.mts';
 import tuningJson from '../content/tuning.json';
 import enJson from '../content/en.json';
 import type {
-  GameState, GenreStyle, LabelDeal, LabelPromo, LabelOffer, LabelPitch, LabelRejection, RecordingInfo,
+  Decision, GameState, GenreStyle, LabelDeal, LabelPromo, LabelOffer, LabelPitch, LabelRejection, RecordingInfo,
 } from '../state/types';
 import { intIn, streamFor } from '../state/rng';
 import type { WeekEvent } from './events';
 import { BAND_RULES } from './band';
+import { addDecision, applyDecision, createDecision, isDue } from './decisions';
 
 // ---- Rules (tuning.json + en.json) ----
 
@@ -303,45 +304,50 @@ export function rollPromo(s: GameState, rules: LabelRules = LABEL_RULES): LabelP
   return { labelId: deal.labelId, stuntIndex, hype: promo.hype };
 }
 
-/** The player's answer to this week's promo. They can change their mind until the week ends. Free: no action used. */
-export function respondPromo(s: GameState, a: { choice: 'accept' | 'refuse' }): LabelResult {
-  if (s.outcome) return refuse(s, 'gameOver');
-  if (!s.promo) return refuse(s, 'noPromo');
-  return ok({ ...s, promo: { ...s.promo, choice: a.choice } });
+/** g22: the label promo as an inbox decision, to be answered in `week`. Same stunts and numbers as g14; doing it is the default. */
+export function promoDecision(p: LabelPromo, week: number, rules: LabelRules = LABEL_RULES): Decision {
+  const refuseHype = rules.labels[p.labelId]?.promo?.refuseHype ?? 0;
+  const stunt = (enJson.labelPromo as Record<string, string[]>)[p.labelId]?.[p.stuntIndex] ?? '';
+  const d = createDecision({ week }, {
+    kind: 'labelPromo', id: `labelPromo-${week}`, params: { hype: p.hype, refuseHype: -refuseHype },
+    vars: { label: rules.names[p.labelId] ?? p.labelId, stunt, labelId: p.labelId, stuntIndex: p.stuntIndex, hype: p.hype },
+  });
+  return p.choice ? { ...d, answer: p.choice } : d;
+}
+
+/** g22: an older save with a promo waiting in the old `promo` field gets it moved into the inbox. */
+export function liftLegacyPromo(s: GameState, rules: LabelRules = LABEL_RULES): GameState {
+  if (!s.promo) return s;
+  const { promo, ...rest } = s;
+  return addDecision(rest, promoDecision(promo, s.week, rules));
 }
 
 /**
- * End of week: carry out this week's promo. Doing it builds buzz and costs every member mood (sellouts shrug,
- * purists take double); turning it down costs the band some buzz instead. No answer counts as doing it.
+ * End of week: carry out the label promo waiting in the inbox. Doing it builds buzz and costs every member mood
+ * (sellouts shrug, purists take double); turning it down costs the band some buzz instead. No answer counts as doing it.
  */
-export function resolvePromo(s: GameState, rules: LabelRules = LABEL_RULES): { state: GameState; events: WeekEvent[]; active: boolean } {
-  const promo = s.promo;
-  if (!promo) return { state: s, events: [], active: false };
-  const { promo: _gone, ...rest } = s;
-  let state: GameState = rest;
+export function resolvePromo(start: GameState, rules: LabelRules = LABEL_RULES): { state: GameState; events: WeekEvent[]; active: boolean } {
+  const s = liftLegacyPromo(start, rules);
+  const due = (s.decisions ?? []).filter((d) => d.kind === 'labelPromo' && isDue(s, d));
+  if (due.length === 0) return { state: s, events: [], active: false };
+  const left = (s.decisions ?? []).filter((d) => !due.includes(d));
+  let state: GameState = { ...s, decisions: left };
+  if (left.length === 0) { const { decisions: _gone, ...rest } = state; state = rest; }
   const events: WeekEvent[] = [];
-  const from = state.band.hype;
-
-  if (promo.choice === 'refuse') {
-    const cost = rules.labels[promo.labelId]?.promo?.refuseHype ?? 0;
-    const to = clamp(from - cost, 0, 100);
-    events.push({ type: 'labelPromo', labelId: promo.labelId, stuntIndex: promo.stuntIndex, hype: 0, refused: true });
-    state = { ...state, band: { ...state.band, hype: to } };
-    if (to !== from) events.push({ type: 'hypeChange', from, to, reason: 'label' });
-    return { state, events, active: false };
+  let active = false;
+  for (const d of due) {
+    const v = d.vars ?? {};
+    const labelId = String(v.labelId); const stuntIndex = Number(v.stuntIndex);
+    const refused = (d.answer ?? d.defaultChoice) === 'refuse';
+    events.push(refused
+      ? { type: 'labelPromo', labelId, stuntIndex, hype: 0, refused: true }
+      : { type: 'labelPromo', labelId, stuntIndex, hype: Number(v.hype) });
+    const done = applyDecision(state, d, refused ? 'refuse' : 'accept', { hypeReason: 'label', moodReasonKey: 'band.moodReason.labelPromo' });
+    state = done.state;
+    events.push(...done.events);
+    active = active || !refused;
   }
-
-  events.push({ type: 'labelPromo', labelId: promo.labelId, stuntIndex: promo.stuntIndex, hype: promo.hype });
-  const to = clamp(from + promo.hype, 0, 100);
-  const members = state.band.members.map((m) => {
-    const mood = clamp(m.mood + promoMoodFor(m.traits, rules), BAND_RULES.mood.min, BAND_RULES.mood.max);
-    if (mood === m.mood) return m;
-    events.push({ type: 'moodChange', memberId: m.id, from: m.mood, to: mood, reasonKey: 'band.moodReason.labelPromo' });
-    return { ...m, mood };
-  });
-  state = { ...state, band: { ...state.band, hype: to, members } };
-  if (to !== from) events.push({ type: 'hypeChange', from, to, reason: 'label' });
-  return { state, events, active: true };
+  return { state, events, active };
 }
 
 // ---- Signing ----

@@ -1135,5 +1135,15 @@
     },
     "personality": { "gossipTraitChance": 0.6, "quoteHappyFrom": 70, "quoteFedUpBelow": 40 },
     "partyAnimal": { "staminaPerWeek": 3, "gigBoostChance": 0.12, "gigBoost": 10 }
+  },
+  "decisions": {
+    "labelPromo": {
+      "answerWeeks": 0,
+      "default": "accept",
+      "choices": [
+        { "id": "accept", "effects": [{ "kind": "hype", "amount": "hype" }, { "kind": "moodAll", "amount": -4, "byTrait": { "sellout": 0, "purist": -8 } }] },
+        { "id": "refuse", "effects": [{ "kind": "hype", "amount": "refuseHype" }] }
+      ]
+    }
   }
 }

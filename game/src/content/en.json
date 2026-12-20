@@ -2419,7 +2419,7 @@
       "hypeUp": "Buzz up {n} to {to}: {parts}.",
       "hypeDown": "Buzz down {n} to {to}: {parts}.",
       "hypeHeld": "Buzz held at {to}: {parts}.",
-      "hypeReason": { "gig": "gig", "review": "press", "label": "label promo", "promo": "doing it yourself", "decay": "gone quiet" },
+      "hypeReason": { "gig": "gig", "review": "press", "label": "label promo", "promo": "doing it yourself", "decay": "gone quiet", "decision": "your call" },
       "promoLine": "{label}: {stunt}",
       "promoRefusedLine": "You turned down {label}'s promo stunt, and lost some buzz.",
       "moodLine": "{name}: mood {from} to {to}. {reason}.",
@@ -2501,6 +2501,34 @@
       "retry": "Retry",
       "toTitle": "Back to title",
       "none": "None"
+    }
+  },
+  "decisions": {
+    "inboxButton": "Inbox",
+    "inboxLabel": "Inbox: {n} waiting",
+    "inboxTitle": "Inbox · {n} waiting",
+    "empty": "Nothing waiting. Enjoy it while it lasts.",
+    "position": "{n} of {total}",
+    "swipeFor": "swipe for the {kind}",
+    "prev": "Previous card",
+    "next": "Next card",
+    "answerBy": "Answer by week {week}",
+    "ifIgnored": "If ignored",
+    "answerSlip": "Answered",
+    "answered": "{choice}. It happens when the week ends.",
+    "resolvedLine": "{headline}: {choice}.",
+    "ignoredLine": "{headline}: nobody answered, so {choice}.",
+    "summaryCard": "Decisions",
+    "kinds": {
+      "labelPromo": {
+        "tag": "Label promo",
+        "headline": "The label wants a word",
+        "story": "{label} has lined something up for this week: {stunt}",
+        "choices": {
+          "accept": { "title": "Do it", "hint": "Buzz up, but the band's mood drops. Purists take it worst." },
+          "refuse": { "title": "Say no", "hint": "You lose a little buzz." }
+        }
+      }
     }
   }
 }

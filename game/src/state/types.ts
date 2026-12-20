@@ -330,6 +330,44 @@ export interface PromoBooking {
   week: number;
 }
 
+/**
+ * g22: one thing a decision choice does. A small fixed set: cash, band hype, one member's mood, every member's mood
+ * (with an optional amount per trait, first match wins), chemistry, a named flag the level can check later, or a
+ * seeded chance between two lists of effects.
+ */
+export type DecisionEffect =
+  | { kind: 'cash'; amount: number }
+  | { kind: 'hype'; amount: number }
+  | { kind: 'mood'; amount: number }
+  | { kind: 'moodAll'; amount: number; byTrait?: Record<string, number> }
+  | { kind: 'chemistry'; amount: number }
+  | { kind: 'flag'; flag: string }
+  | { kind: 'chance'; chance: number; then: DecisionEffect[]; otherwise: DecisionEffect[] };
+
+export interface DecisionChoice {
+  id: string;
+  effects: DecisionEffect[];
+}
+
+/** g22: something happened and the player decides what to do. Its words come from en.json decisions[kind]. */
+export interface Decision {
+  id: string;
+  kind: string;
+  /** the week it arrived */
+  week: number;
+  /** the last week to answer in; if that week ends unanswered, the default choice happens */
+  answerBy: number;
+  /** two or three, with the numbers already filled in, so a save never depends on today's tuning */
+  choices: DecisionChoice[];
+  defaultChoice: string;
+  /** the member a 'mood' effect is about, if any */
+  memberId?: string;
+  /** values for the {placeholders} in its words */
+  vars?: Record<string, string | number>;
+  /** the player's answer; they can change it until the week ends */
+  answer?: string;
+}
+
 /** How forgiving the game is. Picked on the new-game screen; a missing value means normal. */
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
@@ -370,4 +408,7 @@ export interface GameState {
   promo?: LabelPromo;
   // Added by g15, optional for the same reason: self-release promo booked this week and not yet carried out.
   promoQueue?: PromoBooking[];
+  // Added by g22, optional for the same reason: decisions waiting for an answer, and the flags answers have set.
+  decisions?: Decision[];
+  decisionFlags?: Record<string, boolean>;
 }

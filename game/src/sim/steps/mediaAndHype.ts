@@ -14,6 +14,7 @@ import { answerPitches, expireReplies, promoDecision, resolvePromo, rollPromo, t
 import { resolvePromos } from '../promo';
 import { addDecision, resolveDecisions } from '../decisions';
 import { releaseEvents } from '../release';
+import { resolveInterviews, rollScandal } from '../press';
 
 export const mediaAndHype: WeekStep = (start, ctx) => {
   const events: WeekEvent[] = [];
@@ -39,6 +40,12 @@ export const mediaAndHype: WeekStep = (start, ctx) => {
   events.push(...own.events);
   active = active || own.active;
 
+  // g28: interviews the band booked are carried out.
+  const talked = resolveInterviews(state);
+  state = talked.state;
+  events.push(...talked.events);
+  active = active || talked.active;
+
   // g22: answered decisions, and unanswered ones whose deadline is this week (their default), are carried out.
   const decided = resolveDecisions(state);
   state = decided.state;
@@ -51,6 +58,10 @@ export const mediaAndHype: WeekStep = (start, ctx) => {
   // While the contract runs, the label may line up a stunt for next week; it arrives in the inbox (g22).
   const next = rollPromo(state);
   if (next) state = addDecision(state, promoDecision(next, state.week + 1));
+
+  // g28: in a level with scandals, one may break now and then; it arrives in the inbox for next week.
+  const scandal = rollScandal(state, ctx.tuning.scandalsFromWeek);
+  if (scandal) state = addDecision(state, scandal);
 
   // Quiet weeks: remember the last busy one, and cool off only once the band has been quiet long enough.
   const lastActive = active ? state.week : (state.lastActiveWeek ?? state.week);

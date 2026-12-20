@@ -1140,6 +1140,20 @@
     "personality": { "gossipTraitChance": 0.6, "quoteHappyFrom": 70, "quoteFedUpBelow": 40 },
     "partyAnimal": { "staminaPerWeek": 3, "gigBoostChance": 0.12, "gigBoost": 10 }
   },
+  "press": {
+    "starWeight": 0.6,
+    "moodWeight": 0.4,
+    "goodFloor": 0.2,
+    "goodSlope": 0.7,
+    "unpredictableSpread": 2,
+    "outlets": [
+      { "id": "teenMag", "risk": 0.2, "viral": 0.05, "good": [3, 5], "viralHype": [9, 12], "disaster": [-3, -1], "goodMood": 2, "disasterMood": -5 },
+      { "id": "saturdayTv", "risk": 0.4, "viral": 0.12, "good": [5, 8], "viralHype": [14, 20], "disaster": [-8, -4], "goodMood": 3, "disasterMood": -10 },
+      { "id": "tabloid", "risk": 0.6, "viral": 0.18, "good": [6, 10], "viralHype": [16, 22], "disaster": [-10, -5], "goodMood": 2, "disasterMood": -12 },
+      { "id": "localRadio", "risk": 0.1, "viral": 0.02, "good": [2, 3], "viralHype": [6, 8], "disaster": [-2, -1], "goodMood": 2, "disasterMood": -3 }
+    ],
+    "scandal": { "baseChance": 0.12, "perPartyAnimal": 0.12, "hypeFrom": 60, "perHypePoint": 0.004, "maxChance": 0.6 }
+  },
   "decisions": {
     "labelPromo": {
       "answerWeeks": 0,
@@ -1147,6 +1161,78 @@
       "choices": [
         { "id": "accept", "effects": [{ "kind": "hype", "amount": "hype" }, { "kind": "moodAll", "amount": -4, "byTrait": { "sellout": 0, "purist": -8 } }] },
         { "id": "refuse", "effects": [{ "kind": "hype", "amount": "refuseHype" }] }
+      ]
+    },
+    "scandal1": {
+      "answerWeeks": 0,
+      "default": "deny",
+      "choices": [
+        { "id": "deny", "effects": [{ "kind": "hype", "amount": -1 }] },
+        { "id": "spin", "effects": [{ "kind": "chance", "chance": 0.6, "then": [{ "kind": "hype", "amount": 2 }], "otherwise": [{ "kind": "hype", "amount": -4 }, { "kind": "mood", "amount": -4 }] }] },
+        { "id": "leanIn", "effects": [{ "kind": "hype", "amount": 7 }, { "kind": "mood", "amount": -6 }] }
+      ]
+    },
+    "scandal2": {
+      "answerWeeks": 0,
+      "default": "deny",
+      "choices": [
+        { "id": "deny", "effects": [{ "kind": "hype", "amount": -2 }] },
+        { "id": "spin", "effects": [{ "kind": "chance", "chance": 0.5, "then": [{ "kind": "hype", "amount": 3 }], "otherwise": [{ "kind": "hype", "amount": -5 }, { "kind": "mood", "amount": -3 }] }] },
+        { "id": "leanIn", "effects": [{ "kind": "hype", "amount": 8 }, { "kind": "mood", "amount": -7 }] }
+      ]
+    },
+    "scandal3": {
+      "answerWeeks": 0,
+      "default": "deny",
+      "choices": [
+        { "id": "deny", "effects": [{ "kind": "hype", "amount": -2 }] },
+        { "id": "spin", "effects": [{ "kind": "chance", "chance": 0.55, "then": [{ "kind": "hype", "amount": 3 }], "otherwise": [{ "kind": "hype", "amount": -4 }, { "kind": "mood", "amount": -3 }] }] },
+        { "id": "leanIn", "effects": [{ "kind": "hype", "amount": 6 }, { "kind": "moodAll", "amount": -3 }] }
+      ]
+    },
+    "scandal4": {
+      "answerWeeks": 0,
+      "default": "deny",
+      "choices": [
+        { "id": "deny", "effects": [{ "kind": "hype", "amount": -1 }] },
+        { "id": "spin", "effects": [{ "kind": "chance", "chance": 0.7, "then": [{ "kind": "hype", "amount": 1 }], "otherwise": [{ "kind": "hype", "amount": -3 }, { "kind": "mood", "amount": -3 }] }] },
+        { "id": "leanIn", "effects": [{ "kind": "hype", "amount": 5 }, { "kind": "mood", "amount": -5 }] }
+      ]
+    },
+    "scandal5": {
+      "answerWeeks": 0,
+      "default": "deny",
+      "choices": [
+        { "id": "deny", "effects": [{ "kind": "hype", "amount": -3 }] },
+        { "id": "spin", "effects": [{ "kind": "chance", "chance": 0.5, "then": [{ "kind": "hype", "amount": 4 }], "otherwise": [{ "kind": "hype", "amount": -6 }, { "kind": "mood", "amount": -4 }] }] },
+        { "id": "leanIn", "effects": [{ "kind": "hype", "amount": 9 }, { "kind": "mood", "amount": -8 }] }
+      ]
+    },
+    "scandal6": {
+      "answerWeeks": 0,
+      "default": "deny",
+      "choices": [
+        { "id": "deny", "effects": [{ "kind": "hype", "amount": -2 }] },
+        { "id": "spin", "effects": [{ "kind": "chance", "chance": 0.4, "then": [{ "kind": "hype", "amount": 3 }], "otherwise": [{ "kind": "hype", "amount": -5 }, { "kind": "mood", "amount": -3 }] }] },
+        { "id": "leanIn", "effects": [{ "kind": "hype", "amount": 7 }, { "kind": "moodAll", "amount": -4 }] }
+      ]
+    },
+    "scandal7": {
+      "answerWeeks": 0,
+      "default": "deny",
+      "choices": [
+        { "id": "deny", "effects": [] },
+        { "id": "spin", "effects": [{ "kind": "chance", "chance": 0.65, "then": [{ "kind": "hype", "amount": 2 }], "otherwise": [{ "kind": "hype", "amount": -3 }, { "kind": "mood", "amount": -3 }] }] },
+        { "id": "leanIn", "effects": [{ "kind": "hype", "amount": 5 }, { "kind": "mood", "amount": -4 }] }
+      ]
+    },
+    "scandal8": {
+      "answerWeeks": 0,
+      "default": "deny",
+      "choices": [
+        { "id": "deny", "effects": [{ "kind": "hype", "amount": -1 }] },
+        { "id": "spin", "effects": [{ "kind": "chance", "chance": 0.5, "then": [{ "kind": "hype", "amount": 3 }], "otherwise": [{ "kind": "hype", "amount": -5 }, { "kind": "mood", "amount": -4 }] }] },
+        { "id": "leanIn", "effects": [{ "kind": "hype", "amount": 8 }, { "kind": "mood", "amount": -6 }] }
       ]
     }
   }

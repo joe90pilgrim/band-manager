@@ -11,6 +11,7 @@ import { intIn, streamFor } from './rng';
 import { bookPromo as bookPromoRules } from '../sim/promo';
 import { answerDecision as answerDecisionRules } from '../sim/decisions';
 import { liftLegacyPromo } from '../sim/labels';
+import { bookInterview as bookInterviewRules } from '../sim/press';
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
 
@@ -92,6 +93,11 @@ export function answerDecision(s: GameState, a: { id: string; choice: string }):
   return answerDecisionRules(s, a).state;
 }
 
+/** g28: books an interview with an outlet for one member. Free; uses a Press action. Unchanged if it can't be booked. */
+export function bookInterview(s: GameState, a: { outletId: string; memberId: string }): GameState {
+  return bookInterviewRules(s, a).state;
+}
+
 export interface AdvanceWeekArgs {
   /** the weekly hype wobble is a whole number from -hypeWobble to +hypeWobble (0 for none) */
   hypeWobble: number;
@@ -133,6 +139,7 @@ export const ACTIONS = {
   spendAction,
   bookPromo,
   answerDecision,
+  bookInterview,
   advanceWeek,
 } as const;
 

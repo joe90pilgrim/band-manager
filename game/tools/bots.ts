@@ -30,6 +30,7 @@ import {
 import { openOffers, pitchRecording, signOffer, type LabelResult } from '../src/sim/labels';
 import { isSelfRelease, releasePhase, scheduleRelease, weekOnSale } from '../src/sim/release';
 import { bookPromo, promoCost, type PromoResult } from '../src/sim/promo';
+import { bookInterview, qualityOf, type InterviewResult } from '../src/sim/press';
 import { attendanceFor, bookGig, leadSong, moneyFor, openVenues, styleBadge, type GigResult, type GigVenue } from '../src/sim/gigs';
 
 // ---- The level, and the game as the app starts it ----
@@ -155,29 +156,31 @@ export interface Policy {
   promo: 'none' | 'radio' | 'radioOrVideo' | 'video';
   /** g24: how it answers the decision inbox: the best expected outcome, the safest, the riskiest, or not at all */
   decisions: 'best' | 'safest' | 'riskiest' | 'ignore';
+  /** g28: the outlet it books for its best-in-front-of-a-microphone member, where interviews are unlocked: a safe one, a big one, or none */
+  interviews: 'none' | 'safe' | 'big';
 }
 
 export const POLICIES: Record<BotId, Policy> = {
   cautious: {
     bandSize: 3, hirePick: 'cheapest', maxWage: 140, maxEgo: 100, studio: 'garage', licence: 'never', label: 'never',
     gigTiers: ['pub'], clubsFromHype: Infinity, venuePick: 'bestFit', priceFactor: 1, gigsPerWeek: 2, reserveWeeks: 6, care: true, trainAbove: Infinity,
-    promo: 'radio', decisions: 'safest',
+    promo: 'radio', decisions: 'safest', interviews: 'safe',
   },
   balanced: {
     bandSize: 4, hirePick: 'bestValue', maxWage: 180, maxEgo: 60, studio: 'indie', licence: 'whenBetter', label: 'preferMid',
     gigTiers: ['pub', 'club'], clubsFromHype: 15, venuePick: 'bestFit', priceFactor: 1, gigsPerWeek: 2, reserveWeeks: 3, care: true, trainAbove: 3500,
-    promo: 'radioOrVideo', decisions: 'best',
+    promo: 'radioOrVideo', decisions: 'best', interviews: 'safe',
   },
   reckless: {
     bandSize: 5, hirePick: 'bigEgo', maxWage: Infinity, maxEgo: 100, studio: 'pro', licence: 'priciest', label: 'biggestAdvance',
     gigTiers: ['club'], clubsFromHype: 0, venuePick: 'biggest', priceFactor: 1.6, gigsPerWeek: 2, reserveWeeks: 0, care: false, trainAbove: Infinity,
-    promo: 'video', decisions: 'riskiest',
+    promo: 'video', decisions: 'riskiest', interviews: 'big',
   },
   idle: {
     idle: true,
     bandSize: 0, hirePick: 'cheapest', maxWage: 0, maxEgo: 0, studio: 'garage', licence: 'never', label: 'never',
     gigTiers: [], clubsFromHype: Infinity, venuePick: 'bestFit', priceFactor: 1, gigsPerWeek: 0, reserveWeeks: 0, care: false, trainAbove: Infinity,
-    promo: 'none', decisions: 'ignore',
+    promo: 'none', decisions: 'ignore', interviews: 'none',
   },
 };
 
@@ -185,7 +188,7 @@ export const BOT_IDS: BotId[] = ['balanced', 'cautious', 'reckless', 'idle'];
 
 // ---- Small helpers ----
 
-type Result = ActionResult | StudioResult | LabelResult | GigResult | PromoResult;
+type Result = ActionResult | StudioResult | LabelResult | GigResult | PromoResult | InterviewResult;
 /** Keep the new state if the action worked; a refused action changes nothing. */
 const take = (s: GameState, r: Result): GameState => (r.error ? s : r.state);
 
@@ -380,6 +383,14 @@ function promo(s: GameState, p: Policy, e: Env): GameState {
   return take(s, bookPromo(s, { kind, releaseId: single.id }));
 }
 
+// ---- Interviews (g28) ----
+
+function interview(s: GameState, p: Policy, e: Env): GameState {
+  if (p.interviews === 'none' || !e.unlocked.has('interviews') || s.actionsLeft.prFixer < 1 || s.band.members.length === 0) return s;
+  const best = s.band.members.reduce((a, b) => (qualityOf(b) > qualityOf(a) ? b : a));
+  return take(s, bookInterview(s, { outletId: p.interviews === 'big' ? 'saturdayTv' : 'teenMag', memberId: best.id }));
+}
+
 // ---- Gigs ----
 
 function gigs(s: GameState, p: Policy, e: Env): GameState {
@@ -509,6 +520,7 @@ export function botWeek(s: GameState, p: Policy, e: Env): GameState {
   state = answer(state, p, e);
   state = release(state, p, e);
   state = promo(state, p, e);
+  state = interview(state, p, e);
   state = gigs(state, p, e);
   return state;
 }

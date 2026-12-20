@@ -1,0 +1,34 @@
+/* Press tab (g28): scandal rows, the outlet grid, who-goes chips and the odds note. Everything comes from theme.css. */
+
+.press-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+.press-actions { font-size: var(--fs-label); line-height: 1.3; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); }
+
+.scandal-list { display: grid; gap: var(--space-3); }
+.scandal-row {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  padding: var(--space-3);
+  border: var(--border);
+  background: var(--card);
+  box-shadow: var(--shadow-urgent);
+}
+.scandal-row[data-answered='true'] { box-shadow: var(--shadow-card); }
+.scandal-text { min-width: 0; }
+.scandal-headline { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-title); line-height: 1.1; text-transform: uppercase; overflow-wrap: anywhere; }
+.scandal-deadline { margin: var(--space-1) 0 0; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-small); line-height: 1.2; text-transform: uppercase; color: var(--accent-text); }
+.scandal-row[data-answered='true'] .scandal-deadline { color: var(--ink-soft); }
+
+.interview-card { display: grid; gap: var(--space-3); padding: var(--space-3); border: var(--border); background: var(--card); box-shadow: var(--shadow-card); }
+.outlet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.outlet-choice, .who-chip {
+  display: grid; gap: var(--space-1); align-content: center; text-align: left;
+  min-height: var(--tap); padding: var(--space-2) var(--space-3);
+  border: var(--border-thin); border-radius: 0; background: var(--card); color: var(--ink);
+}
+.outlet-choice[aria-checked='true'], .who-chip[aria-checked='true'] { background: var(--ink); color: var(--paper); }
+.outlet-name, .who-name { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-title); line-height: 1.1; text-transform: uppercase; overflow-wrap: anywhere; }
+.outlet-kind, .who-star { font-size: var(--fs-note); line-height: 1.2; }
+.who-label { margin: 0; font-size: var(--fs-label); line-height: 1.3; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); }
+.who-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: var(--space-2); }
+.who-chip { text-align: center; }
+.odds-note { margin: 0; padding: var(--space-2) var(--space-3); border: var(--border-thin); background: var(--paper-dark); font-size: var(--fs-small); line-height: 1.35; }
+.book-interview { width: 100%; }

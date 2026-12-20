@@ -176,6 +176,21 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
     });
   }
 
+  // g35: the chart battle with the rival band
+  const battles = of('rival');
+  if (battles.length > 0) {
+    const rs = en.rival.summary;
+    cards.push({
+      id: 'rival', title: en.rival.tag,
+      body: battles.map((e, i) => (
+        <p class="rival-summary" key={i}>
+          {fmt(e.won ? rs.won : rs.lost, { name: e.name, mine: e.mine, theirs: e.theirs, wins: e.wins, losses: e.losses })}
+          {e.clash ? ` ${rs.clash}` : ''}
+        </p>
+      )),
+    });
+  }
+
   const objs = of('objective');
   if (objs.length > 0) {
     cards.push({

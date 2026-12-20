@@ -144,7 +144,7 @@ export interface HypeChangeEvent {
   type: 'hypeChange';
   from: number;
   to: number;
-  reason: 'decay' | 'gig' | 'review' | 'label' | 'promo' | 'decision' | 'press';
+  reason: 'decay' | 'gig' | 'review' | 'label' | 'promo' | 'decision' | 'press' | 'rival';
 }
 
 /** Step 5: copies sold this week for one release. */
@@ -225,6 +225,23 @@ export interface FeudEvent {
   bandKey?: string;
 }
 
+/** Step 5 (g35): a chart battle with the rival band: both had a single in the chart, and who was higher. */
+export interface RivalEvent {
+  type: 'rival';
+  kind: 'battle';
+  /** the rival's name this week */
+  name: string;
+  won: boolean;
+  /** each act's best chart place */
+  mine: number;
+  theirs: number;
+  /** the head-to-head after this week */
+  wins: number;
+  losses: number;
+  /** both put out a new single this week */
+  clash: boolean;
+}
+
 /** Step 7: progress on one scenario objective. */
 export interface ObjectiveEvent {
   type: 'objective';
@@ -257,6 +274,7 @@ export type WeekEvent =
   | MemberQuitEvent
   | GossipEvent
   | FeudEvent
+  | RivalEvent
   | ObjectiveEvent;
 
 export type WeekEventType = WeekEvent['type'];

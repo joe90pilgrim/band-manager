@@ -28,6 +28,21 @@ export interface Rival {
   basePopularity: number;
 }
 
+/**
+ * g35: the one rival act a level has flagged as the player's rival band. It has a little more hype than most at the
+ * start (popularityBonus, fading to nothing over bonusWeeks), leans towards putting a single out in a week when the
+ * band does (clashChance, instead of the usual rivalReleaseChance), and takes a new name if a sibling leaves to start
+ * a band of their own (leftName). Absent on every level that has no rival.
+ */
+export interface RivalActRule {
+  id: string;
+  name: string;
+  leftName?: string;
+  popularityBonus: number;
+  bonusWeeks: number;
+  clashChance: number;
+}
+
 export interface ChartRules {
   size: number;
   decayPerWeek: number;
@@ -50,6 +65,7 @@ export interface ChartRules {
   top20: number;
   pricePerUnit: number;
   rivals: Rival[];
+  rivalAct?: RivalActRule;
 }
 
 interface TuningShape {
@@ -146,19 +162,36 @@ export interface RivalSingle {
  * week); the draw also fixes how good it is and how long it lasts. Weeks before the game began are drawn
  * the same way, so the first chart is already full.
  */
-export function rivalSingles(seed: number, week: number, rules: ChartRules = CHART_RULES): RivalSingle[] {
+export function rivalSingles(seed: number, week: number, rules: ChartRules = CHART_RULES, clashWeeks: readonly number[] = []): RivalSingle[] {
   const out: RivalSingle[] = [];
+  const act = rules.rivalAct;
   for (let w = week - rules.rivalLifeMax + 1; w <= week; w++) {
     for (const rival of rules.rivals) {
       const r = gameStream(seed, w, 'rival-single', rival.id);
-      if (r() >= rules.rivalReleaseChance) continue;
+      // g35: the level's rival band leans towards putting a single out in a week the band does (the same draw, a higher bar)
+      const chance = act && act.id === rival.id && clashWeeks.includes(w) && act.clashChance > rules.rivalReleaseChance ? act.clashChance : rules.rivalReleaseChance;
+      if (r() >= chance) continue;
       const quality = rules.rivalQualityMin + (rules.rivalQualityMax - rules.rivalQualityMin) * r();
       const life = intIn(r, rules.rivalLifeMin, rules.rivalLifeMax);
       if (w + life - 1 < week) continue;
-      out.push({ id: `${rival.id}-w${w}`, rivalId: rival.id, name: rival.name, releaseWeek: w, lastWeek: w + life - 1, quality });
+      out.push({ id: `${rival.id}-w${w}`, rivalId: rival.id, name: act && act.id === rival.id ? act.name : rival.name, releaseWeek: w, lastWeek: w + life - 1, quality });
     }
   }
   return out;
+}
+
+/** g35: the extra popularity the level's rival band has in `week`: full at the start, none after bonusWeeks. */
+export function rivalBonus(rules: Pick<ChartRules, 'rivalAct'>, rivalId: string, week: number): number {
+  const act = rules.rivalAct;
+  if (!act || act.id !== rivalId) return 0;
+  return (act.popularityBonus * clamp(act.bonusWeeks - week, 0, act.bonusWeeks)) / act.bonusWeeks;
+}
+
+/** g35: the rival band's name on the chart: its own, or the new band a leaving sibling started. */
+export function rivalActName(s: Pick<GameState, 'feud'>, rules: Pick<ChartRules, 'rivalAct'>): string | null {
+  const act = rules.rivalAct;
+  if (!act) return null;
+  return s.feud?.left && act.leftName ? act.leftName : act.name;
 }
 
 /** Copies a rival single sells in `week`: the same formula, with the act's popularity as its appeal. */
@@ -166,7 +199,7 @@ export function rivalUnits(seed: number, week: number, single: RivalSingle, rule
   const rival = rules.rivals.find((x) => x.id === single.rivalId);
   if (!rival) return 0;
   const wobble = 1 + rules.rivalWobble * (gameStream(seed, week, 'rival-sales', single.id)() * 2 - 1);
-  const units = rival.basePopularity * rules.rivalUnitsPerPopularity * single.quality * decayCurve(rules, week - single.releaseWeek) * wobble;
+  const units = (rival.basePopularity + rivalBonus(rules, rival.id, week)) * rules.rivalUnitsPerPopularity * single.quality * decayCurve(rules, week - single.releaseWeek) * wobble;
   return Math.max(0, Math.round(units));
 }
 
@@ -186,9 +219,11 @@ interface Contender {
 /** Ranks the Top 40 for `s.week` against last week's chart. Singles of the band with no sales aren't ranked. */
 export function buildChart(s: GameState, last: readonly ChartEntry[], rules: ChartRules = CHART_RULES): ChartEntry[] {
   const lot: Contender[] = [];
-  for (const single of rivalSingles(s.seed, s.week, rules)) {
+  const clashWeeks = rules.rivalAct ? s.releases.map((r) => r.releaseWeek) : [];
+  for (const single of rivalSingles(s.seed, s.week, rules, clashWeeks)) {
     const units = rivalUnits(s.seed, s.week, single, rules);
-    if (units > 0) lot.push({ releaseId: single.id, title: single.name, units, fresh: single.releaseWeek === s.week, charted: single.releaseWeek < s.week });
+    const title = rules.rivalAct && single.rivalId === rules.rivalAct.id ? rivalActName(s, rules) ?? single.name : single.name;
+    if (units > 0) lot.push({ releaseId: single.id, title, units, fresh: single.releaseWeek === s.week, charted: single.releaseWeek < s.week });
   }
   for (const r of s.releases) {
     const units = playerUnits(s, r, rules);

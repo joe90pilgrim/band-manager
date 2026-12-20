@@ -7,9 +7,11 @@ import en from '../content/en.json';
 import type { Decision } from '../state/types';
 import { fmt } from './MemberCard';
 import { textAt } from './objectives';
+import { isRivalStunt } from '../sim/rival';
 import './decision.css';
 
 const t = en.decisions;
+const rt = en.rival;
 
 /** A line of a decision's words, with its {placeholders} filled in. */
 export const decisionText = (d: Pick<Decision, 'kind' | 'vars'>, path: string): string =>
@@ -17,14 +19,30 @@ export const decisionText = (d: Pick<Decision, 'kind' | 'vars'>, path: string): 
 
 export function DecisionCard({ decision: d, onAnswer }: { decision: Decision; onAnswer: (choice: string) => void }) {
   const headId = `decision-${d.id}-head`;
+  const rival = isRivalStunt(d);   // g35: a rival stunt also says who it is from and carries a mocking pull-quote; the approved card has no story line
   return (
     <article class="decision-card" aria-labelledby={headId}>
       <div class="decision-top">
         <span class="decision-tag">{decisionText(d, 'tag')}</span>
         <span class="decision-deadline">{fmt(t.answerBy, { week: d.answerBy })}</span>
       </div>
+      {rival && (
+        <div class="decision-from">
+          <span class="decision-from-label">{rt.from}</span>
+          <span class="decision-from-name">{String(d.vars?.band ?? '')}</span>
+        </div>
+      )}
       <h3 class="decision-headline" id={headId}>{decisionText(d, 'headline')}</h3>
-      <p class="decision-story">{decisionText(d, 'story')}</p>
+      {rival && (
+        <figure class="decision-quote">
+          <span class="decision-quote-mark" aria-hidden="true">“</span>
+          <div class="decision-quote-text">
+            <blockquote>{decisionText(d, 'quote')}</blockquote>
+            <figcaption>{decisionText(d, 'quoteBy')}</figcaption>
+          </div>
+        </figure>
+      )}
+      {!rival && <p class="decision-story">{decisionText(d, 'story')}</p>}
       <div class="decision-choices" role="radiogroup" aria-labelledby={headId}>
         {d.choices.map((c) => (
           <button type="button" key={c.id} class="choice-row" role="radio" aria-checked={d.answer === c.id} onClick={() => onAnswer(c.id)}>

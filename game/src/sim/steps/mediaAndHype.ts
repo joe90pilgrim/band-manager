@@ -15,6 +15,7 @@ import { resolvePromos } from '../promo';
 import { addDecision, resolveDecisions } from '../decisions';
 import { releaseEvents } from '../release';
 import { resolveInterviews, rollScandal } from '../press';
+import { rollRivalStunt } from '../rival';
 
 export const mediaAndHype: WeekStep = (start, ctx) => {
   const events: WeekEvent[] = [];
@@ -62,6 +63,10 @@ export const mediaAndHype: WeekStep = (start, ctx) => {
   // g28: in a level with scandals, one may break now and then; it arrives in the inbox for next week.
   const scandal = rollScandal(state, ctx.tuning.scandalsFromWeek);
   if (scandal) state = addDecision(state, scandal);
+
+  // g35: in a level with a rival band, it may pull a stunt now and then; it arrives in the inbox for next week.
+  const stunt = rollRivalStunt(state);
+  if (stunt) state = stunt;
 
   // Quiet weeks: remember the last busy one, and cool off only once the band has been quiet long enough.
   const lastActive = active ? state.week : (state.lastActiveWeek ?? state.week);

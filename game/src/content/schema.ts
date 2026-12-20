@@ -40,6 +40,8 @@ export interface ScenarioDefinition {
   secondaryObjectives: ScenarioObjective[];
   /** g34: switches on the sibling feud for these two starting members; newBandKey names the band the one who leaves starts */
   feud?: { members: string[]; newBandKey: string };
+  /** g35: names one of the chart's rival acts as this level's rival band; the keys point at the level's text file */
+  rival?: { actId: string; nameKey: string; blurbKey: string; singerKey: string; singleKey: string };
 }
 
 // ---- en.json (only the parts g04 adds) ----
@@ -194,6 +196,10 @@ export function validateScenario(x: unknown): Problems {
       str(p, 'feud.newBandKey', x.feud.newBandKey);
       if (isObj(x.loseKeys)) str(p, 'loseKeys.siblingLeft', x.loseKeys.siblingLeft);
     }
+  }
+  if (x.rival !== undefined) {
+    if (!isObj(x.rival)) p.push('rival: expected an object');
+    else for (const k of ['actId', 'nameKey', 'blurbKey', 'singerKey', 'singleKey']) str(p, `rival.${k}`, x.rival[k]);
   }
   return p;
 }
@@ -364,6 +370,28 @@ export function validateTuning(x: unknown): Problems {
   else p.push('decisions: missing');
   p.push(...validateEventsDeck((x as Record<string, unknown>).eventsDeck));
   p.push(...validateFeud((x as Record<string, unknown>).feud));
+  p.push(...validateRival((x as Record<string, unknown>).rival));
+  return p;
+}
+
+/** tuning.json "rival" (g35): when stunts come, the four rivalry states, the head-to-head rewards and the act's own boost. */
+export function validateRival(x: unknown): Problems {
+  const p: Problems = [];
+  if (!isObj(x)) return ['rival: missing'];
+  num(p, 'rival.from', x.from, 1, 100); num(p, 'rival.everyWeeks', x.everyWeeks, 1, 52);
+  num(p, 'rival.chance', x.chance, 0, 1); num(p, 'rival.chancePerState', x.chancePerState, 0, 1);
+  num(p, 'rival.maxRivalry', x.maxRivalry, 1, 100); num(p, 'rival.swingPerState', x.swingPerState, 0, 5);
+  num(p, 'rival.clashRivalry', x.clashRivalry, 0, 10); num(p, 'rival.leaverRivalry', x.leaverRivalry, 0, 100);
+  if (arr(p, 'rival.states', x.states, 4)) x.states.forEach((st, i) => {
+    if (!isObj(st)) return void p.push(`rival.states[${i}]: not an object`);
+    str(p, `rival.states[${i}].id`, st.id); num(p, `rival.states[${i}].from`, st.from, 0, 100);
+  });
+  for (const k of ['stunt', 'win', 'lose', 'lossRun', 'act']) if (!isObj(x[k])) p.push(`rival.${k}: missing`);
+  if (isObj(x.stunt)) for (const k of ['buzz', 'bigBuzz', 'dent']) num(p, `rival.stunt.${k}`, x.stunt[k], -100, 100);
+  if (isObj(x.win)) { num(p, 'rival.win.hype', x.win.hype, 0, 100); num(p, 'rival.win.mood', x.win.mood, 0, 100); }
+  if (isObj(x.lose)) num(p, 'rival.lose.hype', x.lose.hype, 0, 100);
+  if (isObj(x.lossRun)) { num(p, 'rival.lossRun.weeks', x.lossRun.weeks, 1, 52); num(p, 'rival.lossRun.mood', x.lossRun.mood, 0, 100); }
+  if (isObj(x.act)) { num(p, 'rival.act.popularityBonus', x.act.popularityBonus, 0, 100); num(p, 'rival.act.bonusWeeks', x.act.bonusWeeks, 1, 100); num(p, 'rival.act.clashChance', x.act.clashChance, 0, 1); }
   return p;
 }
 
@@ -385,7 +413,7 @@ export function validateFeud(x: unknown): Problems {
 
 // ---- Decisions (g22) ----
 
-const EFFECT_KINDS = ['cash', 'hype', 'mood', 'moodAll', 'chemistry', 'flag', 'chance'];
+const EFFECT_KINDS = ['cash', 'hype', 'mood', 'moodAll', 'chemistry', 'flag', 'chance', 'rivalry'];
 
 /** A template number: a number, or the name of a parameter the game fills in. */
 function amount(p: Problems, where: string, x: unknown) {

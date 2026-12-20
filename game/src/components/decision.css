@@ -111,3 +111,13 @@
 
 /* The inbox sheet opens from inside the black status bar: give it back the page's ink. */
 .status-bar .sheet-backdrop { color: var(--ink); }
+
+/* g35: a rival stunt: a black "From" strip under the tag row, and a mocking pull-quote (design/g31 screen 06). */
+.decision-from { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); background: var(--ink); color: var(--paper); }
+.decision-from-label { font-size: var(--fs-label); line-height: 1.3; letter-spacing: 0.08em; text-transform: uppercase; color: var(--on-ink-muted); }
+.decision-from-name { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-title); line-height: 1.1; text-transform: uppercase; overflow-wrap: anywhere; }
+.decision-quote { display: flex; gap: var(--space-2); margin: 0; padding: var(--space-2) var(--space-3); border: var(--border-thin); background: var(--paper); }
+.decision-quote-mark { flex: none; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-stamp-xl); line-height: 0.8; color: var(--accent-text); }
+.decision-quote-text { display: grid; gap: var(--space-1); min-width: 0; }
+.decision-quote blockquote { margin: 0; font-size: var(--fs-body); line-height: 1.4; font-style: italic; overflow-wrap: anywhere; }
+.decision-quote figcaption { font-size: var(--fs-label); line-height: 1.3; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }

@@ -72,8 +72,8 @@
   "sections": {
     "jumpLabel": "Sections",
     "gigs": { "title": "Gigs", "summary": "Pick a venue" },
-    "scandals": { "title": "Scandals", "summary": "None waiting", "blurb": "Spin, bribes and bad ideas will live here." },
-    "interviews": { "title": "Interviews", "summary": "Coming soon", "blurb": "Chats with the papers will live here." }
+    "scandals": { "title": "Scandals", "summary": "None waiting", "blurb": "Nothing in the papers about you today. Give it time." },
+    "interviews": { "title": "Interviews", "summary": "Free · 1 action", "blurb": "Chats with the papers will live here." }
   },
   "unlock": {
     "tape": "New!",
@@ -1374,6 +1374,7 @@
       "egoClash": "Ego clash",
       "drift": "Settling down",
       "labelPromo": "Forced to do the label's promo",
+      "interview": "The interview",
       "selfPromo": "Had a laugh making a video",
       "studioGarage": "The garage smelled of damp",
       "studioIndie": "A decent day in a proper studio",
@@ -2442,7 +2443,7 @@
       "hypeUp": "Buzz up {n} to {to}: {parts}.",
       "hypeDown": "Buzz down {n} to {to}: {parts}.",
       "hypeHeld": "Buzz held at {to}: {parts}.",
-      "hypeReason": { "gig": "gig", "review": "press", "label": "label promo", "promo": "doing it yourself", "decay": "gone quiet", "decision": "your call" },
+      "hypeReason": { "gig": "gig", "review": "press", "label": "label promo", "promo": "doing it yourself", "decay": "gone quiet", "decision": "your call", "press": "interviews" },
       "promoLine": "{label}: {stunt}",
       "promoRefusedLine": "You turned down {label}'s promo stunt, and lost some buzz.",
       "moodLine": "{name}: mood {from} to {to}. {reason}.",
@@ -2543,6 +2544,79 @@
       "none": "None"
     }
   },
+  "press": {
+    "heading": "Press",
+    "actionsLeft": "{n} Press action left",
+    "actionsLeftMany": "{n} Press actions left",
+    "noActions": "No Press actions left",
+    "outletsLabel": "Outlet",
+    "whoLabel": "Who goes",
+    "star": "Star {n}",
+    "book": "Book interview",
+    "bookLabel": "Book an interview with {outlet} for {name}",
+    "slip": "Booked",
+    "done": "{name} is doing {outlet}. The result is in the week summary.",
+    "queued": "Booked: {name} on {outlet}. See you in the week summary.",
+    "noScandals": "Nothing waiting. Someone is probably working on it.",
+    "answer": "Answer",
+    "answered": "Answered: {choice}. It happens when the week ends.",
+    "answerBy": "Answer by week {week}, or \"{choice}\" happens",
+    "toAnswer": "{n} to answer",
+    "answeredCount": "All answered",
+    "noMembers": "There is nobody to send. Hire someone first.",
+    "refusal": {
+      "gameOver": "The game is over.",
+      "noOutlet": "Pick an outlet.",
+      "noMember": "Pick who goes.",
+      "noActions": "No Press actions left this week.",
+      "memberBusy": "They already have an interview booked this week."
+    },
+    "outlets": {
+      "teenMag": { "name": "Pop Squeal!", "kind": "Teen mag", "risk": "safe" },
+      "saturdayTv": { "name": "Wakey Wakey", "kind": "Saturday TV", "risk": "big" },
+      "tabloid": { "name": "The Daily Grub", "kind": "Tabloid", "risk": "risky" },
+      "localRadio": { "name": "Radio Muddle", "kind": "Local radio", "risk": "small" }
+    },
+    "odds": {
+      "lead": {
+        "viral": "Could go big.",
+        "good": "Likely good.",
+        "flat": "Likely flat.",
+        "even": "Could go either way."
+      },
+      "disaster": {
+        "none": "Hardly any chance of a disaster.",
+        "small": "Small chance of a disaster.",
+        "fair": "Fair chance of a disaster.",
+        "big": "Big chance of a disaster."
+      },
+      "wild": "Wildcard: this one is unpredictable."
+    },
+    "outcomeTag": { "good": "Went well", "flat": "Went flat", "disaster": "Disaster", "viral": "Viral" },
+    "lineNoHype": "{outlet}: {text}",
+    "outcomes": {
+      "good": [
+        "{name} was charming and only mentioned the sponsor twice.",
+        "They loved {name}. Somebody's mum has already cut it out.",
+        "{name} said something sincere and nobody could tell it wasn't a joke."
+      ],
+      "flat": [
+        "{name} gave twelve minutes of \"it's all about the fans\". Nobody remembers a word.",
+        "{name} survived by agreeing with every question. Nobody noticed.",
+        "It aired. The viewers wandered off to another channel."
+      ],
+      "disaster": [
+        "{name} got the presenter's name wrong, twice, then asked if the microphone was on.",
+        "{name} said the band's songs \"write themselves\". Several people agree.",
+        "{name} fell out with the interviewer live. The clip is already doing the rounds."
+      ],
+      "viral": [
+        "{name} laughed, cried and sneezed, in that order. The clip has eleven million views.",
+        "They asked {name} a simple question and got the answer of the year. Everyone is quoting it.",
+        "{name} was asked about the new single and started singing it. It is now somebody's ringtone."
+      ]
+    }
+  },
   "decisions": {
     "inboxButton": "Inbox",
     "inboxLabel": "Inbox: {n} waiting",
@@ -2567,6 +2641,86 @@
         "choices": {
           "accept": { "title": "Do it", "hint": "Buzz up, but the band's mood drops. Purists take it worst." },
           "refuse": { "title": "Say no", "hint": "You lose a little buzz." }
+        }
+      },
+      "scandal1": {
+        "tag": "Scandal",
+        "headline": "{name} found asleep in a skip",
+        "story": "A photographer caught {name} snoring in a skip behind a kebab shop. The caption is not kind.",
+        "choices": {
+          "deny": { "title": "Deny it", "hint": "It was somebody else. You lose a little buzz." },
+          "spin": { "title": "Spin it", "hint": "Call it method resting. Usually a small win; if it flops, buzz and {name}'s mood drop." },
+          "leanIn": { "title": "Lean in", "hint": "Sell the skip. Big buzz, but {name} is not happy about it." }
+        }
+      },
+      "scandal2": {
+        "tag": "Scandal",
+        "headline": "{name} dances on a bar",
+        "story": "Photos of {name} dancing on a bar at four in the morning have turned up online. The bar was, strictly speaking, in a bank.",
+        "choices": {
+          "deny": { "title": "Deny it", "hint": "Nobody was dancing. You lose some buzz." },
+          "spin": { "title": "Spin it", "hint": "Say it was for charity. Usually a small win; if it flops, buzz and {name}'s mood drop." },
+          "leanIn": { "title": "Lean in", "hint": "Own the dance. Big buzz, but {name} will not enjoy it." }
+        }
+      },
+      "scandal3": {
+        "tag": "Scandal",
+        "headline": "{name} slags off the runners-up",
+        "story": "{name} told a magazine the act that came second \"can't sing a note and smell of soup\". The runners-up have noticed, and so has the soup.",
+        "choices": {
+          "deny": { "title": "Deny it", "hint": "Misquoted, obviously. You lose some buzz." },
+          "spin": { "title": "Spin it", "hint": "Call it banter. Usually a small win; if it flops, buzz and {name}'s mood drop." },
+          "leanIn": { "title": "Lean in", "hint": "Start a feud. Good buzz, but the whole band feels awkward." }
+        }
+      },
+      "scandal4": {
+        "tag": "Scandal",
+        "headline": "{name} snubs a fan",
+        "story": "A fan says {name} signed her arm, then told her to go home. {name} says it had been a very long day and the arm was very close.",
+        "choices": {
+          "deny": { "title": "Deny it", "hint": "It never happened. You lose a little buzz." },
+          "spin": { "title": "Spin it", "hint": "Say it was a joke. Usually a small win; if it flops, buzz and {name}'s mood drop." },
+          "leanIn": { "title": "Lean in", "hint": "Sign everything for a week. A little buzz, and {name} feels used." }
+        }
+      },
+      "scandal5": {
+        "tag": "Scandal",
+        "headline": "Old video of {name} surfaces",
+        "story": "A video of {name} at fourteen, miming to a rival's hit in a bedroom, is doing the rounds. The wig is the main problem.",
+        "choices": {
+          "deny": { "title": "Deny it", "hint": "That is not them. You lose a fair bit of buzz." },
+          "spin": { "title": "Spin it", "hint": "Call it early work. Even odds of a win; if it flops, buzz and {name}'s mood drop." },
+          "leanIn": { "title": "Lean in", "hint": "Re-release the wig. Big buzz, but {name} is mortified." }
+        }
+      },
+      "scandal6": {
+        "tag": "Scandal",
+        "headline": "Old bandmate tells all",
+        "story": "Someone who once shared a school band with {name} has told a paper \"I taught them everything\". He taught them nothing, but he has a lovely photo.",
+        "choices": {
+          "deny": { "title": "Deny it", "hint": "Never heard of him. You lose some buzz." },
+          "spin": { "title": "Spin it", "hint": "Call him a visionary. A fair chance it flops, and then buzz and {name}'s mood drop." },
+          "leanIn": { "title": "Lean in", "hint": "Invite him on stage. Good buzz, but the whole band is annoyed." }
+        }
+      },
+      "scandal7": {
+        "tag": "Scandal",
+        "headline": "{name}'s rider leaks",
+        "story": "The list is out: a bowl of only green sweets, and a different chair for every song. The chair is the odd one.",
+        "choices": {
+          "deny": { "title": "Deny it", "hint": "Say it is a hoax. Costs nothing." },
+          "spin": { "title": "Spin it", "hint": "Call it an artistic requirement. Usually a small win; if it flops, buzz and {name}'s mood drop." },
+          "leanIn": { "title": "Lean in", "hint": "Demand more chairs. A bit of buzz, and {name} gets carried away." }
+        }
+      },
+      "scandal8": {
+        "tag": "Scandal",
+        "headline": "{name} turns up late to a hospice fete",
+        "story": "{name} arrived two hours late to open a hospice fete, in a limousine, and asked where the VIP tent was. It was a gazebo.",
+        "choices": {
+          "deny": { "title": "Deny it", "hint": "A traffic jam, surely. You lose a little buzz." },
+          "spin": { "title": "Spin it", "hint": "Say it was a surprise appearance. Usually a small win; if it flops, buzz and {name}'s mood drop." },
+          "leanIn": { "title": "Lean in", "hint": "Do a second fete, for the cameras. Big buzz, but {name} feels used." }
         }
       }
     }

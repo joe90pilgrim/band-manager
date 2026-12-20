@@ -332,6 +332,14 @@ export interface PromoBooking {
   week: number;
 }
 
+/** g28: an interview the player has booked this week. It is carried out when the week ends. */
+export interface InterviewBooking {
+  id: string;
+  outletId: string;
+  memberId: string;
+  week: number;
+}
+
 /**
  * g22: one thing a decision choice does. A small fixed set: cash, band hype, one member's mood, every member's mood
  * (with an optional amount per trait, first match wins), chemistry, a named flag the level can check later, or a
@@ -413,4 +421,6 @@ export interface GameState {
   // Added by g22, optional for the same reason: decisions waiting for an answer, and the flags answers have set.
   decisions?: Decision[];
   decisionFlags?: Record<string, boolean>;
+  // Added by g28, optional for the same reason: interviews booked this week and not yet carried out.
+  pressQueue?: InterviewBooking[];
 }

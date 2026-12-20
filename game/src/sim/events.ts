@@ -118,12 +118,23 @@ export interface SelfPromoEvent {
   lineIndex: number;
 }
 
+/** Step 4 (g28): an interview the band booked was carried out. lineIndex picks the line from en.press.outcomes[outcome]. */
+export interface InterviewEvent {
+  type: 'interview';
+  outletId: string;
+  memberId: string;
+  outcome: 'good' | 'flat' | 'disaster' | 'viral';
+  /** the buzz it gave (negative for a disaster) */
+  hype: number;
+  lineIndex: number;
+}
+
 /** Hype moved: weekly decay (step 4), or a gig that went well or badly (step 3). */
 export interface HypeChangeEvent {
   type: 'hypeChange';
   from: number;
   to: number;
-  reason: 'decay' | 'gig' | 'review' | 'label' | 'promo' | 'decision';
+  reason: 'decay' | 'gig' | 'review' | 'label' | 'promo' | 'decision' | 'press';
 }
 
 /** Step 5: copies sold this week for one release. */
@@ -208,6 +219,7 @@ export type WeekEvent =
   | HypeChangeEvent
   | LabelPromoEvent
   | SelfPromoEvent
+  | InterviewEvent
   | DecisionResolvedEvent
   | SaleEvent
   | ChartMoveEvent

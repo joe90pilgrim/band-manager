@@ -33,6 +33,8 @@ export interface WeekTuning {
   /** g27: from this week the weekly hype decay grows by hypeDrainRampPerWeek more each week (missing = never) */
   hypeDrainRampFromWeek?: number;
   hypeDrainRampPerWeek?: number;
+  /** g28: from this week a scandal may break now and then (missing = never) */
+  scandalsFromWeek?: number;
   /** a band smaller than this is "collapsing" */
   minBandMembers: number;
   /** this many weeks running below minBandMembers loses the game */

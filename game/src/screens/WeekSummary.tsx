@@ -106,6 +106,12 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
     const lines = outcomes[e.kind === 'youtube' && e.viral ? 'youtubeViral' : e.kind] ?? [];
     moodLines.push(fmt(lines[e.lineIndex] ?? '', { title: e.title }));
   }
+  // g28: how each interview went, in the outlet's name
+  const press = en.press;
+  for (const e of of('interview')) {
+    const text = fmt(press.outcomes[e.outcome][e.lineIndex] ?? '', { name: nameOf(e.memberId) });
+    moodLines.push(fmt(press.lineNoHype, { outlet: press.outlets[e.outletId as keyof typeof press.outlets]?.name ?? e.outletId, text }));
+  }
   // g22: decisions carried out this week: the player's answer, or the default when nobody answered
   for (const e of of('decisionResolved')) {
     const d = { kind: e.kind, vars: e.vars };

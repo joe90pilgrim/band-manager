@@ -9,7 +9,7 @@ import en from '../content/en.json';
 import tuning from '../content/tuning.json';
 import { scenarioById, scenarioTextById, FIRST_SCENARIO } from '../content/scenarios';
 import { Sheet } from '../components/Sheet';
-import { MemberCard, Meter, bioText, fmt, money, quirkText } from '../components/MemberCard';
+import { MemberCard, Meter, bioText, fmt, money, quirkText, roleName } from '../components/MemberCard';
 import { createStore, newGame, type Store } from '../state/store';
 import { gameStream, intIn } from '../state/rng';
 import type { Difficulty, GameState } from '../state/types';
@@ -18,7 +18,12 @@ import {
   fireMember, giftMember, hireMember, restMember, severanceFor, startBand, trainMember,
   type ActionResult, type Refusal,
 } from '../sim/band';
+import { feudOf, feudSetupFor, noteGift, peaceTalks, stateIndex, type FeudSetup, type TalksRefusal } from '../sim/feud';
+import type { BandMember, FeudState } from '../state/types';
 import './band.css';
+
+/** g34: a gift to a feuding sibling is remembered, so a gift to both in one week calms the feud. */
+const withGiftNoted = (r: ActionResult, memberId: string): ActionResult => (r.error ? r : { ...r, state: noteGift(r.state, memberId) });
 
 const refusalText = (e: Refusal): string => (en.band.refusal as Record<string, string>)[e] ?? e;
 const giftName = (id: string): { name: string; blurb: string } => en.gifts.find((g) => g.id === id) ?? { name: id, blurb: '' };
@@ -89,6 +94,100 @@ function ActionButton(props: { label: string; hint?: string; error: Refusal | nu
   );
 }
 
+// ---- g34: the sibling feud ----
+
+const ft = en.feud;
+const feudStateName = (id: string): string => (ft.states as Record<string, string>)[id] ?? id;
+
+/** The four-block meter. `state` is 0 to 3; `fresh` marks the block that has just filled (it grows in, with motion on). */
+export function FeudBlocks({ state, fresh = false, label }: { state: number; fresh?: boolean; label?: string }) {
+  const name = feudStateName(['gettingOn', 'bickering', 'rows', 'edge'][state] ?? '');
+  const blocks = [0, 1, 2, 3].map((i) => <span key={i} class={`rm-meter__seg${i <= state ? ' on' : ''}${fresh && i === state ? ' newseg' : ''}`} />);
+  return label
+    ? <div class="rm-meter" data-state={state} role="meter" aria-label={label} aria-valuemin={1} aria-valuemax={4} aria-valuenow={state + 1} aria-valuetext={name}>{blocks}</div>
+    : <div class="rm-meter" data-state={state} aria-hidden="true">{blocks}</div>;
+}
+
+/** The feud as the screens show it: which state, the two siblings by name, and who is away. */
+export function feudView(state: GameState): { setup: FeudSetup; feud: FeudState; idx: number; id: string; names: [string, string] } | null {
+  const setup = feudSetupFor(state.scenarioId);
+  const feud = feudOf(state, setup);
+  if (!setup || !feud || feud.left) return null;
+  const idx = stateIndex(feud.level, setup.rules);
+  const nameOf = (id: string): string => state.band.members.find((m) => m.id === id)?.name ?? '';
+  return { setup, feud, idx, id: setup.rules.states[idx].id, names: [nameOf(feud.members[0]), nameOf(feud.members[1])] };
+}
+
+const talksRefusal = (e: TalksRefusal, week: number): string =>
+  e === 'doneThisWeek' ? fmt(ft.talks.doneThisWeek, { week: week + 1 }) : ft.talks.refusal[e];
+
+function FeudCard({ state, store }: { state: GameState; store: Store }) {
+  const v = feudView(state);
+  if (!v) return null;
+  const { setup, feud, idx, id, names } = v;
+  const talks = setup.rules.peaceTalks;
+  const dry = peaceTalks(state).error;
+  const awayName = feud.away ? state.band.members.find((m) => m.id === feud.away!.memberId)?.name ?? '' : '';
+  const fromIdx = feud.talksWeek === state.week && feud.talksFrom ? setup.rules.states.findIndex((st) => st.id === feud.talksFrom) : -1;
+  const downFrom = fromIdx > idx ? feud.talksFrom! : null;
+  const label = fmt(ft.label, { a: names[0], b: names[1] });
+
+  function talk() {
+    const r = peaceTalks(store.get());
+    if (r.error) return;
+    store.replace(r.state);
+    const nameOf = (mid?: string): string => r.state.band.members.find((m) => m.id === mid)?.name ?? '';
+    const to = feudStateName(r.toState ?? '');
+    const crossed = r.toState !== r.fromState;
+    const detail = r.outcome === 'talkedOut'
+      ? fmt(r.backId ? ft.talks.goodBack : crossed ? ft.talks.goodCross : ft.talks.goodSame, { a: names[0], b: names[1], name: nameOf(r.backId), state: to })
+      : fmt(crossed ? ft.talks.badCross : ft.talks.badSame, { name: nameOf(r.walkerId), state: to });
+    store.announce({ verb: r.outcome === 'talkedOut' ? ft.talks.slipGood : ft.talks.slipBad, detail });
+  }
+
+  return (
+    <section class="feud-card" aria-label={label}>
+      <div class="feud-top">
+        <span class="feud-label">{label}</span>
+        {downFrom && <span class="feud-tape">{fmt(ft.talks.downFrom, { state: feudStateName(downFrom) })}</span>}
+      </div>
+      <p class="feud-state" data-state={idx}>{feudStateName(id)}</p>
+      <FeudBlocks state={idx} label={ft.meterLabel} />
+      <div class="feud-names" data-state={idx} aria-hidden="true">
+        {setup.rules.states.map((st, i) => <span key={st.id} class={i === idx ? 'now' : ''}>{feudStateName(st.id)}</span>)}
+      </div>
+      <p class="feud-feel">{feud.away ? fmt(ft.awayFeel, { name: awayName }) : (ft.feel as Record<string, string>)[id]}</p>
+      <div class="feud-talks">
+        {dry && dry !== 'noCash' && dry !== 'noActions'
+          ? <span class="why">{talksRefusal(dry, state.week)}</span>
+          : <span class="feud-cost">{fmt(talks.actions === 1 ? ft.talks.cost : ft.talks.costMany, { actions: talks.actions, cost: money(talks.cost) })}</span>}
+        <button type="button" class="btn primary" disabled={dry !== null} onClick={talk}>{ft.talks.button}</button>
+      </div>
+      {(dry === 'noCash' || dry === 'noActions') && <p class="why">{talksRefusal(dry, state.week)}</p>}
+    </section>
+  );
+}
+
+/** A sibling who has stormed off: no bars and no Manage, when she's due back and what it means. */
+function AwayCard({ m, untilWeek, week }: { m: BandMember; untilWeek: number; week: number }) {
+  const left = untilWeek - week + 1;
+  return (
+    <article class="rm-card--away" aria-label={m.name}>
+      <header class="member-head">
+        <span class="role-stamp">{roleName(m.role)}</span>
+        <h3 class="member-name">{m.name}</h3>
+        <span class="feud-tag">{ft.away.tag}</span>
+      </header>
+      <p class="away-story">{ft.away.story}</p>
+      <div class="away-boxes">
+        <div class="away-box"><span>{ft.away.dueBack}</span><strong>{fmt(ft.away.dueWeek, { week: untilWeek + 1 })}</strong></div>
+        <div class="away-box"><span>{ft.away.awayFor}</span><strong>{left === 1 ? ft.away.week1 : fmt(ft.away.weeks, { n: left })}</strong></div>
+      </div>
+      <p class="away-meaning">{fmt(ft.away.meaning, { name: m.name })}</p>
+    </article>
+  );
+}
+
 // ---- The screen ----
 
 export function Band({ store = defaultStore }: { store?: Store } = {}) {
@@ -112,6 +211,28 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
 
   const noteLine = note && <p class="note" role="status">{note}</p>;
 
+  // g34: on a level with a feud the meter comes first, then the two siblings joined to it, then everyone else
+  const feud = feudView(state)?.feud ?? null;
+  const sibs = feud ? feud.members.map((id) => members.find((m) => m.id === id)).filter((m): m is BandMember => !!m) : [];
+  const others = members.filter((m) => !sibs.includes(m));
+  const card = (m: BandMember, sibling: boolean) => (
+    <MemberCard
+      key={m.id}
+      member={m}
+      lowMood={rules.mood.lowMood}
+      footer={<>{money(m.weeklyWage)}{en.band.perWeek}</>}
+      actions={
+        <>
+          {sibling && <span class="feud-tape">{ft.sibling}</span>}
+          <button type="button" class="btn" aria-label={fmt(en.band.manageLabel, { name: m.name })}
+            onClick={() => { setNote(''); setSheet({ kind: 'member', id: m.id }); }}>
+            {en.band.manage}
+          </button>
+        </>
+      }
+    />
+  );
+
   return (
     <section class="band-screen">
       <h1 class="stamp">{en.screens.band.title}</h1>
@@ -133,20 +254,15 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
 
       {members.length === 0 && <p class="blurb">{en.band.empty}</p>}
       <div class="lineup">
-        {members.map((m) => (
-          <MemberCard
-            key={m.id}
-            member={m}
-            lowMood={rules.mood.lowMood}
-            footer={<>{money(m.weeklyWage)}{en.band.perWeek}</>}
-            actions={
-              <button type="button" class="btn" aria-label={fmt(en.band.manageLabel, { name: m.name })}
-                onClick={() => { setNote(''); setSheet({ kind: 'member', id: m.id }); }}>
-                {en.band.manage}
-              </button>
-            }
-          />
+        {feud && <FeudCard state={state} store={store} />}
+        {sibs.map((m, i) => (
+          <div class={`sib-wrap${i === sibs.length - 1 ? ' last' : ''}`} key={m.id}>
+            <div class="sib-rail" aria-hidden="true" />
+            <div class="sib-tick" aria-hidden="true" />
+            {feud!.away?.memberId === m.id ? <AwayCard m={m} untilWeek={feud!.away.untilWeek} week={state.week} /> : card(m, true)}
+          </div>
         ))}
+        {others.map((m) => card(m, false))}
       </div>
 
       {sheet?.kind === 'market' && (
@@ -227,7 +343,7 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
                 <div class="gift-text"><strong>{text.name}</strong><span>{text.blurb}</span></div>
                 <button type="button" class="btn" disabled={dry !== null} aria-label={fmt(en.band.giveLabel, { gift: text.name })}
                   onClick={() => run(
-                    giftMember(state, { memberId: open.id, giftId: g.id }, rules),
+                    withGiftNoted(giftMember(state, { memberId: open.id, giftId: g.id }, rules), open.id),
                     (r) => fmt(en.band.done[r.reaction === 'loved' ? 'giftLoved' : r.reaction === 'liked' ? 'giftLiked' : 'giftMeh'], { name: open.name }),
                     () => setSheet({ kind: 'member', id: open.id }),
                   )}>

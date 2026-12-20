@@ -4,11 +4,13 @@
 // Lose, in this order of blame:
 //   - bankrupt: cash below 0 at week end (the slice has no loans)
 //   - bandCollapse: below minBandMembers for bandCollapseWeeks weeks running, once the band had formed
+//   - siblingLeft (g34): one of the feuding siblings left for good
 //   - timeout: the last week (turnLimitWeeks) was resolved without a win
 
 import type { GameOutcome, GameState, ObjectiveProgress } from '../../state/types';
 import type { ObjectiveDef, WeekStep } from '../advanceWeek';
 import type { ObjectiveEvent } from '../events';
+import { siblingLeft } from '../feud';
 
 /** Releases that peaked at position `target` or better. Each release counts once. */
 const hitCount = (state: GameState, target: number): number =>
@@ -114,6 +116,7 @@ export const checkObjectives: WeekStep = (state, ctx) => {
   let outcome: GameOutcome | null = null;
   if (won) outcome = { result: 'won', cause: 'objective', week, objectiveId: won.id };
   else if (state.cash < 0) outcome = { result: 'lost', cause: 'bankrupt', week };
+  else if (siblingLeft(state)) outcome = { result: 'lost', cause: 'siblingLeft', week };   // g34
   else if (weeksShort >= tuning.bandCollapseWeeks) outcome = { result: 'lost', cause: 'bandCollapse', week };
   else if (week >= scenario.turnLimitWeeks || noRoute) outcome = { result: 'lost', cause: 'timeout', week };
 

@@ -207,6 +207,24 @@ export interface GossipEvent {
   memberId?: string;
 }
 
+/**
+ * Step 6 (g34): the sibling feud. 'cross' is the meter moving into a new state; 'stormOff' and 'back' are a sibling
+ * walking out for a week or two and coming home; 'left' is one leaving for good (bandKey names their new band).
+ */
+export interface FeudEvent {
+  type: 'feud';
+  kind: 'cross' | 'stormOff' | 'back' | 'left';
+  from: number;
+  to: number;
+  fromState: string;
+  toState: string;
+  memberId?: string;
+  name?: string;
+  /** stormOff: the last week they are away */
+  untilWeek?: number;
+  bandKey?: string;
+}
+
 /** Step 7: progress on one scenario objective. */
 export interface ObjectiveEvent {
   type: 'objective';
@@ -238,6 +256,7 @@ export type WeekEvent =
   | MoodChangeEvent
   | MemberQuitEvent
   | GossipEvent
+  | FeudEvent
   | ObjectiveEvent;
 
 export type WeekEventType = WeekEvent['type'];

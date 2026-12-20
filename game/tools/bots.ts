@@ -22,6 +22,7 @@ import type { BandMember, BandRole, Decision, DecisionEffect, Difficulty, GameSt
 import { advanceWeek, type ObjectiveDef, type WeekContext, type WeekTuning } from '../src/sim/advanceWeek';
 import { checkObjectives } from '../src/sim/steps/checkObjectives';
 import { answerDecision } from '../src/sim/decisions';
+import { feudOf, feudSetupFor, peaceTalks } from '../src/sim/feud';
 import { BAND_RULES, giftMember, hireMember, restMember, startBand, trainMember, type ActionResult } from '../src/sim/band';
 import {
   STUDIO_RULES, bestTake, bookSession, hitPotential, licenseSong, masterSession, openSession, originalHook,
@@ -247,6 +248,13 @@ function care(s: GameState, p: Policy, e: Env): GameState {
   // a level that needs the band kept together gets looked after by every bot
   if (!p.care && !e.goals.bandIntact) return s;
   let state = s;
+  // g34: peace talks once the siblings are at Rows or worse, or one has stormed off
+  const setup = feudSetupFor(state.scenarioId);
+  const feud = feudOf(state, setup);
+  if (setup && feud && !feud.left && (feud.away || feud.level >= setup.rules.states[2].from) && canSpend(state, p, e, setup.rules.peaceTalks.cost)) {
+    const talks = peaceTalks(state);
+    if (!talks.error) state = talks.state;
+  }
   // the most worn-out first: a rest week brings mood and stamina back
   const tired = [...state.band.members]
     .filter((m) => m.stamina < 35 || m.mood < 40)

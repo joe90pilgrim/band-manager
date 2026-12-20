@@ -13,6 +13,7 @@ import type { WeekEvent, WageEvent, GigReviewEvent, ChartMoveEvent } from '../ev
 import type { BandMember } from '../../state/types';
 import { intIn, streamFor } from '../../state/rng';
 import { deckFor, drawEvent } from '../eventsDeck';
+import { feudWeek } from '../feud';
 import { BAND_RULES, chemistryOf, clashPairs, generateHirePool, type BandRules, type GossipTuning } from '../band';
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
@@ -64,7 +65,8 @@ export function makeMoodsAndEvents(rules: BandRules): WeekStep {
     let members = state.band.members.map((m): BandMember => {
       const resting = !!m.resting;
       const parts: Part[] = [];
-      if (resting) parts.push({ key: 'rest', delta: mt.restWeekGain });
+      // g34: a sibling who has stormed off sits out like a rest week, but it does her mood no good
+      if (resting && state.feud?.away?.memberId !== m.id) parts.push({ key: 'rest', delta: mt.restWeekGain });
       parts.push(unpaid ? { key: 'wagesMissed', delta: -mt.unpaidWagePenalty } : { key: 'wagesPaid', delta: w.wagesPaidBonus });
       if (!resting && goodReviews > 0) parts.push({ key: 'goodReview', delta: goodReviews * mt.goodReviewBonus });
       if (!resting && badReviews > 0) {
@@ -151,11 +153,16 @@ export function makeMoodsAndEvents(rules: BandRules): WeekStep {
       } else staying.push(m);
     }
 
-    // 4. Chemistry, and a fresh hire market every few weeks (for next week)
-    const chemistry = chemistryOf(staying, rules, chemistryNudge);
-    const next = { ...state, band: { ...state.band, members: staying, chemistry } };
+    // 4. g34: the sibling feud moves, on the levels that have one (storming off and leaving for good happen here)
+    const feud = feudWeek({ state, members: staying, events: [...ctx.events, ...events] });
+    const band = feud ? feud.members : staying;
+    if (feud) events.push(...feud.events);
+
+    // 5. Chemistry (less a feud's penalty), and a fresh hire market every few weeks (for next week)
+    const chemistry = feud ? Math.max(0, chemistryOf(band, rules, chemistryNudge) - feud.chemistryPenalty) : chemistryOf(staying, rules, chemistryNudge);
+    const next = { ...state, band: { ...state.band, members: band, chemistry }, ...(feud ? { feud: feud.feud } : {}) };
     const refresh = bt.hire.refreshWeeks > 0 && state.week % bt.hire.refreshWeeks === 0;
-    // 5. g32: a backstage event, on the levels that have switched the deck on
+    // 6. g32: a backstage event, on the levels that have switched the deck on
     const deck = deckFor(state);
     const drawn = deck ? drawEvent(next, deck, { gigPlayed: reviews.length > 0 }).state : next;
     return {

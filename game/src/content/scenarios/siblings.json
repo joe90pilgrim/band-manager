@@ -22,6 +22,7 @@
       { "id": "start-1", "nameKey": "scenarios.siblings.nameOlder", "traits": ["betterStudio", "purist", "perfectionist"], "skill": 60, "bio": "sib-bio-older", "quirk": "sib-quirk-older", "quote": "sib-quote-older" }
     ]
   },
+  "feud": { "members": ["start-0", "start-1"], "newBandKey": "scenarios.siblings.feudNewBand" },
   "unlockedSystems": ["hiring", "studio", "label", "localGigs", "chart", "prFixer", "scandals", "interviews", "merch", "events"],
   "startingHype": 25,
   "venues": [
@@ -34,6 +35,7 @@
   ],
   "tuningOverrides": {
     "gigRules": { "merch": { "stock": true } },
+    "feud": { "push": { "namedEvents": ["event_sibJumper", "event_sibCreditRow"] } },
     "week": { "scandalsFromWeek": 3 },
     "eventsDeck": {
       "extra": [

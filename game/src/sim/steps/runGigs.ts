@@ -10,6 +10,7 @@ import type { WeekEvent } from '../events';
 import { BAND_RULES, type BandRules } from '../band';
 import { recordSale } from '../merch';
 import { GIG_RULES, playGig, type GigRules } from '../gigs';
+import { gigStateWithFeud } from '../feud';
 
 export function makeRunGigs(rules: GigRules = GIG_RULES, bandRules: BandRules = BAND_RULES): WeekStep {
   return (start) => {
@@ -18,7 +19,8 @@ export function makeRunGigs(rules: GigRules = GIG_RULES, bandRules: BandRules = 
 
     for (const booking of start.bookings) {
       if (booking.kind !== 'gig' || booking.week !== start.week || booking.result) continue;
-      const played = playGig(state, booking, rules, bandRules);
+      // g34: at Rows and above the siblings' playing wobbles (only for the performance; nothing is saved)
+      const played = playGig(gigStateWithFeud(state, booking.id), booking, rules, bandRules);
       if (!played) continue;
 
       const hypeFrom = state.band.hype;

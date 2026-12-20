@@ -13,6 +13,7 @@ import { answerDecision as answerDecisionRules } from '../sim/decisions';
 import { liftLegacyPromo } from '../sim/labels';
 import { bookInterview as bookInterviewRules } from '../sim/press';
 import { orderMerch as orderMerchRules } from '../sim/merch';
+import { peaceTalks as peaceTalksRules } from '../sim/feud';
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
 
@@ -104,6 +105,11 @@ export function orderMerch(s: GameState, a: { rangeId: string; size: number }): 
   return orderMerchRules(s, a).state;
 }
 
+/** g34: peace talks between the feuding siblings: one Band action and some cash, once a week. Unchanged if they can't be held. */
+export function peaceTalks(s: GameState, _a: Record<string, never> = {}): GameState {
+  return peaceTalksRules(s).state;
+}
+
 export interface AdvanceWeekArgs {
   /** the weekly hype wobble is a whole number from -hypeWobble to +hypeWobble (0 for none) */
   hypeWobble: number;
@@ -147,6 +153,7 @@ export const ACTIONS = {
   answerDecision,
   bookInterview,
   orderMerch,
+  peaceTalks,
   advanceWeek,
 } as const;
 

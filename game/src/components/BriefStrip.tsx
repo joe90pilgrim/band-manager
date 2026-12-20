@@ -9,6 +9,7 @@ import {
   bestChartPosition, bestSales, objectiveFraction, objectiveLabel, objectiveLines, objectiveMissed, weeksLeft, type ObjectiveShape,
 } from './objectives';
 import type { GameState } from '../state/types';
+import { FeudBlocks, feudView } from '../screens/Band';
 
 function Objective({ state, o, main }: { state: GameState; o: ObjectiveShape; main: boolean }) {
   const t = en.frame.objectives;
@@ -60,12 +61,23 @@ export function BriefStrip(props: {
     parts.push(lines ? lines.short : fmt(en.brief.progress, { pct: Math.round(objectiveFraction(state, first) * 100) }));
     if (first.kind === 'CHART_PEAK' && best !== null) parts.push(fmt(en.brief.best, { n: best }));
   }
-  const left = actionsLeft === 0 ? en.brief.actionsNone : actionsLeft === 1 ? en.brief.actionOne : fmt(en.brief.actionsLeft, { n: actionsLeft });
+  // g34: on a level with a feud the strip carries the compact meter, and the actions count gets shorter to make room
+  const feud = feudView(state);
+  const feudName = feud ? (en.feud.states as Record<string, string>)[feud.id] ?? feud.id : '';
+  const left = feud ? fmt(en.feud.briefLeft, { n: actionsLeft }) : actionsLeft === 0 ? en.brief.actionsNone : actionsLeft === 1 ? en.brief.actionOne : fmt(en.brief.actionsLeft, { n: actionsLeft });
   const t = en.frame.objectives;
   return (
     <>
-      <button type="button" class="brief-strip" aria-label={en.status.objectivesLabel} onClick={() => setOpen(true)}>
+      <button type="button" class="brief-strip" onClick={() => setOpen(true)}
+        aria-label={feud ? `${en.status.objectivesLabel} ${fmt(en.feud.compactAria, { state: feudName })}` : en.status.objectivesLabel}>
         <span class="brief-main">{parts.join(' · ')}</span>
+        {feud && (
+          <span class="brief-feud" aria-hidden="true">
+            {feud.feud.crossedWeek === state.week - 1 && <span class="feud-tape feud-tape--outline">{en.feud.newTape}</span>}
+            <span>{en.feud.compact}</span>
+            <FeudBlocks state={feud.idx} />
+          </span>
+        )}
         <span class="brief-actions">{left} ›</span>
       </button>
       {open && (

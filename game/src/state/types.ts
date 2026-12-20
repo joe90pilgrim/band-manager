@@ -299,7 +299,7 @@ export interface WeekLogEntry {
 /** How a run ended. Set by the week resolver (g03); a game with an outcome takes no more weeks. */
 export interface GameOutcome {
   result: 'won' | 'lost';
-  cause: 'objective' | 'bankrupt' | 'timeout' | 'bandCollapse';
+  cause: 'objective' | 'bankrupt' | 'timeout' | 'bandCollapse' | 'siblingLeft';
   /** the week that was being resolved when it ended */
   week: number;
   /** for a win: which objective did it */
@@ -390,6 +390,28 @@ export interface Decision {
   answer?: string;
 }
 
+/**
+ * g34: the sibling feud, on levels that switch it on. One number, 0 to 100, for how the two get on; its states and
+ * numbers live in tuning.json "feud". A missing key means the level has no feud (or it hasn't moved yet).
+ */
+export interface FeudState {
+  /** 0-100; reaching tuning feud.leaveAt means one leaves for good */
+  level: number;
+  /** the two siblings' member ids */
+  members: string[];
+  /** a sibling who has stormed off: they miss everything up to and including untilWeek, and are back the week after */
+  away?: { memberId: string; fromWeek: number; untilWeek: number };
+  /** the week peace talks were last held, and the state the meter was in before them */
+  talksWeek?: number;
+  talksFrom?: string;
+  /** the last week the meter crossed into a new state (the brief strip shows "New" for the week after) */
+  crossedWeek?: number;
+  /** who has had a gift this week (a gift to both in the same week calms things down) */
+  gifts?: { week: number; ids: string[] };
+  /** the sibling who left for good, and when */
+  left?: { memberId: string; name: string; week: number };
+}
+
 /** How forgiving the game is. Picked on the new-game screen; a missing value means normal. */
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
@@ -439,4 +461,6 @@ export interface GameState {
   merch?: MerchStock;
   // Added by g32, optional for the same reason: backstage event id to the last week it fired (for cooldowns).
   eventsSeen?: Record<string, number>;
+  // Added by g34, optional for the same reason: the sibling feud meter, on levels that have one.
+  feud?: FeudState;
 }

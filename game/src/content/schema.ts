@@ -20,7 +20,7 @@ export interface ScenarioDefinition {
   patronKey: string;
   briefingKey: string;
   winKey: string;
-  loseKeys: { bankrupt: string; timeout: string; bandCollapse: string };
+  loseKeys: { bankrupt: string; timeout: string; bandCollapse: string; siblingLeft?: string };
   startingCash: number;
   turnLimitWeeks: number;
   startingRoster: {
@@ -38,6 +38,8 @@ export interface ScenarioDefinition {
   objectives: ScenarioObjective[];
   /** Shown to the player but never end the run; failing them is a loss elsewhere (bankruptcy). */
   secondaryObjectives: ScenarioObjective[];
+  /** g34: switches on the sibling feud for these two starting members; newBandKey names the band the one who leaves starts */
+  feud?: { members: string[]; newBandKey: string };
 }
 
 // ---- en.json (only the parts g04 adds) ----
@@ -185,6 +187,14 @@ export function validateScenario(x: unknown): Problems {
   });
   if (arr(p, 'objectives', x.objectives)) x.objectives.forEach((o, i) => objective(p, `objectives[${i}]`, o));
   if (arr(p, 'secondaryObjectives', x.secondaryObjectives, 0)) x.secondaryObjectives.forEach((o, i) => objective(p, `secondaryObjectives[${i}]`, o));
+  if (x.feud !== undefined) {
+    if (!isObj(x.feud)) p.push('feud: expected an object');
+    else {
+      if (arr(p, 'feud.members', x.feud.members, 2)) strList(p, 'feud.members', x.feud.members);
+      str(p, 'feud.newBandKey', x.feud.newBandKey);
+      if (isObj(x.loseKeys)) str(p, 'loseKeys.siblingLeft', x.loseKeys.siblingLeft);
+    }
+  }
   return p;
 }
 
@@ -353,6 +363,23 @@ export function validateTuning(x: unknown): Problems {
   if (isObj((x as Record<string, unknown>).decisions)) p.push(...validateDecisionTemplates((x as Record<string, unknown>).decisions));
   else p.push('decisions: missing');
   p.push(...validateEventsDeck((x as Record<string, unknown>).eventsDeck));
+  p.push(...validateFeud((x as Record<string, unknown>).feud));
+  return p;
+}
+
+/** tuning.json "feud" (g34): the meter's states, what moves it, storming off and peace talks. */
+export function validateFeud(x: unknown): Problems {
+  const p: Problems = [];
+  if (!isObj(x)) return ['feud: missing'];
+  num(p, 'feud.start', x.start, 0, 100); num(p, 'feud.leaveAt', x.leaveAt, 1, 100);
+  if (arr(p, 'feud.states', x.states, 4)) x.states.forEach((st, i) => {
+    if (!isObj(st)) return void p.push(`feud.states[${i}]: not an object`);
+    str(p, `feud.states[${i}].id`, st.id); num(p, `feud.states[${i}].from`, st.from, 0, 100);
+    num(p, `feud.states[${i}].chemistryPenalty`, st.chemistryPenalty, 0, 1); num(p, `feud.states[${i}].gigWobble`, st.gigWobble, 0, 50);
+  });
+  for (const k of ['push', 'pull', 'stormOff', 'peaceTalks']) if (!isObj(x[k])) p.push(`feud.${k}: missing`);
+  if (isObj(x.stormOff)) { num(p, 'feud.stormOff.chance', x.stormOff.chance, 0, 1); num(p, 'feud.stormOff.minWeeks', x.stormOff.minWeeks, 1, 10); num(p, 'feud.stormOff.maxWeeks', x.stormOff.maxWeeks, 1, 10); }
+  if (isObj(x.peaceTalks)) for (const k of ['successBase', 'successPerPoint', 'successMin']) num(p, `feud.peaceTalks.${k}`, x.peaceTalks[k], 0, 1);
   return p;
 }
 

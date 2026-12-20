@@ -65,7 +65,7 @@ export function MemberCard({ member: m, footer, actions, lowMood = 25 }: MemberC
       <header class="member-head">
         <span class="role-stamp">{roleName(m.role)}</span>
         <h3 class="member-name">{m.name}</h3>
-        <span class="member-style">{styleName(m.primaryStyle)}</span>
+        {footer && <span class="member-wage">{footer}</span>}
       </header>
       {quote && <p class="member-quote">{quote}</p>}
 
@@ -75,16 +75,17 @@ export function MemberCard({ member: m, footer, actions, lowMood = 25 }: MemberC
         ))}
       </div>
 
-      <div class="chips">
-        {m.traits.map((t) => <span key={t} class="chip trait">{traitName(t)}</span>)}
-        {m.resting && <span class="chip status">{en.band.status.resting}</span>}
-        {(m.nextGigPenalty ?? 0) > 0 && <span class="chip status">{en.band.status.hungover}</span>}
-        {(m.nextGigBoost ?? 0) > 0 && <span class="chip status">{en.band.status.buzzing}</span>}
-        {m.missedRehearsal && <span class="chip status">{en.band.status.missedRehearsal}</span>}
+      <div class="member-base">
+        <div class="chips">
+          <span class="member-style">{styleName(m.primaryStyle)}</span>
+          {m.traits.map((t) => <span key={t} class="chip trait">{traitName(t)}</span>)}
+          {m.resting && <span class="chip status">{en.band.status.resting}</span>}
+          {(m.nextGigPenalty ?? 0) > 0 && <span class="chip status">{en.band.status.hungover}</span>}
+          {(m.nextGigBoost ?? 0) > 0 && <span class="chip status">{en.band.status.buzzing}</span>}
+          {m.missedRehearsal && <span class="chip status">{en.band.status.missedRehearsal}</span>}
+        </div>
+        {actions && <div class="member-actions">{actions}</div>}
       </div>
-
-      {footer && <p class="member-foot">{footer}</p>}
-      {actions && <div class="member-actions">{actions}</div>}
     </article>
   );
 }

@@ -1,45 +1,47 @@
-/* The Top 40 table: a printed chart. Plain rows, no sticky cells. Colours and sizes come from theme.css. */
+/* The Top 40 table: a printed chart. Plain rows, no sticky cells. Colours, sizes and spacing come from theme.css. */
 
-.chart-table { list-style: none; margin: 12px 0 0; padding: 0; border: var(--border); background: #f6f1e3; }
+.chart-table { list-style: none; margin: var(--space-3) 0 0; padding: 0; border: var(--border); background: var(--card); }
 .chart-row {
   display: grid;
   grid-template-columns: 2.2rem 1.4rem minmax(0, 1fr) auto;
   align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 4px 8px;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  padding: var(--space-1) var(--space-2);
   border-bottom: 1px solid var(--ink-soft);
 }
 .chart-row:last-child { border-bottom: 0; }
-.chart-pos { font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; text-align: right; }
-.chart-move { text-align: center; font-size: 0.85rem; color: var(--ink-soft); }
-.chart-move.up { color: #1f7a3a; }
-.chart-move.down { color: var(--accent); }
+.chart-pos { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-number); line-height: 1; text-align: right; }
+.chart-move { text-align: center; font-size: var(--fs-note); line-height: 1.35; color: var(--ink-soft); }
+.chart-move.up { color: var(--ink); font-weight: 700; }
+.chart-move.down { color: var(--accent-text); }
 .chart-move.new, .chart-move.reentry { color: var(--ink); }
-.chart-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.chart-title { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; min-width: 0; }
 .chart-name { font-weight: 700; overflow-wrap: anywhere; }
-.chart-units { font-variant-numeric: tabular-nums; color: var(--ink-soft); font-size: 0.9rem; }
+.chart-units { font-variant-numeric: tabular-nums; color: var(--ink-soft); font-size: var(--fs-small); line-height: 1.4; }
 
 /* The band's own row */
 .chart-row.mine { background: var(--tape); border-top: var(--border); border-bottom: var(--border); }
 .chart-row.mine .chart-units { color: var(--ink); font-weight: 700; }
 .chart-stamp {
-  padding: 0 8px;
-  border: 2px solid var(--accent);
-  color: var(--accent);
+  padding: 0 var(--space-2);
+  border: var(--border-thin);
+  border-color: var(--accent-text);
+  color: var(--accent-text);
   font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 0.85rem;
+  font-weight: 700;
+  font-size: var(--fs-tape);
+  line-height: 1.2;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   transform: rotate(-2deg);
 }
-.chart-extra { grid-column: 3 / -1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.chart-peak { font-size: 0.85rem; font-weight: 700; }
+.chart-extra { grid-column: 3 / -1; display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.chart-peak { font-size: var(--fs-note); line-height: 1.35; font-weight: 700; }
 
 /* Magazine reviews on a single's card */
-.single-reviews { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
-.single-reviews li { padding: 6px 8px; border-left: 6px solid var(--ink-soft); background: var(--paper); }
-.review-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 700; }
-.review-stars { color: var(--accent); letter-spacing: 0.1em; }
-.review-line { margin: 2px 0 0; font-style: italic; }
+.single-reviews { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); }
+.single-reviews li { padding: var(--space-2); border-left: var(--space-1) solid var(--ink-soft); background: var(--paper); }
+.review-head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; font-weight: 700; }
+.review-stars { color: var(--accent-text); letter-spacing: 0.1em; }
+.review-line { margin: var(--space-1) 0 0; font-style: italic; }

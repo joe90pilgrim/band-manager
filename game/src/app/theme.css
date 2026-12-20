@@ -22,6 +22,10 @@
   --shadow-card: 4px 4px 0 var(--ink);
   --shadow-card-lg: 6px 6px 0 var(--ink);
   --shadow-urgent: 4px 4px 0 var(--accent-text);
+  /* The type scale (design/g21-notes.md): the only font sizes allowed */
+  --fs-stamp-xl: 44px; --fs-stamp: 36px; --fs-headline: 26px; --fs-section: 22px; --fs-number: 20px;
+  --fs-title: 19px; --fs-button: 19px; --fs-tab: 16px; --fs-tape: 15px;
+  --fs-body: 16px; --fs-small: 15px; --fs-note: 14px; --fs-label: 12px;
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --space-8: 32px;
 }
 

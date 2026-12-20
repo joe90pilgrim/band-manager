@@ -9,7 +9,7 @@ import en from '../content/en.json';
 import tuning from '../content/tuning.json';
 import scenario from '../content/scenarios/first-steps.json';
 import { Sheet } from '../components/Sheet';
-import { MemberCard, Meter, bioText, fmt, money, quirkText, roleName } from '../components/MemberCard';
+import { MemberCard, Meter, bioText, fmt, money, quirkText } from '../components/MemberCard';
 import { createStore, newGame, type Store } from '../state/store';
 import { gameStream, intIn } from '../state/rng';
 import type { Difficulty, GameState } from '../state/types';
@@ -153,9 +153,10 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
                 key={c.id}
                 member={c}
                 lowMood={rules.mood.lowMood}
-                footer={<>{money(c.weeklyWage)}{en.band.perWeek} · {en.band.hireFee} {money(rules.wages.hireFee)}</>}
+                footer={<>{money(c.weeklyWage)}{en.band.perWeek}</>}
                 actions={
                   <div class="action-row">
+                    <span class="hire-fee">{en.band.hireFee} {money(rules.wages.hireFee)}</span>
                     <button type="button" class="btn primary" disabled={dry.error !== null}
                       aria-label={fmt(en.band.hireLabel, { name: c.name })}
                       onClick={() => run(hireMember(state, { candidateId: c.id }, rules), (r) => fmt(en.band.done.hired, { name: r.member!.name }))}>
@@ -173,7 +174,7 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
       {sheet?.kind === 'member' && open && (
         <Sheet title={open.name} onClose={close}>
           {noteLine}
-          <MemberCard member={open} lowMood={rules.mood.lowMood} footer={<>{money(open.weeklyWage)}{en.band.perWeek} · {roleName(open.role)}</>} />
+          <MemberCard member={open} lowMood={rules.mood.lowMood} footer={<>{money(open.weeklyWage)}{en.band.perWeek}</>} />
           {(bioText(open) || quirkText(open)) && (
             <div class="member-bio">
               {bioText(open) && <p>{bioText(open)}</p>}

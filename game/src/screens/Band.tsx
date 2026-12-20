@@ -13,7 +13,7 @@ import { MemberCard, Meter, bioText, fmt, money, quirkText, roleName } from '../
 import { createStore, newGame, type Store } from '../state/store';
 import { gameStream, intIn } from '../state/rng';
 import type { Difficulty, GameState } from '../state/types';
-import { rulesFor, rulesForState, startingCashFor } from '../sim/difficulty';
+import { difficultyOf, rulesFor, rulesForState, startingCashFor } from '../sim/difficulty';
 import {
   fireMember, giftMember, hireMember, restMember, severanceFor, startBand, trainMember,
   type ActionResult, type Refusal,
@@ -110,7 +110,7 @@ export function FeudBlocks({ state, fresh = false, label }: { state: number; fre
 
 /** The feud as the screens show it: which state, the two siblings by name, and who is away. */
 export function feudView(state: GameState): { setup: FeudSetup; feud: FeudState; idx: number; id: string; names: [string, string] } | null {
-  const setup = feudSetupFor(state.scenarioId);
+  const setup = feudSetupFor(state.scenarioId, difficultyOf(state));
   const feud = feudOf(state, setup);
   if (!setup || !feud || feud.left) return null;
   const idx = stateIndex(feud.level, setup.rules);

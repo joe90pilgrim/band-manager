@@ -23,6 +23,9 @@ export interface DifficultyMultipliers {
   overheadsPerWeek: number;
   gigPay: number;
   salesUnits: number;
+  /** g37: a sibling feud's starting level and its pushes (optional; 1 when missing) */
+  feudStart?: number;
+  feudPush?: number;
 }
 
 /** The parts of tuning.json that difficulty adjusts. */

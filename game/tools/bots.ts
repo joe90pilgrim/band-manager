@@ -15,7 +15,7 @@ import tuning from '../src/content/tuning.json';
 import testLevel from '../test/fixtures/test-level.json';
 import testLevelText from '../test/fixtures/test-level.en.json';
 import { newGame } from '../src/state/store';
-import { mergeTuning, rulesForLevel, tuningFor, startingCashFor, type LevelRules, type Tunable } from '../src/sim/difficulty';
+import { difficultyOf, mergeTuning, rulesForLevel, tuningFor, startingCashFor, type LevelRules, type Tunable } from '../src/sim/difficulty';
 import { scenarioById, scenarioTextById } from '../src/content/scenarios';
 import type { ScenarioDefinition } from '../src/content/schema';
 import type { BandMember, BandRole, Decision, DecisionEffect, Difficulty, GameState, GenreStyle, ObjectiveProgress, StudioTier } from '../src/state/types';
@@ -261,7 +261,7 @@ function care(s: GameState, p: Policy, e: Env): GameState {
   if (!p.care && !e.goals.bandIntact) return s;
   let state = s;
   // g34: peace talks once the siblings are at Rows or worse, or one has stormed off
-  const setup = feudSetupFor(state.scenarioId);
+  const setup = feudSetupFor(state.scenarioId, difficultyOf(state));
   const feud = feudOf(state, setup);
   if (setup && feud && !feud.left && (p.alwaysTalks || feud.away || feud.level >= setup.rules.states[2].from) && canSpend(state, p, e, setup.rules.peaceTalks.cost)) {
     const talks = peaceTalks(state);
@@ -630,7 +630,7 @@ export function playRun(bot: BotId, seed: number, difficulty: Difficulty = 'norm
   let firstTop10: number | null = null;
   let merchSpent = 0, merchEarned = 0;
   talksHeld = 0;
-  const feudSetup = feudSetupFor(s.scenarioId);
+  const feudSetup = feudSetupFor(s.scenarioId, difficultyOf(s));
   let feudMax: number | null = null;
   const doneWeek: Record<string, number> = {};
   while (!s.outcome) {

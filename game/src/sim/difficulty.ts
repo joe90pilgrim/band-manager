@@ -9,6 +9,8 @@
 import tuningJson from '../content/tuning.json';
 import enJson from '../content/en.json';
 import type { Difficulty, GameState } from '../state/types';
+import type { ScenarioDefinition } from '../content/schema';
+import { scenarioById, scenarioTextById, FIRST_SCENARIO } from '../content/scenarios';
 import { bandRulesFrom, type BandRules } from './band';
 import { gigRulesFrom, type GigRules } from './gigs';
 import { chartRulesFrom, type ChartRules } from './chart';
@@ -56,7 +58,7 @@ export const startingCashFor = (base: Tunable, difficulty: Difficulty, cash: num
 /** Convenience for callers that hold a game state. */
 export const tuningForState = <T extends Tunable>(base: T, s: Pick<GameState, 'difficulty'>): T => tuningFor(base, difficultyOf(s));
 
-// ---- Rules per level (g13a) ----
+// ---- Rules per level (g13a, g19) ----
 
 /** The band, gig and chart rules for one level: wages, venue fees and sales units as that level sets them. */
 export interface LevelRules {
@@ -65,24 +67,51 @@ export interface LevelRules {
   chart: ChartRules;
 }
 
-const LEVEL_RULES: Partial<Record<Difficulty, LevelRules>> = {};
+const isPlain = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+
+/** A deep merge: objects merge key by key, everything else (arrays included) is replaced. Inputs are never changed. */
+export function mergeTuning<T>(base: T, over: Record<string, unknown>): T {
+  const out: Record<string, unknown> = { ...(base as Record<string, unknown>) };
+  for (const [k, v] of Object.entries(over)) out[k] = isPlain(v) && isPlain(out[k]) ? mergeTuning(out[k], v) : v;
+  return out as T;
+}
+
+const LEVEL_RULES = new Map<string, LevelRules>();
 
 /**
- * The rules for a level, built once and then reused. They are plain data built from tuningFor(...), so the sim
- * never asks which level it is on. Normal's numbers are exactly the ones BAND_RULES, GIG_RULES and CHART_RULES hold.
+ * The rules for any level, from its own data: the scenario's tuningOverrides go over tuning.json, the venues are
+ * filtered to the scenario's list, and difficulty is applied last. Built once per level and difficulty.
  */
-export function rulesFor(difficulty: Difficulty): LevelRules {
-  const cached = LEVEL_RULES[difficulty];
+export function rulesForLevel(scenario: ScenarioDefinition, text: Record<string, unknown>, difficulty: Difficulty): LevelRules {
+  const key = `${scenario.id}|${difficulty}`;
+  const cached = LEVEL_RULES.get(key);
   if (cached) return cached;
-  const t = tuningFor(tuningJson as unknown as Tunable & typeof tuningJson, difficulty);
+  const base = tuningJson as unknown as Tunable & typeof tuningJson;
+  const merged = mergeTuning(base, scenario.tuningOverrides ?? {});
+  const venues = scenario.venues.map((v) => {
+    if (typeof v !== 'string') return v as unknown as { id: string; baseFee: number };
+    const found = (merged.venues as { id: string; baseFee: number }[]).find((m) => m.id === v);
+    if (!found) throw new Error(`scenario ${scenario.id}: unknown venue "${v}"`);
+    return found;
+  });
+  const t = tuningFor({ ...merged, venues }, difficulty);
+  // The level's own venue words come first, so a level can add venues that en.json has never heard of.
+  const ownWords = Array.isArray(text.venues) ? (text.venues as typeof enJson.venues) : [];
+  const words = { ...enJson, venues: [...ownWords, ...enJson.venues] };
   const built: LevelRules = {
     band: bandRulesFrom(t, enJson.names.musician, enJson.members),
-    gigs: gigRulesFrom(t as unknown as Parameters<typeof gigRulesFrom>[0], enJson as unknown as Parameters<typeof gigRulesFrom>[1]),
+    gigs: gigRulesFrom(t as unknown as Parameters<typeof gigRulesFrom>[0], words as unknown as Parameters<typeof gigRulesFrom>[1]),
     chart: chartRulesFrom(t as unknown as Parameters<typeof chartRulesFrom>[0], enJson as unknown as Parameters<typeof chartRulesFrom>[1]),
   };
-  LEVEL_RULES[difficulty] = built;
+  LEVEL_RULES.set(key, built);
   return built;
 }
 
+/** The rules for a level by id. An id nobody knows (an old save, a test game) gets the first level's. */
+export function rulesFor(scenarioId: string, difficulty: Difficulty): LevelRules {
+  const scenario = scenarioById(scenarioId) ?? FIRST_SCENARIO;
+  return rulesForLevel(scenario, scenarioTextById(scenario.id) ?? {}, difficulty);
+}
+
 /** The rules for the level a game is on. */
-export const rulesForState = (s: Pick<GameState, 'difficulty'>): LevelRules => rulesFor(difficultyOf(s));
+export const rulesForState = (s: Pick<GameState, 'difficulty' | 'scenarioId'>): LevelRules => rulesFor(s.scenarioId, difficultyOf(s));

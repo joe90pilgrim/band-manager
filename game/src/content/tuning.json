@@ -6,9 +6,6 @@
     "hype": 0,
     "topChart": null
   },
-  "unlockedSystems": {
-    "prFixer": false
-  },
   "difficulty": {
     "easy": { "startingCash": 1.6, "wages": 0.75, "overheadsPerWeek": 0.5, "gigPay": 1.3, "salesUnits": 1.5 },
     "normal": { "startingCash": 1, "wages": 1, "overheadsPerWeek": 1, "gigPay": 1, "salesUnits": 1 },

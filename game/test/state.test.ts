@@ -236,10 +236,10 @@ describe('difficulty (g13)', () => {
   });
 
   it('g13a: Normal\'s level rules are exactly the fixed ones, and each level is built once', () => {
-    expect(rulesFor('normal').band).toStrictEqual(BAND_RULES);
-    expect(rulesFor('normal').gigs).toStrictEqual(GIG_RULES);
-    expect(rulesFor('normal').chart).toStrictEqual(CHART_RULES);
-    expect(rulesFor('hard')).toBe(rulesFor('hard'));
+    expect(rulesFor('first-steps', 'normal').band).toStrictEqual(BAND_RULES);
+    expect(rulesFor('first-steps', 'normal').gigs).toStrictEqual(GIG_RULES);
+    expect(rulesFor('first-steps', 'normal').chart).toStrictEqual(CHART_RULES);
+    expect(rulesFor('first-steps', 'hard')).toBe(rulesFor('first-steps', 'hard'));
   });
 
   it('g13a: the starting band and the hire pool are paid at the level\'s wage scale', () => {
@@ -253,7 +253,7 @@ describe('difficulty (g13)', () => {
     // the same people (same seed), only the pay differs
     expect(easy.band.members.map((m) => m.name)).toEqual(normal.band.members.map((m) => m.name));
     expect(hard.market.hirePool.map((m) => m.name)).toEqual(normal.market.hirePool.map((m) => m.name));
-    const expected = (level: 'easy' | 'hard', m: BandMember) => wageFor(m.skill, m.ego, rulesFor(level).band.wages);
+    const expected = (level: 'easy' | 'hard', m: BandMember) => wageFor(m.skill, m.ego, rulesFor('first-steps', level).band.wages);
     expect(wages(easy).band).toEqual(easy.band.members.map((m) => expected('easy', m)));
     expect(wages(hard).pool).toEqual(hard.market.hirePool.map((m) => expected('hard', m)));
     expect(wages(easy)).not.toEqual(wages(normal));
@@ -265,13 +265,13 @@ describe('difficulty (g13)', () => {
       const s = startingGame(2001, { difficulty: level });
       const week = tuning.band.hire.refreshWeeks;   // the pool refreshes when this week ends
       const at = { ...s, week };
-      const ctx = { tuning: tuningFor(base, level).week as never, scenario: { turnLimitWeeks: 24, objectives: [] }, rules: rulesFor(level) };
+      const ctx = { tuning: tuningFor(base, level).week as never, scenario: { turnLimitWeeks: 24, objectives: [] }, rules: rulesFor('first-steps', level) };
       return moodsAndEvents(at, { ...ctx, start: at, events: [] }).state.market.hirePool;
     };
     const normal = step('normal');
     const hard = step('hard');
     expect(hard.map((m) => m.name)).toEqual(normal.map((m) => m.name));
-    expect(hard.map((m) => m.weeklyWage)).toEqual(hard.map((m) => wageFor(m.skill, m.ego, rulesFor('hard').band.wages)));
+    expect(hard.map((m) => m.weeklyWage)).toEqual(hard.map((m) => wageFor(m.skill, m.ego, rulesFor('first-steps', 'hard').band.wages)));
     expect(hard.map((m) => m.weeklyWage)).not.toEqual(normal.map((m) => m.weeklyWage));
   });
 

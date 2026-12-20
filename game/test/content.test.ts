@@ -6,7 +6,9 @@ import { join } from 'node:path';
 import en from '../src/content/en.json';
 import tuning from '../src/content/tuning.json';
 import scenario from '../src/content/scenarios/first-steps.json';
-import { validateEn, validateTuning, validateScenario, FLAGS, SCORE_BANDS } from '../src/content/schema';
+import scenarioText from '../src/content/scenarios/first-steps.en.json';
+import { SCENARIOS, scenarioById } from '../src/content/scenarios';
+import { validateEn, validateTuning, validateScenario, validateScenarioText, FLAGS, SCORE_BANDS } from '../src/content/schema';
 import { BAND_RULES, ROLES, allTraitIds } from '../src/sim/band';
 
 // Names from the original 2001 game must never appear in our text. Joe: add any you know of here.
@@ -34,7 +36,20 @@ describe('validators', () => {
   it('accept en.json', () => expect(validateEn(en)).toEqual([]));
   it('accept tuning.json', () => expect(validateTuning(tuning)).toEqual([]));
   it('accept the scenario', () => expect(validateScenario(scenario)).toEqual([]));
+  it('accept the level text file', () => expect(validateScenarioText(scenarioText)).toEqual([]));
+  it('lists the levels in order and finds them by id', () => {
+    expect(SCENARIOS.map((s) => s.id)).toEqual(['first-steps']);
+    expect(scenarioById('first-steps')).toBe(SCENARIOS[0]);
+    expect(scenarioById('nope')).toBeUndefined();
+  });
+  it('First Steps uses every venue in tuning.json and has no overrides', () => {
+    expect(scenario.venues).toEqual(tuning.venues.map((v) => v.id));
+    expect(scenario.tuningOverrides).toEqual({});
+  });
   it('reject a broken scenario', () => {
+    expect(validateScenario({ ...scenario, venues: [] }).length).toBeGreaterThan(0);
+    expect(validateScenario({ ...scenario, tuningOverrides: 3 }).length).toBeGreaterThan(0);
+    expect(validateScenarioText({ scenarios: { x: { a: 4 } } }).length).toBeGreaterThan(0);
     expect(validateScenario({ ...scenario, startingCash: -5 }).length).toBeGreaterThan(0);
     expect(validateScenario({ ...scenario, objectives: [] }).length).toBeGreaterThan(0);
   });
@@ -58,10 +73,10 @@ describe('scenario 1', () => {
   });
   it('points only at text keys that exist', () => {
     const keys = [scenario.titleKey, scenario.patronKey, scenario.briefingKey, scenario.winKey, ...Object.values(scenario.loseKeys)];
-    for (const k of keys) expect(typeof lookup(en, k), k).toBe('string');
+    for (const k of keys) expect(typeof lookup(scenarioText, k), k).toBe('string');
   });
   it('has a briefing of about 120 words', () => {
-    const words = (lookup(en, scenario.briefingKey) as string).split(/\s+/).length;
+    const words = (lookup(scenarioText, scenario.briefingKey) as string).split(/\s+/).length;
     expect(words).toBeGreaterThan(90);
     expect(words).toBeLessThan(150);
   });

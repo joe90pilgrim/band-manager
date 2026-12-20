@@ -31,6 +31,9 @@
     "localGigs",
     "chart"
   ],
+  "startingHype": 0,
+  "venues": ["sticky-anchor","dog-and-bucket","last-orders","cellar-door","fishmonger-hall","tin-roof","pressed-flower","bad-decisions","grand-parade"],
+  "tuningOverrides": {},
   "objectives": [
     {
       "id": "top20",

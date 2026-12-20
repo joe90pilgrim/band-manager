@@ -3,17 +3,24 @@
 
 import en from '../content/en.json';
 import tuning from '../content/tuning.json';
+import { LEVELS } from '../content/scenarios';
 import scenario from '../content/scenarios/first-steps.json';
 import { fmt, money } from './MemberCard';
 import type { GameState } from '../state/types';
 
 export type ObjectiveShape = { id: string; kind: string; target: number };
 
-/** Looks up a dotted key such as "scenarios.firstSteps.win" in en.json. */
-export function textAt(key: string): string {
-  let cur: unknown = en;
+const lookup = (root: unknown, key: string): unknown => {
+  let cur = root;
   for (const part of key.split('.')) cur = (cur as Record<string, unknown> | undefined)?.[part];
-  return typeof cur === 'string' ? cur : key;
+  return cur;
+};
+
+/** Looks up a dotted key such as "scenarios.firstSteps.win": the levels' own text files first, then en.json. */
+export function textAt(key: string): string {
+  for (const l of LEVELS) { const v = lookup(l.text, key); if (typeof v === 'string') return v; }
+  const v = lookup(en, key);
+  return typeof v === 'string' ? v : key;
 }
 
 export function objectiveLabel(o: ObjectiveShape): string {

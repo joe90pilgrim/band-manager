@@ -1,0 +1,14 @@
+{
+  "scenarios": {
+    "testLevel": {
+      "title": "Test level"
+    }
+  },
+  "venues": [
+    {
+      "id": "test-barn",
+      "name": "The Test Barn",
+      "blurb": "A barn, for testing."
+    }
+  ]
+}

@@ -235,11 +235,11 @@ describe("the rival's release leans towards the band's", () => {
 });
 
 describe('a sibling who leaves becomes the rival', () => {
-  const left = (s: GameState): GameState => ({ ...s, feud: { level: 100, members: ['start-0', 'start-1'], left: { memberId: 'start-0', name: 'Kit Vale', week: 5 } } });
+  const left = (s: GameState): GameState => ({ ...s, feud: { level: 100, members: ['start-0', 'start-1'], left: { memberId: 'start-0', name: 'Leah Murphy', week: 5 } } });
   it('their new band is the rival, with them as the singer, and the rivalry is at least what the split leaves', () => {
     const s = left(game());
     const words = rivalWords(s, rivalSetupFor('level-3')!);
-    expect(words).toMatchObject({ name: 'Damp Spring', singer: 'Kit Vale', fromFeud: true });
+    expect(words).toMatchObject({ name: 'Damp Spring', singer: 'Leah Murphy', fromFeud: true });
     expect(rivalOf(s)?.level).toBe(RULES.leaverRivalry);
     expect(rivalOf(game())?.level).toBe(0);
     expect(rivalOf({ ...s, rival: { actId: ACT, level: RULES.maxRivalry, wins: 0, losses: 0, run: 0 } })?.level).toBe(RULES.maxRivalry);
@@ -251,7 +251,7 @@ describe('a sibling who leaves becomes the rival', () => {
     for (const e of buildChart(s, [], rules).filter((x) => x.releaseId.startsWith(ACT))) expect(e.title).toBe('Damp Spring');
     for (let w = 9; w < 60; w++) {
       const out = rollRivalStunt({ ...s, week: w, rival: undefined });
-      if (out) { expect(out.decisions!.find(isRivalStunt)!.vars).toEqual({ band: 'Damp Spring', singer: 'Kit Vale' }); return; }
+      if (out) { expect(out.decisions!.find(isRivalStunt)!.vars).toEqual({ band: 'Damp Spring', singer: 'Leah Murphy' }); return; }
     }
     throw new Error('no stunt');
   });

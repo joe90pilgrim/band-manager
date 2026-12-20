@@ -1,7 +1,7 @@
 # Ticket: Siblings: balance and playtest
 
 ## Summary
-- **Status:** Ready once g32 to g36 are done
+- **Status:** Bots done 20 Dec 2026 (Normal and Hard targets met, Easy not: see `game/reports/balance-siblings.md`); waiting on Joe's playtest
 - **Ceiling:** Opus · High
 - **Worker:** Claude Code
 - **Depends on:** g32, g33, g34, g35, g36

@@ -3,6 +3,7 @@
 
 import type { GenreStyle, Hub } from '../state/types';
 import { HUBS } from '../state/types';
+import type { ObjectiveDef } from '../sim/advanceWeek';
 
 export const STYLES: readonly GenreStyle[] = ['rock', 'metal', 'punk', 'pop', 'indie'];
 export const FLAGS = ['tight', 'sloppy', 'style_clash', 'capped', 'greatNight'] as const;
@@ -11,10 +12,7 @@ export type ReviewFlag = (typeof FLAGS)[number];
 
 // ---- Scenario ----
 
-export type ScenarioObjective =
-  | { id: string; kind: 'CASH_TARGET'; target: number }
-  | { id: string; kind: 'SALES_TARGET'; target: number }
-  | { id: string; kind: 'CHART_PEAK'; target: number };
+export type ScenarioObjective = ObjectiveDef;
 
 export interface ScenarioDefinition {
   id: string;
@@ -121,11 +119,30 @@ function style(p: Problems, where: string, x: unknown) {
 
 // ---- validators ----
 
+const OBJECTIVE_KINDS = ['CASH_TARGET', 'SALES_TARGET', 'CHART_PEAK', 'CHART_HITS', 'CHART_NUMBER_ONE_BY_WEEK', 'BAND_INTACT', 'ALL_OF'];
+
 function objective(p: Problems, where: string, o: unknown) {
   if (!isObj(o)) return p.push(`${where}: not an object`);
   str(p, `${where}.id`, o.id);
-  if (!['CASH_TARGET', 'SALES_TARGET', 'CHART_PEAK'].includes(o.kind as string)) p.push(`${where}.kind: unknown kind ${JSON.stringify(o.kind)}`);
-  num(p, `${where}.target`, o.target, 0);
+  if (!OBJECTIVE_KINDS.includes(o.kind as string)) return p.push(`${where}.kind: unknown kind ${JSON.stringify(o.kind)}`);
+  if (o.byWeek !== undefined) num(p, `${where}.byWeek`, o.byWeek, 1, 104);
+  switch (o.kind) {
+    case 'CHART_HITS':
+      num(p, `${where}.count`, o.count, 1);
+      num(p, `${where}.target`, o.target, 1);
+      break;
+    case 'CHART_NUMBER_ONE_BY_WEEK':
+      num(p, `${where}.week`, o.week, 1, 104);
+      break;
+    case 'BAND_INTACT':
+      if (o.memberIds !== undefined) strList(p, `${where}.memberIds`, o.memberIds, 0);
+      break;
+    case 'ALL_OF':
+      if (arr(p, `${where}.objectives`, o.objectives, 1)) o.objectives.forEach((c, i) => objective(p, `${where}.objectives[${i}]`, c));
+      break;
+    default:
+      num(p, `${where}.target`, o.target, 0);
+  }
 }
 
 export function validateScenario(x: unknown): Problems {

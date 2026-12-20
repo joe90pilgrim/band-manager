@@ -10,6 +10,7 @@ import type { BandMember, GameState, Hub, PromoKind, RecordingRecord, SongRecord
 import { intIn, streamFor } from './rng';
 import { bookPromo as bookPromoRules } from '../sim/promo';
 import { answerDecision as answerDecisionRules } from '../sim/decisions';
+import { liftLegacyPromo } from '../sim/labels';
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
 
@@ -184,7 +185,7 @@ export interface StoreOptions {
 }
 
 export function createStore(initial: GameState, opts: StoreOptions = {}): Store {
-  const state = signal(initial);
+  const state = signal(liftLegacyPromo(initial));   // g22: an old save's pending promo goes into the inbox
   const result = signal<LastResult | null>(null);
   let slips = 0;
   return {
@@ -211,7 +212,7 @@ export function createStore(initial: GameState, opts: StoreOptions = {}): Store 
     },
     replace(s) {
       result.value = null;   // a loaded or new game starts with no slip
-      state.value = s;
+      state.value = liftLegacyPromo(s);
     },
   };
 }

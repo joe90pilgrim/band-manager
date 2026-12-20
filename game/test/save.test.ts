@@ -154,10 +154,11 @@ describe.each(backends)('saves on %s', (_name, make) => {
     const b = await saves.load('slot2');
     expect(b.ok).toBe(true);
     if (!b.ok) return;
-    expect(b.state.decisions).toBeUndefined();
+    const loaded = createStore(b.state).get();
+    expect(loaded.promo).toBeUndefined();
+    expect(loaded.decisions?.[0]).toMatchObject({ kind: 'labelPromo', answerBy: old.week, vars: { labelId: 'megacorp', stuntIndex: 1, hype: 3 } });
     const out = advanceWeekSim(b.state, ctxFor(b.state));
     expect(out.summary.events).toContainEqual({ type: 'labelPromo', labelId: 'megacorp', stuntIndex: 1, hype: 3 });
-    expect(out.state.promo === undefined || out.state.promo.stuntIndex !== undefined).toBe(true);
   });
 
   it('keeps slots apart and lists name, scenario, week, cash and date', async () => {

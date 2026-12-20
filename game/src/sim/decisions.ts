@@ -117,7 +117,7 @@ function moodFor(traits: readonly string[], e: Extract<DecisionEffect, { kind: '
 
 interface Applied { state: GameState; events: WeekEvent[]; hype: number }
 
-function apply(d: Decision, effects: readonly DecisionEffect[], r: Rng, acc: Applied): Applied {
+function apply(d: Decision, effects: readonly DecisionEffect[], r: Rng, acc: Applied, reasonKey: string): Applied {
   let { state, hype } = acc;
   const events = acc.events;
   const moodTo = (id: string | undefined, delta: (traits: readonly string[]) => number) => {
@@ -125,7 +125,7 @@ function apply(d: Decision, effects: readonly DecisionEffect[], r: Rng, acc: App
       if (id !== undefined && m.id !== id) return m;
       const mood = clamp(m.mood + delta(m.traits), BAND_RULES.mood.min, BAND_RULES.mood.max);
       if (mood === m.mood) return m;
-      events.push({ type: 'moodChange', memberId: m.id, from: m.mood, to: mood, reasonKey: `decisions.kinds.${d.kind}.headline` });
+      events.push({ type: 'moodChange', memberId: m.id, from: m.mood, to: mood, reasonKey });
       return { ...m, mood };
     });
     state = { ...state, band: { ...state.band, members } };
@@ -144,7 +144,7 @@ function apply(d: Decision, effects: readonly DecisionEffect[], r: Rng, acc: App
       case 'flag': state = { ...state, decisionFlags: { ...(state.decisionFlags ?? {}), [e.flag]: true } }; break;
       case 'chance': {
         const hit = r() < e.chance;
-        ({ state, hype } = apply(d, hit ? e.then : e.otherwise, r, { state, events, hype }));
+        ({ state, hype } = apply(d, hit ? e.then : e.otherwise, r, { state, events, hype }, reasonKey));
         break;
       }
     }
@@ -153,17 +153,20 @@ function apply(d: Decision, effects: readonly DecisionEffect[], r: Rng, acc: App
 }
 
 /** Carries out one decision's choice: the state after it and what happened. Chances come from streamFor(s, 'decision', id). */
-export function applyDecision(s: GameState, d: Decision, choiceId: string): { state: GameState; events: WeekEvent[] } {
+/** Where the hype and mood changes say they came from; the label promo keeps its g14 wording. */
+export interface ApplyOptions { hypeReason?: 'decision' | 'label'; moodReasonKey?: string }
+
+export function applyDecision(s: GameState, d: Decision, choiceId: string, opts: ApplyOptions = {}): { state: GameState; events: WeekEvent[] } {
   const choice = d.choices.find((c) => c.id === choiceId) ?? d.choices.find((c) => c.id === d.defaultChoice)!;
   const r = streamFor(s, 'decision', d.id);
-  const out = apply(d, choice.effects, r, { state: s, events: [], hype: 0 });
+  const out = apply(d, choice.effects, r, { state: s, events: [], hype: 0 }, opts.moodReasonKey ?? `decisions.kinds.${d.kind}.headline`);
   let state = out.state;
   const events = out.events;
   const from = state.band.hype;
   const to = clamp(from + out.hype, 0, 100);
   if (to !== from) {
     state = { ...state, band: { ...state.band, hype: to } };
-    events.push({ type: 'hypeChange', from, to, reason: 'decision' });
+    events.push({ type: 'hypeChange', from, to, reason: opts.hypeReason ?? 'decision' });
   }
   return { state, events };
 }

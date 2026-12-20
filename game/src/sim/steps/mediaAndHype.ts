@@ -10,9 +10,9 @@
 
 import type { WeekStep } from '../advanceWeek';
 import type { WeekEvent } from '../events';
-import { answerPitches, expireReplies, resolvePromo, rollPromo, tickDeal } from '../labels';
+import { answerPitches, expireReplies, promoDecision, resolvePromo, rollPromo, tickDeal } from '../labels';
 import { resolvePromos } from '../promo';
-import { resolveDecisions } from '../decisions';
+import { addDecision, resolveDecisions } from '../decisions';
 import { releaseEvents } from '../release';
 
 export const mediaAndHype: WeekStep = (start, ctx) => {
@@ -48,9 +48,9 @@ export const mediaAndHype: WeekStep = (start, ctx) => {
   state = ticked.state;
   events.push(...ticked.events);
 
-  // While the contract runs, the label may line up a stunt for next week; the player answers it on the Release screen.
+  // While the contract runs, the label may line up a stunt for next week; it arrives in the inbox (g22).
   const next = rollPromo(state);
-  if (next) state = { ...state, promo: next };
+  if (next) state = addDecision(state, promoDecision(next, state.week + 1));
 
   // Quiet weeks: remember the last busy one, and cool off only once the band has been quiet long enough.
   const lastActive = active ? state.week : (state.lastActiveWeek ?? state.week);

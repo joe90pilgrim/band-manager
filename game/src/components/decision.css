@@ -1,0 +1,113 @@
+/* g22: DecisionCard, the inbox stack and the status-bar inbox button (design/g21-notes.md "DecisionCard and Inbox").
+   Colours, sizes and spacing come from theme.css only. */
+
+.decision-card {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--border);
+  background: var(--card);
+  box-shadow: var(--shadow-card-lg);
+}
+.decision-top { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-2); flex-wrap: wrap; }
+.decision-tag {
+  padding: 2px var(--space-2);
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-display); font-weight: 700; font-size: var(--fs-tape); line-height: 1.2; text-transform: uppercase;
+}
+.decision-deadline {
+  padding: 0 var(--space-2);
+  border: var(--border);
+  border-color: var(--accent-text);
+  color: var(--accent-text);
+  font-family: var(--font-display); font-weight: 800; font-size: var(--fs-title); line-height: 1.3; text-transform: uppercase;
+  transform: rotate(-3deg);
+}
+.decision-headline {
+  margin: 0;
+  font-family: var(--font-display); font-weight: 800; font-size: var(--fs-headline); line-height: 1.05; text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.decision-story { margin: 0; font-size: var(--fs-small); line-height: 1.4; color: var(--ink-soft); }
+.decision-choices { display: grid; gap: var(--space-3); }
+
+.choice-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border);
+  border-radius: 0;
+  background: var(--card);
+  color: var(--ink);
+  text-align: left;
+}
+.choice-row[aria-checked='true'] { background: var(--ink); color: var(--paper); }
+.choice-title { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-title); line-height: 1.1; text-transform: uppercase; }
+.choice-ignored {
+  padding: 2px var(--space-2);
+  background: var(--tape);
+  color: var(--tape-ink);
+  font-family: var(--font-display); font-weight: 700; font-size: var(--fs-tape); line-height: 1.2; text-transform: uppercase; letter-spacing: 0.04em;
+  transform: rotate(2deg);
+}
+.choice-hint { grid-column: 1 / -1; font-size: var(--fs-note); color: var(--ink-soft); }
+.choice-row[aria-checked='true'] .choice-hint { color: var(--on-ink-muted); }
+
+/* The stack: the next card's edge shows behind at 2deg; tapping it moves on. */
+.inbox-stack { position: relative; padding: var(--space-3) var(--space-3) 0 0; }
+.inbox-edge {
+  position: absolute;
+  inset: 0 0 var(--space-6) var(--space-6);
+  border: var(--border);
+  background: var(--card);
+  transform: rotate(2deg);
+  padding: 0;
+}
+.inbox-nav { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.inbox-nav .btn { min-width: var(--tap); min-height: var(--tap); }
+.inbox-position {
+  margin: 0; flex: 1; text-align: center;
+  font-size: var(--fs-label); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft);
+}
+
+/* Status bar inbox button, between Hype and End week */
+.inbox-btn {
+  position: relative;
+  flex: none;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: var(--border-thin);
+  border-color: var(--on-ink-muted);
+  border-radius: 0;
+  background: transparent;
+  color: var(--paper);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.inbox-btn svg { width: 24px; height: 24px; }
+.inbox-badge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 var(--space-1);
+  border-radius: 11px;
+  border: var(--border-thin);
+  background: var(--tape);
+  color: var(--ink);
+  font-family: var(--font-display); font-weight: 800; font-size: var(--fs-note); line-height: 18px;
+  text-align: center;
+}
+
+/* The inbox sheet opens from inside the black status bar: give it back the page's ink. */
+.status-bar .sheet-backdrop { color: var(--ink); }

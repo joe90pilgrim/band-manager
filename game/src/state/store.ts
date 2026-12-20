@@ -9,6 +9,7 @@ import { HUBS, SAVE_SCHEMA } from './types';
 import type { BandMember, GameState, Hub, PromoKind, RecordingRecord, SongRecord, GenreStyle } from './types';
 import { intIn, streamFor } from './rng';
 import { bookPromo as bookPromoRules } from '../sim/promo';
+import { answerDecision as answerDecisionRules } from '../sim/decisions';
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
 
@@ -85,6 +86,11 @@ export function bookPromo(s: GameState, a: { kind: PromoKind; releaseId: string 
   return bookPromoRules(s, a).state;
 }
 
+/** g22: answers a decision in the inbox. Free, and can be changed until the week ends. Unchanged if it can't be. */
+export function answerDecision(s: GameState, a: { id: string; choice: string }): GameState {
+  return answerDecisionRules(s, a).state;
+}
+
 export interface AdvanceWeekArgs {
   /** the weekly hype wobble is a whole number from -hypeWobble to +hypeWobble (0 for none) */
   hypeWobble: number;
@@ -125,6 +131,7 @@ export const ACTIONS = {
   adjustCash,
   spendAction,
   bookPromo,
+  answerDecision,
   advanceWeek,
 } as const;
 

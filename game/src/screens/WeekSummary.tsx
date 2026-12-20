@@ -7,6 +7,7 @@ import type { ComponentChildren } from 'preact';
 import en from '../content/en.json';
 import scenario from '../content/scenarios/first-steps.json';
 import { GigReport } from '../components/GigReport';
+import { decisionText } from '../components/DecisionCard';
 import { fmt, money } from '../components/MemberCard';
 import { objectiveFraction, objectiveLabel, textAt } from '../components/objectives';
 import { venueById } from '../sim/gigs';
@@ -15,6 +16,7 @@ import type { WeekEvent, WeekSummary as Summary } from '../sim/events';
 import type { GameState } from '../state/types';
 
 const t = en.frame.summary;
+const t2 = en.decisions;
 
 interface Card { id: string; title: string; body: ComponentChildren }
 
@@ -103,6 +105,11 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
   for (const e of of('selfPromo')) {
     const lines = outcomes[e.kind === 'youtube' && e.viral ? 'youtubeViral' : e.kind] ?? [];
     moodLines.push(fmt(lines[e.lineIndex] ?? '', { title: e.title }));
+  }
+  // g22: decisions carried out this week: the player's answer, or the default when nobody answered
+  for (const e of of('decisionResolved')) {
+    const d = { kind: e.kind, vars: e.vars };
+    moodLines.push(fmt(e.defaulted ? t2.ignoredLine : t2.resolvedLine, { headline: decisionText(d, 'headline'), choice: decisionText(d, `choices.${e.choice}.title`) }));
   }
   for (const e of of('labelPromo')) {
     moodLines.push(e.refused

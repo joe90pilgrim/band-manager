@@ -6,12 +6,13 @@
 //
 // g14: hype no longer fades by itself. A label that holds the contract lines up a promo stunt now and then; the
 // player can do it (buzz up, moods down) or turn it down (a little buzz lost). Hype only cools once the band has had
-// no gig, release or promo for a while. g15: promo the band books for its own singles runs here too, after the label's.
+// no gig, release or promo for a while. g22: decisions resolve here too. g15: promo the band books for its own singles runs here too, after the label's.
 
 import type { WeekStep } from '../advanceWeek';
 import type { WeekEvent } from '../events';
 import { answerPitches, expireReplies, resolvePromo, rollPromo, tickDeal } from '../labels';
 import { resolvePromos } from '../promo';
+import { resolveDecisions } from '../decisions';
 import { releaseEvents } from '../release';
 
 export const mediaAndHype: WeekStep = (start, ctx) => {
@@ -37,6 +38,11 @@ export const mediaAndHype: WeekStep = (start, ctx) => {
   state = own.state;
   events.push(...own.events);
   active = active || own.active;
+
+  // g22: answered decisions, and unanswered ones whose deadline is this week (their default), are carried out.
+  const decided = resolveDecisions(state);
+  state = decided.state;
+  events.push(...decided.events);
 
   const ticked = tickDeal(state);
   state = ticked.state;

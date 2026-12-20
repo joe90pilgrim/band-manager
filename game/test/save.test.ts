@@ -7,6 +7,8 @@ import {
 import { newGame, applyActions, advanceWeek, createStore, type ActionCall } from '../src/state/store';
 import { gameStream } from '../src/state/rng';
 import { difficultyOf } from '../src/sim/difficulty';
+import { advanceWeek as advanceWeekSim } from '../src/sim/advanceWeek';
+import { ctxFor } from './helpers/ctx';
 import { SAVE_SCHEMA, HUBS } from '../src/state/types';
 import type { BandMember, GameState, Release, ChartEntry, Booking } from '../src/state/types';
 import type { SongRecord, RecordingRecord } from '@music/gen/types.mts';
@@ -135,6 +137,27 @@ describe.each(backends)('saves on %s', (_name, make) => {
     const b = await saves.load('slot2');
     expect(b.ok && b.state.difficulty).toBeUndefined();
     expect(b.ok && difficultyOf(b.state)).toBe('normal');
+  });
+
+  it('g22: keeps waiting decisions, and an older save with a pending label promo still loads and plays', async () => {
+    const withDecision: GameState = {
+      ...bigGame(),
+      decisions: [{ id: 'd1', kind: 'labelPromo', week: 3, answerBy: 3, choices: [{ id: 'accept', effects: [{ kind: 'hype', amount: 2 }] }, { id: 'refuse', effects: [] }], defaultChoice: 'accept', answer: 'refuse' }],
+      decisionFlags: { leanedIn: true },
+    };
+    await saves.save('slot1', withDecision, 'Decisions');
+    const a = await saves.load('slot1');
+    expect(a.ok && a.state).toStrictEqual(withDecision);
+
+    const old: GameState = { ...bigGame(), promo: { labelId: 'megacorp', stuntIndex: 1, hype: 3 } };
+    await saves.save('slot2', old, 'Old promo');
+    const b = await saves.load('slot2');
+    expect(b.ok).toBe(true);
+    if (!b.ok) return;
+    expect(b.state.decisions).toBeUndefined();
+    const out = advanceWeekSim(b.state, ctxFor(b.state));
+    expect(out.summary.events).toContainEqual({ type: 'labelPromo', labelId: 'megacorp', stuntIndex: 1, hype: 3 });
+    expect(out.state.promo === undefined || out.state.promo.stuntIndex !== undefined).toBe(true);
   });
 
   it('keeps slots apart and lists name, scenario, week, cash and date', async () => {

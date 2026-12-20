@@ -42,8 +42,8 @@
     "band": "Band",
     "studio": "Studio",
     "release": "Release",
-    "gigs": "Gigs",
-    "prFixer": "PR & Fixer",
+    "gigs": "Live",
+    "prFixer": "Press",
     "navLabel": "Main sections"
   },
   "screens": {
@@ -60,14 +60,32 @@
       "blurb": "Labels, cover art and the charts will live here."
     },
     "gigs": {
-      "title": "Gigs",
+      "title": "Live",
       "blurb": "Venues that may or may not have a roof will live here."
     },
     "prFixer": {
-      "title": "PR & Fixer",
+      "title": "Press",
       "blurb": "Spin, bribes and bad ideas will live here."
     },
     "soon": "Coming soon"
+  },
+  "sections": {
+    "jumpLabel": "Sections",
+    "gigs": { "title": "Gigs", "summary": "Pick a venue" },
+    "scandals": { "title": "Scandals", "summary": "None waiting", "blurb": "Spin, bribes and bad ideas will live here." },
+    "interviews": { "title": "Interviews", "summary": "Coming soon", "blurb": "Chats with the papers will live here." }
+  },
+  "unlock": {
+    "tape": "New!",
+    "gotIt": "Got it",
+    "showMe": "Show me",
+    "count": "{n} of {total} new things this level",
+    "systems": {
+      "merch": { "name": "Merch", "text": "Sell tat at gigs and online. Order too much and you're stuck with a garage full of lunchboxes.", "tab": "gigs", "section": "merch" },
+      "festivals": { "name": "Festivals", "text": "Big fields, big crowds and a very small tent for you. Invites come and go, so answer them.", "tab": "gigs", "section": "festivals" },
+      "tours": { "name": "Tours", "text": "Plan a run of dates. The van is cheap, the miles are long and the band gets tired.", "tab": "gigs", "section": "tours" },
+      "prFixer": { "name": "Press", "text": "Scandals to put out and interviews to survive. Say the wrong thing and it's in the paper.", "tab": "prFixer", "section": "scandals" }
+    }
   },
   "names": {
     "band": {
@@ -2039,7 +2057,7 @@
   "gigs": {
     "cash": "Cash",
     "hype": "Hype",
-    "actionsLeft": "Gigs actions left",
+    "actionsLeft": "Live actions left",
     "advanceWeek": "Advance week",
     "advanceHint": "A stand-in until the week summary screen arrives.",
     "blurb": "Pick a room, set the door price and hope the landlord has fixed the amps.",

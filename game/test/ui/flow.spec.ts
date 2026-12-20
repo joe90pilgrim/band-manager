@@ -29,7 +29,7 @@ async function advanceWithShots(page: Page, label: string) {
 }
 
 async function bookFirstGig(page: Page) {
-  await page.getByRole('tab', { name: 'Gigs' }).click();
+  await page.getByRole('tab', { name: 'Live' }).click();
   const first = page.locator('article.venue-card').first();
   await first.getByRole('button', { name: /^Book / }).click();
   await expect(page.locator('.result-slip')).toContainText('Booked');

@@ -10,6 +10,8 @@ import { StatusBar } from './StatusBar';
 import { TabBar, visibleTabs, type TabId } from './TabBar';
 import { Band, defaultStore, startingGame } from '../screens/Band';
 import { Sheet } from '../components/Sheet';
+import { UnlockCard, pendingIntros, unlockInfo } from '../components/UnlockCard';
+import { requestSection } from '../components/Section';
 import { BriefStrip } from '../components/BriefStrip';
 import { ResultSlip } from '../components/ResultSlip';
 import type { ObjectiveShape } from '../components/objectives';
@@ -66,6 +68,8 @@ const getCampaign = (): Promise<Campaign> => getBackend().then(createCampaign);
 
 /** ?debug=1 opens every level that has files, and stops wins being recorded. */
 const isDebug = (): boolean => new URLSearchParams(window.location.search).get('debug') === '1';
+/** The "something new" cards stay quiet in debug mode unless ?debug=1&intro=1. */
+const showsIntros = (): boolean => !isDebug() || new URLSearchParams(window.location.search).get('intro') === '1';
 
 // ---- The seed for a new game: ?seed=N makes a run repeatable (tests use it); otherwise it is different each time ----
 
@@ -109,6 +113,9 @@ export function App() {
   const [menu, setMenu] = useState<null | 'menu' | 'save' | 'load'>(null);
   const [seed, setSeed] = useState(0);
   const [levelId, setLevelId] = useState(FIRST_SCENARIO.id);
+  /** systems whose "something new" card is still to show at the start of this level */
+  const [intros, setIntros] = useState<string[]>([]);
+  const [introTotal, setIntroTotal] = useState(0);
   const state = store.state.value;
 
   useEffect(() => {
@@ -120,6 +127,21 @@ export function App() {
     setTab('band');
     setMenu(null);
     setPhase(s.outcome ? 'ending' : 'game');
+    setIntros([]);
+    if (!s.outcome && showsIntros()) {
+      const unlocked = scenarioOf(s).unlockedSystems;
+      void getCampaign().then((c) => c.load()).then((p) => { const list = pendingIntros(unlocked, p.introduced); setIntroTotal(list.length); setIntros(list); }).catch(() => {});
+    }
+  }
+
+  /** Closes the card for the first waiting system, remembers it was shown, and optionally goes to its section. */
+  function dismissIntro(showMe: boolean) {
+    const system = intros[0];
+    if (!system) return;
+    setIntros(intros.slice(1));
+    if (!isDebug()) void getCampaign().then((c) => c.markIntroduced(system));
+    const info = unlockInfo(system);
+    if (showMe && info) { setTab(info.tab as TabId); requestSection(info.section); }
   }
 
   function startNew(withSeed: number) {
@@ -249,6 +271,11 @@ export function App() {
       </main>
       <ResultSlip store={store} />
       <TabBar active={tab} unlocked={scenarioOf(state).unlockedSystems} onSelect={setTab} />
+
+      {intros.length > 0 && (
+        <UnlockCard key={intros[0]} system={intros[0]} index={introTotal - intros.length} total={introTotal}
+          onGotIt={() => dismissIntro(false)} onShowMe={() => dismissIntro(true)} />
+      )}
 
       {confirming && (
         <Sheet title={fmt(en.frame.advance.confirmTitle, { week: state.week })} onClose={() => setConfirming(false)}>

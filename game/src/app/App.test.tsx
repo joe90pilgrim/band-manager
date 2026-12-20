@@ -21,9 +21,9 @@ describe('App shell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('First Steps');
     fireEvent.click(screen.getByRole('button', { name: 'Start the band' }));
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Band', 'Studio', 'Release', 'Gigs']);
-    fireEvent.click(screen.getByRole('tab', { name: 'Gigs' }));
-    expect(screen.getByRole('heading', { name: 'Gigs' })).toBeTruthy();
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Band', 'Studio', 'Release', 'Live']);
+    fireEvent.click(screen.getByRole('tab', { name: 'Live' }));
+    expect(screen.getByRole('heading', { name: 'Live' })).toBeTruthy();
   });
 
   it('has End week in the status bar, a brief strip, and no Advance Week bar', () => {

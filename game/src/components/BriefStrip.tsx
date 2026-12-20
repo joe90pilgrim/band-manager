@@ -1,0 +1,81 @@
+// BriefStrip.tsx -- the yellow strip under the status bar: the brief and its progress on the left, the actions
+// left across every tab on the right. Tapping it opens the objectives drawer (a Sheet).
+
+import { useState } from 'preact/hooks';
+import en from '../content/en.json';
+import { Sheet } from './Sheet';
+import { fmt, money } from './MemberCard';
+import {
+  bestChartPosition, bestSales, objectiveFraction, objectiveLabel, weeksLeft, type ObjectiveShape,
+} from './objectives';
+import type { GameState } from '../state/types';
+
+function Objective({ state, o, main }: { state: GameState; o: ObjectiveShape; main: boolean }) {
+  const t = en.frame.objectives;
+  const frac = objectiveFraction(state, o);
+  const best = bestChartPosition(state);
+  const done = frac >= 1 && (o.kind !== 'CASH_TARGET' || o.target > 0) || state.objectives[o.id]?.done === true;
+  return (
+    <li class="objective" data-main={main}>
+      <h3>{objectiveLabel(o)}</h3>
+      <dl class="objective-facts">
+        {o.kind === 'CHART_PEAK' && (
+          <div><dt>{t.best}</dt><dd>{best === null ? t.none : `#${best}`}</dd></div>
+        )}
+        {o.kind === 'SALES_TARGET' && (
+          <div><dt>{t.sales}</dt><dd>{bestSales(state).toLocaleString('en-GB')}</dd></div>
+        )}
+        {o.kind === 'CASH_TARGET' && (
+          <div><dt>{t.cash}</dt><dd>{money(state.cash)}</dd></div>
+        )}
+        <div><dt>{t.weeksLeft}</dt><dd>{weeksLeft(state)}</dd></div>
+      </dl>
+      <div class="bar" role="progressbar" aria-label={fmt(`${t.progress}: {name}`, { name: objectiveLabel(o) })}
+        aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(frac * 100)}>
+        <span style={{ width: `${Math.round(frac * 100)}%` }} />
+      </div>
+      {done && <span class="chip">{t.met}</span>}
+    </li>
+  );
+}
+
+export function BriefStrip(props: {
+  state: GameState;
+  objectives: readonly ObjectiveShape[];
+  secondary: readonly ObjectiveShape[];
+  /** actions the player could still spend this week, across the tabs they can see */
+  actionsLeft: number;
+}) {
+  const [open, setOpen] = useState(false);
+  const { state, objectives, secondary, actionsLeft } = props;
+  const first = objectives[0];
+  const best = bestChartPosition(state);
+  const parts: string[] = [];
+  if (first) {
+    parts.push(fmt(en.brief.line, { label: objectiveLabel(first) }));
+    parts.push(fmt(en.brief.progress, { pct: Math.round(objectiveFraction(state, first) * 100) }));
+    if (first.kind === 'CHART_PEAK' && best !== null) parts.push(fmt(en.brief.best, { n: best }));
+  }
+  const left = actionsLeft === 0 ? en.brief.actionsNone : actionsLeft === 1 ? en.brief.actionOne : fmt(en.brief.actionsLeft, { n: actionsLeft });
+  const t = en.frame.objectives;
+  return (
+    <>
+      <button type="button" class="brief-strip" aria-label={en.status.objectivesLabel} onClick={() => setOpen(true)}>
+        <span class="brief-main">{parts.join(' · ')}</span>
+        <span class="brief-actions">{left} ›</span>
+      </button>
+      {open && (
+        <Sheet title={t.title} onClose={() => setOpen(false)}>
+          <p class="frame-sub">{t.main}</p>
+          <ul class="objective-list">
+            {objectives.map((o) => <Objective key={o.id} state={state} o={o} main />)}
+          </ul>
+          <p class="frame-sub">{t.also}</p>
+          <ul class="objective-list">
+            {secondary.map((o) => <Objective key={o.id} state={state} o={o} main={false} />)}
+          </ul>
+        </Sheet>
+      )}
+    </>
+  );
+}

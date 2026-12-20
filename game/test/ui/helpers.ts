@@ -6,13 +6,13 @@ export async function startGame(page: Page, seed = 2001): Promise<void> {
   await page.getByRole('button', { name: 'New game' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Start the band' }).click();
-  await expect(page.getByRole('button', { name: 'Advance week' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'End week' })).toBeVisible();
 }
 
 /** Advance Week: confirm if asked, then read through every summary card. */
 export async function advanceWeek(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Advance week' }).click();
-  const anyway = page.getByRole('button', { name: 'Advance anyway' });
+  await page.getByRole('button', { name: 'End week' }).click();
+  const anyway = page.getByRole('button', { name: 'End it anyway' });
   if (await anyway.isVisible().catch(() => false)) await anyway.click();
   await finishSummary(page);
 }

@@ -11,6 +11,7 @@ import scenario from '../content/scenarios/first-steps.json';
 import { defaultStore } from './Band';
 import type { Store } from '../state/store';
 import type { GameState } from '../state/types';
+import { PlanStrip } from '../components/PlanStrip';
 import { VenueCard } from '../components/VenueCard';
 import { GigReport } from '../components/GigReport';
 import { fmt, money, styleName } from '../components/MemberCard';
@@ -54,7 +55,8 @@ export function Gigs({ store = defaultStore }: { store?: Store } = {}) {
     const res = bookGig(state, { venueId: v.id, week, price: priceOf(v) }, rules);
     if (res.error) { setNote(refusalText(res.error)); return; }
     store.replace(res.state);
-    setNote(fmt(en.gigs.done.booked, { venue: v.name, week }));
+    setNote('');
+    store.announce({ verb: en.slip.verbs.booked, detail: fmt(en.gigs.done.booked, { venue: v.name, week }) });
   }
 
 
@@ -67,6 +69,8 @@ export function Gigs({ store = defaultStore }: { store?: Store } = {}) {
         <div class="stat-line"><span>{en.gigs.hype}</span><strong>{Math.round(state.band.hype)}</strong></div>
         <div class="stat-line"><span>{en.gigs.actionsLeft}</span><strong>{state.actionsLeft.gigs}</strong></div>
       </div>
+
+      <PlanStrip lines={upcoming.map((b) => fmt(en.plan.gig, { venue: venueName(b.venueId ?? ''), week: b.week }))} />
 
       {note && <p class="note" role="status">{note}</p>}
 
@@ -115,19 +119,6 @@ export function Gigs({ store = defaultStore }: { store?: Store } = {}) {
           );
         })}
       </div>
-
-      <h2 class="section spaced">{en.gigs.upcomingHeading}</h2>
-      {upcoming.length === 0
-        ? <p class="blurb">{en.gigs.noUpcoming}</p>
-        : (
-          <ul class="booked-list" aria-label={en.gigs.upcomingHeading}>
-            {upcoming.map((b) => (
-              <li key={b.id}>
-                {fmt(en.gigs.upcomingLine, { venue: venueName(b.venueId ?? ''), week: b.week, price: money(b.price ?? 0) })}
-              </li>
-            ))}
-          </ul>
-        )}
 
       <h2 class="section spaced">{en.gigs.reportsHeading}</h2>
       {reports.length === 0 && <p class="blurb">{en.gigs.noReports}</p>}

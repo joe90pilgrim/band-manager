@@ -20,7 +20,7 @@ test('studio: license, book Indie, mix, preview and record', async ({ page }) =>
   const buy = catalogue.getByRole('button', { name: /^Buy / }).first();
   const title = (await buy.getAttribute('aria-label'))!.replace(/^Buy /, '');
   await buy.click();
-  await expect(catalogue.getByRole('status')).toContainText(title);
+  await expect(page.locator('.result-slip')).toContainText(title);
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByRole('article', { name: title })).toBeVisible();
 
@@ -33,7 +33,7 @@ test('studio: license, book Indie, mix, preview and record', async ({ page }) =>
   // Book the Indie Basement for it (buying it picked it already)
   await page.getByRole('radio', { name: /^Indie Basement/ }).check();
   await page.getByRole('button', { name: /^Book Indie Basement/ }).click();
-  await expect(page.getByRole('status')).toContainText('3 takes');
+  await expect(page.locator('.result-slip')).toContainText('3 takes');
   await expect(page.getByRole('radio', { name: /^Use take / })).toHaveCount(3);
   await expect(page.getByText('Studio actions left').locator('xpath=..').locator('strong')).toHaveText('1');
   expect(Number((await cash.innerText()).replace(/[^0-9]/g, ''))).toBeLessThan(startCash - 450 + 1);
@@ -70,7 +70,7 @@ test('studio: license, book Indie, mix, preview and record', async ({ page }) =>
 
   // Record the master: it shows under Recordings, straight from the RecordingRecord in the state
   await page.getByRole('button', { name: 'Record master' }).click();
-  await expect(page.getByRole('status')).toContainText('is mastered');
+  await expect(page.locator('.result-slip')).toContainText('is mastered');
   const rec = page.locator('article.song-card[data-recording-id]');
   await expect(rec).toHaveCount(1);
   await expect(rec).toHaveAttribute('aria-label', title);

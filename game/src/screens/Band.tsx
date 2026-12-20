@@ -4,11 +4,11 @@
 // The screen reads one shared game store. Until the new-game flow (g10) exists it starts its own
 // Scenario 1 game, so the tab works on its own; g10 passes the real store in.
 
-import { useEffect, useState } from 'preact/hooks';
-import type { ComponentChildren } from 'preact';
+import { useState } from 'preact/hooks';
 import en from '../content/en.json';
 import tuning from '../content/tuning.json';
 import scenario from '../content/scenarios/first-steps.json';
+import { Sheet } from '../components/Sheet';
 import { MemberCard, Meter, bioText, fmt, money, quirkText, roleName } from '../components/MemberCard';
 import { createStore, newGame, type Store } from '../state/store';
 import { gameStream, intIn } from '../state/rng';
@@ -60,24 +60,8 @@ export const defaultStore = createStore(startingGame());
 
 // ---- A bottom sheet ----
 
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ComponentChildren }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-  return (
-    <div class="sheet-backdrop" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div class="sheet" role="dialog" aria-modal="true" aria-label={title}>
-        <header class="sheet-head">
-          <h2 class="sheet-title">{title}</h2>
-          <button type="button" class="btn" onClick={onClose}>{en.band.close}</button>
-        </header>
-        <div class="sheet-body">{children}</div>
-      </div>
-    </div>
-  );
-}
+// g19a: the one Sheet now lives in components/Sheet.tsx. Re-exported so the other screens' imports still work.
+export { Sheet };
 
 type SheetState =
   | { kind: 'market' }

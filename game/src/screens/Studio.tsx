@@ -6,7 +6,9 @@
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import en from '../content/en.json';
-import { defaultStore, Sheet } from './Band';
+import { defaultStore } from './Band';
+import { Sheet } from '../components/Sheet';
+import { PlanStrip } from '../components/PlanStrip';
 import type { Store } from '../state/store';
 import type { Booking, GameState, MixLevels, RecordingInfo, StudioTake, StudioTier } from '../state/types';
 import { SongCard } from '../components/SongCard';
@@ -94,10 +96,11 @@ export function Studio({ store = defaultStore }: { store?: Store } = {}) {
   }, [session?.id]);
 
   /** Runs a studio action: on success stores the new state and says what happened, otherwise says why not. */
-  function run(res: StudioResult, done: () => string, then?: () => void) {
+  function run(res: StudioResult, verb: string, done: () => string, then?: () => void) {
     if (res.error) { setNote(refusalText(res.error)); return; }
     store.replace(res.state);
-    setNote(done());
+    setNote('');
+    store.announce({ verb, detail: done() });
     then?.();
   }
 
@@ -176,6 +179,7 @@ export function Studio({ store = defaultStore }: { store?: Store } = {}) {
         <button type="button" class="btn primary big wide"
           onClick={() => run(
             masterSession(state, { bookingId: session.id, takeId: take.takeId, mixLevels: mix }, rules),
+            en.slip.verbs.recorded,
             () => fmt(en.studio.done.recorded, { title: song.title, hit: sc.hit }),
             () => { stopPreview(); setPlayingKey(null); setPickedId(null); },
           )}>
@@ -212,6 +216,7 @@ export function Studio({ store = defaultStore }: { store?: Store } = {}) {
           <button type="button" class="btn primary big" disabled={dry !== null}
             onClick={() => run(
               bookSession(state, { songId: picked.id, tier }, rules),
+              en.slip.verbs.booked,
               () => fmt(en.studio.done.booked, { tier: tierText(tier).name, n: rules.tiers[tier].takes }),
             )}>
             {fmt(en.studio.book, { tier: tierText(tier).name, price: money(rules.tiers[tier].price) })}
@@ -236,6 +241,10 @@ export function Studio({ store = defaultStore }: { store?: Store } = {}) {
         <div class="stat-line"><span>{en.studio.actionsLeft}</span><strong>{actionsLeft}</strong></div>
       </div>
 
+      <PlanStrip lines={[
+        ...(session ? [fmt(en.plan.studio, { title: songById(state, session.songId ?? '')?.title ?? '', tier: tierText(session.studioTier ?? 'garage').name })] : []),
+        ...(state.writing ?? []).map((j) => fmt(en.studio.done.writing, { week: j.readyWeek })),
+      ]} />
       {!sheet && noteLine}
       {sessionPanel}
       {bookPanel}
@@ -246,7 +255,7 @@ export function Studio({ store = defaultStore }: { store?: Store } = {}) {
       </div>
       <div class="action-row">
         <button type="button" class="btn big" disabled={writeError !== null}
-          onClick={() => run(startOriginal(state, rules), () => fmt(en.studio.done.writing, {
+          onClick={() => run(startOriginal(state, rules), en.slip.verbs.booked, () => fmt(en.studio.done.writing, {
             week: (store.get().writing ?? []).slice(-1)[0]?.readyWeek ?? '',
           }))}>
           {en.studio.write}
@@ -310,7 +319,7 @@ export function Studio({ store = defaultStore }: { store?: Store } = {}) {
                 actions={owned ? null : (
                   <div class="action-row">
                     <button type="button" class="btn primary" disabled={dry !== null} aria-label={fmt(en.studio.licenseLabel, { title: c.title })}
-                      onClick={() => run(licenseSong(state, { songId: c.id }, rules), () => fmt(en.studio.done.licensed, { title: c.title }), () => setPickedId(c.id))}>
+                      onClick={() => run(licenseSong(state, { songId: c.id }, rules), en.slip.verbs.bought, () => fmt(en.studio.done.licensed, { title: c.title }), () => setPickedId(c.id))}>
                       {en.studio.license} {money(c.fee)}
                     </button>
                     {dry && <span class="why">{refusalText(dry)}</span>}

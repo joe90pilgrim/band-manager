@@ -50,9 +50,9 @@ test('gigs: book a gig, advance, read the report', async ({ page }) => {
 
   // Book it for this week: it uses a Gigs action and shows up under Booked
   await first.getByRole('button', { name: new RegExp(`^Book ${venueName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) }).click();
-  await expect(page.getByRole('status')).toContainText(`Booked ${venueName}`);
+  await expect(page.locator('.result-slip')).toContainText(`Booked ${venueName}`);
   await expect(actions).toHaveText('1');
-  await expect(page.getByRole('list', { name: 'Booked' }).getByRole('listitem')).toHaveCount(1);
+  await expect(page.getByRole('region', { name: "This week's plan" }).getByRole('listitem')).toHaveCount(1);
   await expect(page.getByText('No gigs played yet.')).toBeVisible();
 
   // Advance the week: the gig is played and the report card appears
@@ -67,7 +67,7 @@ test('gigs: book a gig, advance, read the report', async ({ page }) => {
   await expect(report.getByText('Net money')).toBeVisible();
   await expect(report.getByText('Hype', { exact: true })).toBeVisible();
   await expect(report).toContainText(venueName);
-  await expect(page.getByRole('list', { name: 'Booked' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: "This week's plan" })).toHaveCount(0);
   await page.screenshot({ path: 'test/screens/gigs-report.png', fullPage: true });
 
   const overflowAfter = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

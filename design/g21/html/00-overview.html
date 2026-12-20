@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overview: three fixes and the type scale</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Work+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.d{font-family:'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase}
+.card{background:#f6f1e3;border:3px solid #111;box-shadow:5px 5px 0 #111;padding:18px}
+.tape{display:inline-block;background:#e8c547;padding:3px 12px;font:800 20px 'Barlow Condensed',sans-serif;text-transform:uppercase;transform:rotate(-2deg)}
+.lab{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#3b3a36}
+p{margin:0}
+</style>
+</head>
+<body>
+<div style="width: 1000px; height: 900px; box-sizing: border-box; padding: 48px; background: #ece6d6; color: #111; font-family: 'Work Sans', system-ui, sans-serif; display: flex; flex-direction: column; gap: 28px">
+  <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 24px">
+    <div>
+      <h1 class="d" style="margin: 0; display: inline-block; padding: 4px 18px; border: 3px solid #111; font-size: 52px; font-weight: 800; line-height: 1; color: #c4260c; transform: rotate(-2deg)">Rock Manager · G21</h1>
+      <p style="margin-top: 18px; font-size: 17px; max-width: 560px; line-height: 1.45; color: #3b3a36">Same zine look, tidier frame. Three fixes to how every screen works, then the new screens for the campaign.</p>
+    </div>
+    <p class="lab">For review · 19 Dec 2026</p>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+    <div class="card" style="display: flex; flex-direction: column; gap: 12px">
+      <span class="tape" style="align-self: flex-start">1 · Less scrolling</span>
+      <p style="font-size: 15px; line-height: 1.45"><strong>Every result lands in the same place:</strong> a slip that rises from just above the tabs ("Booked: The Sticky Anchor"). Nothing appears silently above where you're looking.</p>
+      <p style="font-size: 15px; line-height: 1.45">Tabs with two or more sections get a <strong>jump row</strong> that sticks under the header, and each section folds shut. "This week's plan" sits at the top of each tab.</p>
+      <p style="font-size: 15px; line-height: 1.45">Modals all become one <strong>bottom sheet</strong>.</p>
+    </div>
+    <div class="card" style="display: flex; flex-direction: column; gap: 12px">
+      <span class="tape" style="align-self: flex-start">2 · Advance Week</span>
+      <p style="font-size: 15px; line-height: 1.45">Moves into the black bar at the top, next to the week number it changes, and shows how many actions you've got left.</p>
+      <p style="font-size: 15px; line-height: 1.45">That frees a whole 64 px row for the game, and puts the "end turn" control away from the tabs you tap all the time.</p>
+      <p style="font-size: 15px; line-height: 1.45">Menu becomes an icon; Goals becomes the brief strip. <strong>Agreed by Joe, 19 Dec.</strong></p>
+    </div>
+    <div class="card" style="display: flex; flex-direction: column; gap: 12px">
+      <span class="tape" style="align-self: flex-start">3 · One type scale</span>
+      <p style="font-size: 15px; line-height: 1.45">Six text styles and one spacing scale (4, 8, 12, 16, 24, 32), used everywhere. Today there are about eleven sizes and spacing varies tab to tab.</p>
+      <p style="font-size: 15px; line-height: 1.45">Labels never go below 12 px. Red text on paper gets a darker red so it's readable.</p>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px">
+    <div class="card" style="display: flex; flex-direction: column; gap: 10px">
+      <p class="lab">Type scale</p>
+      <div style="display: flex; align-items: baseline; gap: 16px; border-bottom: 1px dotted #3b3a36; padding-bottom: 6px"><span class="lab" style="width: 96px; flex: none">Stamp 36</span><span class="d" style="font-size: 36px; font-weight: 800; color: #c4260c; line-height: 1">Live</span></div>
+      <div style="display: flex; align-items: baseline; gap: 16px; border-bottom: 1px dotted #3b3a36; padding-bottom: 6px"><span class="lab" style="width: 96px; flex: none">Section 22</span><span class="d" style="font-size: 22px; font-weight: 800; line-height: 1">Your set</span></div>
+      <div style="display: flex; align-items: baseline; gap: 16px; border-bottom: 1px dotted #3b3a36; padding-bottom: 6px"><span class="lab" style="width: 96px; flex: none">Title 19</span><span class="d" style="font-size: 19px; font-weight: 700">The Sticky Anchor</span></div>
+      <div style="display: flex; align-items: baseline; gap: 16px; border-bottom: 1px dotted #3b3a36; padding-bottom: 6px"><span class="lab" style="width: 96px; flex: none">Number 20</span><span class="d" style="font-size: 20px; font-weight: 800">$4,740</span></div>
+      <div style="display: flex; align-items: baseline; gap: 16px; border-bottom: 1px dotted #3b3a36; padding-bottom: 6px"><span class="lab" style="width: 96px; flex: none">Body 16</span><span style="font-size: 16px">Regulars who came for the darts.</span></div>
+      <div style="display: flex; align-items: baseline; gap: 16px"><span class="lab" style="width: 96px; flex: none">Label 12</span><span class="lab">Crowd · Payout · Actions left</span></div>
+    </div>
+    <div class="card" style="display: flex; flex-direction: column; gap: 12px">
+      <p class="lab">Colours (unchanged, plus one)</p>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+        <div><div style="height: 44px; background: #ece6d6; border: 2px solid #111"></div><p class="lab" style="margin-top: 4px">Paper</p></div>
+        <div><div style="height: 44px; background: #f6f1e3; border: 2px solid #111"></div><p class="lab" style="margin-top: 4px">Card</p></div>
+        <div><div style="height: 44px; background: #111"></div><p class="lab" style="margin-top: 4px">Ink</p></div>
+        <div><div style="height: 44px; background: #ff3b1d"></div><p class="lab" style="margin-top: 4px">Accent</p></div>
+        <div><div style="height: 44px; background: #c4260c"></div><p class="lab" style="margin-top: 4px">Accent text · new</p></div>
+        <div><div style="height: 44px; background: #e8c547"></div><p class="lab" style="margin-top: 4px">Tape</p></div>
+      </div>
+      <p style="font-size: 14px; line-height: 1.4; color: #3b3a36">Accent text is only for red words on paper (stamps, small labels). Buttons keep the current red with 19 px bold text.</p>
+    </div>
+  </div>
+</div>
+</body>
+</html>

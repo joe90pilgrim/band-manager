@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7 · Tour planner (concept)</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Work+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+p{margin:0}
+.d{font-family:'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase}
+.lab{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#3b3a36}
+.sl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#cfc8b6}
+.sv{font:800 20px/1 'Barlow Condensed',sans-serif}
+.card{background:#f6f1e3;border:3px solid #111;box-shadow:4px 4px 0 #111;padding:12px}
+.btn{min-height:44px;border:3px solid #111;background:#f6f1e3;color:#111;font:800 19px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.04em;padding:0 14px}
+.btn.p{background:#ff3b1d;color:#fff}
+.h2{margin:0;font:800 22px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.h3{margin:0;font:700 19px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.tape{display:inline-block;background:#e8c547;color:#111;padding:2px 8px;font:700 15px/1.2 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.04em}
+.chip{min-height:44px;flex:1;border:2px solid #111;background:#f6f1e3;color:#111;font:700 16px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;padding:0 6px}
+.chip.on{background:#111;color:#ece6d6}
+.tab{flex:1;border:0;background:transparent;color:#ece6d6;font:600 16px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.04em;min-height:44px}
+.tab.on{background:#ff3b1d;color:#fff}
+.bar{height:10px;border:2px solid #111;background:#ece6d6}
+.bar span{display:block;height:100%;background:#111}
+.box{border:2px solid #111;padding:6px 8px;display:flex;flex-direction:column;gap:2px}
+.sec{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;border-bottom:3px solid #111}
+</style>
+</head>
+<body>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #ece6d6; color: #111; font-family: 'Work Sans', system-ui, sans-serif; font-size: 16px; display: flex; flex-direction: column">
+<div style="background: #111; color: #ece6d6; display: flex; align-items: center; gap: 6px; padding: 6px 8px; height: 56px; box-sizing: border-box; flex: none">
+  <button aria-label="Menu" style="width: 40px; height: 44px; border: 0; background: transparent; color: #ece6d6; flex: none; padding: 0"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <div style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0"><span class="sl">Wk</span><span class="sv">10/30</span></div>
+  <div style="display: flex; flex-direction: column; gap: 2px; flex: 1.4; min-width: 0"><span class="sl">Cash</span><span class="sv">$21,300</span></div>
+  <div style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0"><span class="sl">Hype</span><span class="sv">71</span></div>
+  <button aria-label="Inbox, 0 decisions waiting" style="position: relative; width: 44px; height: 44px; border: 2px solid #ece6d6; background: transparent; color: #ece6d6; flex: none; padding: 0; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/></svg></button>
+  <button class="d" style="height: 44px; border: 2px solid #ece6d6; background: #ff3b1d; color: #fff; font-weight: 800; font-size: 19px; padding: 0 8px; transform: rotate(-2deg); flex: none; margin-left: 2px">End week ›</button>
+</div>
+<button style="flex: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 12px; height: 34px; border: 0; border-bottom: 3px solid #111; background: #e8c547; color: #111; width: 100%"><span class="d" style="font-weight: 700; font-size: 16px">Brief: [level 5 goal]</span><span class="d" style="font-weight: 700; font-size: 16px">3 actions left ›</span></button><div style="flex: 1; min-height: 0; overflow: hidden; padding: 16px; display: flex; flex-direction: column; gap: 12px"><div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none"><h1 class="d" style="margin: 0; padding: 0 12px; border: 3px solid #111; font-size: 36px; font-weight: 800; line-height: 1.1; color: #c4260c; transform: rotate(-2deg)">Live</h1><span class="d" style="background: #111; color: #e8c547; font-weight: 800; font-size: 15px; padding: 2px 8px; transform: rotate(3deg)">Concept</span></div><nav aria-label="Sections" style="display: flex; gap: 6px; flex: none; margin: 0 -16px; padding: 8px 16px; background: #ece6d6; border-bottom: 2px solid #111"><button class="chip">Gigs</button><button class="chip">Merch</button><button class="chip">Festivals</button><button class="chip on">Tours</button></nav><div class="sec" style="flex: none"><h2 class="h2">The Grease Run</h2><span style="display: flex; align-items: center; gap: 8px"><span class="lab">3 dates · 2 weeks</span><span class="d" aria-hidden="true" style="font-size: 24px; font-weight: 800">–</span></span></div><div style="flex: none; display: flex; gap: 10px; align-items: center; padding: 8px 10px; background: #f6f1e3; border: 3px solid #111"><span class="d" style="flex: none; width: 52px; font-weight: 800; font-size: 16px; line-height: 1">Wk 12<br><span style="font-weight: 600; font-size: 14px">Thu</span></span><span style="flex: 1; min-width: 0"><span class="d" style="display: block; font-weight: 800; font-size: 18px">Leeds</span><span style="font-size: 13px; color: #3b3a36">The Boiler Room · 400</span></span><span class="d" style="flex: none; font-weight: 800; font-size: 17px">$2.1k</span></div><div style="flex: none; display: flex; align-items: center; gap: 8px; padding-left: 34px; height: 22px"><span style="width: 0; height: 22px; border-left: 3px dotted #3b3a36"></span><span style="font-size: 13px; color: #3b3a36; font-weight: 400">190 miles · van · $80</span></div><div style="flex: none; display: flex; gap: 10px; align-items: center; padding: 8px 10px; background: #f6f1e3; border: 3px solid #111"><span class="d" style="flex: none; width: 52px; font-weight: 800; font-size: 16px; line-height: 1">Wk 12<br><span style="font-weight: 600; font-size: 14px">Sat</span></span><span style="flex: 1; min-width: 0"><span class="d" style="display: block; font-weight: 800; font-size: 18px">Glasgow</span><span style="font-size: 13px; color: #3b3a36">The Big Shed · 900</span></span><span class="d" style="flex: none; font-weight: 800; font-size: 17px">$4.8k</span></div><div style="flex: none; display: flex; align-items: center; gap: 8px; padding-left: 34px; height: 22px"><span style="width: 0; height: 22px; border-left: 3px dotted #c4260c"></span><span style="font-size: 13px; color: #c4260c; font-weight: 600">150 miles · third night running: Pickle is flagging</span></div><div style="flex: none; display: flex; gap: 10px; align-items: center; padding: 8px 10px; background: #f6f1e3; border: 3px solid #111"><span class="d" style="flex: none; width: 52px; font-weight: 800; font-size: 16px; line-height: 1">Wk 13<br><span style="font-weight: 600; font-size: 14px">Mon</span></span><span style="flex: 1; min-width: 0"><span class="d" style="display: block; font-weight: 800; font-size: 18px">Newcastle</span><span style="font-size: 13px; color: #3b3a36">Riverside Hall · 650</span></span><span class="d" style="flex: none; font-weight: 800; font-size: 17px">$3.2k</span></div>
+<div style="flex: none; padding: 10px; background: #e8c547; border: 3px solid #111; display: flex; flex-direction: column; gap: 6px">
+  <p class="d" style="font-weight: 800; font-size: 18px">Tiredness by the last night</p>
+  <div style="display: flex; align-items: center; gap: 6px"><span class="lab" style="width: 50px">Hex</span><div class="bar" style="flex: 1"><span style="width: 55%; background: #111"></span></div></div><div style="display: flex; align-items: center; gap: 6px"><span class="lab" style="width: 50px">Pickle</span><div class="bar" style="flex: 1"><span style="width: 88%; background: #c4260c"></span></div></div><div style="display: flex; align-items: center; gap: 6px"><span class="lab" style="width: 50px">Dot</span><div class="bar" style="flex: 1"><span style="width: 62%; background: #111"></span></div></div>
+  <p style="font-size: 14px">Pickle hits empty. Rest day after Glasgow?</p>
+</div>
+<div style="flex: none; display: flex; gap: 8px"><button class="btn" style="flex: 1">Add a date</button><button class="btn p" style="flex: 1">Book the tour</button></div></div><div role="tablist" style="display: flex; background: #111; height: 60px; flex: none"><button class="tab" aria-selected="false">Band</button><button class="tab" aria-selected="false">Studio</button><button class="tab" aria-selected="false">Release</button><button class="tab on" aria-selected="true">Live</button><button class="tab" aria-selected="false">Press</button></div>
+
+</div>
+</body>
+</html>

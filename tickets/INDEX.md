@@ -1,5 +1,30 @@
 # Tickets
 
+## Next up: run in number order
+
+From g19 onwards, **the ticket number is the order to run them in**. Work down the folder from top to bottom. Where two can run at the same time, both tickets say so, but number order is always safe.
+
+| # | Ticket | Model | Depends on | Notes |
+|---|---|---|---|---|
+| g19 | [Levels drive the settings](g19-levels-drive-the-settings.md) | Opus · High | g18 | |
+| g19a | [Design foundations 1: new frame and shared parts](g19a-design-frame-and-shared-parts.md) | Sonnet · High | g19, g21 | End week in the top bar, brief strip, sheet, result slip, plan strip |
+| g19b | [Design foundations 2: text sizes and spacing pass](g19b-design-type-and-spacing-pass.md) | Sonnet · Medium | g19a | Every existing screen on the approved type scale |
+| g20 | [Campaign and level select](g20-campaign-and-level-select.md) | Sonnet · High | g19, g19b | Built in the new look |
+| g21 | [**Claude Design:** campaign screens and new UI](g21-claude-design-campaign-screens.md) | Claude Design | – | **Done**, approved 19 Dec 2026 |
+| g22 | [Decision inbox](g22-decision-inbox.md) | Opus · High | g19, g19b | Built in the new look |
+| g23 | [New objective types](g23-new-objective-types.md) | Sonnet · Medium | g19, g19a | alongside g22 |
+| g24 | [Balance bots can run any level](g24-balance-bots-for-any-level.md) | Opus · High | g19, g22, g23 | |
+| g25 | [Tab regroup, sections, unlock card](g25-tab-regroup-and-unlock-card.md) | Sonnet · Medium | g19b, g20, g22 | |
+| g26 | [Talent Show: the level and its words](g26-talent-show-scenario-and-words.md) | Sonnet · Medium | g19, g23 | Level 2 starts |
+| g27 | [Talent Show: locked member and fame drain](g27-talent-show-locked-member-and-fame-drain.md) | Sonnet · High | g26 | |
+| g28 | [Talent Show: the Press tab](g28-talent-show-press-tab.md) | Sonnet · High | g22, g25, g26 | |
+| g29 | [Talent Show: merch](g29-talent-show-merch.md) | Sonnet · High | g25, g26 | |
+| g30 | [Talent Show: balance and playtest](g30-talent-show-balance-and-playtest.md) | Opus · High | g24, g26–g29 | Joe playtests |
+
+Levels 3 (Siblings), 4 (Christmas Number 1) and 5 (Final World Tour) get their tickets after the Talent Show playtest. See `SPEC-gameplay.md` §2.2.
+
+Screen work follows `design/` (see CLAUDE.md, hard rule 10).
+
 Run one ticket per fresh session: `/clear`, then `/run-ticket tickets/<file>.md`. Each ticket lists its model and thinking level, the only files to touch, and what "done" means.
 
 ## Set 1: finish the music system (m)
@@ -63,6 +88,9 @@ Order: g13, then g13a; g14 and g16 in any order, then g15, then g18. g17 can run
 - Playtest (g11).
 - iPhone check (g12).
 - Review promo, studio and member writing (g14–g17); playtest Easy and Normal (g18).
+- ~~Capture screenshots and run Claude Design (g21), then approve the designs.~~ Done 19 Dec 2026.
+- Check the new frame (g19a) and every tab (g19b) on your phone.
+- Edit the Talent Show writing (g26–g29) and playtest it (g30).
 
 ## Later (not ticketed yet)
-Phase 2 from `SPEC-gameplay.md` §7: press and promo, the Fixer, the cover designer, the backstage event deck, Scenario 3. Phase 3: the other scenarios, albums and tours.
+Levels 3 to 5 and their systems (decision inbox content, sibling feud, rival band, festivals, licensing to TV and adverts, calendar, tours, crew, albums), one level at a time. The Fixer and cover designer come in where a level needs them.

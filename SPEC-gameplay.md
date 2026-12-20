@@ -27,7 +27,10 @@ Every scenario defines:
 - `startingCash`: Initial budget (e.g., `$5,000` in early scenarios up to `$150,000+` for world tours).
 - `turnLimitWeeks`: Hard or soft deadline in game weeks (e.g., 16–52 weeks).
 - `startingRoster` / `lockedMembers`: Optional pre-assigned musicians who cannot be fired (e.g., a talentless "princess" or family member you are paid to make famous).
-- `unlockedSystems`: Progressive feature gating across early scenarios (e.g., Scenario 1 unlocks Band, Studio, Label, Local Gigs, Press; Scenario 3 unlocks Fixer/Dirty Tricks; Scenario 5+ unlocks World Tours & Albums).
+- `unlockedSystems`: Progressive feature gating, read from the scenario (not from global tuning). Each level adds two or three systems; see §2.2 for which. Locked sections are hidden, not greyed out. The first time a system unlocks, a one-off "something new" card explains it.
+- `venues`: The scenario's own venue list (seasonal and themed venues are encouraged).
+- `tuningOverrides`: Optional per-scenario changes to `tuning.json` numbers (e.g. starting hype, hype decay).
+- Scenario text lives in its own content file (`content/scenarios/<id>.en.json`) alongside the shared `en.json`.
 - `objectives`: One or more measurable win conditions:
   - `CHART_PEAK`: Reach Top $N$ on the Singles or Albums chart (e.g., Top 20, Top 10, #1).
   - `SALES_TARGET`: Sell $X$ total copies of a single or album.
@@ -36,15 +39,22 @@ Every scenario defines:
   - `SURVIVAL_FLAG`: Complete a special narrative event (e.g., out-chart a rival label's act, survive a scandal without the band breaking up).
 - `failureConditions`: Bankruptcy (`cash < 0` at week end without a loan), `turnLimitWeeks` exceeded, or mandatory band member quitting/imploding.
 
-### 2.2 Suggested 8-Scenario Progression Arc (Inspired by Original Campaign)
-1. **First Steps (Tutorial):** Form a basic band on a tight budget, license a song, record in a cheap garage studio, sign a modest label deal, and break into the Top 20.
-2. **A Family Affair:** Manage an untalented or mismatched relative forced into the lineup; rely on studio tricks, image, and press gifts to hit a sales target.
-3. **Flash in the Pan:** Create a rapid-rise novelty/pop sensation on a short deadline using heavy PR, chart hype, and risky fixer stunts before the hype collapses.
-4. **Hired Guns / Metal Roots:** Take a raw heavy band from dive bars to a major festival slot without letting internal egos or substance/vice spirals derail them.
-5. **Kind of Blue / Crossover:** Pivot an established act into a new market/style while balancing purist backlash against mainstream label demands.
-6. **The Space Cadets (World Tour):** Manage multi-city touring, travel tiers, stage gear, and burnout across international venues.
-7. **Label War:** Compete directly against a rival conglomerate using counter-programming, media bribes, and sabotage.
-8. **Grand Finale:** Headline a global stadium/festival circuit and hold the #1 spot simultaneously.
+### 2.2 Campaign: Five Levels (agreed 19 Dec 2026)
+Levels unlock one after another: finishing a level unlocks the next. Campaign progress (which levels are unlocked and won) is stored separately from save slots. One band per level.
+
+**Debug mode:** a URL parameter (e.g. `?debug=1`) unlocks every level on the level select screen, for testing. It never changes saved campaign progress.
+
+Each level adds two or three new systems, each with an obvious reason to exist in that level:
+
+1. **First Steps (built):** Form a band on a tight budget, license a song, record cheaply, sign a modest label deal and break into the Top 20. *Systems:* hiring, studio, label, local gigs, chart.
+2. **Talent Show Winners:** A TV talent show act with loads of hype and almost no skill. Hype starts high and drains fast; the winner is a locked member who can't be fired. Studio tricks fake the talent; cash in before the hype collapses. *New:* the Press tab (interviews, small scandals), merch, locked members.
+3. **Siblings:** A talented band built around two siblings who don't get on. Keep them together long enough to land a hit and a festival slot. The sibling who storms off may start the rival band. *New:* the decision inbox (§4.8), the sibling feud meter, the rival band, festivals.
+4. **Christmas Number 1:** A short run to Christmas week, against a talent show favourite. The song in the big Christmas TV advert is the classic route. *New:* calendar dates, licensing songs to TV, adverts and games, seasonal venues; the Fixer's chart rigging may arrive here.
+5. **Final World Tour:** Ageing rockers chasing one last successful world tour. *New:* multi-week tours, crew, back-catalogue earnings, albums.
+
+No new audio is needed for these levels. Novelty and festive sounds wait until the planned sound remake.
+
+New objective kinds the levels need: `CHART_NUMBER_ONE_BY_WEEK` (Christmas), `BAND_INTACT` (siblings), `FESTIVAL_SLOT`, `TOUR_PROFIT`.
 
 ---
 
@@ -166,6 +176,19 @@ Time advances in **1-week turns**. Each week, the player allocates budget and ac
   - Income: Gig ticket/merch splits, label advances, single/album royalties, scenario milestone bonuses.
   - Expenses: Weekly band salaries, studio bookings, song licenses, cover art, ad spend, media gifts, tour transport.
 
+### 4.7 Levels 2–5 Systems (summary; tickets hold the detail)
+- **Merch (level 2):** One decision per release or tour: pick a range and an order size. Leftover stock is the risk. Sales show up as the existing merch line on gig reports.
+- **Sibling feud meter (level 3):** One number for how the two siblings feel about each other, moved by events, gigs and choices. Not a full relationship web.
+- **Rival band (level 3 on):** A named rival act in the chart that reacts to the player (stunts, taunts, release clashes), delivered through the decision inbox.
+- **Festivals (level 3):** A one-week gig at a special venue, with an application deadline and a billing slot.
+- **Licensing to TV, adverts and games (level 4):** Offers arrive for recordings already made; accept or turn down. Fees stay modest so they don't replace the chart game, and `purist` members dislike accepting.
+- **Calendar (level 4):** Weeks map to dates; Christmas week has a big sales jump.
+- **Tours (level 5):** Commitments that run across several weeks: travel costs, tiredness building up through `stamina`, no studio time while away, shown on a calendar.
+- **Crew (level 5):** Two or three hires, each with an effect you can feel on tour (e.g. sound engineer: fewer technical disasters at big venues; tour manager: less tiredness; security: calms scandals).
+
+### 4.8 Decision Inbox
+Random events, scandal responses, rival stunts, licensing offers and festival invites all use one card: what happened, two or three choices, a deadline, and a default if the player ignores it. This generalises the label promo card from g14. Choices and their outcomes are seeded like all game randomness, and all text lives in content files.
+
 ---
 
 ## 5. Core Data Models (TypeScript Target)
@@ -262,12 +285,13 @@ Designed for **one-handed portrait mobile use** (`375px–430px` viewport) with 
 
 1. **Persistent Top Status Bar:**
    - Current Week (`Wk 4 / 24`), Cash (`$12,450`), Band Hype (`42`), Top Chart Pos (`#18`), and quick Scenario Objective drawer trigger.
-2. **Bottom Tab Navigation (5 Core Tabs):**
-   - **Band:** Lineup cards, mood meters, traits badges, hire market, gifts/training/rest actions.
+2. **Bottom Tab Navigation (5 tabs; never more, at 375 px):** New features fit inside these tabs as sections, hidden until their level unlocks them.
+   - **Band:** Lineup cards, mood meters, traits badges, hire market, gifts/training/rest actions; crew (level 5).
    - **Studio:** Song catalog, studio selector, 5-stem fader mixer, **Play ≤60s Preview** button, Record Master action.
-   - **Release:** Label pitch cards, Cover Art mini-builder, active Singles/Albums chart tracker.
-   - **Gigs:** Venue map/list showing **Style Match badge** (`Great Fit`, `Risky`, `Style Clash`) and expected payout before booking.
-   - **PR & Fixer:** Media outlet cards (ads, interviews, bribes) + Shady Fixer tab.
+   - **Release:** Label pitch cards, Cover Art mini-builder, active Singles/Albums chart tracker; licensing offers (level 4).
+   - **Live** (was Gigs): Venue list showing **Style Match badge** (`Great Fit`, `Risky`, `Style Clash`) and expected payout before booking; merch (level 2), festivals (level 3), tours (level 5).
+   - **Press** (was PR & Fixer): Interviews, ads and bribes, scandals, the rival band, and the Fixer.
+   - The decision inbox shows as a badge and card stack reachable from every tab.
 3. **End-of-Week Summary Modal:**
    - Crisp newspaper/zine-style card stack showing gig reviews, chart arrows (`▲ +6`), sales revenue, backstage gossip events, and objective progress.
 
@@ -281,11 +305,14 @@ Designed for **one-handed portrait mobile use** (`375px–430px` viewport) with 
 - Implement Band hiring/mood, Song licensing + Studio recording, Label signing + Single release, Gig booking with Round 2/3 `technicalScore` + `styleFitScore` review engine, and Top 40 chart simulation.
 - Wire a clean `AudioPreviewService` interface supporting real royalty-free loop/track playback with skill/pressure Web Audio filtering (no blocking audio R&D).
 
-### Phase 2 — PR, Cover Designer & Dirty Tricks
-- Add Cover Art customizer (layered canvas/SVG presets).
-- Add Media Outlets (ads, interviews, gift/bribe relationship matrix) and Shady Fixer actions with blowback probabilities.
-- Add backstage random event deck driven by member traits and mood.
+### Phase 2 — Campaign Foundations
+- Scenarios drive unlocks, venues, tuning overrides and text (§2.1); split `en.json` into shared and per-level files.
+- Campaign layer: level select, one-after-another unlocking, progress stored apart from saves, debug URL parameter; bump the save schema with a migration.
+- Navigation regroup (§6), the "something new" unlock card, and the decision inbox (§4.8).
+- Design pass (Claude Design) for the regrouped tabs, decision card, level select, unlock card and tour planner.
 
-### Phase 3 — Full 8-Scenario Campaign & Albums
-- Implement Scenarios 2, 4, 5, 6, 7, and 8 (including World Tour logistics, rival label sabotage, and multi-track Album releases).
+### Phase 3 — Levels 2 to 5, one at a time
+- Build each level as its own slice: its new systems, its content, then a balance-bot run and playtest before the next level starts.
+- Order: Talent Show Winners → Siblings → Christmas Number 1 → Final World Tour (§2.2).
+- Cover Art customiser and albums fit where a level needs them (albums by level 5).
 - Polish PWA manifest, service worker offline asset caching, and mobile haptics/audio unlock handling.

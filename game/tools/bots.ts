@@ -563,6 +563,12 @@ export interface RunResult {
   redWeeksBeforeTop20: number;
   /** the money card for week 4: gigs and sales less wages and overheads (null if the run ended sooner) */
   week4Net: number | null;
+  /** g30: the first week a single was in the Top 10 (null if never), and how many singles reached it */
+  firstTop10: number | null;
+  top10s: number;
+  /** g30: merch money: what every order cost, and what its stock earned (both 0 if the bot never ordered) */
+  merchSpent: number;
+  merchEarned: number;
   /** g24: every objective by id: main ones (and the parts of an ALL_OF) as the game judged them, side ones as they stood at the end */
   objectives: Record<string, boolean>;
 }
@@ -579,8 +585,15 @@ export function playRun(bot: BotId, seed: number, difficulty: Difficulty = 'norm
   let firstTop20: number | null = null;
   let weeks = 0, redWeeks = 0, longestRed = 0, run = 0, weeksBeforeTop20 = 0, redWeeksBeforeTop20 = 0;
   let week4Net: number | null = null;
+  let firstTop10: number | null = null;
+  let merchSpent = 0, merchEarned = 0;
   while (!s.outcome) {
+    const lastOrder = s.merch;
     s = botWeek(s, p, e);
+    if (s.merch && s.merch !== lastOrder && s.merch.sold === 0 && s.merch.stock === s.merch.ordered && s.merch.orderedWeek === s.week) {
+      merchEarned += lastOrder?.earned ?? 0;
+      merchSpent += orderCost(rangeById(s.merch.rangeId)!, s.merch.ordered);
+    }
     const week = s.week;
     const before = s;
     const { state, summary } = advanceWeek(s, ctx);
@@ -595,6 +608,7 @@ export function playRun(bot: BotId, seed: number, difficulty: Difficulty = 'norm
     if (red) { redWeeks++; run++; longestRed = Math.max(longestRed, run); } else run = 0;
     if (firstTop20 === null) { weeksBeforeTop20++; if (red) redWeeksBeforeTop20++; }
     if (week === 4) week4Net = net;
+    if (firstTop10 === null && s.releases.some((r) => r.currentChartPos !== null && r.currentChartPos <= 10)) firstTop10 = week;
     if (firstTop20 === null && s.releases.some((r) => r.currentChartPos !== null && r.currentChartPos <= e.tuning.chart.top20)) firstTop20 = week;
   }
   const peaks = s.releases.map((r) => r.peakChartPos).filter((x): x is number => x !== null);
@@ -608,6 +622,10 @@ export function playRun(bot: BotId, seed: number, difficulty: Difficulty = 'norm
     firstTop20,
     singles: s.releases.length,
     weeks, redWeeks, longestRed, weeksBeforeTop20, redWeeksBeforeTop20, week4Net,
+    firstTop10,
+    top10s: peaks.filter((x) => x <= 10).length,
+    merchSpent,
+    merchEarned: merchEarned + (s.merch?.earned ?? 0),
     objectives: Object.fromEntries(Object.entries({ ...s.objectives, ...sideProgress }).map(([id, o]) => [id, o.done])),
   };
 }

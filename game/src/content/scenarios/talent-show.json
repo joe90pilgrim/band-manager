@@ -29,8 +29,10 @@
     { "id": "pudding-basin-arena", "tier": "arena", "capacity": 8000, "demand": 0.8, "baseFee": 6000, "ticketSplit": 0.7, "openness": 0.5, "crowdStyleWeights": { "pop": 0.5, "rock": 0.25, "indie": 0.1, "punk": 0.1, "metal": 0.05 } }
   ],
   "tuningOverrides": {
-    "gigRules": { "merch": { "stock": true } },
-    "week": { "hypeDrainRampFromWeek": 5, "hypeDrainRampPerWeek": 1, "scandalsFromWeek": 2 },
+    "gigRules": { "merch": { "stock": true }, "tiers": { "pub": { "hypeScale": 1.2 } } },
+    "chart": { "labelMarketingPerPoint": 0.2 },
+    "difficulty": { "easy": { "salesUnits": 1.3 }, "hard": { "salesUnits": 0.8 } },
+    "week": { "hypeDrainRampFromWeek": 7, "hypeDrainRampPerWeek": 1, "scandalsFromWeek": 2 },
     "band": { "lockedSulkLines": ["band.event.tsSulk1", "band.event.tsSulk2", "band.event.tsSulk3"] },
     "levelGossip": [
       { "id": "ts-gossip-01", "kind": "ego", "delta": 6, "weight": 1 },

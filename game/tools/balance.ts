@@ -69,6 +69,19 @@ const TARGETS: Record<Difficulty, Partial<Record<BotId, Target>>> = {
   },
 };
 
+/** g30: targets for other levels, by level id. Easy and Hard sit either side of Normal by the same gaps as g18. */
+const LEVEL_TARGETS: Record<string, Record<Difficulty, Partial<Record<BotId, Target>>>> = {
+  'talent-show-winners': {
+    easy: { balanced: { winMin: 0.7, winMax: 0.85 }, idle: { winMin: 0, winMax: 0 } },
+    normal: {
+      balanced: { winMin: 0.55, winMax: 0.7, redBeforeTop20Max: 0.25 },
+      cautious: { winMin: 0.3, winMax: 0.45 },
+      idle: { winMin: 0, winMax: 0 },
+    },
+    hard: { balanced: { winMin: 0.3, winMax: 0.45 }, idle: { winMin: 0, winMax: 0 } },
+  },
+};
+
 // ---- Stats ----
 
 function median(xs: number[]): number | null {
@@ -123,8 +136,24 @@ function summarise(level: Difficulty, bot: BotId, runs: RunResult[]): Summary {
   };
 }
 
-/** The targets are First Steps' (g18); other levels have none yet. */
-const targetFor = (level: Difficulty, bot: BotId): Target | undefined => (FIRST_STEPS ? TARGETS[level][bot] : undefined);
+/** The targets are First Steps' (g18), or the level's own from LEVEL_TARGETS (g30); a level not listed has none. */
+const targetFor = (level: Difficulty, bot: BotId): Target | undefined => (FIRST_STEPS ? TARGETS[level][bot] : LEVEL_TARGETS[LEVEL_ID]?.[level][bot]);
+
+/** g30: how a level feels, beyond the win rate: the first Top 10, how runs end, and whether merch paid. */
+function feelTable(level: Difficulty, all: Record<string, RunResult[]>): string {
+  const head = '| Bot | First Top 10 (median week) | Top 10 by week 6 | Top 10 singles (median) | Losses on time | Losses to bankruptcy | Losses to band split | Ordered merch | Merch profit (median, of those) | Merch in profit |';
+  const line = '|---|---|---|---|---|---|---|---|---|---|';
+  const body = ONLY.map((bot) => {
+    const runs = all[key(level, bot)];
+    const n = runs.length;
+    const lost = runs.filter((r) => !r.won);
+    const share = (xs: RunResult[], f: (r: RunResult) => boolean): string => (xs.length === 0 ? '–' : pct(xs.filter(f).length / xs.length));
+    const firsts = runs.map((r) => r.firstTop10).filter((x): x is number => x !== null);
+    const merch = runs.filter((r) => r.merchSpent > 0);
+    return `| ${bot} | ${num(median(firsts))} | ${pct(runs.filter((r) => r.firstTop10 !== null && r.firstTop10 <= 6).length / n)} | ${num(median(runs.map((r) => r.top10s)))} | ${share(lost, (r) => r.cause === 'timeout')} | ${share(lost, (r) => r.cause === 'bankrupt')} | ${share(lost, (r) => r.cause === 'bandCollapse')} | ${pct(merch.length / n)} | ${cash(median(merch.map((r) => r.merchEarned - r.merchSpent)))} | ${share(merch, (r) => r.merchEarned > r.merchSpent)} |`;
+  });
+  return [head, line, ...body].join('\n');
+}
 
 function verdict(s: Summary): { ok: boolean; why: string } | null {
   const t = targetFor(s.level, s.bot);
@@ -263,6 +292,37 @@ const NOTES: string[] = [
   'Rule worth a look (still standing from g11): a venue\'s flat fee is paid however few people come, and the lead song at every gig is always the best recording, which the player can\'t pick.',
 ];
 
+/** g30: the level's balancing notes, written by hand after the sweep. */
+const LEVEL_NOTES: Record<string, string> = {
+  'talent-show-winners': `## Changes to talent-show.json (g30)
+
+Only the level's own numbers moved; tuning.json and First Steps are untouched.
+
+| Number | Before | After |
+|---|---|---|
+| chart.labelMarketingPerPoint (copies per label marketing point) | 0.04 (shared) | 0.2 |
+| week.hypeDrainRampFromWeek (fame starts draining) | 5 | 7 |
+| gigRules.tiers.pub.hypeScale (how much a pub night moves hype) | 0.7 (shared) | 1.2 |
+| difficulty.easy.salesUnits | 1.5 (shared) | 1.3 |
+| difficulty.hard.salesUnits | 0.6 (shared) | 0.8 |
+
+Starting cash ($8,000), starting hype (70), length (16 weeks) and the roster are unchanged.
+
+## Notes
+
+- Before this pass (300 seeds, Normal): Balanced won 36.7%, Cautious 21.7%, Reckless 88.3%, Idle 0%. Nobody went broke; every loss was the fame running out.
+- The start of the fame drain is the big lever: moving it from week 5 to 7 took Balanced from about 50% to 66%. Chart numbers move Balanced and Cautious together.
+- A bigger pub hype swing is what separates them: Cautious plays only pubs, so a poor pub night now costs it more. Balanced moves on to clubs.
+- Reckless sits far above its 25–45% target on every difficulty. Joe accepted this (g30): its edge is the Pro studio's producer bonus and the major label, and a level can't change studio numbers. It stays a rule worth a look.
+- Merch: Balanced (T-shirts) makes a profit in over 95% of the runs that order. Reckless, which orders the dearest range (box sets), loses money in nearly every run. No bot orders after week 10 (they stop with under five weeks left), so "orders big after week 10" isn't measured directly.
+- "In the red before first Top 20" stands in for "before the first hit".
+
+## Decision needed from Joe
+
+Play Talent Show on Normal and say whether it feels like a race against the fame running out.
+`,
+};
+
 // ---- Run ----
 //
 // A game takes about a fifth of a second, so the seeds are shared out between worker processes, one per
@@ -319,7 +379,7 @@ const results: Summary[] = LEVELS.flatMap((level) => ONLY.map((bot) => summarise
 
 const { changes, error } = tuningChanges();
 const allMet = results.every((s) => verdict(s)?.ok ?? true);
-const sections = LEVELS.map((level) => `### ${LEVEL_NAME[level]}\n\n${table(results.filter((s) => s.level === level))}\n\nEach objective: the share of runs that met it.\n\n${objectiveTable(level, all)}`).join('\n\n');
+const sections = LEVELS.map((level) => `### ${LEVEL_NAME[level]}\n\n${table(results.filter((s) => s.level === level))}\n\nEach objective: the share of runs that met it.\n\n${objectiveTable(level, all)}${FIRST_STEPS ? '' : `\n\nHow the level feels (g30).\n\n${feelTable(level, all)}`}`).join('\n\n');
 
 console.log(sections);
 console.log(`\n${LEVEL_ID}: ${ONLY.length} bots x ${LEVELS.length} levels x ${SEEDS} seeds in ${total.toFixed(1)} s. Targets ${allMet ? 'all met' : 'NOT all met'}. ${changes.length} tuning changes.`);
@@ -337,7 +397,7 @@ ${NOTES.length > 0 ? `\n## Notes\n\n${NOTES.map((n) => `- ${n}`).join('\n')}\n` 
 ## Decision needed from Joe
 
 Play Easy and Normal, and say whether Normal now feels right. The bots only show the game can be won; they can't tell us whether it feels fair.
-` : `## Targets
+` : LEVEL_TARGETS[LEVEL_ID] ? (LEVEL_NOTES[LEVEL_ID] ?? '') : `## Targets
 
 This level has no targets yet, so every "Met?" is a dash. Set them in the level's balancing ticket.
 `;

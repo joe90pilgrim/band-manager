@@ -1,0 +1,31 @@
+/* Level select (g20), built to design/g21/png/05-level-select.png. Values come only from theme.css. */
+.ls-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.ls-head .stamp { font-size: var(--fs-stamp-xl); line-height: 1; margin: 0; }
+.ls-debug-stamp {
+  flex: none; padding: var(--space-1) var(--space-3); background: var(--ink); color: var(--tape);
+  font-family: var(--font-display); font-weight: 800; font-size: var(--fs-tape); line-height: 1.2;
+  letter-spacing: 0.08em; text-transform: uppercase; transform: rotate(2deg);
+}
+.ls-intro { margin: 0; }
+.ls-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.ls-row { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4); }
+.ls-open { background: var(--card); border: var(--border); box-shadow: var(--shadow-card); }
+.ls-locked { background: var(--paper-dark); border: 3px dashed var(--ink-soft); color: var(--ink-soft); }
+.ls-num {
+  flex: none; display: flex; align-items: center; justify-content: center; width: var(--tap); height: var(--tap);
+  border: var(--border); font-family: var(--font-display); font-weight: 800; font-size: var(--fs-stamp); line-height: 1;
+}
+.ls-locked .ls-num { border-color: var(--ink-soft); }
+.ls-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.ls-title { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-section); line-height: 1; text-transform: uppercase; }
+.ls-note, .ls-pitch, .ls-result { margin: 0; font-size: var(--fs-body); line-height: 1.45; }
+.ls-note { display: flex; align-items: center; gap: var(--space-2); }
+.ls-lock { flex: none; width: var(--space-4); height: var(--space-4); }
+.ls-won {
+  display: inline-block; margin-right: var(--space-2); padding: var(--space-1) var(--space-3); background: var(--tape); color: var(--tape-ink);
+  font-family: var(--font-display); font-weight: 700; font-size: var(--fs-tape); line-height: 1.2; letter-spacing: 0.04em;
+  text-transform: uppercase; transform: rotate(-2deg);
+}
+.ls-actions { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.ls-new { font-size: var(--fs-label); line-height: 1.3; letter-spacing: 0.08em; text-transform: uppercase; }
+.ls-debug-line { margin: 0; font-size: var(--fs-label); line-height: 1.3; letter-spacing: 0.08em; text-transform: uppercase; }

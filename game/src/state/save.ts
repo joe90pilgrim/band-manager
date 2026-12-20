@@ -132,6 +132,8 @@ export const MIGRATIONS: Record<number, (old: any) => any> = {
       actionsLeft: old.actionsLeft ?? zeroActions,
     };
   },
+  // v1 to v2 (g20): levels. Every older save was made on the only level there was, First Steps.
+  1: (old) => ({ ...old, saveSchema: 2, scenarioId: 'first-steps' }),
 };
 
 export function migrate(state: any, fromSchema: number): GameState {

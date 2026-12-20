@@ -12,7 +12,7 @@ export type GenreStyle = StyleId;
 export type BandRole = Role;
 
 /** Bumped whenever the saved shape changes. Add a migration in save.ts at the same time. */
-export const SAVE_SCHEMA = 1;
+export const SAVE_SCHEMA = 2;
 
 export interface BandMember {
   id: string;

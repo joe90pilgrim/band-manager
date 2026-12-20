@@ -2315,8 +2315,60 @@
       "noSave": "Nothing to continue yet.",
       "menu": "Menu"
     },
+    "levelSelect": {
+      "title": "Pick a level",
+      "intro": "Five jobs, each worse than the last. Win one to unlock the next.",
+      "debugStamp": "Debug",
+      "debugLine": "Debug: every level with files is playable. Wins here aren't saved.",
+      "won": "Won",
+      "best": "Best: {weeks} weeks",
+      "peaked": "peaked at #{peak}",
+      "play": "Play",
+      "playAgain": "Play again",
+      "playLabel": "Play {title}",
+      "playAgainLabel": "Play {title} again",
+      "new": "New: {systems}",
+      "locked": "Win {previous} to unlock",
+      "comingSoon": "Coming soon",
+      "back": "Back",
+      "levels": [
+        {
+          "id": "first-steps",
+          "pitch": "A leaky pub, a landlord with a pension and a band that owes him money. Get a single into the Top 20.",
+          "new": []
+        },
+        {
+          "id": "talent-show-winners",
+          "title": "Talent Show Winners",
+          "pitch": "Loads of hype, almost no talent. Get two Top 10 hits before the nation forgets them.",
+          "new": [
+            "Press",
+            "Merch"
+          ]
+        },
+        {
+          "id": "level-3",
+          "title": "[Level 3 title]",
+          "pitch": "",
+          "new": []
+        },
+        {
+          "id": "level-4",
+          "title": "[Level 4 title]",
+          "pitch": "",
+          "new": []
+        },
+        {
+          "id": "level-5",
+          "title": "[Level 5 title]",
+          "pitch": "",
+          "new": []
+        }
+      ]
+    },
     "newGame": {
       "title": "Start a new band",
+      "level": "Level: {title}",
       "nameLabel": "Band name",
       "shuffle": "Shuffle",
       "difficultyHeading": "How hard should it be?",

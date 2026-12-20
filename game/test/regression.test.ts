@@ -23,7 +23,8 @@ function run(difficulty: Difficulty): { weeks: number; hash: number } {
   let s: GameState = startingGame(12345, { name: 'The Fixed Seeds', difficulty });
   let weeks = 0;
   while (!s.outcome && weeks < 24) { s = advanceWeek(s, ctxFor(s)).state; weeks++; }
-  return { weeks, hash: hash(JSON.stringify(s)) };
+  // g20 raised the save schema from 1 to 2; that is bookkeeping, not play, so the hash is taken as schema 1.
+  return { weeks, hash: hash(JSON.stringify({ ...s, saveSchema: 1 })) };
 }
 
 describe('First Steps, fixed seed, no player choices', () => {

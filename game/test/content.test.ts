@@ -9,11 +9,17 @@ import scenario from '../src/content/scenarios/first-steps.json';
 import scenarioText from '../src/content/scenarios/first-steps.en.json';
 import talent from '../src/content/scenarios/talent-show.json';
 import talentText from '../src/content/scenarios/talent-show.en.json';
+import siblings from '../src/content/scenarios/siblings.json';
+import siblingsText from '../src/content/scenarios/siblings.en.json';
 import { SCENARIOS, scenarioById } from '../src/content/scenarios';
 import { validateEn, validateTuning, validateScenario, validateScenarioText, FLAGS, SCORE_BANDS } from '../src/content/schema';
 import { startingGame } from '../src/screens/Band';
 import { bioText, quoteText } from '../src/components/MemberCard';
-import { levelGossipText } from '../src/components/objectives';
+import { levelGossipText, textAt } from '../src/components/objectives';
+import { validateDecisionText } from '../src/content/schema';
+import { deckForScenario, allEvents, eventKind } from '../src/sim/eventsDeck';
+import { advanceWeek } from '../src/sim/advanceWeek';
+import { ctxFor } from './helpers/ctx';
 import { rulesFor } from '../src/sim/difficulty';
 import { BAND_RULES, ROLES, allTraitIds } from '../src/sim/band';
 
@@ -44,7 +50,7 @@ describe('validators', () => {
   it('accept the scenario', () => expect(validateScenario(scenario)).toEqual([]));
   it('accept the level text file', () => expect(validateScenarioText(scenarioText)).toEqual([]));
   it('lists the levels in order and finds them by id', () => {
-    expect(SCENARIOS.map((s) => s.id)).toEqual(['first-steps', 'talent-show-winners']);
+    expect(SCENARIOS.map((s) => s.id)).toEqual(['first-steps', 'talent-show-winners', 'level-3']);
     expect(scenarioById('first-steps')).toBe(SCENARIOS[0]);
     expect(scenarioById('nope')).toBeUndefined();
   });
@@ -142,6 +148,78 @@ describe('scenario 2: Talent Show', () => {
   });
   it('keeps the banned words out', () => {
     const text = strings(talentText).join('\n').toLowerCase();
+    for (const w of BANNED) expect(text.includes(w), w).toBe(false);
+  });
+});
+
+describe('scenario 3: Siblings', () => {
+  it('is valid and has the agreed setup', () => {
+    expect(validateScenario(siblings)).toEqual([]);
+    expect(validateScenarioText(siblingsText)).toEqual([]);
+    expect(scenarioById('level-3')).toBe(SCENARIOS[2]);
+    expect(siblings.turnLimitWeeks).toBe(20);
+    expect(siblings.startingRoster.size).toBe(5);
+    expect(siblings.unlockedSystems).toEqual(expect.arrayContaining([...talent.unlockedSystems, 'events']));
+    expect(siblings.objectives).toEqual([{ id: 'proper-act', kind: 'ALL_OF', objectives: [
+      { id: 'top-ten-single', kind: 'CHART_PEAK', target: 10 }, { id: 'both-siblings', kind: 'BAND_INTACT', memberIds: ['start-0', 'start-1'] },
+    ] }]);
+  });
+  it('points only at text keys that exist', () => {
+    const keys = [siblings.titleKey, siblings.patronKey, siblings.briefingKey, siblings.winKey, ...Object.values(siblings.loseKeys), ...siblings.startingRoster.fixedMembers.map((f) => f.nameKey)];
+    for (const k of keys) expect(typeof lookup(siblingsText, k), k).toBe('string');
+  });
+  it('has a word for every own venue, and every other venue exists in tuning.json', () => {
+    const own = siblings.venues.filter((v) => typeof v !== 'string') as { id: string }[];
+    for (const v of own) expect(siblingsText.venues.some((w) => w.id === v.id), v.id).toBe(true);
+    for (const v of siblings.venues) if (typeof v === 'string') expect(tuning.venues.some((t) => t.id === v), v).toBe(true);
+    const rules = rulesFor('level-3', 'normal');
+    expect(rules.gigs.venues.length).toBe(6);
+    for (const v of rules.gigs.venues) expect(v.blurb.length, v.id).toBeGreaterThan(0);
+  });
+  it('has 10 to 12 gossip lines, all matched to the tuning rows, and short member lines', () => {
+    expect(siblingsText.gossip.length).toBeGreaterThanOrEqual(10);
+    expect(siblingsText.gossip.length).toBeLessThanOrEqual(12);
+    const ids = (siblings.tuningOverrides as { levelGossip: { id: string }[] }).levelGossip.map((g) => g.id);
+    expect(siblingsText.gossip.map((g) => g.id)).toEqual(ids);
+    for (const g of siblingsText.gossip) expect(g.text).toContain('{name}');
+    for (const b of siblingsText.members.bios) expect(b.text.length, b.id).toBeLessThanOrEqual(110);
+    for (const q of siblingsText.members.quotes) for (const v of [q.happy, q.neutral, q.fedUp]) expect(v.length, q.id).toBeLessThanOrEqual(70);
+  });
+  it('has four level-only events, each with words for every choice', () => {
+    const deck = deckForScenario(scenarioById('level-3'))!;
+    expect(deck.extra.length).toBe(4);
+    const mine = allEvents(deck).filter((e) => deck.extra.some((x) => x.id === e.id));
+    expect(mine.length).toBe(4);
+    const templates = Object.fromEntries(mine.map((e) => [eventKind(e.id), { choices: e.choices }]));
+    expect(validateDecisionText((siblingsText as unknown as { decisions: { kinds: unknown } }).decisions.kinds, templates)).toEqual([]);
+    for (const e of mine) expect(e.choices.some((c) => c.id === e.default), e.id).toBe(true);
+  });
+  it('starts with the two siblings as listed, and the rest rolled', () => {
+    const g = startingGame(7, { levelId: 'level-3' });
+    expect(g.band.hype).toBe(25);
+    expect(g.cash).toBe(6000);
+    expect(g.band.members.length).toBe(5);
+    const [kit, tamsin] = g.band.members;
+    expect([kit.id, kit.role, kit.name, kit.skill]).toEqual(['start-0', 'vocals', 'Kit Vale', 58]);
+    expect([tamsin.id, tamsin.role, tamsin.name, tamsin.skill]).toEqual(['start-1', 'guitar', 'Tamsin Vale', 60]);
+    expect(kit.traits).toEqual(['betterLive', 'unpredictable', 'party_animal']);
+    expect(tamsin.traits).toEqual(['betterStudio', 'purist', 'perfectionist']);
+    expect(tamsin.locked).toBeUndefined();
+    expect(bioText(tamsin)).toContain('Writes every song');
+    expect(textAt('decisions.kinds.event_sibJumper.headline')).toContain('{name}');
+    for (const m of g.band.members.slice(2)) { expect(m.skill).toBeGreaterThanOrEqual(40); expect(m.skill).toBeLessThanOrEqual(60); }
+  });
+  it('can be played to the end from a fixed seed, and runs the events deck', () => {
+    for (const seed of [12345, 777]) {
+      let s = startingGame(seed, { name: 'X', levelId: 'level-3' });
+      let w = 0;
+      while (!s.outcome && w < 30) { s = advanceWeek(s, ctxFor(s)).state; w++; }
+      expect(s.outcome, String(seed)).toBeTruthy();
+      expect(w).toBeLessThanOrEqual(20);
+    }
+  });
+  it('keeps the banned words out', () => {
+    const text = strings(siblingsText).join('\n').toLowerCase();
     for (const w of BANNED) expect(text.includes(w), w).toBe(false);
   });
 });

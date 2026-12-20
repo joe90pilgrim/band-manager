@@ -23,7 +23,11 @@ export interface ScenarioDefinition {
   loseKeys: { bankrupt: string; timeout: string; bandCollapse: string };
   startingCash: number;
   turnLimitWeeks: number;
-  startingRoster: { size: number; roles: string[]; skillRange: [number, number]; lockedMembers: string[] };
+  startingRoster: {
+    size: number; roles: string[]; skillRange: [number, number]; lockedMembers: string[];
+    /** g33: starting members whose name, traits and skill the level fixes (the rest are generated as usual) */
+    fixedMembers?: { id: string; nameKey: string; traits: string[]; skill: number; bio?: string; quirk?: string; quote?: string }[];
+  };
   unlockedSystems: string[];
   /** Venues this level uses: an id from tuning.json, or a full venue of its own (words in the level's text file). */
   venues: (string | Record<string, unknown>)[];
@@ -163,6 +167,12 @@ export function validateScenario(x: unknown): Problems {
       if ((r.skillRange[0] as number) > (r.skillRange[1] as number)) p.push('startingRoster.skillRange: low is above high');
     }
     if (!Array.isArray(r.lockedMembers)) p.push('startingRoster.lockedMembers: expected a list');
+    if (r.fixedMembers !== undefined && arr(p, 'startingRoster.fixedMembers', r.fixedMembers, 0)) r.fixedMembers.forEach((m, i) => {
+      const w = `startingRoster.fixedMembers[${i}]`;
+      if (!isObj(m)) return void p.push(`${w}: not an object`);
+      str(p, `${w}.id`, m.id); str(p, `${w}.nameKey`, m.nameKey); strList(p, `${w}.traits`, m.traits, 0); num(p, `${w}.skill`, m.skill, 0, 100);
+      if (isStr(m.id) && !/^start-\d+$/.test(m.id)) p.push(`${w}.id: expected start-0, start-1 and so on`);
+    });
   } else p.push('startingRoster: missing');
   strList(p, 'unlockedSystems', x.unlockedSystems);
   num(p, 'startingHype', x.startingHype, 0, 100);

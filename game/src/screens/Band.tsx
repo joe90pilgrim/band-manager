@@ -7,7 +7,7 @@
 import { useState } from 'preact/hooks';
 import en from '../content/en.json';
 import tuning from '../content/tuning.json';
-import { scenarioById, FIRST_SCENARIO } from '../content/scenarios';
+import { scenarioById, scenarioTextById, FIRST_SCENARIO } from '../content/scenarios';
 import { Sheet } from '../components/Sheet';
 import { MemberCard, Meter, bioText, fmt, money, quirkText } from '../components/MemberCard';
 import { createStore, newGame, type Store } from '../state/store';
@@ -50,7 +50,13 @@ export function startingGame(seed: number = DEV_SEED, options: { name?: string; 
   const base = newGame({
     seed, scenarioId: scenario.id, bandName, style: 'rock', cash: startingCashFor(tuning, difficulty, scenario.startingCash), actionsPerHub: 0,
   });
-  const roster = { roles: scenario.startingRoster.roles, skillRange: scenario.startingRoster.skillRange as [number, number], lockedMembers: scenario.startingRoster.lockedMembers };
+  const levelText = scenarioTextById(scenario.id) ?? {};
+  const word = (key: string): string => key.split('.').reduce<unknown>((o, k) => (o && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined), levelText) as string;
+  const fixedMembers = scenario.startingRoster.fixedMembers?.map((f) => ({ id: f.id, name: word(f.nameKey), traits: f.traits, skill: f.skill, bio: f.bio, quirk: f.quirk, quote: f.quote }));
+  const roster = {
+    roles: scenario.startingRoster.roles, skillRange: scenario.startingRoster.skillRange as [number, number], lockedMembers: scenario.startingRoster.lockedMembers,
+    ...(fixedMembers ? { fixedMembers } : {}),
+  };
   const seeded = startBand({ ...base, actionsLeft: { ...tuning.week.actionsPerHub } }, roster, rulesFor(scenario.id, difficulty).band);
   const started = scenario.startingHype > 0 ? { ...seeded, band: { ...seeded.band, hype: scenario.startingHype } } : seeded;
   // Normal is stored as "no difficulty" so a Normal game is byte-for-byte the game it always was.

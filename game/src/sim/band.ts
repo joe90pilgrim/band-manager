@@ -308,15 +308,31 @@ export function generateHirePool(s: GameState, rules: BandRules, week: number = 
 /** Fills the starting band and the first hire pool for a new game. */
 export function startBand(
   s: GameState,
-  a: { roles: readonly string[]; skillRange: [number, number]; /** g27: ids of starting members who can't be fired */ lockedMembers?: readonly string[] },
+  a: { roles: readonly string[]; skillRange: [number, number]; /** g27: ids of starting members who can't be fired */ lockedMembers?: readonly string[];
+    /** g33: members a level fixes by id: their name, traits and skill replace the rolled ones. Everyone else is rolled as before. */
+    fixedMembers?: readonly { id: string; name: string; traits: readonly string[]; skill: number; bio?: string; quirk?: string; quote?: string }[] },
   rules: BandRules,
 ): GameState {
   const taken = new Set<string>();
-  const members = a.roles.map((role, i) =>
-    makeCandidate(gameStream(s.seed, s.week, 'start-band', i), `start-${i}`, rules, {
+  const fixed = a.fixedMembers ?? [];
+  const members = a.roles.map((role, i) => {
+    const id = `start-${i}`;
+    // Every member is rolled first, so the streams and the other members come out exactly as they did before.
+    const rolled = makeCandidate(gameStream(s.seed, s.week, 'start-band', i), id, rules, {
       role: role as BandRole, bandStyle: s.band.style, forceStyle: true, skillRange: a.skillRange, taken,
-      personality: gameStream(s.seed, s.week, 'personality', `start-${i}`),
-    }));
+      personality: gameStream(s.seed, s.week, 'personality', id),
+    });
+    const f = fixed.find((x) => x.id === id);
+    if (!f) return rolled;
+    taken.add(f.name);
+    const traits = [...f.traits];
+    return {
+      ...rolled, name: f.name, skill: f.skill, traits, weeklyWage: wageFor(f.skill, rolled.ego, rules.wages),
+      ...(rules.personality ? pickPersonality(gameStream(s.seed, s.week, 'personality', id), traits, role, rules.personality) : {}),
+      // a level can name the exact lines (ids from its text file) so the two leads always say their own words
+      ...(f.bio ? { bio: f.bio } : {}), ...(f.quirk ? { quirk: f.quirk } : {}), ...(f.quote ? { quote: f.quote } : {}),
+    };
+  });
   const locked = a.lockedMembers ?? [];
   const withBand = withMembers(s, locked.length === 0 ? members : members.map((m) => (locked.includes(m.id) ? { ...m, locked: true } : m)), rules);
   return { ...withBand, market: { ...withBand.market, hirePool: generateHirePool(withBand, rules) } };

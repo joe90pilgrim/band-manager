@@ -10,18 +10,80 @@ import type { GameOutcome, GameState, ObjectiveProgress } from '../../state/type
 import type { ObjectiveDef, WeekStep } from '../advanceWeek';
 import type { ObjectiveEvent } from '../events';
 
-/** Where the run stands on one objective. CHART_PEAK progress is the best position reached, 0 for none. */
-function measure(state: GameState, o: ObjectiveDef): ObjectiveProgress {
+/** Releases that peaked at position `target` or better. Each release counts once. */
+const hitCount = (state: GameState, target: number): number =>
+  state.releases.filter((r) => r.peakChartPos !== null && r.peakChartPos <= target).length;
+
+/** The target number an objective is measured against, for events and progress lines. */
+export function objectiveTarget(o: ObjectiveDef, locked: readonly string[] = []): number {
+  switch (o.kind) {
+    case 'CHART_HITS': return o.count;
+    case 'CHART_NUMBER_ONE_BY_WEEK': return 1;
+    case 'BAND_INTACT': return (o.memberIds ?? locked).length;
+    case 'ALL_OF': return o.objectives.length;
+    default: return o.target;
+  }
+}
+
+/** The week after which an objective can no longer be won, or null. A number-one week is its own deadline. */
+function deadline(o: ObjectiveDef): number | null {
+  const w = o.kind === 'CHART_NUMBER_ONE_BY_WEEK' ? o.week : null;
+  return w === null ? (o.byWeek ?? null) : Math.min(w, o.byWeek ?? w);
+}
+
+/** True once an objective's week has been resolved without it being done. A done objective is never missed. */
+export function isMissed(o: ObjectiveDef, done: (id: string) => boolean, week: number): boolean {
+  if (done(o.id)) return false;
+  const d = deadline(o);
+  if (d !== null && week >= d) return true;
+  return o.kind === 'ALL_OF' && o.objectives.some((c) => isMissed(c, done, week));
+}
+
+interface MeasureEnv { state: GameState; week: number; turnLimit: number; locked: readonly string[]; stored: Record<string, ObjectiveProgress>; out: Record<string, ObjectiveProgress> }
+
+/**
+ * Where the run stands on one objective. CHART_PEAK progress is the best position reached, 0 for none.
+ * Done is sticky (once met, stays met), except BAND_INTACT, which is judged live because it is about the end.
+ * Children of ALL_OF are written to env.out under their own ids.
+ */
+function measure(env: MeasureEnv, o: ObjectiveDef, inAll = false): ObjectiveProgress {
+  const { state } = env;
+  const sticky = (p: ObjectiveProgress): ObjectiveProgress => ({ progress: p.progress, done: p.done || env.stored[o.id]?.done === true });
   switch (o.kind) {
     case 'CASH_TARGET':
-      return { progress: state.cash, done: state.cash >= o.target };
+      return sticky({ progress: state.cash, done: state.cash >= o.target });
     case 'SALES_TARGET': {
       const best = state.releases.reduce((m, r) => Math.max(m, r.totalSales), 0);
-      return { progress: best, done: best >= o.target };
+      return sticky({ progress: best, done: best >= o.target });
     }
     case 'CHART_PEAK': {
       const best = state.releases.reduce((m, r) => (r.peakChartPos !== null && (m === 0 || r.peakChartPos < m) ? r.peakChartPos : m), 0);
-      return { progress: best, done: best > 0 && best <= o.target };
+      return sticky({ progress: best, done: best > 0 && best <= o.target });
+    }
+    case 'CHART_HITS': {
+      const n = hitCount(state, o.target);
+      return sticky({ progress: n, done: n >= o.count });
+    }
+    case 'CHART_NUMBER_ONE_BY_WEEK': {
+      const top = env.week === o.week && state.releases.some((r) => r.currentChartPos === 1);
+      return sticky({ progress: top ? 1 : 0, done: top });
+    }
+    case 'BAND_INTACT': {
+      const ids = o.memberIds ?? env.locked;
+      const here = ids.filter((id) => state.band.members.some((m) => m.id === id)).length;
+      // On its own it is judged when the level ends; inside ALL_OF it is judged at the moment the others are done.
+      const atEnd = inAll || env.week >= env.turnLimit;
+      return { progress: here, done: atEnd && here === ids.length };
+    }
+    case 'ALL_OF': {
+      let all = true;
+      let n = 0;
+      for (const c of o.objectives) {
+        const r = measure(env, c, true);
+        env.out[c.id] = r;
+        if (r.done) n++; else all = false;
+      }
+      return sticky({ progress: n, done: all });
     }
   }
 }
@@ -29,26 +91,31 @@ function measure(state: GameState, o: ObjectiveDef): ObjectiveProgress {
 export const checkObjectives: WeekStep = (state, ctx) => {
   const { tuning, scenario } = ctx;
   const week = ctx.start.week;
+  const locked = scenario.lockedMemberIds ?? [];
 
   const objectives: Record<string, ObjectiveProgress> = { ...state.objectives };
   const events: ObjectiveEvent[] = [];
   for (const o of scenario.objectives) {
-    const now = measure(state, o);
-    const done = now.done || objectives[o.id]?.done === true;   // once met, stays met
-    objectives[o.id] = { progress: now.progress, done };
-    events.push({ type: 'objective', objectiveId: o.id, progress: now.progress, target: o.target, done });
+    const env: MeasureEnv = { state, week, turnLimit: scenario.turnLimitWeeks, locked, stored: state.objectives, out: {} };
+    const now = measure(env, o);
+    Object.assign(objectives, env.out);
+    objectives[o.id] = now;
+    events.push({ type: 'objective', objectiveId: o.id, progress: now.progress, target: objectiveTarget(o, locked), done: now.done });
   }
 
   const size = state.band.members.length;
   const formed = (state.bandCheck?.formed ?? false) || size >= tuning.minBandMembers;
   const weeksShort = formed && size < tuning.minBandMembers ? (state.bandCheck?.weeksShort ?? 0) + 1 : 0;
 
+  const isDone = (id: string) => objectives[id]?.done === true;
   const won = scenario.objectives.find((o) => objectives[o.id].done);
+  // every route to a win has run out of time: the level is lost on time, even before the last week
+  const noRoute = scenario.objectives.length > 0 && scenario.objectives.every((o) => isMissed(o, isDone, week));
   let outcome: GameOutcome | null = null;
   if (won) outcome = { result: 'won', cause: 'objective', week, objectiveId: won.id };
   else if (state.cash < 0) outcome = { result: 'lost', cause: 'bankrupt', week };
   else if (weeksShort >= tuning.bandCollapseWeeks) outcome = { result: 'lost', cause: 'bandCollapse', week };
-  else if (week >= scenario.turnLimitWeeks) outcome = { result: 'lost', cause: 'timeout', week };
+  else if (week >= scenario.turnLimitWeeks || noRoute) outcome = { result: 'lost', cause: 'timeout', week };
 
   return {
     state: { ...state, objectives, bandCheck: { formed, weeksShort }, ...(outcome ? { outcome } : {}) },

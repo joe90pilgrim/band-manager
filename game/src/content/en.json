@@ -2459,7 +2459,24 @@
       "label": {
         "CHART_PEAK": "Get a single into the Top {target}",
         "SALES_TARGET": "Sell {target} copies of one single",
-        "CASH_TARGET": "End a week with {target} in the bank"
+        "CASH_TARGET": "End a week with {target} in the bank",
+        "CHART_HITS": "{count} different singles in the Top {target}",
+        "CHART_NUMBER_ONE_BY_WEEK": "Be number 1 in week {week}",
+        "BAND_INTACT": "Keep the band together",
+        "ALL_OF": "All of these"
+      },
+      "joiner": " and ",
+      "line": {
+        "short": "{n} of {of}",
+        "doneShort": "Done",
+        "missedShort": "Missed",
+        "missed": "Missed it",
+        "hitOne": "{n} of {of} hit",
+        "hits": "{n} of {of} hits",
+        "numberOne": "Week {week}: not there yet",
+        "numberOneDone": "Week {week}: number 1!",
+        "intact": "{n} of {of} still in the band",
+        "allOf": "{n} of {of} done"
       },
       "byId": {
         "stay-solvent": "Don't go bust"

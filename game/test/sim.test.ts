@@ -4,8 +4,12 @@ import { newGame, addMember } from '../src/state/store';
 import type { BandMember, GameState, Release } from '../src/state/types';
 import {
   advanceWeek, runSteps, STEP_ORDER, WEEK_STEPS,
-  type WeekContext, type WeekStep,
+  type ObjectiveDef, type WeekContext, type WeekStep,
 } from '../src/sim/advanceWeek';
+import { objectiveLines, type ObjectiveShape } from '../src/components/objectives';
+import { checkObjectives } from '../src/sim/steps/checkObjectives';
+import { validateScenario } from '../src/content/schema';
+import firstSteps from '../src/content/scenarios/first-steps.json';
 
 // Test numbers only. The real ones come from content/tuning.json and the scenario (g04, tuned in g11).
 const CTX: WeekContext = {
@@ -205,5 +209,151 @@ describe('speed', () => {
     expect(s.outcome).toMatchObject({ cause: 'timeout', week: 52 });
     console.log(`52 weeks resolved in ${ms.toFixed(2)} ms`);
     expect(ms).toBeLessThan(50);
+  });
+});
+
+// ---- g23: new objective types ----
+
+const withObjectives = (objectives: ObjectiveDef[], extra: Partial<WeekContext['scenario']> = {}): WeekContext => ({
+  ...CTX, scenario: { turnLimitWeeks: 24, objectives, ...extra },
+});
+const at = (week: number, s: GameState): GameState => ({ ...s, week });
+const rel = (id: string, peak: number | null, current: number | null = peak): Release => ({ ...release(id, peak), currentChartPos: current });
+
+describe('CHART_HITS', () => {
+  const ctx = withObjectives([{ id: 'two', kind: 'CHART_HITS', count: 2, target: 10, byWeek: 6 }]);
+  it('is done when enough different releases peaked high enough', () => {
+    const { state } = advanceWeek(at(4, { ...game(), releases: [rel('a', 8), rel('b', 10)] }), ctx);
+    expect(state.outcome).toMatchObject({ result: 'won', objectiveId: 'two' });
+  });
+  it('is not done with too few, or with hits that missed the target', () => {
+    const { state, summary } = advanceWeek(at(4, { ...game(), releases: [rel('a', 8), rel('b', 11)] }), ctx);
+    expect(state.outcome).toBeUndefined();
+    expect(summary.events).toContainEqual({ type: 'objective', objectiveId: 'two', progress: 1, target: 2, done: false });
+  });
+  it('loses on time when its week passes, even before the last week', () => {
+    const { state } = advanceWeek(at(6, { ...game(), releases: [rel('a', 8)] }), ctx);
+    expect(state.outcome).toEqual({ result: 'lost', cause: 'timeout', week: 6 });
+  });
+  it('a hit on its last week still counts', () => {
+    expect(advanceWeek(at(6, { ...game(), releases: [rel('a', 8), rel('b', 1)] }), ctx).state.outcome).toMatchObject({ result: 'won' });
+  });
+});
+
+// the full week re-works the chart from sales, so these test the objectives step on its own
+const checkOnly = (s: GameState, c: WeekContext) => runSteps(s, c, [{ run: checkObjectives }]);
+
+describe('CHART_NUMBER_ONE_BY_WEEK', () => {
+  const ctx = withObjectives([{ id: 'xmas', kind: 'CHART_NUMBER_ONE_BY_WEEK', week: 12 }]);
+  it('is done when a release is number 1 in that week', () => {
+    expect(checkOnly(at(12, { ...game(), releases: [rel('a', 1)] }), ctx).state.outcome).toMatchObject({ result: 'won', objectiveId: 'xmas' });
+  });
+  it('is not done in another week, or when it is number 2 that week', () => {
+    expect(checkOnly(at(11, { ...game(), releases: [rel('a', 1)] }), ctx).state.outcome).toBeUndefined();
+    expect(checkOnly(at(12, { ...game(), releases: [rel('a', 1, 2)] }), ctx).state.outcome).toMatchObject({ cause: 'timeout', week: 12 });
+  });
+  it('is lost once its week passes with no number 1', () => {
+    const s = checkOnly(at(12, { ...game(), releases: [rel('a', 3)] }), ctx).state;
+    expect(s.outcome).toEqual({ result: 'lost', cause: 'timeout', week: 12 });
+  });
+  it('only that week counts: number 1 earlier does not win', () => {
+    expect(checkOnly(at(5, { ...game(), releases: [rel('a', 1)] }), ctx).state.outcome).toBeUndefined();
+  });
+});
+
+describe('BAND_INTACT', () => {
+  const ctx = withObjectives([{ id: 'together', kind: 'BAND_INTACT', memberIds: ['m0', 'm1'] }]);
+  it('is done at the end if the listed members are all still in', () => {
+    expect(advanceWeek(at(24, game()), ctx).state.outcome).toMatchObject({ result: 'won', objectiveId: 'together' });
+  });
+  it('is not done before the end', () => {
+    expect(advanceWeek(at(10, game()), ctx).state.outcome).toBeUndefined();
+  });
+  it('is lost if a listed member has gone by the end', () => {
+    const s = game();
+    const gone = { ...s, band: { ...s.band, members: s.band.members.filter((m) => m.id !== 'm1') } };
+    expect(advanceWeek(at(24, gone), ctx).state.outcome).toEqual({ result: 'lost', cause: 'timeout', week: 24 });
+  });
+  it('checks the locked members when memberIds is left out', () => {
+    const c = withObjectives([{ id: 'together', kind: 'BAND_INTACT' }], { lockedMemberIds: ['m2'] });
+    expect(advanceWeek(at(24, game()), c).state.outcome).toMatchObject({ result: 'won' });
+    expect(advanceWeek(at(24, game(5000, 2)), c).state.outcome).toMatchObject({ result: 'lost' });
+  });
+});
+
+describe('ALL_OF', () => {
+  const ctx = withObjectives([{
+    id: 'both', kind: 'ALL_OF',
+    objectives: [{ id: 'hit', kind: 'CHART_PEAK', target: 10 }, { id: 'together', kind: 'BAND_INTACT', memberIds: ['m0'] }],
+  }]);
+  it('is done only when every part is done', () => {
+    expect(advanceWeek(at(3, { ...game(), releases: [rel('a', 5)] }), ctx).state.outcome).toMatchObject({ result: 'won', objectiveId: 'both' });
+  });
+  it('is not done with a part missing, and shows the parts as they stand', () => {
+    const { state } = advanceWeek(at(3, game()), ctx);
+    expect(state.outcome).toBeUndefined();
+    expect(state.objectives.both).toEqual({ progress: 1, done: false });
+    expect(state.objectives.hit.done).toBe(false);
+  });
+  it('is not done when the band part fails at the moment the rest is done', () => {
+    const s = { ...game(), releases: [rel('a', 5)] };
+    const gone = { ...s, band: { ...s.band, members: s.band.members.filter((m) => m.id !== 'm0') } };
+    expect(advanceWeek(at(3, gone), ctx).state.outcome).toBeUndefined();
+  });
+  it('is missed when one part misses its week', () => {
+    const c = withObjectives([{
+      id: 'both', kind: 'ALL_OF',
+      objectives: [{ id: 'hit', kind: 'CHART_PEAK', target: 10, byWeek: 5 }, { id: 'cash', kind: 'CASH_TARGET', target: 1 }],
+    }]);
+    expect(advanceWeek(at(5, game()), c).state.outcome).toEqual({ result: 'lost', cause: 'timeout', week: 5 });
+  });
+});
+
+describe('byWeek', () => {
+  const ctx = withObjectives([{ id: 'top10', kind: 'CHART_PEAK', target: 10, byWeek: 8 }, { id: 'cash', kind: 'CASH_TARGET', target: 1_000_000 }]);
+  it('does not end the run while another route is still open', () => {
+    expect(advanceWeek(at(8, game()), ctx).state.outcome).toBeUndefined();
+  });
+  it('loses on time when every route has missed its week', () => {
+    const c = withObjectives([{ id: 'top10', kind: 'CHART_PEAK', target: 10, byWeek: 8 }]);
+    expect(advanceWeek(at(8, game()), c).state.outcome).toEqual({ result: 'lost', cause: 'timeout', week: 8 });
+    expect(advanceWeek(at(7, game()), c).state.outcome).toBeUndefined();
+  });
+  it('is done in time when met on its week', () => {
+    const c = withObjectives([{ id: 'top10', kind: 'CHART_PEAK', target: 10, byWeek: 8 }]);
+    expect(advanceWeek(at(8, { ...game(), releases: [rel('a', 4)] }), c).state.outcome).toMatchObject({ result: 'won' });
+  });
+});
+
+describe('objective display lines', () => {
+  const s = at(5, { ...game(), releases: [rel('a', 4), rel('b', 20)] });
+  it('says how far each kind has got', () => {
+    const hits: ObjectiveShape = { id: 'h', kind: 'CHART_HITS', count: 2, target: 10 };
+    expect(objectiveLines(s, hits)).toEqual({ short: '1 of 2', long: '1 of 2 hits' });
+    const xmas: ObjectiveShape = { id: 'x', kind: 'CHART_NUMBER_ONE_BY_WEEK', week: 12 };
+    expect(objectiveLines(s, xmas)?.long).toBe('Week 12: not there yet');
+    expect(objectiveLines(at(13, s), xmas)).toEqual({ short: 'Missed', long: 'Missed it' });
+    const band: ObjectiveShape = { id: 'b', kind: 'BAND_INTACT', memberIds: ['m0', 'm1', 'zz'] };
+    expect(objectiveLines(s, band)?.long).toBe('2 of 3 still in the band');
+    const all: ObjectiveShape = { id: 'a', kind: 'ALL_OF', objectives: [hits, band] };
+    expect(objectiveLines(s, all)?.short).toBe('0 of 2');
+    expect(objectiveLines(s, { id: 'c', kind: 'CASH_TARGET', target: 5 })).toBeNull();
+  });
+});
+
+describe('scenario validator, new kinds', () => {
+  const base = JSON.parse(JSON.stringify(firstSteps));
+  const problems = (objectives: unknown) => validateScenario({ ...base, objectives });
+  it('accepts every new kind', () => {
+    expect(problems([
+      { id: 'a', kind: 'CHART_HITS', count: 2, target: 10, byWeek: 12 },
+      { id: 'b', kind: 'CHART_NUMBER_ONE_BY_WEEK', week: 12 },
+      { id: 'c', kind: 'ALL_OF', objectives: [{ id: 'd', kind: 'BAND_INTACT' }, { id: 'e', kind: 'CASH_TARGET', target: 5 }] },
+    ])).toEqual([]);
+  });
+  it('rejects broken ones in plain words', () => {
+    expect(problems([{ id: 'a', kind: 'CHART_HITS', target: 10 }])[0]).toContain('objectives[0].count');
+    expect(problems([{ id: 'a', kind: 'ALL_OF', objectives: [] }])[0]).toContain('objectives[0].objectives');
+    expect(problems([{ id: 'a', kind: 'NOPE' }])[0]).toContain('unknown kind');
   });
 });

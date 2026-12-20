@@ -6,7 +6,7 @@ import en from '../content/en.json';
 import { Sheet } from './Sheet';
 import { fmt, money } from './MemberCard';
 import {
-  bestChartPosition, bestSales, objectiveFraction, objectiveLabel, weeksLeft, type ObjectiveShape,
+  bestChartPosition, bestSales, objectiveFraction, objectiveLabel, objectiveLines, objectiveMissed, weeksLeft, type ObjectiveShape,
 } from './objectives';
 import type { GameState } from '../state/types';
 
@@ -14,7 +14,9 @@ function Objective({ state, o, main }: { state: GameState; o: ObjectiveShape; ma
   const t = en.frame.objectives;
   const frac = objectiveFraction(state, o);
   const best = bestChartPosition(state);
-  const done = frac >= 1 && (o.kind !== 'CASH_TARGET' || o.target > 0) || state.objectives[o.id]?.done === true;
+  const lines = objectiveLines(state, o);
+  const missed = objectiveMissed(state, o);
+  const done = state.objectives[o.id]?.done === true || (!lines && !missed && frac >= 1 && (o.kind !== 'CASH_TARGET' || (o.target ?? 0) > 0));
   return (
     <li class="objective" data-main={main}>
       <h3>{objectiveLabel(o)}</h3>
@@ -28,6 +30,7 @@ function Objective({ state, o, main }: { state: GameState; o: ObjectiveShape; ma
         {o.kind === 'CASH_TARGET' && (
           <div><dt>{t.cash}</dt><dd>{money(state.cash)}</dd></div>
         )}
+        {lines && <div><dt>{t.progress}</dt><dd>{lines.long}</dd></div>}
         <div><dt>{t.weeksLeft}</dt><dd>{weeksLeft(state)}</dd></div>
       </dl>
       <div class="bar" role="progressbar" aria-label={fmt(`${t.progress}: {name}`, { name: objectiveLabel(o) })}
@@ -53,7 +56,8 @@ export function BriefStrip(props: {
   const parts: string[] = [];
   if (first) {
     parts.push(fmt(en.brief.line, { label: objectiveLabel(first) }));
-    parts.push(fmt(en.brief.progress, { pct: Math.round(objectiveFraction(state, first) * 100) }));
+    const lines = objectiveLines(state, first);
+    parts.push(lines ? lines.short : fmt(en.brief.progress, { pct: Math.round(objectiveFraction(state, first) * 100) }));
     if (first.kind === 'CHART_PEAK' && best !== null) parts.push(fmt(en.brief.best, { n: best }));
   }
   const left = actionsLeft === 0 ? en.brief.actionsNone : actionsLeft === 1 ? en.brief.actionOne : fmt(en.brief.actionsLeft, { n: actionsLeft });

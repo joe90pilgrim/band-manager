@@ -60,6 +60,16 @@ export interface LabelRejectEvent {
   quoteIndex: number;
 }
 
+/** Step 5 (g29): what the online shop sold from the merch stock, and the money it made. */
+export interface MerchSaleEvent {
+  type: 'merchSale';
+  rangeId: string;
+  units: number;
+  revenue: number;
+  /** units left after the sale */
+  left: number;
+}
+
 /** Step 4: a single went on sale this week. */
 export interface ReleaseLiveEvent {
   type: 'releaseLive';
@@ -222,6 +232,7 @@ export type WeekEvent =
   | InterviewEvent
   | DecisionResolvedEvent
   | SaleEvent
+  | MerchSaleEvent
   | ChartMoveEvent
   | MagazineReviewEvent
   | MoodChangeEvent

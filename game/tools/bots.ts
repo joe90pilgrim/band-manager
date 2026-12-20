@@ -31,6 +31,7 @@ import { openOffers, pitchRecording, signOffer, type LabelResult } from '../src/
 import { isSelfRelease, releasePhase, scheduleRelease, weekOnSale } from '../src/sim/release';
 import { bookPromo, promoCost, type PromoResult } from '../src/sim/promo';
 import { bookInterview, qualityOf, type InterviewResult } from '../src/sim/press';
+import { orderCost, orderMerch, rangeById, stockLeft, type MerchResult } from '../src/sim/merch';
 import { attendanceFor, bookGig, leadSong, moneyFor, openVenues, styleBadge, type GigResult, type GigVenue } from '../src/sim/gigs';
 
 // ---- The level, and the game as the app starts it ----
@@ -158,29 +159,31 @@ export interface Policy {
   decisions: 'best' | 'safest' | 'riskiest' | 'ignore';
   /** g28: the outlet it books for its best-in-front-of-a-microphone member, where interviews are unlocked: a safe one, a big one, or none */
   interviews: 'none' | 'safe' | 'big';
+  /** g29: the merch range it orders (250 at a time, with a spare Live action) where merch is unlocked, or none */
+  merch: 'none' | 'tat' | 'shirt' | 'boxset';
 }
 
 export const POLICIES: Record<BotId, Policy> = {
   cautious: {
     bandSize: 3, hirePick: 'cheapest', maxWage: 140, maxEgo: 100, studio: 'garage', licence: 'never', label: 'never',
     gigTiers: ['pub'], clubsFromHype: Infinity, venuePick: 'bestFit', priceFactor: 1, gigsPerWeek: 2, reserveWeeks: 6, care: true, trainAbove: Infinity,
-    promo: 'radio', decisions: 'safest', interviews: 'safe',
+    promo: 'radio', decisions: 'safest', interviews: 'safe', merch: 'tat',
   },
   balanced: {
     bandSize: 4, hirePick: 'bestValue', maxWage: 180, maxEgo: 60, studio: 'indie', licence: 'whenBetter', label: 'preferMid',
     gigTiers: ['pub', 'club'], clubsFromHype: 15, venuePick: 'bestFit', priceFactor: 1, gigsPerWeek: 2, reserveWeeks: 3, care: true, trainAbove: 3500,
-    promo: 'radioOrVideo', decisions: 'best', interviews: 'safe',
+    promo: 'radioOrVideo', decisions: 'best', interviews: 'safe', merch: 'shirt',
   },
   reckless: {
     bandSize: 5, hirePick: 'bigEgo', maxWage: Infinity, maxEgo: 100, studio: 'pro', licence: 'priciest', label: 'biggestAdvance',
     gigTiers: ['club'], clubsFromHype: 0, venuePick: 'biggest', priceFactor: 1.6, gigsPerWeek: 2, reserveWeeks: 0, care: false, trainAbove: Infinity,
-    promo: 'video', decisions: 'riskiest', interviews: 'big',
+    promo: 'video', decisions: 'riskiest', interviews: 'big', merch: 'boxset',
   },
   idle: {
     idle: true,
     bandSize: 0, hirePick: 'cheapest', maxWage: 0, maxEgo: 0, studio: 'garage', licence: 'never', label: 'never',
     gigTiers: [], clubsFromHype: Infinity, venuePick: 'bestFit', priceFactor: 1, gigsPerWeek: 0, reserveWeeks: 0, care: false, trainAbove: Infinity,
-    promo: 'none', decisions: 'ignore', interviews: 'none',
+    promo: 'none', decisions: 'ignore', interviews: 'none', merch: 'none',
   },
 };
 
@@ -188,7 +191,7 @@ export const BOT_IDS: BotId[] = ['balanced', 'cautious', 'reckless', 'idle'];
 
 // ---- Small helpers ----
 
-type Result = ActionResult | StudioResult | LabelResult | GigResult | PromoResult | InterviewResult;
+type Result = ActionResult | StudioResult | LabelResult | GigResult | PromoResult | InterviewResult | MerchResult;
 /** Keep the new state if the action worked; a refused action changes nothing. */
 const take = (s: GameState, r: Result): GameState => (r.error ? s : r.state);
 
@@ -391,6 +394,18 @@ function interview(s: GameState, p: Policy, e: Env): GameState {
   return take(s, bookInterview(s, { outletId: p.interviews === 'big' ? 'saturdayTv' : 'teenMag', memberId: best.id }));
 }
 
+// ---- Merch (g29) ----
+
+const MERCH_ORDER = 250;
+
+/** Re-orders when the shelf is nearly bare, there is a Live action to use, the level has time left to sell it and the cash allows. */
+function merch(s: GameState, p: Policy, e: Env): GameState {
+  if (p.merch === 'none' || !e.unlocked.has('merch') || s.actionsLeft.gigs < 1 || stockLeft(s) > 40 || weeksLeft(s, e) < 5) return s;
+  const range = rangeById(p.merch);
+  if (!range || !canSpend(s, p, e, orderCost(range, MERCH_ORDER))) return s;
+  return take(s, orderMerch(s, { rangeId: p.merch, size: MERCH_ORDER }));
+}
+
 // ---- Gigs ----
 
 function gigs(s: GameState, p: Policy, e: Env): GameState {
@@ -521,6 +536,7 @@ export function botWeek(s: GameState, p: Policy, e: Env): GameState {
   state = release(state, p, e);
   state = promo(state, p, e);
   state = interview(state, p, e);
+  state = merch(state, p, e);   // first, so it keeps its Live action
   state = gigs(state, p, e);
   return state;
 }

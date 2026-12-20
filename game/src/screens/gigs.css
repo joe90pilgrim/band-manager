@@ -91,3 +91,32 @@
 @media (prefers-reduced-motion: reduce) {
   .style-badge { transform: none; }
 }
+
+/* Merch section (g29): the stock card, the range rows, the order-size chips and the cost line. */
+.merch-card { display: grid; gap: var(--space-3); }
+.stock-card { display: grid; gap: var(--space-2); padding: var(--space-3); border: var(--border); background: var(--card); box-shadow: var(--shadow-card); }
+.merch-title { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-title); line-height: 1.1; text-transform: uppercase; }
+.stock-count { margin: 0; font-size: var(--fs-body); line-height: 1.3; overflow-wrap: anywhere; }
+.stock-count span { font-size: var(--fs-label); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); }
+.merch-note { margin: 0; font-size: var(--fs-small); line-height: 1.35; color: var(--ink-soft); }
+.range-list { display: grid; gap: var(--space-2); }
+.range-row {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); text-align: left;
+  min-height: var(--tap); padding: var(--space-2) var(--space-3);
+  border: var(--border-thin); border-radius: 0; background: var(--card); color: var(--ink);
+}
+.range-row[aria-checked='true'] { background: var(--ink); color: var(--paper); }
+.range-main { display: grid; gap: var(--space-1); min-width: 0; }
+.range-name { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-title); line-height: 1.1; text-transform: uppercase; overflow-wrap: anywhere; }
+.range-line { font-size: var(--fs-note); line-height: 1.25; font-style: italic; }
+.range-price { flex: none; max-width: 40%; font-size: var(--fs-note); line-height: 1.2; text-align: right; }
+.merch-label { margin: 0; font-size: var(--fs-label); line-height: 1.3; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); }
+.size-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); }
+.size-chip {
+  min-height: var(--tap); padding: 0 var(--space-2);
+  border: var(--border-thin); border-radius: 0; background: var(--card); color: var(--ink);
+  font-family: var(--font-display); font-weight: 800; font-size: var(--fs-title); line-height: 1;
+}
+.size-chip[aria-checked='true'] { background: var(--ink); color: var(--paper); }
+.merch-cost { margin: 0; padding: var(--space-2) var(--space-3); border: var(--border-thin); background: var(--paper-dark); font-size: var(--fs-small); line-height: 1.35; }
+.merch-order { width: 100%; }

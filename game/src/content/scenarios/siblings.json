@@ -1,0 +1,105 @@
+{
+  "id": "level-3",
+  "titleKey": "scenarios.siblings.title",
+  "patronKey": "scenarios.siblings.patron",
+  "briefingKey": "scenarios.siblings.briefing",
+  "winKey": "scenarios.siblings.win",
+  "loseKeys": {
+    "bankrupt": "scenarios.siblings.loseBankrupt",
+    "timeout": "scenarios.siblings.loseTimeout",
+    "bandCollapse": "scenarios.siblings.loseBandCollapse",
+    "siblingLeft": "scenarios.siblings.loseSiblingLeft"
+  },
+  "startingCash": 6000,
+  "turnLimitWeeks": 20,
+  "startingRoster": {
+    "size": 5,
+    "roles": ["vocals", "guitar", "bass", "drums", "keys"],
+    "skillRange": [40, 60],
+    "lockedMembers": [],
+    "fixedMembers": [
+      { "id": "start-0", "nameKey": "scenarios.siblings.nameYounger", "traits": ["betterLive", "unpredictable", "party_animal"], "skill": 58, "bio": "sib-bio-younger", "quirk": "sib-quirk-younger", "quote": "sib-quote-younger" },
+      { "id": "start-1", "nameKey": "scenarios.siblings.nameOlder", "traits": ["betterStudio", "purist", "perfectionist"], "skill": 60, "bio": "sib-bio-older", "quirk": "sib-quirk-older", "quote": "sib-quote-older" }
+    ]
+  },
+  "unlockedSystems": ["hiring", "studio", "label", "localGigs", "chart", "prFixer", "scandals", "interviews", "merch", "events"],
+  "startingHype": 25,
+  "venues": [
+    { "id": "union-bar", "tier": "pub", "capacity": 300, "demand": 0.35, "baseFee": 110, "ticketSplit": 0.5, "openness": 0.85, "crowdStyleWeights": { "indie": 0.4, "rock": 0.25, "pop": 0.15, "punk": 0.15, "metal": 0.05 } },
+    { "id": "record-shop", "tier": "pub", "capacity": 120, "demand": 0.4, "baseFee": 60, "ticketSplit": 0.4, "openness": 0.9, "crowdStyleWeights": { "indie": 0.55, "rock": 0.2, "punk": 0.1, "pop": 0.1, "metal": 0.05 } },
+    { "id": "arts-centre", "tier": "club", "capacity": 380, "demand": 0.45, "baseFee": 170, "ticketSplit": 0.55, "openness": 0.75, "crowdStyleWeights": { "indie": 0.45, "rock": 0.25, "pop": 0.15, "punk": 0.1, "metal": 0.05 } },
+    { "id": "old-chapel", "tier": "club", "capacity": 260, "demand": 0.5, "baseFee": 150, "ticketSplit": 0.55, "openness": 0.65, "crowdStyleWeights": { "indie": 0.5, "rock": 0.2, "pop": 0.1, "punk": 0.05, "metal": 0.15 } },
+    { "id": "club-circuit", "tier": "club", "capacity": 650, "demand": 0.55, "baseFee": 300, "ticketSplit": 0.6, "openness": 0.6, "crowdStyleWeights": { "indie": 0.35, "rock": 0.3, "punk": 0.15, "pop": 0.15, "metal": 0.05 } },
+    "grand-parade"
+  ],
+  "tuningOverrides": {
+    "gigRules": { "merch": { "stock": true } },
+    "week": { "scandalsFromWeek": 3 },
+    "eventsDeck": {
+      "extra": [
+        {
+          "id": "sibJumper", "weight": 3, "member": true, "when": [ { "kind": "weeks", "from": 2 } ],
+          "answerWeeks": 1, "default": "laugh",
+          "choices": [
+            { "id": "returnIt", "effects": [ { "kind": "mood", "amount": 4 }, { "kind": "chemistry", "amount": 2 } ] },
+            { "id": "laugh", "effects": [ { "kind": "mood", "amount": -3 }, { "kind": "chemistry", "amount": -3 }, { "kind": "hype", "amount": 1 } ] },
+            { "id": "buyNew", "effects": [ { "kind": "cash", "amount": -60 }, { "kind": "mood", "amount": 5 } ] }
+          ]
+        },
+        {
+          "id": "sibMumPhones", "weight": 3, "member": false, "when": [ { "kind": "weeks", "from": 3 } ],
+          "answerWeeks": 1, "default": "passOn",
+          "choices": [
+            { "id": "passOn", "effects": [ { "kind": "chemistry", "amount": 3 }, { "kind": "moodAll", "amount": -1 } ] },
+            { "id": "promise", "effects": [ { "kind": "chance", "chance": 0.5, "then": [ { "kind": "chemistry", "amount": 5 }, { "kind": "moodAll", "amount": 2 } ], "otherwise": [ { "kind": "chemistry", "amount": -4 }, { "kind": "moodAll", "amount": -3 } ] } ] },
+            { "id": "dodge", "effects": [ { "kind": "moodAll", "amount": -2 } ] }
+          ]
+        },
+        {
+          "id": "sibOldBand", "weight": 2, "member": false, "when": [ { "kind": "weeks", "from": 4 }, { "kind": "hypeAbove", "value": 20 }, { "kind": "flagNotSet", "flag": "sibOldBand" } ],
+          "answerWeeks": 1, "default": "decline",
+          "choices": [
+            { "id": "reunion", "effects": [ { "kind": "cash", "amount": 250 }, { "kind": "hype", "amount": 3 }, { "kind": "chemistry", "amount": -5 }, { "kind": "flag", "flag": "sibOldBand" } ] },
+            { "id": "decline", "effects": [ { "kind": "chemistry", "amount": 2 }, { "kind": "hype", "amount": -1 } ] },
+            { "id": "cameo", "effects": [ { "kind": "chance", "chance": 0.5, "then": [ { "kind": "hype", "amount": 5 }, { "kind": "chemistry", "amount": 3 } ], "otherwise": [ { "kind": "hype", "amount": -2 }, { "kind": "chemistry", "amount": -4 } ] }, { "kind": "flag", "flag": "sibOldBand" } ] }
+          ]
+        },
+        {
+          "id": "sibCreditRow", "weight": 2, "member": true, "when": [ { "kind": "weeks", "from": 5 }, { "kind": "trait", "trait": "purist" }, { "kind": "flagNotSet", "flag": "sibCreditRow" } ],
+          "answerWeeks": 1, "default": "split",
+          "choices": [
+            { "id": "split", "effects": [ { "kind": "chemistry", "amount": 4 }, { "kind": "mood", "amount": -4 }, { "kind": "flag", "flag": "sibCreditRow" } ] },
+            { "id": "writerTakes", "effects": [ { "kind": "mood", "amount": 7 }, { "kind": "chemistry", "amount": -7 }, { "kind": "flag", "flag": "sibCreditRow" } ] },
+            { "id": "lawyer", "effects": [ { "kind": "cash", "amount": -200 }, { "kind": "chemistry", "amount": 2 }, { "kind": "flag", "flag": "sibCreditRow" } ] }
+          ]
+        }
+      ]
+    },
+    "levelGossip": [
+      { "id": "sib-gossip-01", "kind": "chemistry", "delta": -0.05, "weight": 1 },
+      { "id": "sib-gossip-02", "kind": "ego", "delta": 5, "weight": 1 },
+      { "id": "sib-gossip-03", "kind": "mood", "delta": -5, "weight": 1 },
+      { "id": "sib-gossip-04", "kind": "chemistry", "delta": 0.04, "weight": 1 },
+      { "id": "sib-gossip-05", "kind": "mood", "delta": 6, "weight": 1 },
+      { "id": "sib-gossip-06", "kind": "ego", "delta": 6, "weight": 1 },
+      { "id": "sib-gossip-07", "kind": "chemistry", "delta": -0.04, "weight": 1 },
+      { "id": "sib-gossip-08", "kind": "mood", "delta": -4, "weight": 1 },
+      { "id": "sib-gossip-09", "kind": "ego", "delta": 4, "weight": 1 },
+      { "id": "sib-gossip-10", "kind": "mood", "delta": 5, "weight": 1 },
+      { "id": "sib-gossip-11", "kind": "chemistry", "delta": -0.06, "weight": 1 },
+      { "id": "sib-gossip-12", "kind": "mood", "delta": -6, "weight": 1 }
+    ]
+  },
+  "objectives": [
+    {
+      "id": "proper-act", "kind": "ALL_OF",
+      "objectives": [
+        { "id": "top-ten-single", "kind": "CHART_PEAK", "target": 10 },
+        { "id": "both-siblings", "kind": "BAND_INTACT", "memberIds": ["start-0", "start-1"] }
+      ]
+    }
+  ],
+  "secondaryObjectives": [
+    { "id": "stay-solvent", "kind": "CASH_TARGET", "target": 0 }
+  ]
+}

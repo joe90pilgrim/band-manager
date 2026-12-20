@@ -129,6 +129,28 @@ describe('hire pool', () => {
   });
 });
 
+describe('fixed starting members (g33)', () => {
+  const roster = { roles: ['vocals', 'guitar', 'drums'], skillRange: [15, 35] as [number, number] };
+  const fixed = [{ id: 'start-1', name: 'Fixed Person', traits: ['purist', 'betterStudio'], skill: 77 }];
+  it('builds a fixed member as listed and leaves the others exactly as they were rolled', () => {
+    const plain = startBand(game([]), roster, R);
+    const withFixed = startBand(game([]), { ...roster, fixedMembers: fixed }, R);
+    const m = withFixed.band.members[1];
+    expect([m.id, m.role, m.name, m.skill, m.traits]).toEqual(['start-1', 'guitar', 'Fixed Person', 77, ['purist', 'betterStudio']]);
+    expect(m.weeklyWage).toBeGreaterThan(plain.band.members[1].weeklyWage);
+    expect(withFixed.band.members[0]).toEqual(plain.band.members[0]);
+    expect(withFixed.band.members[2]).toEqual(plain.band.members[2]);
+  });
+  it('is unchanged for a level that has none', () => {
+    expect(startBand(game([]), { ...roster, fixedMembers: [] }, R)).toEqual(startBand(game([]), roster, R));
+  });
+  it('lets a level name the exact lines, and keeps the member unlocked', () => {
+    const s = startBand(game([]), { ...roster, fixedMembers: [{ ...fixed[0], bio: 'b1', quirk: 'q1', quote: 'x1' }] }, R);
+    expect([s.band.members[1].bio, s.band.members[1].quirk, s.band.members[1].quote]).toEqual(['b1', 'q1', 'x1']);
+    expect(s.band.members[1].locked).toBeUndefined();
+  });
+});
+
 // ---- Hire and fire ----
 
 describe('hire', () => {

@@ -198,15 +198,15 @@ describe('scenario 3: Siblings', () => {
   it('starts with the two siblings as listed, and the rest rolled', () => {
     const g = startingGame(7, { levelId: 'level-3' });
     expect(g.band.hype).toBe(25);
-    expect(g.cash).toBe(6000);
+    expect(g.cash).toBe(4000);
     expect(g.band.members.length).toBe(5);
-    const [kit, tamsin] = g.band.members;
-    expect([kit.id, kit.role, kit.name, kit.skill]).toEqual(['start-0', 'vocals', 'Kit Vale', 58]);
-    expect([tamsin.id, tamsin.role, tamsin.name, tamsin.skill]).toEqual(['start-1', 'guitar', 'Tamsin Vale', 60]);
-    expect(kit.traits).toEqual(['betterLive', 'unpredictable', 'party_animal']);
-    expect(tamsin.traits).toEqual(['betterStudio', 'purist', 'perfectionist']);
-    expect(tamsin.locked).toBeUndefined();
-    expect(bioText(tamsin)).toContain('Writes every song');
+    const [leah, nell] = g.band.members;
+    expect([leah.id, leah.role, leah.name, leah.skill]).toEqual(['start-0', 'vocals', 'Leah Murphy', 58]);
+    expect([nell.id, nell.role, nell.name, nell.skill]).toEqual(['start-1', 'guitar', 'Nell Murphy', 60]);
+    expect(leah.traits).toEqual(['betterLive', 'unpredictable', 'party_animal']);
+    expect(nell.traits).toEqual(['betterStudio', 'purist', 'perfectionist']);
+    expect(nell.locked).toBeUndefined();
+    expect(bioText(nell)).toContain('Writes every song');
     expect(textAt('decisions.kinds.event_sibJumper.headline')).toContain('{name}');
     for (const m of g.band.members.slice(2)) { expect(m.skill).toBeGreaterThanOrEqual(40); expect(m.skill).toBeLessThanOrEqual(60); }
   });

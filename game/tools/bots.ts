@@ -15,7 +15,7 @@ import tuning from '../src/content/tuning.json';
 import testLevel from '../test/fixtures/test-level.json';
 import testLevelText from '../test/fixtures/test-level.en.json';
 import { newGame } from '../src/state/store';
-import { mergeTuning, rulesForLevel, tuningFor, startingCashFor, type LevelRules, type Tunable } from '../src/sim/difficulty';
+import { difficultyOf, mergeTuning, rulesForLevel, tuningFor, startingCashFor, type LevelRules, type Tunable } from '../src/sim/difficulty';
 import { scenarioById, scenarioTextById } from '../src/content/scenarios';
 import type { ScenarioDefinition } from '../src/content/schema';
 import type { BandMember, BandRole, Decision, DecisionEffect, Difficulty, GameState, GenreStyle, ObjectiveProgress, StudioTier } from '../src/state/types';
@@ -121,11 +121,13 @@ function envFor(level: Level, difficulty: Difficulty): Env {
 
 // ---- Policies ----
 
-export type BotId = 'balanced' | 'cautious' | 'reckless' | 'idle';
+export type BotId = 'balanced' | 'cautious' | 'reckless' | 'idle' | 'peacemaker';
 
 export interface Policy {
   /** does nothing at all */
   idle?: boolean;
+  /** g37: holds peace talks every week it can afford them, whatever the feud's state */
+  alwaysTalks?: boolean;
   /** hire until the band is this big (never past the band's maximum) */
   bandSize: number;
   /** who to hire from the market */
@@ -180,6 +182,12 @@ export const POLICIES: Record<BotId, Policy> = {
     bandSize: 5, hirePick: 'bigEgo', maxWage: Infinity, maxEgo: 100, studio: 'pro', licence: 'priciest', label: 'biggestAdvance',
     gigTiers: ['club'], clubsFromHype: 0, venuePick: 'biggest', priceFactor: 1.6, gigsPerWeek: 2, reserveWeeks: 0, care: false, trainAbove: Infinity,
     promo: 'video', decisions: 'riskiest', interviews: 'big', merch: 'boxset',
+  },
+  // g37: Balanced, but it holds peace talks every week (only for levels with a feud; not in BOT_IDS)
+  peacemaker: {
+    bandSize: 4, hirePick: 'bestValue', maxWage: 180, maxEgo: 60, studio: 'indie', licence: 'whenBetter', label: 'preferMid',
+    gigTiers: ['pub', 'club'], clubsFromHype: 15, venuePick: 'bestFit', priceFactor: 1, gigsPerWeek: 2, reserveWeeks: 3, care: true, trainAbove: 3500,
+    promo: 'radioOrVideo', decisions: 'best', interviews: 'safe', merch: 'shirt', alwaysTalks: true,
   },
   idle: {
     idle: true,
@@ -245,16 +253,19 @@ function hire(s: GameState, p: Policy, e: Env): GameState {
   return state;
 }
 
+/** g37: peace talks held in the current run (reset by playRun) */
+let talksHeld = 0;
+
 function care(s: GameState, p: Policy, e: Env): GameState {
   // a level that needs the band kept together gets looked after by every bot
   if (!p.care && !e.goals.bandIntact) return s;
   let state = s;
   // g34: peace talks once the siblings are at Rows or worse, or one has stormed off
-  const setup = feudSetupFor(state.scenarioId);
+  const setup = feudSetupFor(state.scenarioId, difficultyOf(state));
   const feud = feudOf(state, setup);
-  if (setup && feud && !feud.left && (feud.away || feud.level >= setup.rules.states[2].from) && canSpend(state, p, e, setup.rules.peaceTalks.cost)) {
+  if (setup && feud && !feud.left && (p.alwaysTalks || feud.away || feud.level >= setup.rules.states[2].from) && canSpend(state, p, e, setup.rules.peaceTalks.cost)) {
     const talks = peaceTalks(state);
-    if (!talks.error) state = talks.state;
+    if (!talks.error) { state = talks.state; talksHeld++; }
   }
   // the most worn-out first: a rest week brings mood and stamina back
   const tired = [...state.band.members]
@@ -597,6 +608,11 @@ export interface RunResult {
   merchEarned: number;
   /** g24: every objective by id: main ones (and the parts of an ALL_OF) as the game judged them, side ones as they stood at the end */
   objectives: Record<string, boolean>;
+  /** g37: the feud's highest level, whether it reached Rows, peace talks held, and the week each main objective was first done */
+  feudMax: number | null;
+  feudRows: boolean;
+  talks: number;
+  doneWeek: Record<string, number>;
 }
 
 export function playRun(bot: BotId, seed: number, difficulty: Difficulty = 'normal', levelId = 'first-steps'): RunResult {
@@ -613,6 +629,10 @@ export function playRun(bot: BotId, seed: number, difficulty: Difficulty = 'norm
   let week4Net: number | null = null;
   let firstTop10: number | null = null;
   let merchSpent = 0, merchEarned = 0;
+  talksHeld = 0;
+  const feudSetup = feudSetupFor(s.scenarioId, difficultyOf(s));
+  let feudMax: number | null = null;
+  const doneWeek: Record<string, number> = {};
   while (!s.outcome) {
     const lastOrder = s.merch;
     s = botWeek(s, p, e);
@@ -624,6 +644,9 @@ export function playRun(bot: BotId, seed: number, difficulty: Difficulty = 'norm
     const before = s;
     const { state, summary } = advanceWeek(s, ctx);
     s = state;
+    const f = feudOf(s, feudSetup);
+    if (f) feudMax = Math.max(feudMax ?? 0, f.level);
+    for (const [id, o] of Object.entries(s.objectives)) if (o.done && doneWeek[id] === undefined) doneWeek[id] = week;
     if (side.length > 0) {
       const measured = checkObjectives({ ...s, objectives: {} }, { ...ctx, scenario: { ...ctx.scenario, objectives: side }, start: before, events: [] } as never);
       sideProgress = measured.state.objectives;
@@ -653,5 +676,9 @@ export function playRun(bot: BotId, seed: number, difficulty: Difficulty = 'norm
     merchSpent,
     merchEarned: merchEarned + (s.merch?.earned ?? 0),
     objectives: Object.fromEntries(Object.entries({ ...s.objectives, ...sideProgress }).map(([id, o]) => [id, o.done])),
+    feudMax,
+    feudRows: feudSetup !== null && feudMax !== null && feudMax >= feudSetup.rules.states[2].from,
+    talks: talksHeld,
+    doneWeek,
   };
 }

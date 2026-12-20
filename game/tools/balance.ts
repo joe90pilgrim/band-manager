@@ -38,7 +38,7 @@ const LEVEL = levelById(LEVEL_ID);
 const FIRST_STEPS = LEVEL_ID === 'first-steps';
 const OUT = resolve(GAME, arg('--out') ?? `reports/balance-${LEVEL_ID}.md`);
 const WRITE = !args.includes('--no-write');
-const ONLY = (arg('--bots')?.split(',') as BotId[] | undefined) ?? BOT_IDS;
+const ONLY = (arg('--bots')?.split(',') as BotId[] | undefined) ?? ((LEVEL.scenario as { feud?: unknown }).feud ? [...BOT_IDS, 'peacemaker'] : BOT_IDS); // g37: a feud level also runs the always-peace-talks bot
 const ALL_LEVELS: Difficulty[] = ['easy', 'normal', 'hard'];
 const LEVELS = (arg('--levels')?.split(',') as Difficulty[] | undefined) ?? ALL_LEVELS;
 
@@ -79,6 +79,16 @@ const LEVEL_TARGETS: Record<string, Record<Difficulty, Partial<Record<BotId, Tar
       idle: { winMin: 0, winMax: 0 },
     },
     hard: { balanced: { winMin: 0.3, winMax: 0.45 }, idle: { winMin: 0, winMax: 0 } },
+  },
+  // g37: Siblings
+  'level-3': {
+    easy: { balanced: { winMin: 0.65, winMax: 0.8 }, idle: { winMin: 0, winMax: 0 } },
+    normal: {
+      balanced: { winMin: 0.5, winMax: 0.65 },
+      cautious: { winMin: 0.3, winMax: 0.45 },
+      idle: { winMin: 0, winMax: 0 },
+    },
+    hard: { balanced: { winMin: 0.25, winMax: 0.4 }, idle: { winMin: 0, winMax: 0 } },
   },
 };
 
@@ -151,6 +161,22 @@ function feelTable(level: Difficulty, all: Record<string, RunResult[]>): string 
     const firsts = runs.map((r) => r.firstTop10).filter((x): x is number => x !== null);
     const merch = runs.filter((r) => r.merchSpent > 0);
     return `| ${bot} | ${num(median(firsts))} | ${pct(runs.filter((r) => r.firstTop10 !== null && r.firstTop10 <= 6).length / n)} | ${num(median(runs.map((r) => r.top10s)))} | ${share(lost, (r) => r.cause === 'timeout')} | ${share(lost, (r) => r.cause === 'bankrupt')} | ${share(lost, (r) => r.cause === 'bandCollapse')} | ${pct(merch.length / n)} | ${cash(median(merch.map((r) => r.merchEarned - r.merchSpent)))} | ${share(merch, (r) => r.merchEarned > r.merchSpent)} |`;
+  });
+  return [head, line, ...body].join('\n');
+}
+
+/** g37: a level with a sibling feud: how often it reaches Rows, peace talks, losses to a sibling leaving, and whether the festival slot comes last in wins. */
+function feudTable(level: Difficulty, all: Record<string, RunResult[]>): string {
+  const head = '| Bot | Win | Feud reached Rows | Highest feud (median) | Peace talks (median) | Used peace talks | Losses to a sister leaving | Wins with the festival slot done last |';
+  const line = '|---|---|---|---|---|---|---|---|';
+  const body = ONLY.map((bot) => {
+    const runs = all[key(level, bot)];
+    const n = runs.length;
+    const lost = runs.filter((r) => !r.won);
+    const won = runs.filter((r) => r.won);
+    const share = (xs: RunResult[], f: (r: RunResult) => boolean): string => (xs.length === 0 ? '–' : pct(xs.filter(f).length / xs.length));
+    const lastIsFestival = (r: RunResult): boolean => { const w = r.doneWeek['festival-slot']; return w !== undefined && Object.entries(r.doneWeek).every(([id, x]) => id === 'proper-act' || x <= w); };
+    return `| ${bot} | ${pct(won.length / n)} | ${share(runs, (r) => r.feudRows)} | ${num(median(runs.map((r) => r.feudMax ?? 0)))} | ${num(median(runs.map((r) => r.talks)))} | ${share(runs, (r) => r.talks > 0)} | ${share(lost, (r) => r.cause === 'siblingLeft')} | ${share(won, lastIsFestival)} |`;
   });
   return [head, line, ...body].join('\n');
 }
@@ -379,7 +405,7 @@ const results: Summary[] = LEVELS.flatMap((level) => ONLY.map((bot) => summarise
 
 const { changes, error } = tuningChanges();
 const allMet = results.every((s) => verdict(s)?.ok ?? true);
-const sections = LEVELS.map((level) => `### ${LEVEL_NAME[level]}\n\n${table(results.filter((s) => s.level === level))}\n\nEach objective: the share of runs that met it.\n\n${objectiveTable(level, all)}${FIRST_STEPS ? '' : `\n\nHow the level feels (g30).\n\n${feelTable(level, all)}`}`).join('\n\n');
+const sections = LEVELS.map((level) => `### ${LEVEL_NAME[level]}\n\n${table(results.filter((s) => s.level === level))}\n\nEach objective: the share of runs that met it.\n\n${objectiveTable(level, all)}${FIRST_STEPS ? '' : `\n\nHow the level feels (g30).\n\n${feelTable(level, all)}`}${all[key(level, ONLY[0])].some((r) => r.feudMax !== null) ? `\n\nThe sibling feud (g37).\n\n${feudTable(level, all)}` : ''}`).join('\n\n');
 
 console.log(sections);
 console.log(`\n${LEVEL_ID}: ${ONLY.length} bots x ${LEVELS.length} levels x ${SEEDS} seeds in ${total.toFixed(1)} s. Targets ${allMet ? 'all met' : 'NOT all met'}. ${changes.length} tuning changes.`);

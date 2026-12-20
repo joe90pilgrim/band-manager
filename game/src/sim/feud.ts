@@ -7,14 +7,15 @@
 // (each week a seeded chance one storms off for a week or two). Reaching the top means one leaves for good.
 //
 // A level switches it on with "feud" in its scenario file; the numbers are tuning.json "feud", which the level's
-// tuningOverrides.feud may change. Every level without it is untouched. Every draw comes from streamFor.
+// tuningOverrides.feud may change. Difficulty scales the starting level and the pushes (g37: tuning.difficulty
+// feudStart and feudPush; Normal is 1, so unchanged). Every level without it is untouched. Every draw comes from streamFor.
 
 import tuningJson from '../content/tuning.json';
 import { scenarioById } from '../content/scenarios';
-import type { BandMember, FeudState, GameState } from '../state/types';
+import type { BandMember, Difficulty, FeudState, GameState } from '../state/types';
 import { intIn, streamFor } from '../state/rng';
 import type { WeekEvent } from './events';
-import { mergeTuning } from './difficulty';
+import { difficultyOf, mergeTuning } from './difficulty';
 
 export interface FeudStateRule { id: string; from: number; chemistryPenalty: number; gigWobble: number }
 
@@ -33,16 +34,26 @@ export interface FeudSetup { rules: FeudRules; members: string[]; newBandKey: st
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
 
-/** The feud for a level, or null when the level hasn't switched it on. */
-export function feudSetupFor(scenarioId: string): FeudSetup | null {
+/** g37: difficulty's feud multipliers. At 1 (Normal) the rules come back unchanged. */
+function scaleFeud(r: FeudRules, start: number, push: number): FeudRules {
+  const sc = (n: number, k: number): number => (k === 1 ? n : Math.round(n * k));
+  if (start === 1 && push === 1) return r;
+  const p = r.push;
+  return { ...r, start: sc(r.start, start), push: { ...p, busyWeek: sc(p.busyWeek, push), perSession: sc(p.perSession, push), creditGig: sc(p.creditGig, push), lowMood: sc(p.lowMood, push), namedStory: sc(p.namedStory, push) } };
+}
+
+/** The feud for a level on a difficulty, or null when the level hasn't switched it on. */
+export function feudSetupFor(scenarioId: string, difficulty: Difficulty = 'normal'): FeudSetup | null {
   const scenario = scenarioById(scenarioId);
   if (!scenario?.feud) return null;
-  const rules = mergeTuning(tuningJson as unknown as { feud: FeudRules }, scenario.tuningOverrides ?? {}).feud;
+  const merged = mergeTuning(tuningJson as unknown as { feud: FeudRules; difficulty: Record<Difficulty, { feudStart?: number; feudPush?: number }> }, scenario.tuningOverrides ?? {});
+  const m = merged.difficulty[difficulty] ?? {};
+  const rules = scaleFeud(merged.feud, m.feudStart ?? 1, m.feudPush ?? 1);
   return { rules, members: scenario.feud.members, newBandKey: scenario.feud.newBandKey };
 }
 
 /** The feud as it stands: the saved one, or a fresh meter on a level that has one and hasn't saved it yet. */
-export function feudOf(s: Pick<GameState, 'scenarioId' | 'feud'>, setup: FeudSetup | null = feudSetupFor(s.scenarioId)): FeudState | null {
+export function feudOf(s: Pick<GameState, 'scenarioId' | 'feud' | 'difficulty'>, setup: FeudSetup | null = feudSetupFor(s.scenarioId, difficultyOf(s))): FeudState | null {
   if (!setup) return null;
   return s.feud ?? { level: setup.rules.start, members: [...setup.members] };
 }
@@ -123,7 +134,7 @@ export function weeklyDelta(input: FeudWeekInput, feud: FeudState, rules: FeudRu
 
 /** Step 6: moves the meter and carries out what its state means. Null on a level without a feud. */
 export function feudWeek(input: FeudWeekInput): FeudWeekResult | null {
-  const setup = feudSetupFor(input.state.scenarioId);
+  const setup = feudSetupFor(input.state.scenarioId, difficultyOf(input.state));
   const start = feudOf(input.state, setup);
   if (!setup || !start) return null;
   const { rules } = setup;
@@ -191,7 +202,7 @@ export const siblingLeft = (s: GameState): boolean => s.feud?.left !== undefined
  * or down. Only used for the performance; nothing here is saved. Unchanged on a level without a feud.
  */
 export function gigStateWithFeud(s: GameState, bookingId: string): GameState {
-  const setup = feudSetupFor(s.scenarioId);
+  const setup = feudSetupFor(s.scenarioId, difficultyOf(s));
   const feud = feudOf(s, setup);
   if (!setup || !feud || feud.left) return s;
   const wobble = setup.rules.states[stateIndex(feud.level, setup.rules)].gigWobble;
@@ -230,7 +241,7 @@ export function talksChance(level: number, rules: FeudRules): number {
 
 /** Peace talks: one Band action and some cash, once a week. A seeded result: they talk it out, or one walks out. */
 export function peaceTalks(s: GameState): TalksResult {
-  const setup = feudSetupFor(s.scenarioId);
+  const setup = feudSetupFor(s.scenarioId, difficultyOf(s));
   const feud = feudOf(s, setup);
   if (!setup || !feud || feud.left) return { state: s, error: 'noFeud' };
   const t = setup.rules.peaceTalks;

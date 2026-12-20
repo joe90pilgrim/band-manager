@@ -1,14 +1,14 @@
 {
   "scenarios": {
     "siblings": {
-      "title": "Brother and Sister Act",
+      "title": "Two Sisters, One Van",
       "patron": "Odile Rennick, founder of Fernlight Records",
-      "nameYounger": "Kit Vale",
-      "nameOlder": "Tamsin Vale",
-      "briefing": "Kit and Tamsin Vale are, annoyingly, very good. Tamsin writes the songs and believes she is the band. Kit sings them and knows exactly who the crowd came to see. They have barely spoken since a family wedding, and the less said about the cake the better. Odile Rennick, who runs tiny, hopeful Fernlight Records out of a former dentist's, has given you one summer to turn them into a proper act. That means a Top 10 single, and both Vales still on stage at the end of it. Twenty weeks. Keep the peace, keep the money, and don't ever seat them next to each other on the van.",
-      "win": "A Top 10 single, and two Vales still in the same room. Odile Rennick cries into a paper cup and calls it 'a miracle of modest scale'. The Vales split the credit and immediately start arguing about the second album.",
-      "loseBankrupt": "The money has run out before the summer did. Odile Rennick turns the lights off at Fernlight and says nothing, which is worse. The Vales, for the first time in months, agree: it was your fault.",
-      "loseTimeout": "Twenty weeks, and no Top 10 single. The leaves are turning and so is the label. Kit and Tamsin are still in the band, still not speaking, and now both writing memoirs.",
+      "nameYounger": "Leah Murphy",
+      "nameOlder": "Nell Murphy",
+      "briefing": "Leah and Nell Murphy are, annoyingly, very good. Nell writes the songs and believes she is the band. Leah sings them and knows exactly who the crowd came to see. They have barely spoken since a family wedding, and the less said about the cake the better. Odile Rennick, who runs tiny, hopeful Fernlight Records out of a former dentist's, has given you one summer to turn them into a proper act. That means a Top 10 single, and both Murphys still on stage at the end of it. Twenty weeks. Keep the peace, keep the money, and don't ever seat them next to each other on the van.",
+      "win": "A Top 10 single, and two Murphys still in the same room. Odile Rennick cries into a paper cup and calls it 'a miracle of modest scale'. The Murphys split the credit and immediately start arguing about the second album.",
+      "loseBankrupt": "The money has run out before the summer did. Odile Rennick turns the lights off at Fernlight and says nothing, which is worse. The Murphys, for the first time in months, agree: it was your fault.",
+      "loseTimeout": "Twenty weeks, and no Top 10 single. The leaves are turning and so is the label. Leah and Nell are still in the band, still not speaking, and now both writing memoirs.",
       "loseBandCollapse": "There aren't enough of you left to call a band. What was a five-piece is now a shared document called 'who gets the amp'. Odile Rennick has asked for the keys back.",
       "feudNewBand": "Damp Spring",
       "rivalName": "The Static Lemons",
@@ -27,7 +27,7 @@
       "festivalBramleyPlace": "a yurt village outside Didcot",
       "festivalBramleyYes": "Bramley Fields would love to have you. The letter is on seeded paper, and you are asked to plant it afterwards.",
       "festivalBramleyNo": "Bramley Fields have passed. 'Not quite the right energy for our oat milk community,' says a very kind email.",
-      "loseSiblingLeft": "One Vale has gone, and taken the good tunes with them to a new band, Damp Spring. They are playing your old venues to your old crowd. The one who stayed has described it as 'fine' eleven times today."
+      "loseSiblingLeft": "One Murphy has gone, and taken the good tunes with them to a new band, Damp Spring. They are playing your old venues to your old crowd. The one who stayed has described it as 'fine' eleven times today."
     }
   },
   "venues": [
@@ -41,7 +41,7 @@
   "members": {
     "bios": [
       { "id": "sib-bio-older", "tag": "purist", "text": "Writes every song and thinks that makes her the band. Has a point, and has never let it go." },
-      { "id": "sib-bio-younger", "tag": "party_animal", "text": "Fronts the band and knows the crowd came for him. Last seen at a wedding, being right." },
+      { "id": "sib-bio-younger", "tag": "party_animal", "text": "Fronts the band and knows the crowd came for her. Last seen at a wedding, being right." },
       { "id": "sib-bio-01", "tag": "any", "text": "Studied something sensible, then got in a van. The degree is in the glovebox." },
       { "id": "sib-bio-02", "tag": "any", "text": "Has played every sticky student union in the county and kept the receipts." },
       { "id": "sib-bio-03", "tag": "vocals", "text": "Sings like they mean it, mostly because they do." },
@@ -65,13 +65,13 @@
     ]
   },
   "gossip": [
-    { "id": "sib-gossip-01", "kind": "chemistry", "text": "{name} has labelled the fridge shelves in the van. The other Vale ate the labelled yoghurt." },
+    { "id": "sib-gossip-01", "kind": "chemistry", "text": "{name} has labelled the fridge shelves in the van. Her sister ate the labelled yoghurt." },
     { "id": "sib-gossip-02", "kind": "ego", "text": "{name} has asked that the poster say 'featuring' somewhere, and not on their own name." },
     { "id": "sib-gossip-03", "kind": "mood", "text": "{name} was seen reading the lyrics to a song about someone they know." },
-    { "id": "sib-gossip-04", "kind": "chemistry", "text": "{name} and the other Vale were caught laughing at the same joke. Both denied it." },
+    { "id": "sib-gossip-04", "kind": "chemistry", "text": "{name} and her sister were caught laughing at the same joke. Both denied it." },
     { "id": "sib-gossip-05", "kind": "mood", "text": "{name}'s nan came to the gig and cried at the quiet bit. Proper boost." },
     { "id": "sib-gossip-06", "kind": "ego", "text": "{name} told a journalist the band 'basically started' with them." },
-    { "id": "sib-gossip-07", "kind": "chemistry", "text": "{name} and the other Vale have taken separate taxis to the same venue." },
+    { "id": "sib-gossip-07", "kind": "chemistry", "text": "{name} and her sister have taken separate taxis to the same venue." },
     { "id": "sib-gossip-08", "kind": "mood", "text": "{name} has been asked, once again, if the sibling thing is 'a bit'." },
     { "id": "sib-gossip-09", "kind": "ego", "text": "{name} insists the set should open with the song they didn't write." },
     { "id": "sib-gossip-10", "kind": "mood", "text": "{name} got a lovely message from a fan and has read it aloud to the whole van." },
@@ -83,19 +83,19 @@
       "event_sibJumper": {
         "tag": "Wardrobe",
         "headline": "{name} has borrowed a jumper",
-        "story": "The jumper in question belongs to a Vale. It was a gift from a gran, and it has been on stage tonight. It now smells of cider.",
+        "story": "The jumper in question belongs to a Murphy. It was a gift from a gran, and it has been on stage tonight. It now smells of cider.",
         "choices": {
-          "returnIt": { "title": "Have it washed and returned", "hint": "A small, kind gesture. {name} feels looked after, and the Vales get a little closer." },
+          "returnIt": { "title": "Have it washed and returned", "hint": "A small, kind gesture. {name} feels looked after, and the Murphys get a little closer." },
           "laugh": { "title": "Make a joke of it", "hint": "A bit of buzz, but {name} is sore and the band feels the needle." },
           "buyNew": { "title": "Buy a replacement", "hint": "It costs 60. {name} is delighted. The gran will know." }
         }
       },
       "event_sibMumPhones": {
         "tag": "Family",
-        "headline": "The Vales' mum is on the phone",
+        "headline": "The Murphys' mum is on the phone",
         "story": "She has your number from the programme. She would like to know why her two are not speaking, and whether you are feeding them.",
         "choices": {
-          "passOn": { "title": "Put her through to them", "hint": "A short, awkward call. The Vales soften a bit; everyone else is rattled." },
+          "passOn": { "title": "Put her through to them", "hint": "A short, awkward call. The Murphys soften a bit; everyone else is rattled." },
           "promise": { "title": "Promise to sort it out", "hint": "Even odds. If it lands, the band relaxes. If not, you are in trouble with a mum." },
           "dodge": { "title": "Say you are in a tunnel", "hint": "Nothing happens, except the band feels slightly judged." }
         }
@@ -103,7 +103,7 @@
       "event_sibOldBand": {
         "tag": "Reunion",
         "headline": "The old school band wants a reunion",
-        "story": "Years ago the Vales played in a band called Detention Slip. It had one fan, a caretaker. He has booked the hall and would like them back, just for the night.",
+        "story": "Years ago the Murphys played in a band called Detention Slip. It had one fan, a caretaker. He has booked the hall and would like them back, just for the night.",
         "choices": {
           "reunion": { "title": "Let them play it", "hint": "A cash payment and some buzz, but old arguments come out with the old songs." },
           "decline": { "title": "Politely refuse", "hint": "The band is relieved. A small bit of buzz drifts away." },

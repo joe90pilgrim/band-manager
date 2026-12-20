@@ -18,7 +18,7 @@ import type { WeekEvent } from '../src/sim/events';
 import type { BandMember, Booking, FeudState, GameState, GigReviewResult } from '../src/state/types';
 import { ctxFor } from './helpers/ctx';
 
-const RULES = tuning.feud as unknown as FeudRules;
+const RULES = feudSetupFor('level-3')!.rules;   // the Siblings level's own numbers (g37)
 const { push, pull } = RULES;
 
 const member = (id: string, role: BandMember['role'], over: Partial<BandMember> = {}): BandMember => ({
@@ -160,7 +160,7 @@ describe('the four states', () => {
     const out = feudWeek({ state: s, members: s.band.members, events: [gig()] })!;
     expect(out.feud.level).toBe(58 + push.busyWeek);
     expect(out.feud.crossedWeek).toBe(6);
-    expect(out.events).toEqual([{ type: 'feud', kind: 'cross', from: 58, to: 60, fromState: 'bickering', toState: 'rows' }]);
+    expect(out.events).toEqual([{ type: 'feud', kind: 'cross', from: 58, to: 58 + push.busyWeek, fromState: 'bickering', toState: 'rows' }]);
   });
 });
 

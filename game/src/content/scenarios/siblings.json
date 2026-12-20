@@ -10,7 +10,7 @@
     "bandCollapse": "scenarios.siblings.loseBandCollapse",
     "siblingLeft": "scenarios.siblings.loseSiblingLeft"
   },
-  "startingCash": 6000,
+  "startingCash": 4000,
   "turnLimitWeeks": 20,
   "startingRoster": {
     "size": 5,
@@ -59,7 +59,7 @@
   ],
   "tuningOverrides": {
     "gigRules": { "merch": { "stock": true } },
-    "feud": { "push": { "namedEvents": ["event_sibJumper", "event_sibCreditRow"] } },
+    "feud": { "start": 40, "push": { "busyWeek": 4, "perSession": 3, "creditGig": 6, "namedEvents": ["event_sibJumper", "event_sibCreditRow"] }, "pull": { "greatReview": 2, "chartHit": 4 }, "peaceTalks": { "successBase": 0.6, "successPerPoint": 0.002, "walkedOut": 12 } },
     "week": { "scandalsFromWeek": 3 },
     "eventsDeck": {
       "extra": [

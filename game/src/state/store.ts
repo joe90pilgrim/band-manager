@@ -53,6 +53,7 @@ export function newGame(a: NewGameArgs): GameState {
     objectives: {},
     log: [],
     actionsLeft: filledActions(a.actionsPerHub),
+    letters: [{ id: a.scenarioId, read: false }],   // g46: the level's welcome letter, unread
   };
 }
 
@@ -94,6 +95,12 @@ export function bookPromo(s: GameState, a: { kind: PromoKind; releaseId: string 
 /** g22: answers a decision in the inbox. Free, and can be changed until the week ends. Unchanged if it can't be. */
 export function answerDecision(s: GameState, a: { id: string; choice: string }): GameState {
   return answerDecisionRules(s, a).state;
+}
+
+/** g46: marks a welcome letter as read. Unchanged if there is no such unread letter. */
+export function readLetter(s: GameState, a: { id: string }): GameState {
+  if (!(s.letters ?? []).some((l) => l.id === a.id && !l.read)) return s;
+  return { ...s, letters: (s.letters ?? []).map((l) => (l.id === a.id ? { ...l, read: true } : l)) };
 }
 
 /** g28: books an interview with an outlet for one member. Free; uses a Press action. Unchanged if it can't be booked. */
@@ -173,6 +180,7 @@ export const ACTIONS = {
   spendAction,
   bookPromo,
   answerDecision,
+  readLetter,
   bookInterview,
   orderMerch,
   peaceTalks,

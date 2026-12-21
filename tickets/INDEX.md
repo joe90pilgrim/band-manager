@@ -49,7 +49,7 @@ g31–g37 are done. Sibling Squabbles playtested 20 Dec 2026.
 | g43 | [Multi-release deals, self-release while signed, big-label blues](g43-multi-release-deals-and-big-label-blues.md) | Opus · High | g42 | |
 | g44 | [Score and personal bests](g44-score-and-personal-bests.md) | Sonnet · High | g43 | |
 | g45 | [Keep playing and smarter title buttons](g45-keep-playing-and-smarter-title-buttons.md) | Sonnet · High | g44 | |
-| g46 | [Welcome letters](g46-welcome-letters.md) | Sonnet · Medium | g45 | |
+| g46 | [Welcome letters](g46-welcome-letters.md) | Sonnet · Medium | g45 | Done |
 | g47 | [New name (Charts & Chumps), title poster, action bar, reading text](g47-new-name-title-poster-and-action-bar.md) | Sonnet · High | g38 approved, g45 | |
 | g48 | [Win moment, score screen, pop-ups, Release tab, sales graph](g48-win-moment-score-popups-and-release-tab.md) | Opus · High | g38 approved, g42–g47 | Joe plays a win |
 

@@ -84,6 +84,14 @@
     "rival": { "title": "Rival band", "summary": "Your rivals" },
     "festivals": { "title": "Festivals", "summary": "Season" }
   },
+  "letters": {
+    "from": "A letter from",
+    "unread": "Unread",
+    "whatsNew": "What's new",
+    "showMe": "Show me",
+    "gotIt": "Got it",
+    "kind": "letter"
+  },
   "unlock": {
     "tape": "New!",
     "gotIt": "Got it",

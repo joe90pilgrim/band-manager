@@ -245,7 +245,26 @@ export function validateScenarioText(x: unknown): Problems {
     if (!isObj(s)) p.push(`scenarios.${sid}: not an object`);
     else for (const [k, v] of Object.entries(s)) str(p, `scenarios.${sid}.${k}`, v);
   }
+  if (x.letter !== undefined) p.push(...validateLetter(x.letter));
   if (x.venues !== undefined && arr(p, 'venues', x.venues, 0)) x.venues.forEach((v, i) => { if (!isObj(v)) p.push(`venues[${i}]: not an object`); else for (const f of ['id', 'name', 'blurb']) str(p, `venues[${i}].${f}`, v[f]); });
+  return p;
+}
+
+/** g46: a level's welcome letter: { from, who, opening: string[], sign, whatsNew: [{ title, text, tab?, section? }] }. */
+export function validateLetter(x: unknown): Problems {
+  const p: Problems = [];
+  if (!isObj(x)) return ['letter: not an object'];
+  for (const f of ['from', 'who', 'sign']) str(p, `letter.${f}`, x[f]);
+  if (arr(p, 'letter.opening', x.opening, 1)) x.opening.forEach((v, i) => str(p, `letter.opening[${i}]`, v));
+  if (arr(p, 'letter.whatsNew', x.whatsNew, 1)) {
+    x.whatsNew.forEach((v, i) => {
+      if (!isObj(v)) { p.push(`letter.whatsNew[${i}]: not an object`); return; }
+      str(p, `letter.whatsNew[${i}].title`, v.title);
+      str(p, `letter.whatsNew[${i}].text`, v.text);
+      if (v.tab !== undefined) str(p, `letter.whatsNew[${i}].tab`, v.tab);
+      if (v.section !== undefined) str(p, `letter.whatsNew[${i}].section`, v.section);
+    });
+  }
   return p;
 }
 

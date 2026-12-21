@@ -122,5 +122,38 @@
         }
       }
     }
+  },
+  "letter": {
+    "from": "Maureen Murphy",
+    "who": "Their mum · Didcot",
+    "opening": [
+      "Hello love. Leah and Nell won't say it, but they need somebody sensible, and that's you now.",
+      "They haven't spoken properly since cousin Janet's wedding. Please don't mention the buffet. Here's what to know."
+    ],
+    "sign": "Maureen x",
+    "whatsNew": [
+      {
+        "title": "Events",
+        "text": "Things happen backstage, and they land in your inbox. Read each one, pick a choice and it plays out when the week ends. If you ignore one, the default happens.",
+        "tab": "band"
+      },
+      {
+        "title": "The feud meter and peace talks",
+        "text": "The feud meter on the Band tab shows how the sisters are getting on. If it gets hot, hold peace talks. They cost an action and some cash, once a week.",
+        "tab": "band"
+      },
+      {
+        "title": "The rival band",
+        "text": "Another band is chasing the same chart places. Watch what they get up to, and answer their stunts on the Press tab.",
+        "tab": "prFixer",
+        "section": "rival"
+      },
+      {
+        "title": "Festivals",
+        "text": "Apply for festival slots on the Live tab. The organisers answer later, so keep an eye on your inbox.",
+        "tab": "gigs",
+        "section": "festivals"
+      }
+    ]
   }
 }

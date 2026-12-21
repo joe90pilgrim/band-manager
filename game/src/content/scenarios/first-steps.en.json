@@ -9,5 +9,45 @@
       "loseTimeout": "Twenty-four weeks, and no Top 20. Derek has turned the stage back into a quiz corner. The drummer took the cymbals as 'severance'.",
       "loseBandCollapse": "There aren't enough of you left to call a band. A trio became a duo became an argument. Derek has put the karaoke machine back out."
     }
+  },
+  "letter": {
+    "from": "Derek Plumley",
+    "who": "Landlord · The Sticky Anchor",
+    "opening": [
+      "Right then. I've put my pension on the table, next to the pickled eggs, so please don't lose it.",
+      "I know nothing about bands. I do know that a full pub is a happy pub. Here is how it works, as far as I can tell."
+    ],
+    "sign": "Derek (landlord, not manager)",
+    "whatsNew": [
+      {
+        "title": "Actions and weeks",
+        "text": "Each tab gives you a few actions every week. Spend them on hiring, rehearsing and so on. When you're done, tap End week. Wages come out, and the next week starts.",
+        "tab": "band"
+      },
+      {
+        "title": "Recording",
+        "text": "Get a song, then record it in the Studio. A recording costs an action and some cash. Better takes sell better.",
+        "tab": "studio"
+      },
+      {
+        "title": "Releasing",
+        "text": "Once a song is recorded, put it out from the Release tab. Pitch it to a label, or put it out yourself.",
+        "tab": "release"
+      },
+      {
+        "title": "Gigs",
+        "text": "Book a gig on the Live tab. Gigs earn cash and hype, and a good night gets you talked about.",
+        "tab": "gigs",
+        "section": "gigs"
+      },
+      {
+        "title": "The brief",
+        "text": "The yellow strip at the top tells you what you're aiming for and how close you are. Tap it to see the details."
+      },
+      {
+        "title": "Ending the week",
+        "text": "Tap End week when you've used your actions. Anything left over is lost, so spend them first."
+      }
+    ]
   }
 }

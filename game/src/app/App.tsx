@@ -292,7 +292,8 @@ export function App() {
   const Screen = SCREENS[tab];
   return (
     <div class="shell" data-seed={seed || undefined}>
-      <StatusBar state={state} turnLimit={scenarioOf(state).turnLimitWeeks} onMenu={() => setMenu('menu')} onEndWeek={startAdvance} />
+      <StatusBar state={state} turnLimit={scenarioOf(state).turnLimitWeeks} onMenu={() => setMenu('menu')} onEndWeek={startAdvance}
+        onJump={(to, section) => { setTab(to as TabId); if (section) requestSection(section); }} />
       <BriefStrip state={state} actionsLeft={unused}
         objectives={scenarioOf(state).objectives as ObjectiveShape[]}
         secondary={((scenarioOf(state) as { secondaryObjectives?: ObjectiveShape[] }).secondaryObjectives ?? [])} />

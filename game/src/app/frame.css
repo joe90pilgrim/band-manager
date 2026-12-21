@@ -196,7 +196,6 @@
   border: var(--border);
   background: var(--card);
   box-shadow: var(--shadow-card);
-  transform: rotate(var(--tilt, 0deg));
   touch-action: pan-y;
   user-select: none;
 }
@@ -360,7 +359,7 @@
 
 /* g48: the win moment (design 09). The whole screen goes ink and the front page spins in and lands at -2deg. */
 .moment--won { position: absolute; inset: 0; z-index: 4; overflow-y: auto; overflow-x: hidden; background: var(--ink); padding: var(--space-6) var(--space-3) calc(var(--action-bar-h) + env(safe-area-inset-bottom) + var(--space-6)); }
-.splash { position: relative; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); background: var(--card); border: var(--border); box-shadow: 8px 8px 0 var(--accent); transform: rotate(-2deg); }
+.splash { position: relative; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); background: var(--card); border: var(--border); box-shadow: 8px 8px 0 var(--accent); }
 .splash-mast { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: var(--border); padding-bottom: var(--space-1); }
 .splash-mast h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-stamp); line-height: 0.9; text-transform: uppercase; }
 .splash-mast .rm-label { color: var(--ink); }

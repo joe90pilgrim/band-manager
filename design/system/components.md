@@ -55,6 +55,7 @@ Small labels. Five kinds, each with one job:
 - **Role** (`rm-role`): outlined red, for a member's instrument.
 - **Deadline** (`rm-deadline`): a red rubber stamp for "Answer by week N". Only on decisions.
 - Vary the tilt between -3deg and 2deg so a row doesn't look machine-made.
+- **The slant rule (Joe, 21 Dec 2026):** Don't slant anything that runs below the fold when the screen first loads. If you can't see the bottom of something, a tilt looks like a mistake. Buttons, tags, stamps and one-line labels can be slanted. Long or variable boxes (letters, week review cards, notes, the win newspaper) stay flat; check with a 375 x 667 phone. Small tape strips on a flat box can keep their own tilt.
 
 
 ## Card

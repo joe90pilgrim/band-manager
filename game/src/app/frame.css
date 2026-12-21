@@ -12,10 +12,10 @@
 }
 
 /* The title poster (g38/g47): the poster taped to the screen, then the buttons pinned to the bottom */
-.title-screen { gap: var(--space-6); min-height: 100%; padding-bottom: env(safe-area-inset-bottom); }
-.poster { position: relative; flex: none; margin: 0; background: var(--card); border: var(--border-thin); box-shadow: var(--shadow-card-lg); transform: rotate(-1deg); }
-.poster-art { display: block; width: 100%; height: clamp(270px, 78vw, 330px); object-fit: cover; border-bottom: var(--border-thin); }
-.poster-words { position: relative; padding: var(--space-3); }
+.title-screen { gap: var(--space-4); height: 100%; min-height: 0; padding-bottom: env(safe-area-inset-bottom); }
+.poster { position: relative; display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; margin: 0; background: var(--card); border: var(--border-thin); box-shadow: var(--shadow-card-lg); transform: rotate(-1deg); }
+.poster-art { display: block; width: 100%; flex: 0 1 auto; height: 330px; min-height: 0; max-height: 330px; object-fit: cover; border-bottom: var(--border-thin); }
+.poster-words { position: relative; flex: none; padding: var(--space-3); }
 .poster-title { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-poster); line-height: 0.8; letter-spacing: -0.01em; text-transform: uppercase; color: var(--ink); text-shadow: 4px 3px 0 var(--accent); }
 .poster-title span { display: block; }
 .poster-title .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -25,7 +25,7 @@
 .poster-tape { position: absolute; z-index: 2; width: 70px; height: 24px; background: var(--tape); opacity: 0.9; }
 .poster-tape--left { top: -10px; left: -14px; transform: rotate(-35deg); }
 .poster-tape--right { top: -8px; right: -16px; transform: rotate(30deg); }
-.title-buttons { display: flex; flex-direction: column; gap: var(--space-2); margin-top: auto; }
+.title-buttons { flex: none; display: flex; flex-direction: column; gap: var(--space-2); margin-top: auto; }
 .title-buttons .btn { min-height: var(--action-btn); }
 .title-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
 .title-note { margin: -2px 0 var(--space-1); text-align: center; font-size: var(--fs-note); line-height: 1.35; color: var(--ink-soft); }
@@ -108,6 +108,7 @@
 .brief-strip--free { background: var(--paper-dark); color: var(--ink); }
 .brief-free-tag { flex: none; padding: var(--space-1) var(--space-2); background: var(--ink); color: var(--paper); }
 .brief-main { flex: 1; min-width: 0; overflow-wrap: break-word; }
+.brief-part { white-space: nowrap; }   /* g49: "0 of 2" never splits; the strip wraps only between parts */
 .brief-actions { flex: none; }
 
 /* Plan strip: "This week's plan" at the top of a tab */

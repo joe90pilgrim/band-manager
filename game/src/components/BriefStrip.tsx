@@ -78,7 +78,7 @@ export function BriefStrip(props: {
       <button type="button" class={free ? 'brief-strip brief-strip--free' : 'brief-strip'} onClick={() => setOpen(true)}
         aria-label={feud ? `${en.status.objectivesLabel} ${fmt(en.feud.compactAria, { state: feudName })}` : en.status.objectivesLabel}>
         {free && <span class="brief-free-tag">{en.brief.freePlay}</span>}
-        <span class="brief-main">{free ? en.brief.freePlayLine : parts.join(' · ')}</span>
+        <span class="brief-main">{free ? en.brief.freePlayLine : parts.map((p, i) => <span key={i}>{i > 0 && ' · '}<span class={i > 0 ? 'brief-part' : undefined}>{p}</span></span>)}</span>
         {feud && (
           <span class="brief-feud" aria-hidden="true">
             {feud.feud.crossedWeek === state.week - 1 && <span class="feud-tape feud-tape--outline">{en.feud.newTape}</span>}

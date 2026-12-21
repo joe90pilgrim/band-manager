@@ -42,7 +42,7 @@
 html, body {
   margin: 0;
   height: 100%;
-  overflow-x: hidden;
+  overflow: hidden;   /* g49: the page never scrolls; only .screen does */
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-body);
@@ -50,13 +50,13 @@ html, body {
   -webkit-tap-highlight-color: transparent;
 }
 
-#app { height: 100%; }
+#app { position: fixed; inset: 0; }
 
 .shell {
   position: relative;
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  height: 100%;
   max-width: 430px;
   margin: 0 auto;
   background: var(--paper);
@@ -144,6 +144,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 /* Screens */
 .screen {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
   padding: 16px;

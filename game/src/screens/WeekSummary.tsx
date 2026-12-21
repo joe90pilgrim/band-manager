@@ -1,6 +1,7 @@
 // WeekSummary.tsx -- the week in review as a stack of zine cards, one per group of events.
 // Tap or swipe to move on. With reduced motion the stack becomes one plain list. It only shows the
-// events the resolver wrote down (sim/events.ts); it works nothing out.
+// events the resolver wrote down (sim/events.ts); it works nothing out. g48: when the week decided the level, the win
+// or loss moment comes first, then the cards, then the score screen.
 
 import { useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
@@ -10,7 +11,9 @@ import { GigReport } from '../components/GigReport';
 import { ActionBar } from '../components/ActionBar';
 import { decisionText } from '../components/DecisionCard';
 import { fmt, money } from '../components/MemberCard';
-import { levelGossipText, objectiveFraction, objectiveLabel, textAt } from '../components/objectives';
+import { bestChartPosition, levelGossipText, objectiveFraction, objectiveLabel, textAt } from '../components/objectives';
+import { difficultyOf } from '../sim/difficulty';
+import { canKeepPlaying } from '../state/store';
 import { venueById } from '../sim/gigs';
 import { rulesForState } from '../sim/difficulty';
 import type { WeekEvent, WeekSummary as Summary } from '../sim/events';
@@ -219,6 +222,84 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
   return cards;
 }
 
+// ---- g48: the win and loss moments (design 09 and 10) ----
+
+const m = t.moment;
+type LevelWords = { headline: string; disc: string; caption: string };
+
+/** The gold disc in its frame, engraved with what the band did. Drawn in the poster style; colours from the theme. */
+function GoldDisc({ disc }: { disc: string }) {
+  const rings = [40, 46, 52, 58, 64, 70, 76, 82, 88, 94];
+  return (
+    <svg class="moment-disc" viewBox="0 0 300 236" role="img" aria-label={fmt(m.discAria, { disc })}>
+      <rect class="d-card" width="300" height="236" />
+      <rect class="d-ink" x="44" y="6" width="212" height="224" />
+      <rect class="d-card" x="54" y="16" width="192" height="204" />
+      <circle class="d-ink" cx="150" cy="118" r="100" />
+      <circle class="d-gold" cx="150" cy="118" r="96" />
+      {rings.map((r) => <circle key={r} class="d-ring" cx="150" cy="118" r={r} />)}
+      <path class="d-shine" d="M90 70 A76 76 0 0 1 150 42" />
+      <circle class="d-red" cx="150" cy="118" r="34" />
+      <text class="d-text" x="150" y="124" text-anchor="middle">{disc}</text>
+      <rect class="d-ink" x="104" y="200" width="92" height="16" />
+      <text class="d-small" x="150" y="212" text-anchor="middle">{m.presented}</text>
+    </svg>
+  );
+}
+
+export function Moment({ state, onDone }: { state: GameState; onDone: () => void }) {
+  const out = state.outcome;
+  if (!out) return null;
+  const scenario = scenarioById(state.scenarioId) ?? FIRST_SCENARIO;
+  const difficulty = en.frame.ending.difficultyNames[difficultyOf(state)];
+  const when = fmt(m.when, { week: out.week, limit: scenario.turnLimitWeeks, difficulty });
+  const action = <ActionBar><button type="button" class="btn primary rm-actionbar__full" onClick={onDone}>{m.seeWeek}</button></ActionBar>;
+  const best = bestChartPosition(state);
+
+  if (out.result === 'won') {
+    const words: LevelWords = (m.levels as Record<string, LevelWords>)[state.scenarioId] ?? m.fallback;
+    const top = [...state.releases].filter((r) => r.peakChartPos !== null).sort((a, b) => (a.peakChartPos ?? 99) - (b.peakChartPos ?? 99))[0];
+    return (
+      <section class="frame-screen moment moment--won" aria-labelledby="moment-head">
+        <article class="splash" role="alert">
+          <header class="splash-mast"><h2>{m.paper}</h2><span class="rm-label">{m.price}</span></header>
+          <div class="splash-sub"><span class="rm-label">{fmt(m.edition, { week: out.week })}</span><span class="rm-label">{m.late}</span></div>
+          <span class="rm-tape splash-tape">{m.exclusive}</span>
+          <h1 id="moment-head" class="splash-head">{words.headline}</h1>
+          <figure class="splash-photo">
+            <GoldDisc disc={words.disc} />
+            <figcaption>{words.caption}</figcaption>
+          </figure>
+          <p class="splash-line">{top ? fmt(m.bandLine, { title: top.title, peak: top.peakChartPos ?? 0 }) : m.bandLineNone}</p>
+          <p class="splash-stamp" aria-hidden="true">{m.won}</p>
+        </article>
+        <p class="moment-line">{m.won}<span>{when}</span></p>
+        {action}
+      </section>
+    );
+  }
+
+  const main = scenario.objectives[0];
+  const key = (scenario.loseKeys as Record<string, string>)[out.cause];
+  return (
+    <section class="frame-screen moment moment--lost" aria-labelledby="moment-head">
+      <p class="lost-stamp" aria-hidden="true">{m.lost}</p>
+      <article class="clipping">
+        <p class="rm-label">{m.clipFrom}</p>
+        <h1 id="moment-head" class="clipping-head">{(m.lostHeadlines as Record<string, string>)[out.cause] ?? m.lostHeadlines.objective}</h1>
+        {key && <p class="rm-read">{textAt(key)}</p>}
+      </article>
+      <p class="moment-when">{m.lost} · {when}</p>
+      <dl class="rm-boxes rm-boxes--two">
+        <div class="rm-box"><dt class="rm-label">{m.needed}</dt><dd>{main ? objectiveLabel(main) : ''}</dd></div>
+        <div class="rm-box"><dt class="rm-label">{m.bestPlace}</dt><dd>{best === null ? m.nonePlace : `#${best}`}</dd></div>
+      </dl>
+      {canKeepPlaying(state) && <p class="note">{m.keepNote}</p>}
+      {action}
+    </section>
+  );
+}
+
 const prefersReducedMotion = (): boolean =>
   typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -226,12 +307,15 @@ export function WeekSummary(props: { summary: Summary; before: GameState; after:
   const { summary, before, after, onDone } = props;
   const cards = buildCards(summary, before, after);
   const [i, setI] = useState(0);
+  // g48: the week that decided the level opens with the win or loss moment, before its review cards
+  const [moment, setMoment] = useState(summary.outcome !== null && !before.freePlay);
   const reduced = useRef(prefersReducedMotion()).current;
   const startX = useRef<number | null>(null);
   const ended = summary.outcome !== null;
   const doneLabel = ended ? t.finish : fmt(t.done, { week: after.week });
 
   const heading = <h1 class="stamp">{fmt(t.title, { week: summary.week })}</h1>;
+  if (moment) return <Moment state={after} onDone={() => setMoment(false)} />;
 
   if (reduced) {
     return (

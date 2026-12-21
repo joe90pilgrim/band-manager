@@ -79,3 +79,33 @@
 .push-it .sub { margin: 0; }
 .push-row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .push-row .btn { min-height: var(--tap); }
+
+/* g48 (design 16): the tidied tab. Ready, Deal and Singles, each a header then cards. */
+.release-list { display: grid; gap: var(--space-3); }
+.release-screen .section-head { margin-top: var(--space-4); }
+.release-screen .rm-card { margin-top: var(--space-3); }
+.release-list .rm-card { margin-top: 0; }
+.single-top { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-2); }
+.single-top-text { flex: 1; min-width: 0; display: grid; gap: var(--space-1); }
+.single-top-text p { margin: 0; }
+.single-name { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-section); line-height: 1.1; text-transform: uppercase; overflow-wrap: anywhere; }
+.quality, .deal-releases { display: grid; gap: var(--space-1); }
+.quality-row { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.quality-word { color: var(--ink); }
+.deal-used { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-title); text-transform: uppercase; }
+.route { display: grid; gap: var(--space-1); }
+.route .btn { width: 100%; }
+.route .note { margin: 0; }
+.warn-note { color: var(--warn-text); }
+.deal-pitched { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; font-family: var(--font-display); font-size: var(--fs-title); text-transform: uppercase; }
+
+/* g48 (design 18): a single's weekly sales. One bar a week, 3px gaps, on a 2px baseline; this week red with an ink outline. */
+.rm-graph { display: grid; gap: var(--space-1); }
+.rm-graph__bars { position: relative; display: grid; grid-template-columns: repeat(var(--slots), minmax(0, 1fr)); gap: 3px; align-items: end; height: 96px; padding-top: 26px; border-bottom: 2px solid var(--ink); }
+.rm-graph__bar { position: relative; display: block; background: var(--ink); min-height: 2px; }
+.rm-graph__bar--now { background: var(--accent); box-shadow: inset 0 0 0 2px var(--ink); }
+.rm-graph__peak { position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%) rotate(-3deg); white-space: nowrap; padding: 0 var(--space-1); background: var(--tape); color: var(--tape-ink); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-label); line-height: 1.4; text-transform: uppercase; }
+.rm-graph__bar:first-child .rm-graph__peak { left: 0; transform: rotate(-3deg); }
+.rm-graph__weeks { display: flex; justify-content: space-between; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-note); text-transform: uppercase; color: var(--ink-soft); }
+.rm-graph__bars > .rm-graph__bar:last-child:not(:first-child) .rm-graph__peak { left: auto; right: 0; transform: rotate(-3deg); }
+.rm-graph { overflow: hidden; }

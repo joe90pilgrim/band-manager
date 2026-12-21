@@ -23,7 +23,7 @@ test('band: hire, gift and fire', async ({ page }) => {
   const hireLabel = (await hire.getAttribute('aria-label'))!;
   const newName = hireLabel.replace(/^Hire /, '');
   await hire.click();
-  await expect(market.getByRole('status')).toContainText('has joined the band');
+  await expect(page.locator('.result-slip')).toContainText('has joined the band');
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(cards).toHaveCount(4);
   const newcomer = page.getByRole('article', { name: newName });
@@ -39,14 +39,14 @@ test('band: hire, gift and fire', async ({ page }) => {
   await sheet.getByRole('button', { name: /^Send a gift/ }).click();
   const gifts = page.getByRole('dialog', { name: `Gift for ${newName}` });
   await gifts.getByRole('button', { name: 'Give Cat Calendar' }).click();
-  await expect(page.getByRole('dialog', { name: newName }).getByRole('status')).toContainText(newName);
+  await expect(page.locator('.result-slip')).toContainText(newName);
   await expect(page.getByText('Band actions left').locator('xpath=..').locator('strong')).toHaveText('1');
 
   // Fire: confirm, and we are back to three
   await page.getByRole('dialog', { name: newName }).getByRole('button', { name: /^Fire/ }).click();
   await page.getByRole('button', { name: 'Yes, fire them' }).click();
   await expect(cards).toHaveCount(3);
-  await expect(page.getByRole('status')).toContainText('has been let go');
+  await expect(page.locator('.result-slip')).toContainText('has been let go');
 
   // The band can't go below three
   await cards.first().getByRole('button', { name: /^Manage / }).click();

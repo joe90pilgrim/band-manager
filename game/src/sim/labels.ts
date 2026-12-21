@@ -457,6 +457,16 @@ export function signOffer(s: GameState, a: { offerId: string }, rules: LabelRule
   });
 }
 
+/**
+ * g48: turn an offer down from the inbox. It just goes, exactly as if it had run out; nothing else changes. Leaving
+ * it alone does the same when its week ends, so "Turn down" is what happens if the player ignores it.
+ */
+export function declineOffer(s: GameState, a: { offerId: string }): LabelResult {
+  if (s.outcome) return refuse(s, 'gameOver');
+  if (!openOffers(s).some((o) => o.id === a.offerId)) return refuse(s, 'noOffer');
+  return ok({ ...s, offers: (s.offers ?? []).filter((o) => o.id !== a.offerId) });
+}
+
 // ---- Royalties and recouping ----
 
 export interface RoyaltyResult {

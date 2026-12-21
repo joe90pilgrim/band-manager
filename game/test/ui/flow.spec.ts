@@ -14,6 +14,13 @@ async function advanceWithShots(page: Page, label: string) {
   await page.getByRole('button', { name: 'End week' }).click();
   await shot(page, `${label}-confirm`);
   await page.getByRole('button', { name: 'End it anyway' }).click();
+  // g48: the week that decides the level opens with the win or loss moment
+  const moment = page.getByRole('button', { name: 'See the week ›' });
+  await expect(page.getByRole('heading', { name: /in review$/ }).or(moment)).toBeVisible();
+  if (await moment.isVisible()) {
+    await shot(page, `${label}-moment`);
+    await moment.click();
+  }
   await expect(page.getByRole('heading', { name: /in review$/ })).toBeVisible();
   await noSideScroll(page);
   let n = 1;
@@ -158,18 +165,14 @@ test('flow: title to briefing to three weeks to save, reload, continue and a los
   await expect(status).toContainText('£5');
   await advanceWithShots(page, 'loss');
 
-  // The ending: the cause, stats, Retry and Back to title
-  await expect(page.getByRole('heading', { name: 'It\'s over', level: 1 })).toBeVisible();
-  await expect(page.getByText('Bankrupt')).toBeVisible();
-  await expect(page.getByText('Weeks played')).toBeVisible();
+  // g48: the score screen: the result, the receipt, and (after going bust) only Back to title
+  await expect(page.getByRole('heading', { name: 'Your score', level: 1 })).toBeVisible();
+  await expect(page.getByText('First Steps · Normal · Lost')).toBeVisible();
+  await expect(page.getByLabel('How the score added up')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Keep playing' })).toHaveCount(0);
   await noSideScroll(page);
   await shot(page, '7-ending');
-  for (const name of ['Retry', 'Back to title']) {
-    expect((await page.getByRole('button', { name }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  }
-  await page.getByRole('button', { name: 'Retry' }).click();
-  await expect(status).toContainText('1/24');
-  await page.getByRole('button', { name: 'Menu' }).click();
+  expect((await page.getByRole('button', { name: 'Back to title' }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await page.getByRole('button', { name: 'Back to title' }).click();
   await expect(page.getByRole('heading', { name: 'Charts and Chumps', level: 1 })).toBeVisible();
 
@@ -237,7 +240,7 @@ test('keep playing: out of time offers it, free play has no limit, saves and loa
   await expect(status).toContainText('24/24');
   await advanceWeek(page);
 
-  await expect(page.getByRole('heading', { name: 'It\'s over', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your score', level: 1 })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Next level' })).toHaveCount(0);
   await shot(page, 'g45-ending-timeout');
   await page.getByRole('button', { name: 'Keep playing' }).click();
@@ -270,6 +273,40 @@ test('title: Continue after a win goes to the next level setup; no Keep playing 
   await patchSaves(page, { outcome: { result: 'lost', cause: 'bankrupt', week: 2 } });
   await page.goto('/?seed=2001');
   await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByRole('heading', { name: 'It\'s over', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your score', level: 1 })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Keep playing' })).toHaveCount(0);
+});
+
+// g48: the week that wins the level opens with the front-page moment, before the review cards, then the score screen
+test('win moment: the splash comes first, then the week review, then the score', async ({ page }) => {
+  await startGame(page);
+  await advanceWeek(page);
+  await patchSaves(page, { releases: [{
+    id: 'rel-test', recordingIds: [], type: 'single', title: 'Shed Life', labelId: 'self', coverAppeal: 50, releaseWeek: 1,
+    totalSales: 4000, weeklySales: 0, peakChartPos: 6, currentChartPos: null, hype: 40, lastWeek: 1, royaltyRate: 1, salesByWeek: [4000],
+  }] });
+  await page.goto('/?seed=2001');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'End week' }).click();
+  const anyway = page.getByRole('button', { name: 'End it anyway' });
+  if (await anyway.isVisible().catch(() => false)) await anyway.click();
+
+  const splash = page.getByRole('alert');
+  await expect(splash).toBeVisible();
+  await expect(splash.getByRole('heading', { name: 'Garage band cracks the Top 20' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /in review$/ })).toHaveCount(0);
+  await expect(page.getByText('Week 2 of 24 · Normal')).toBeVisible();
+  await noSideScroll(page);
+  await shot(page, 'g48-win-moment');
+
+  await page.getByRole('button', { name: 'See the week ›' }).click();
+  await expect(page.getByRole('heading', { name: /in review$/ })).toBeVisible();
+  const next = page.getByRole('button', { name: 'Next card' });
+  while (await next.isVisible().catch(() => false)) await next.click();
+  await page.getByRole('button', { name: /^See how it ended/ }).click();
+  await expect(page.getByRole('heading', { name: 'Your score', level: 1 })).toBeVisible();
+  await expect(page.getByText('First Steps · Normal · Won')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Next level' })).toBeVisible();
+  await noSideScroll(page);
+  await shot(page, 'g48-score-win');
 });

@@ -10,7 +10,7 @@ import { chemistryOf, BAND_RULES } from '../src/sim/band';
 import { bestTake, bookSession, licenseSong, masterSession } from '../src/sim/studio';
 import {
   LABEL_RULES as R, evaluate, expireReplies, isPitched, openOffers, payRoyalty, pitchRecording, pitchRefusal, liftLegacyPromo, promoDecision, rollPromo, scoreFor,
-  signOffer, signRefusal, styleMatch, releasesFor, dealReleasesUsed, dealReleasesLeft, canReleaseThroughLabel, tickDeal, bluesFor,
+  signOffer, signRefusal, declineOffer, styleMatch, releasesFor, dealReleasesUsed, dealReleasesLeft, canReleaseThroughLabel, tickDeal, bluesFor,
 } from '../src/sim/labels';
 import { answerDecision } from '../src/sim/decisions';
 import { RELEASE_RULES, SELF, liveReleases, releasePhase, scheduleRefusal, scheduleRelease, termsFor, weekOnSale } from '../src/sim/release';
@@ -231,6 +231,21 @@ describe('signing a deal', () => {
     const again = { ...signed, offers: [b] };
     expect(signOffer(again, { offerId: b.id }).error).toBe('dealActive');
     expect(signOffer(s, { offerId: 'nope' }).error).toBe('noOffer');
+  });
+
+  it('g48: turning an offer down from the inbox removes just that offer, and leaving it alone lets it run out as before', () => {
+    const { s } = withOffers({ hitPotential: 90, hype: 60 });
+    const [a, b] = openOffers(s);
+    const res = declineOffer(s, { offerId: a.id });
+    expect(res.error).toBeNull();
+    expect(res.state.offers).toEqual((s.offers ?? []).filter((o) => o.id !== a.id)); void b;
+    expect(res.state.cash).toBe(s.cash);
+    expect(res.state.labelDeal ?? null).toBe(s.labelDeal ?? null);
+    expect(declineOffer(s, { offerId: 'nope' }).error).toBe('noOffer');
+    // ignored: the same expiry as before, so "Turn down" is the default
+    let t = s;
+    for (let w = s.week; w <= a.expiresWeek; w++) t = advanceWeek(t, WEEK).state;
+    expect(openOffers(t).some((o) => o.id === a.id)).toBe(false);
   });
 
   it('the contract runs out after the deal length', () => {

@@ -1,5 +1,6 @@
-// Release.tsx -- the Release tab (SPEC-gameplay.md section 4.3, without the cover designer): pitch a
-// recording to the labels, read the offers, sign one, and put a single out.
+// Release.tsx -- the Release tab (SPEC-gameplay.md section 4.3, without the cover designer). g48 (design 16): a jump
+// row, then Ready to release (pitch, or the two routes out), Your deal, and Your singles with their sales graphs.
+// Label replies and offers arrive in the inbox (Inbox.tsx), not here.
 //
 // Rules live in sim/labels.ts and sim/release.ts and sound goes through audio/preview.ts; this screen only
 // asks for them. It shares the Band tab's game store until the new-game flow (g10) passes the real one in.
@@ -10,13 +11,14 @@ import tuning from '../content/tuning.json';
 import scenario from '../content/scenarios/first-steps.json';
 import { defaultStore } from './Band';
 import type { Store } from '../state/store';
-import type { GameState, LabelOffer, RecordingInfo } from '../state/types';
-import { SongCard } from '../components/SongCard';
+import type { GameState, RecordingInfo } from '../state/types';
 import { ChartTable } from '../components/ChartTable';
-import { OfferCard, percent } from '../components/OfferCard';
+import { percent } from '../components/OfferCard';
+import { SalesGraph, ChartMove } from '../components/SalesGraph';
+import { toast } from '../components/Toast';
 import { fmt, money } from '../components/MemberCard';
 import {
-  LABEL_RULES, canReleaseThroughLabel, dealReleasesAllowed, dealReleasesUsed, isPitched, openOffers, pitchRecording, pitchRefusal, releaseActionsLeft, signOffer, signRefusal,
+  LABEL_RULES, canReleaseThroughLabel, dealReleasesAllowed, dealReleasesUsed, isPitched, pitchRecording, pitchRefusal, releaseActionsLeft,
 } from '../sim/labels';
 import {
   RELEASE_RULES, type ReleaseRoute, isSelfRelease, releasePhase, scheduleRelease, scheduleRefusal, termsFor, weekOnSale,
@@ -32,7 +34,6 @@ import './release.css';
 
 const refusalText = (e: string): string => (en.release.refusal as Record<string, string>)[e] ?? (en.promo.refusal as Record<string, string>)[e] ?? e;
 const labelName = (id: string): string => LABEL_RULES.names[id] ?? en.release.selfReleased;
-const labelInfo = (id: string) => en.labels.find((l) => l.id === id);
 const PREVIEW_SECONDS = 60;
 
 
@@ -42,15 +43,6 @@ function bylineFor(s: GameState, songId: string): string {
   return entry ? fmt(en.studio.by, { writer: entry.writer }) : '';
 }
 
-function Scores(p: { info: RecordingInfo }) {
-  return (
-    <dl class="scores">
-      <div><dt>{en.studio.score.technical}</dt><dd>{p.info.technicalScore.toFixed(1)}</dd></div>
-      <div><dt>{en.studio.score.production}</dt><dd>{p.info.productionScore.toFixed(1)}</dd></div>
-      <div><dt>{en.studio.score.hit}</dt><dd>{p.info.hitPotential}</dd></div>
-    </dl>
-  );
-}
 
 const leadText = (n: number): string => (n === 1 ? en.release.leadOne : fmt(en.release.leadMany, { n }));
 
@@ -74,10 +66,11 @@ export function Release({ store = defaultStore }: { store?: Store } = {}) {
   useEffect(() => () => stopPreview(), []);
 
   /** Runs a release action: on success stores the new state and says what happened, otherwise says why not. */
-  function run(res: { state: GameState; error: string | null }, done: () => string, then?: () => void) {
+  function run(res: { state: GameState; error: string | null }, verb: string, done: () => string, then?: () => void) {
     if (res.error) { setNote(refusalText(res.error)); return; }
     store.replace(res.state);
-    setNote(done());
+    setNote('');
+    toast(store, verb, done());   // g48: what happened shows as a pop-up from the bottom
     then?.();
   }
 
@@ -117,10 +110,8 @@ export function Release({ store = defaultStore }: { store?: Store } = {}) {
 
   const week = state.week;
   const actionsLeft = releaseActionsLeft(state);
-  const offers = openOffers(state);
-  const maxAdvance = offers.reduce((m, o) => Math.max(m, o.advanceCash), 0);
-  const rejections = (state.rejections ?? []).filter((r) => r.fromWeek <= week && week <= r.expiresWeek);
   const deal = state.labelDeal;
+  const pitchedCount = (state.pitches ?? []).length;
 
   // Recordings that haven't gone out yet, and the singles that have (or are about to)
   const ready = state.recordings
@@ -128,13 +119,20 @@ export function Release({ store = defaultStore }: { store?: Store } = {}) {
     .filter((x): x is { rec: typeof x.rec; info: RecordingInfo } => !!x.info && !state.releases.some((r) => r.recordingIds.includes(x.rec.id)));
   const singles = [...state.releases].reverse();
   const promoChoices = promoOptions(state);
+  const inChart = state.releases.filter((r) => r.currentChartPos !== null).length;
+
+  /** Opens the scheduling panel for a recording, with the route its button picked. */
+  const openSchedule = (recordingId: string, r: ReleaseRoute) => {
+    setSchedulingId(recordingId); setLead(RELEASE_RULES.lead.min); setRoute(r);
+  };
 
   // ---- Scheduling panel ----
   const scheduling = schedulingId ? ready.find((x) => x.rec.id === schedulingId) : undefined;
   let schedulePanel = null;
   if (scheduling) {
     const title = recordingTitle(scheduling.rec.id);
-    // g43: while signed with releases left, the player picks the route; the signed-for recording always goes through the label
+    // g43: while signed with releases left, the player picks the route (g48: with the button they tapped); the
+    // signed-for recording always goes through the label
     const choosable = !!deal && deal.recordingId !== scheduling.rec.id && canReleaseThroughLabel(state, scheduling.rec.id);
     const pick: ReleaseRoute | undefined = choosable ? route : undefined;
     const terms = termsFor(state, scheduling.rec.id, undefined, pick);
@@ -150,22 +148,6 @@ export function Release({ store = defaultStore }: { store?: Store } = {}) {
             ? en.release.selfTerms
             : fmt(en.release.labelTerms, { label: labelName(terms.labelId), pct: percent(terms.royaltyRate), marketing: terms.marketingSupport })}
         </p>
-        {choosable && deal && (
-          <>
-            <h3 class="sub">{en.release.routeHeading}</h3>
-            <div class="tiers lead" role="radiogroup" aria-label={en.release.routeHeading}>
-              {(['label', 'self'] as const).map((r) => {
-                const text = r === 'label' ? fmt(en.release.routeLabel, { label: labelName(deal.labelId) }) : en.release.routeSelf;
-                return (
-                  <label class={`tier-card${route === r ? ' on' : ''}`} key={r}>
-                    <input type="radio" name="route" value={r} checked={route === r} onChange={() => setRoute(r)} aria-label={text} />
-                    <span class="tier-name">{text}</span>
-                  </label>
-                );
-              })}
-            </div>
-          </>
-        )}
         <h3 class="sub">{en.release.leadHeading}</h3>
         <div class="tiers lead" role="radiogroup" aria-label={en.release.leadHeading}>
           {leads.map((n) => (
@@ -180,6 +162,7 @@ export function Release({ store = defaultStore }: { store?: Store } = {}) {
           <button type="button" class="btn primary big" disabled={dry !== null}
             onClick={() => run(
               scheduleRelease(state, { recordingId: scheduling.rec.id, leadWeeks: lead, route: pick }),
+              en.slip.verbs.scheduled,
               () => fmt(en.release.done.scheduled, { title, week: week + lead }),
               () => setSchedulingId(null),
             )}>
@@ -191,31 +174,6 @@ export function Release({ store = defaultStore }: { store?: Store } = {}) {
       </div>
     );
   }
-
-  // ---- Offers ----
-  const offerCard = (o: LabelOffer) => {
-    const info = labelInfo(o.labelId);
-    const why = signRefusal(state, o.id);
-    const name = labelName(o.labelId);
-    return (
-      <OfferCard key={o.id} labelName={name} tier={(LABEL_RULES.labels[o.labelId]?.tier ?? 'indie')}
-        personality={info?.personality ?? ''} title={recordingTitle(o.recordingId)}
-        advanceCash={o.advanceCash} royaltyRate={o.royaltyRate} marketingSupport={o.marketingSupport}
-        maxAdvance={maxAdvance} expiresWeek={o.expiresWeek}
-        control={o.creativeControl ? (en.release.controlNote as Record<string, string>)[o.creativeControl] : undefined}
-        actions={(
-          <>
-            <button type="button" class="btn primary big" disabled={why !== null} aria-label={fmt(en.release.signLabel, { label: name })}
-              onClick={() => run(signOffer(state, { offerId: o.id }), () => fmt(en.release.done.signed, { label: name, advance: money(o.advanceCash) }))}>
-              {en.release.sign}
-            </button>
-            {(o.releases ?? 1) > 1 && <span class="why">{fmt(en.release.offerReleases, { n: o.releases ?? 1 })}</span>}
-            {why && <span class="why">{refusalText(why)}</span>}
-          </>
-        )} />
-    );
-  };
-
 
   // ---- Push it yourself (self-released singles only) ----
   const promoPanel = (releaseId: string, title: string, options: PromoOption[]) => {
@@ -233,7 +191,7 @@ export function Release({ store = defaultStore }: { store?: Store } = {}) {
             <div class="push-row" key={o.kind}>
               <button type="button" class="btn" disabled={o.refusal !== null} data-promo={o.kind}
                 aria-label={fmt(o.kind === 'youtube' ? en.promo.youtubeLabel : en.promo.radioLabel, { title })}
-                onClick={() => run(bookPromo(state, { kind: o.kind, releaseId }), () => fmt(en.promo.done[o.kind], { title }))}>
+                onClick={() => run(bookPromo(state, { kind: o.kind, releaseId }), en.slip.verbs.booked, () => fmt(en.promo.done[o.kind], { title }))}>
                 {o.kind === 'youtube' ? en.promo.youtube : en.promo.radio}
               </button>
               <span class="why">{o.refusal === 'alreadyBooked' ? en.promo.booked : o.refusal ? refusalText(o.refusal) : meta}</span>
@@ -245,6 +203,184 @@ export function Release({ store = defaultStore }: { store?: Store } = {}) {
   };
 
   const noteLine = note && <p class="note" role="status">{note}</p>;
+  const jump = (id: string) => {
+    const el = document.getElementById(`section-${id}`);
+    if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'start' });
+  };
+  const head = (id: string, title: string, summary: string) => (
+    <div class="section-head" id={`section-${id}`}>
+      <h2 class="section-title">{title}</h2>
+      <span class="section-summary">{summary}</span>
+    </div>
+  );
+
+  // ---- 1. Ready to release ----
+  const readyCard = ({ rec, info }: { rec: { id: string }; info: RecordingInfo }) => {
+    const song = songById(state, info.songId);
+    if (!song) return null;
+    const pitchWhy = pitchRefusal(state, rec.id);
+    const pitched = isPitched(state, rec.id);
+    const withLabel = !!deal && canReleaseThroughLabel(state, rec.id);
+    const signedFor = deal?.recordingId === rec.id;
+    const word = [...en.release.qualityWords].reverse().find((q) => info.hitPotential >= q.min)?.text ?? '';
+    return (
+      <article class="rm-card release-ready" key={rec.id} data-recording-id={rec.id} aria-label={song.title}>
+        <div class="single-top">
+          <div class="single-top-text">
+            <h3 class="single-name">{song.title}</h3>
+            <p class="note">{fmt(en.release.recordedWeek, { week: info.week })}{bylineFor(state, song.id) && ` · ${bylineFor(state, song.id)}`}</p>
+          </div>
+          <span class="rm-tape">{pitched ? en.release.pitchWaiting : en.release.readyTape}</span>
+        </div>
+        <div class="quality">
+          <div class="quality-row"><span class="rm-label">{en.release.quality}</span><span class="rm-label quality-word">{word}</span></div>
+          <div class="bar" role="progressbar" aria-label={en.release.quality} aria-valuemin={0} aria-valuemax={100} aria-valuenow={info.hitPotential}>
+            <span style={{ width: `${info.hitPotential}%` }} />
+          </div>
+        </div>
+        <div class="song-actions">{playButton(rec.id)}</div>
+        {withLabel && deal && (
+          <div class="route">
+            <button type="button" class="btn primary" aria-label={fmt(en.release.routeWithLabel, { title: song.title, label: labelName(deal.labelId) })}
+              onClick={() => openSchedule(rec.id, 'label')}>
+              {fmt(en.release.routeLabel, { label: labelName(deal.labelId) })}
+            </button>
+            <p class="note">{signedFor ? en.release.routeSignedNote : fmt(en.release.routeLabelNote, { n: dealReleasesUsed(state) + 1, total: dealReleasesAllowed(deal) })}</p>
+          </div>
+        )}
+        {!deal && (
+          <div class="route">
+            <button type="button" class="btn primary" disabled={pitchWhy !== null} aria-label={fmt(en.release.pitchLabel, { title: song.title })}
+              onClick={() => run(pitchRecording(state, { recordingId: rec.id }), en.slip.verbs.pitched, () => fmt(en.release.done.pitched, { title: song.title }))}>
+              {en.release.pitch}
+            </button>
+            <p class="note">{pitchWhy && pitchWhy !== 'alreadyPitched' ? refusalText(pitchWhy) : pitched ? en.release.repliesInbox : en.release.pitchNote}</p>
+          </div>
+        )}
+        {!signedFor && (
+          <div class="route">
+            <button type="button" class="btn" aria-label={fmt(en.release.routeSelfLabel, { title: song.title })}
+              onClick={() => openSchedule(rec.id, 'self')}>
+              {en.release.routeSelf}
+            </button>
+            <p class="note">{en.release.routeSelfNote}</p>
+          </div>
+        )}
+        {schedulingId === rec.id && schedulePanel}
+      </article>
+    );
+  };
+
+  // ---- 2. Your deal ----
+  let dealBody;
+  let dealSummary: string;
+  if (deal) {
+    const used = dealReleasesUsed(state);
+    const total = dealReleasesAllowed(deal);
+    const tier = LABEL_RULES.labels[deal.labelId]?.tier ?? 'indie';
+    dealSummary = fmt(en.release.dealUsed, { used, total });
+    const blocks = [];
+    for (let i = 0; i < total; i++) blocks.push(<span key={i} class={`rm-meter__seg${i < used ? ' on' : ''}`} />);
+    dealBody = (
+      <article class="rm-card release-deal" aria-label={en.release.dealHeading}>
+        <div class="single-top">
+          <div class="single-top-text">
+            <p class="rm-label">{en.release.signedTo}</p>
+            <h3 class="single-name">{labelName(deal.labelId)}</h3>
+          </div>
+          <span class="rm-tag">{(en.release.tierTag as Record<string, string>)[tier]}</span>
+        </div>
+        <div class="deal-releases">
+          <div class="quality-row"><span class="rm-label">{en.release.releasesBox}</span><b class="deal-used">{dealSummary}</b></div>
+          <div class="rm-meter" role="meter" aria-label={en.release.releasesBox} aria-valuemin={0} aria-valuemax={total} aria-valuenow={used}
+            aria-valuetext={fmt(en.release.dealMeter, { used, total })}>{blocks}</div>
+        </div>
+        <dl class="rm-boxes">
+          <div class="rm-box"><dt class="rm-label">{en.release.royalty}</dt><dd>{percent(deal.royaltyRate)}</dd></div>
+          <div class="rm-box"><dt class="rm-label">{en.release.dealEnds}</dt><dd>{fmt(en.release.dealEndsWeek, { week: week + deal.weeksLeft })}</dd></div>
+          <div class="rm-box"><dt class="rm-label">{en.release.advance}</dt><dd>{money(deal.advance)}</dd></div>
+        </dl>
+        <p class="note">
+          {(deal.recouped ?? 0) >= deal.advance
+            ? en.release.dealRecoupedDone
+            : fmt(en.release.dealRecouped, { recouped: money(deal.recouped ?? 0), advance: money(deal.advance) })}
+        </p>
+        {tier !== 'indie' && <p class="note warn-note">{en.release.dealBlues}</p>}
+      </article>
+    );
+  } else {
+    dealSummary = en.release.noDealSummary;
+    dealBody = (
+      <article class="rm-card release-deal" aria-label={en.release.dealHeading}>
+        <h3 class="single-name">{en.release.noDeal}</h3>
+        {pitchedCount > 0
+          ? (
+            <>
+              <div class="deal-pitched"><b>{fmt(en.release.pitchedTo, { n: LABEL_RULES.ids.length })}</b><span class="rm-tape rm-tape--outline">{en.release.waitingTape}</span></div>
+              <p class="note">{en.release.repliesInbox}</p>
+            </>
+          )
+          : <p class="note">{en.release.noDealNote}</p>}
+      </article>
+    );
+  }
+
+  // ---- 3. Your singles ----
+  const singleCard = (r: (typeof singles)[number]) => {
+    const phase = releasePhase(r, week);
+    const how = isSelfRelease(r) ? en.release.selfReleased : labelName(r.labelId);
+    const sold = r.salesByWeek ?? [];
+    const out = phase === 'scheduled' ? fmt(en.release.outSoon, { week: r.releaseWeek, how })
+      : phase === 'ended' ? fmt(en.release.outFinished, { from: r.releaseWeek, to: r.lastWeek ?? r.releaseWeek + sold.length - 1 })
+      : weekOnSale(r, week) === 1 ? fmt(en.release.outThisWeek, { how })
+      : fmt(en.release.outWeek, { week: r.releaseWeek, how });
+    const from = state.chart.lastWeek.find((e) => e.releaseId === r.id)?.position ?? null;
+    const peaked = r.peakChartPos !== null && r.currentChartPos !== r.peakChartPos;
+    const boxes: [string, string][] = phase === 'ended'
+      ? [[en.release.sold, r.totalSales.toLocaleString('en-GB')], [en.release.peak, r.peakChartPos === null ? '–' : `#${r.peakChartPos}`], [en.release.weeks, String(sold.length)]]
+      : [[en.release.thisWeek, r.weeklySales.toLocaleString('en-GB')], [en.release.total, r.totalSales.toLocaleString('en-GB')],
+        peaked ? [en.release.peak, `#${r.peakChartPos}`] : [en.release.weeksOut, String(phase === 'scheduled' ? 0 : weekOnSale(r, week))]];
+    return (
+      <article class={`rm-card single-card${phase === 'ended' ? ' rm-card--muted' : ''}`} key={r.id} aria-label={r.title} data-release-id={r.id} data-phase={phase}>
+        <div class="single-top">
+          <div class="single-top-text">
+            <h3 class="single-name">{r.title}</h3>
+            <p class="note">{out}</p>
+          </div>
+          <span class="rm-place" aria-label={r.currentChartPos === null ? en.release.notCharting : fmt(en.release.chartPos, { pos: r.currentChartPos })}>
+            {r.currentChartPos === null ? '–' : `#${r.currentChartPos}`}
+          </span>
+        </div>
+        {phase !== 'scheduled' && (
+          <>
+            <div class="quality-row">
+              <ChartMove from={from} to={r.currentChartPos} ended={phase === 'ended'} />
+              <span class="rm-label">{en.release.weeklySales}</span>
+            </div>
+            <SalesGraph release={r} live={phase === 'live'} />
+          </>
+        )}
+        <dl class="rm-boxes">
+          {boxes.map(([k, v]) => <div class="rm-box" key={k}><dt class="rm-label">{k}</dt><dd>{v}</dd></div>)}
+        </dl>
+        {(r.reviews ?? []).length > 0 && (
+          <ul class="single-reviews">
+            {(r.reviews ?? []).map((rv) => (
+              <li key={rv.magazineId}>
+                <div class="review-head">
+                  <span>{en.magazines.find((m) => m.id === rv.magazineId)?.name ?? rv.magazineId}</span>
+                  <span class="review-stars" role="img" aria-label={`${rv.stars}/5`}>{'★'.repeat(rv.stars)}{'☆'.repeat(5 - rv.stars)}</span>
+                </div>
+                <p class="review-line">{en.songReviews.find((l) => l.id === rv.lineId)?.text ?? ''}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div class="song-actions">{playButton(r.recordingIds[0])}</div>
+        {promoPanel(r.id, r.title, promoChoices.filter((o) => o.release.id === r.id))}
+      </article>
+    );
+  };
 
   return (
     <section class="release-screen band-screen" onPointerDown={() => { if (!unlocked.current) { unlocked.current = true; unlock(); } }}>
@@ -257,133 +393,25 @@ export function Release({ store = defaultStore }: { store?: Store } = {}) {
       </div>
 
       {noteLine}
-      {schedulePanel}
 
-      {/* ---- Offers ---- */}
-      <h2 class="section spaced">{en.release.offersHeading}</h2>
-      {offers.length === 0 && <p class="blurb">{en.release.noOffers}</p>}
-      {offers.map(offerCard)}
-      {offers.length > 0 && <p class="blurb">{en.release.selfCut}</p>}
-      {rejections.length > 0 && <h3 class="sub">{en.release.rejectedHeading}</h3>}
-      {rejections.map((r) => (
-        <blockquote class="rejection" key={r.id}>
-          <p>{(en.release.rejections as Record<string, string[]>)[r.labelId]?.[r.quoteIndex] ?? ''}</p>
-          <footer>
-            <span>{labelName(r.labelId)}</span>
-            <span class="chip">{(en.release.reason as Record<string, string>)[r.reason]}</span>
-            <span class="chip">{recordingTitle(r.recordingId)}</span>
-          </footer>
-        </blockquote>
-      ))}
+      <nav class="jump-row" aria-label={en.sections.jumpLabel}>
+        {(['ready', 'deal', 'singles'] as const).map((id) => (
+          <button key={id} type="button" class="jump-chip" onClick={() => jump(id)}>{en.release.jump[id]}</button>
+        ))}
+      </nav>
 
-      {/* ---- Deal ---- */}
-      {deal && (
-        <div class="deal-card" aria-label={en.release.dealHeading}>
-          <h2 class="section">{en.release.dealHeading}</h2>
-          <p class="panel-sub"><strong>{labelName(deal.labelId)}</strong></p>
-          <p class="blurb">{fmt(en.release.dealLine, { label: labelName(deal.labelId), pct: percent(deal.royaltyRate) })}</p>
-          {deal.recordingId && <p class="blurb">{fmt(en.release.dealForSong, { title: recordingTitle(deal.recordingId) })}</p>}
-          <p class="blurb">
-            {(deal.recouped ?? 0) >= deal.advance
-              ? en.release.dealRecoupedDone
-              : fmt(en.release.dealRecouped, { recouped: money(deal.recouped ?? 0), advance: money(deal.advance) })}
-          </p>
-          <p class="blurb">{fmt(en.release.dealWeeksLeft, { n: deal.weeksLeft })}</p>
-          <p class="blurb">{fmt(en.release.dealReleases, { used: dealReleasesUsed(state), total: dealReleasesAllowed(deal) })}</p>
-          {(LABEL_RULES.labels[deal.labelId]?.tier ?? 'indie') !== 'indie' && <p class="blurb" style={{ color: 'var(--warn-text)' }}>{en.release.dealBlues}</p>}
-        </div>
-      )}
-
-      {/* ---- Recordings ready to go ---- */}
-      <h2 class="section spaced">{en.release.recordingsHeading}</h2>
+      {head('ready', en.release.recordingsHeading, fmt(en.release.readySummary, { n: ready.length }))}
       {ready.length === 0 && <p class="blurb">{state.recordings.length === 0 ? en.release.noRecordings : en.release.allOut}</p>}
-      <div class="song-list">
-        {ready.map(({ rec, info }) => {
-          const song = songById(state, info.songId);
-          if (!song) return null;
-          const pitchWhy = pitchRefusal(state, rec.id);
-          const pitched = isPitched(state, rec.id);
-          const waiting = offers.some((o) => o.recordingId === rec.id) || rejections.some((r) => r.recordingId === rec.id);
-          const signed = deal?.recordingId === rec.id;
-          const chips = [
-            en.studio.tierShort[info.studioTier],
-            ...(pitched ? [en.release.pitchWaiting] : []),
-            ...(waiting ? [en.release.hasOffers] : []),
-            ...(signed ? [en.release.dealSigned] : []),
-          ];
-          return (
-            <SongCard key={rec.id} title={song.title} byline={bylineFor(state, song.id)}
-              style={info.styleTag} chips={chips}
-              data={{ 'recording-id': rec.id }}
-              actions={(
-                <>
-                  {playButton(rec.id)}
-                  <button type="button" class="btn" disabled={pitchWhy !== null} aria-label={fmt(en.release.pitchLabel, { title: song.title })}
-                    onClick={() => run(pitchRecording(state, { recordingId: rec.id }), () => fmt(en.release.done.pitched, { title: song.title }))}>
-                    {en.release.pitch}
-                  </button>
-                  <button type="button" class="btn primary" aria-label={fmt(en.release.releaseLabel, { title: song.title })}
-                    onClick={() => { setNote(''); setSchedulingId(rec.id); setLead(RELEASE_RULES.lead.min); setRoute('label'); }}>
-                    {en.release.release}
-                  </button>
-                  {pitchWhy && pitchWhy !== 'alreadyPitched' && <span class="why">{refusalText(pitchWhy)}</span>}
-                  {!pitchWhy && <span class="why">{en.release.pitchHint}</span>}
-                </>
-              )}>
-              <Scores info={info} />
-            </SongCard>
-          );
-        })}
-      </div>
+      <div class="release-list">{ready.map(readyCard)}</div>
       {(audio === 'loading' && playingKey) && <p class="why" role="status">{en.studio.loading}</p>}
       {demo && playingKey && <p class="why"><span class="chip demo">{en.release.demoSound}</span></p>}
 
-      {/* ---- Singles ---- */}
-      <h2 class="section spaced">{en.release.singlesHeading}</h2>
+      {head('deal', en.release.dealHeading, dealSummary)}
+      {dealBody}
+
+      {head('singles', en.release.singlesHeading, fmt(en.release.singlesSummary, { n: inChart }))}
       {singles.length === 0 && <p class="blurb">{en.release.noSingles}</p>}
-      {singles.map((r) => {
-        const phase = releasePhase(r, week);
-        const status = phase === 'scheduled'
-          ? fmt(en.release.outInWeek, { week: r.releaseWeek })
-          : phase === 'live'
-            ? r.lastWeek === undefined
-              ? fmt(en.release.outNowOpen, { n: weekOnSale(r, week) })   // g42: no fixed end, it runs until sales tail off
-              : fmt(en.release.outNow, { n: weekOnSale(r, week), total: r.lastWeek - r.releaseWeek + 1 })
-            : en.release.ended;
-        const chart = r.currentChartPos === null ? en.release.notCharting : fmt(en.release.chartPos, { pos: r.currentChartPos });
-        return (
-          <article class="single-card" key={r.id} aria-label={r.title} data-release-id={r.id} data-phase={phase}>
-            <header class="single-head">
-              <h3 class="single-title">{r.title}</h3>
-              <span class="chip">{status}</span>
-            </header>
-            <div class="chips">
-              <span class="chip">{isSelfRelease(r) ? en.release.selfReleased : fmt(en.release.viaLabel, { label: labelName(r.labelId) })}</span>
-              <span class="chip">{percent(r.royaltyRate ?? 1)}</span>
-            </div>
-            <dl class="single-stats">
-              <div><dt>{en.release.chart}</dt><dd>{chart}</dd></div>
-              <div><dt>{en.release.peak}</dt><dd>{r.peakChartPos === null ? '–' : `#${r.peakChartPos}`}</dd></div>
-              <div><dt>{en.release.sold}</dt><dd>{r.totalSales.toLocaleString('en-GB')}</dd></div>
-            </dl>
-            {(r.reviews ?? []).length > 0 && (
-              <ul class="single-reviews">
-                {(r.reviews ?? []).map((rv) => (
-                  <li key={rv.magazineId}>
-                    <div class="review-head">
-                      <span>{en.magazines.find((m) => m.id === rv.magazineId)?.name ?? rv.magazineId}</span>
-                      <span class="review-stars" role="img" aria-label={`${rv.stars}/5`}>{'★'.repeat(rv.stars)}{'☆'.repeat(5 - rv.stars)}</span>
-                    </div>
-                    <p class="review-line">{en.songReviews.find((l) => l.id === rv.lineId)?.text ?? ''}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div class="song-actions">{playButton(r.recordingIds[0])}</div>
-            {promoPanel(r.id, r.title, promoChoices.filter((o) => o.release.id === r.id))}
-          </article>
-        );
-      })}
+      <div class="release-list">{singles.map(singleCard)}</div>
 
       {/* ---- The chart ---- */}
       {state.chart.thisWeek.length > 0 && (
@@ -397,7 +425,6 @@ export function Release({ store = defaultStore }: { store?: Store } = {}) {
             }} />
         </>
       )}
-
     </section>
   );
 }

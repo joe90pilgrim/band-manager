@@ -86,7 +86,7 @@ export interface TuningContent {
   venues: { id: string; tier: string; capacity: number; demand: number; baseFee: number; ticketSplit: number; openness: number; crowdStyleWeights: Partial<Record<GenreStyle, number>> }[];
   labels: Record<string, unknown>;
   promo: {
-    limitPerKindPerWeek: number;
+    oncePerSingle: boolean;
     youtube: { cost: number; hypeMin: number; hypeMax: number; viralChance: number; viralHype: number; mood: number };
     radio: { cost: number; hypeMin: number; hypeMax: number; radioUnits: number; boostWeeks: number };
   };
@@ -358,7 +358,7 @@ export function validateTuning(x: unknown): Problems {
     else for (const k of ['default', 'sellout', 'purist']) num(p, `labels.promoMood.${k}`, pm[k], -100, 0);
   } else p.push('labels: missing');
   if (isObj(t.promo)) {
-    num(p, 'promo.limitPerKindPerWeek', t.promo.limitPerKindPerWeek, 1, 10);
+    if (typeof t.promo.oncePerSingle !== 'boolean') p.push('promo.oncePerSingle: must be true or false');
     const y = t.promo.youtube; const r = t.promo.radio;
     if (isObj(y)) {
       num(p, 'promo.youtube.cost', y.cost, 0); num(p, 'promo.youtube.hypeMin', y.hypeMin, 0, 100); num(p, 'promo.youtube.hypeMax', y.hypeMax, 0, 100);

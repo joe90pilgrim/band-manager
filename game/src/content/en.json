@@ -391,7 +391,8 @@
       "ended": "That single has finished its run.",
       "noActions": "No Release actions left this week.",
       "noCash": "You can't afford it.",
-      "alreadyBooked": "Already booked this week."
+      "alreadyBooked": "Already booked this week.",
+      "alreadyDone": "Already done for this single."
     },
     "done": {
       "youtube": "The video for \"{title}\" is filmed. You'll hear how it went when the week ends.",
@@ -2622,7 +2623,8 @@
       "noOutlet": "Pick an outlet.",
       "noMember": "Pick who goes.",
       "noActions": "No Press actions left this week.",
-      "memberBusy": "They already have an interview booked this week."
+      "memberBusy": "They already have an interview booked this week.",
+      "outletResting": "Available again in week {week}."
     },
     "outlets": {
       "teenMag": { "name": "Pop Squeal!", "kind": "Teen mag", "risk": "safe" },

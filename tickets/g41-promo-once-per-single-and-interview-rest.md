@@ -1,7 +1,7 @@
 # Ticket: Self-promotion once per single, and interview rest periods
 
 ## Summary
-- **Status:** Ready now
+- **Status:** Built, blocked on balance: Balanced on Normal is 39.3% on Talent Show Winners (below the 40% floor). See commit notes; waiting on Joe
 - **Ceiling:** Sonnet · Medium
 - **Worker:** Claude Code
 - **Depends on:** nothing

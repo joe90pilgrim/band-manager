@@ -36,6 +36,8 @@ export interface OutletRules {
   disaster: [number, number];
   goodMood: number;
   disasterMood: number;
+  /** weeks the outlet rests after an interview (g41); missing means none */
+  restWeeks?: number;
 }
 
 export interface PressRules {
@@ -101,7 +103,13 @@ export const outletById = (id: string, rules: PressRules = PRESS_RULES): OutletR
 
 // ---- Booking ----
 
-export type InterviewRefusal = 'gameOver' | 'noOutlet' | 'noMember' | 'noActions' | 'memberBusy';
+/** The week an outlet is free again, or null if it is free now. */
+export function restingUntil(s: GameState, outletId: string): number | null {
+  const until = s.pressRestUntil?.[outletId];
+  return until !== undefined && s.week < until ? until : null;
+}
+
+export type InterviewRefusal = 'gameOver' | 'noOutlet' | 'noMember' | 'noActions' | 'memberBusy' | 'outletResting';
 
 export interface InterviewResult { state: GameState; error: InterviewRefusal | null }
 
@@ -111,6 +119,7 @@ export function interviewRefusal(s: GameState, a: { outletId: string; memberId: 
   if (!s.band.members.some((m) => m.id === a.memberId)) return 'noMember';
   if (queuedInterviews(s).some((b) => b.memberId === a.memberId)) return 'memberBusy';
   if (s.actionsLeft.prFixer < 1) return 'noActions';
+  if (restingUntil(s, a.outletId) !== null) return 'outletResting';
   return null;
 }
 
@@ -119,8 +128,12 @@ export function bookInterview(s: GameState, a: { outletId: string; memberId: str
   const error = interviewRefusal(s, a, rules);
   if (error) return { state: s, error };
   const booking: InterviewBooking = { id: `interview-${s.week}-${queuedInterviews(s).length + 1}`, outletId: a.outletId, memberId: a.memberId, week: s.week };
+  const rest = outletById(a.outletId, rules)?.restWeeks ?? 0;
   return {
-    state: { ...s, actionsLeft: { ...s.actionsLeft, prFixer: s.actionsLeft.prFixer - 1 }, pressQueue: [...queuedInterviews(s), booking] },
+    state: {
+      ...s, actionsLeft: { ...s.actionsLeft, prFixer: s.actionsLeft.prFixer - 1 }, pressQueue: [...queuedInterviews(s), booking],
+      ...(rest > 0 ? { pressRestUntil: { ...(s.pressRestUntil ?? {}), [a.outletId]: s.week + rest } } : {}),
+    },
     error: null,
   };
 }

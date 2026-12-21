@@ -8,7 +8,7 @@ import { visibleTabs } from '../src/app/TabBar';
 import { scenarioById } from '../src/content/scenarios';
 import { validateTuning } from '../src/content/schema';
 import {
-  PRESS_RULES as R, SCANDAL_KINDS, bookInterview, interviewRefusal, oddsFor, outcomeFor, outletById, qualityOf, resolveInterviews, rollScandal, scandalChance,
+  PRESS_RULES as R, SCANDAL_KINDS, bookInterview, interviewRefusal, restingUntil, oddsFor, outcomeFor, outletById, qualityOf, resolveInterviews, rollScandal, scandalChance,
   type InterviewOdds,
 } from '../src/sim/press';
 import { oddsNote } from '../src/screens/PrFixer';
@@ -185,6 +185,25 @@ describe('booking (g28)', () => {
     expect(interviewRefusal(s, { outletId: 'teenMag', memberId: 'zz' })).toBe('noMember');
     expect(interviewRefusal({ ...s, outcome: { result: 'lost', cause: 'timeout', week: 1 } }, { outletId: 'teenMag', memberId: 'b' })).toBe('gameOver');
     expect(bookInterview(booked, { outletId: 'teenMag', memberId: 'c' }).state).toBe(booked);
+  });
+
+  it('rests the outlet for its tuned weeks, then frees it (g41)', () => {
+    expect(R.outlets.map((o) => [o.id, o.restWeeks])).toEqual([['teenMag', 2], ['saturdayTv', 4], ['tabloid', 3], ['localRadio', 2]]);
+    const s = game(TRIO);
+    const booked = bookInterview(s, { outletId: 'tabloid', memberId: 'a' }).state;
+    expect(booked.pressRestUntil).toEqual({ tabloid: 4 });
+    const more = (week: number): GameState => ({ ...booked, week, pressQueue: undefined, actionsLeft: { ...booked.actionsLeft, prFixer: 1 } });
+    expect(interviewRefusal(more(2), { outletId: 'tabloid', memberId: 'b' })).toBe('outletResting');
+    expect(restingUntil(more(3), 'tabloid')).toBe(4);
+    expect(interviewRefusal(more(3), { outletId: 'teenMag', memberId: 'b' })).toBeNull();
+    expect(interviewRefusal(more(4), { outletId: 'tabloid', memberId: 'b' })).toBeNull();
+    expect(restingUntil(more(4), 'tabloid')).toBeNull();
+  });
+
+  it('an old save with no pressRestUntil has nothing resting (g41)', () => {
+    const s = game(TRIO);
+    expect(s.pressRestUntil).toBeUndefined();
+    for (const o of R.outlets) expect(interviewRefusal(s, { outletId: o.id, memberId: 'a' })).toBeNull();
   });
 
   it('is carried out when the week ends, shows in the summary and empties the queue', () => {

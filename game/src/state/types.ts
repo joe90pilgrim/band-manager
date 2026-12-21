@@ -81,6 +81,9 @@ export interface Release {
   // Added by g15, optional for the same reason.
   /** extra radio airplay from a local radio session: units a week, for the weeks fromWeek to untilWeek (both included) */
   radioBoost?: { units: number; fromWeek: number; untilWeek: number };
+  // Added by g41, optional for the same reason.
+  /** the self-promotion options already used for this single (each can be used once) */
+  promoUsed?: PromoKind[];
 }
 
 /** One magazine's verdict on a single (g09). lineId points at a songReviews line in en.json. */
@@ -498,6 +501,8 @@ export interface GameState {
   decisionFlags?: Record<string, boolean>;
   // Added by g28, optional for the same reason: interviews booked this week and not yet carried out.
   pressQueue?: InterviewBooking[];
+  // Added by g41, optional for the same reason: outlet id to the week it can be used again.
+  pressRestUntil?: Record<string, number>;
   // Added by g29, optional for the same reason: the merch range on order, and what is left of it.
   merch?: MerchStock;
   // Added by g32, optional for the same reason: backstage event id to the last week it fired (for cooldowns).

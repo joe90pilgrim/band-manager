@@ -69,14 +69,34 @@ describe('booking (g15)', () => {
     expect(R.radio.cost).toBe(60);
   });
 
-  it('allows one of each kind per single per week', () => {
+  it('allows each option once per single (g41): refused a second time, now or in a later week', () => {
     const { s, releaseId } = withSingle();
     const once = bookPromo(s, { kind: 'radio', releaseId }).state;
-    expect(promoRefusal(once, { kind: 'radio', releaseId })).toBe('alreadyBooked');
+    expect(promoRefusal(once, { kind: 'radio', releaseId })).toBe('alreadyDone');
     const again = bookPromo(once, { kind: 'radio', releaseId });
-    expect(again.error).toBe('alreadyBooked');
+    expect(again.error).toBe('alreadyDone');
     expect(again.state).toBe(once);
     expect(promoRefusal(once, { kind: 'youtube', releaseId })).toBeNull();
+    // next week, after the promo has been carried out, it is still done
+    const later = { ...once, week: once.week + 1, promoQueue: undefined, actionsLeft: { ...once.actionsLeft, release: 3 } };
+    expect(promoRefusal(later, { kind: 'radio', releaseId })).toBe('alreadyDone');
+  });
+
+  it('allows the same option again for a new single (g41)', () => {
+    const { s, releaseId } = withSingle();
+    const once = bookPromo(s, { kind: 'radio', releaseId }).state;
+    const first = once.releases[0];
+    const second = { ...first, id: 'single-two', promoUsed: undefined };
+    const both = { ...once, releases: [...once.releases, second], actionsLeft: { ...once.actionsLeft, release: 3 } };
+    expect(promoRefusal(both, { kind: 'radio', releaseId: 'single-two' })).toBeNull();
+    expect(promoRefusal(both, { kind: 'radio', releaseId })).toBe('alreadyDone');
+  });
+
+  it('an old save with no promoUsed field means nothing used (g41)', () => {
+    const { s, releaseId } = withSingle();
+    expect(s.releases[0].promoUsed).toBeUndefined();
+    expect(promoRefusal(s, { kind: 'youtube', releaseId })).toBeNull();
+    expect(promoRefusal(s, { kind: 'radio', releaseId })).toBeNull();
   });
 
   it('refuses with no Release action, no cash, a finished game, or an unknown single', () => {

@@ -15,7 +15,7 @@ import type { GameState } from '../state/types';
 import { scenarioById, FIRST_SCENARIO } from '../content/scenarios';
 import { rivalView, type RivalView } from '../sim/rival';
 import {
-  PRESS_RULES, UNPREDICTABLE, bookInterview, interviewRefusal, isScandal, oddsFor, queuedInterviews, type InterviewOdds, type InterviewRefusal,
+  PRESS_RULES, UNPREDICTABLE, bookInterview, interviewRefusal, restingUntil, isScandal, oddsFor, queuedInterviews, type InterviewOdds, type InterviewRefusal,
 } from '../sim/press';
 import './band.css';
 import './press.css';
@@ -98,7 +98,7 @@ function RivalCard({ v }: { v: RivalView }) {
   );
 }
 
-const refusalText = (e: InterviewRefusal): string => (t.refusal as Record<string, string>)[e] ?? e;
+const refusalText = (e: InterviewRefusal, week?: number): string => fmt((t.refusal as Record<string, string>)[e] ?? e, { week: week ?? 0 });
 
 export function PrFixer({ store = defaultStore }: { store?: Store } = {}) {
   const state: GameState = store.state.value;
@@ -177,6 +177,7 @@ export function PrFixer({ store = defaultStore }: { store?: Store } = {}) {
             <button type="button" key={o.id} class="outlet-choice" role="radio" aria-checked={o.id === outlet.id} onClick={() => setOutletId(o.id)}>
               <span class="outlet-name">{text.name}</span>
               <span class="outlet-kind">{text.kind} · {text.risk}</span>
+              {restingUntil(state, o.id) !== null && <span class="outlet-kind">{fmt(t.refusal.outletResting, { week: restingUntil(state, o.id) ?? 0 })}</span>}
             </button>
           );
         })}
@@ -198,7 +199,7 @@ export function PrFixer({ store = defaultStore }: { store?: Store } = {}) {
         aria-label={who ? fmt(t.bookLabel, { outlet: outletText(outlet.id).name, name: who.name }) : t.book} onClick={book}>
         {t.book}
       </button>
-      {refusal && refusal !== 'noMember' && <p class="why">{refusalText(refusal)}</p>}
+      {refusal && refusal !== 'noMember' && <p class="why">{refusalText(refusal, restingUntil(state, outlet.id) ?? undefined)}</p>}
       {queued.map((b) => (
         <p class="booked-here" key={b.id}>{fmt(t.queued, { name: nameOf(b.memberId), outlet: outletText(b.outletId).name })}</p>
       ))}

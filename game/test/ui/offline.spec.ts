@@ -35,7 +35,7 @@ test('offline: the game loads, plays a week and previews a song with no network'
   // Offline: the whole run again, with the preview played from the saved banks
   await context.setOffline(true);
   await page.goto('/?seed=2001');
-  await expect(page.getByRole('button', { name: 'New game' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^(New game|Levels)$/ })).toBeVisible();
   await playWeekAndPreview(page);
   await expect(page.locator('.audio-line .chip.demo')).toHaveCount(0);
 });

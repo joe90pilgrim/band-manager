@@ -1,7 +1,7 @@
 # Ticket: Keep playing, and smarter title buttons
 
 ## Summary
-- **Status:** Ready once g44 is done
+- **Status:** Done
 - **Ceiling:** Sonnet · High
 - **Worker:** Claude Code
 - **Depends on:** g44

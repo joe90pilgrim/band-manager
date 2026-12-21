@@ -516,6 +516,8 @@ export interface GameState {
   outcome?: GameOutcome;
   /** g44: set in the same step as the outcome */
   score?: GameScore;
+  /** g45: the player chose to keep playing after the level ended. No objectives, no week limit; the score stays as it was. */
+  freePlay?: boolean;
   bandCheck?: BandCheck;
   // Added by g06, optional for the same reason.
   songInfo?: Record<string, SongInfo>;

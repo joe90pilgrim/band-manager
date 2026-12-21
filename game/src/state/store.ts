@@ -121,6 +121,17 @@ export function withdrawFestival(s: GameState, a: { festivalId: string }): GameS
   return withdrawFestivalRules(s, a);
 }
 
+/** g45: true when the level ended in a win or by running out of time. Going bust or the band splitting leaves nothing to play with. */
+export const canKeepPlaying = (s: GameState): boolean =>
+  !s.freePlay && !!s.outcome && (s.outcome.result === 'won' || s.outcome.cause === 'timeout');
+
+/** g45: carries on after the level ended, with no objectives and no week limit. The score stays locked. Unchanged if it isn't allowed. */
+export function keepPlaying(s: GameState, _a: Record<string, never> = {}): GameState {
+  if (!canKeepPlaying(s)) return s;
+  const { outcome: _outcome, ...rest } = s;
+  return { ...rest, freePlay: true };
+}
+
 export interface AdvanceWeekArgs {
   /** the weekly hype wobble is a whole number from -hypeWobble to +hypeWobble (0 for none) */
   hypeWobble: number;
@@ -167,6 +178,7 @@ export const ACTIONS = {
   peaceTalks,
   applyToFestival,
   withdrawFestival,
+  keepPlaying,
   advanceWeek,
 } as const;
 

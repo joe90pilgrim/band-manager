@@ -5,7 +5,7 @@ import { useEffect, useState } from 'preact/hooks';
 import en from '../content/en.json';
 import credits from '../content/credits.json';
 import tuning from '../content/tuning.json';
-import { scenarioById, FIRST_SCENARIO } from '../content/scenarios';
+import { scenarioById, FIRST_SCENARIO, SCENARIOS } from '../content/scenarios';
 import { StatusBar } from './StatusBar';
 import { TabBar, visibleTabs, type TabId } from './TabBar';
 import { Band, defaultStore, startingGame } from '../screens/Band';
@@ -22,7 +22,7 @@ import { PrFixer } from '../screens/PrFixer';
 import { Briefing } from '../screens/Briefing';
 import { NewGame } from '../screens/NewGame';
 import { LevelSelect } from '../screens/LevelSelect';
-import { createCampaign, emptyProgress, type Campaign } from '../state/campaign';
+import { createCampaign, emptyProgress, hasStarted, type Campaign } from '../state/campaign';
 import { tuningFor, mergeTuning, difficultyOf, rulesFor, type Tunable } from '../sim/difficulty';
 import { WeekSummary } from '../screens/WeekSummary';
 import { Ending } from '../screens/Ending';
@@ -30,6 +30,7 @@ import { Saves } from '../screens/Saves';
 import { fmt } from '../components/MemberCard';
 import { advanceWeek, type ObjectiveDef, type WeekContext, type WeekTuning } from '../sim/advanceWeek';
 import type { WeekSummary as Summary } from '../sim/events';
+import { canKeepPlaying } from '../state/store';
 import { createSaves, memoryBackend, openBackend, type KV, type Saves as SavesApi } from '../state/save';
 import type { Difficulty, GameState } from '../state/types';
 import './frame.css';
@@ -87,7 +88,10 @@ function unusedActions(s: GameState): number {
   return visibleTabs(scenarioOf(s).unlockedSystems).reduce((n, t) => n + (s.actionsLeft[t.id] ?? 0), 0);
 }
 
-function Title(props: { canContinue: boolean; onContinue: () => void; onNew: () => void; onLoad: () => void; onCredits: () => void }) {
+/** g45: the level after this one that has files, or null. */
+const nextLevelId = (id: string): string | null => SCENARIOS[SCENARIOS.findIndex((s) => s.id === id) + 1]?.id ?? null;
+
+function Title(props: { canContinue: boolean; started: boolean; onContinue: () => void; onNew: () => void; onLoad: () => void; onCredits: () => void }) {
   const t = en.frame.title;
   return (
     <section class="frame-screen title-screen">
@@ -96,7 +100,7 @@ function Title(props: { canContinue: boolean; onContinue: () => void; onNew: () 
       <div class="title-buttons">
         <button type="button" class="btn primary" disabled={!props.canContinue} onClick={props.onContinue}>{t.continue}</button>
         {!props.canContinue && <p class="why">{t.noSave}</p>}
-        <button type="button" class="btn" onClick={props.onNew}>{t.newGame}</button>
+        <button type="button" class="btn" onClick={props.onNew}>{props.started ? t.levels : t.newGame}</button>
         <button type="button" class="btn" onClick={props.onLoad}>{t.load}</button>
         <button type="button" class="btn" onClick={props.onCredits}>{t.credits}</button>
       </div>
@@ -109,6 +113,8 @@ export function App() {
   const [tab, setTab] = useState<TabId>('band');
   const [review, setReview] = useState<Review | null>(null);
   const [canContinue, setCanContinue] = useState(false);
+  /** g45: the player has started a game before, so the title offers Levels instead of New game */
+  const [started, setStarted] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [menu, setMenu] = useState<null | 'menu' | 'save' | 'load'>(null);
   const [seed, setSeed] = useState(0);
@@ -122,6 +128,7 @@ export function App() {
 
   useEffect(() => {
     void getSaves().then((s) => s.list()).then((l) => setCanContinue(l.some((x) => x.slot === 'auto' && x.meta !== null && !x.problem)));
+    void getCampaign().then((c) => c.load()).then((p) => setStarted(hasStarted(p))).catch(() => undefined);
   }, []);
 
   function begin(s: GameState) {
@@ -151,6 +158,20 @@ export function App() {
     setPhase('levels');
   }
 
+  /** g45: Continue. A level that was won (and not carried on in free play) goes on to the next level's setup. */
+  function continueFrom(s: GameState) {
+    const next = s.outcome?.result === 'won' && !s.freePlay ? nextLevelId(s.scenarioId) : null;
+    if (next) { setSeed(pickSeed()); setLevelId(next); setPhase('setup'); } else begin(s);
+  }
+
+  /** g45: Keep playing after the ending. Free play saves like any game. */
+  function keepPlaying() {
+    store.dispatch({ type: 'keepPlaying', args: {} });
+    void getSaves().then((s) => s.autosave(store.get()));
+    setTab('band');
+    setPhase('game');
+  }
+
   function chooseLevel(id: string) {
     setLevelId(id);
     setPhase('setup');
@@ -158,6 +179,8 @@ export function App() {
 
   function setUp(name: string, difficulty: Difficulty) {
     store.replace(startingGame(seed, { name, difficulty, levelId }));
+    setStarted(true);
+    if (!isDebug()) void getCampaign().then((c) => c.markStarted()).catch(() => undefined);
     setPhase('briefing');
   }
 
@@ -167,7 +190,7 @@ export function App() {
     const res = advanceWeek(before, weekContextFor(before));
     store.replace(res.state);
     setNewBest(false);
-    if (res.state.outcome && !isDebug()) void getCampaign().then((c) => c.recordRun(res.state)).then((r) => setNewBest(r.newBest)).catch(() => undefined);
+    if (res.state.outcome && !res.state.freePlay && !isDebug()) void getCampaign().then((c) => c.recordRun(res.state)).then((r) => setNewBest(r.newBest)).catch(() => undefined);
     void getSaves().then((s) => s.autosave(res.state));
     setCanContinue(true);
     setReview({ summary: res.summary, before });
@@ -203,7 +226,8 @@ export function App() {
           {phase === 'title' ? (
             <Title
               canContinue={canContinue}
-              onContinue={() => void getSaves().then((s) => s.continueGame()).then((r) => { if (r.ok) begin(r.state); })}
+              started={started || canContinue}
+              onContinue={() => void getSaves().then((s) => s.continueGame()).then((r) => { if (r.ok) continueFrom(r.state); })}
               onNew={() => startNew(pickSeed())}
               onLoad={() => setPhase('loadMenu')}
               onCredits={() => setPhase('credits')}
@@ -257,7 +281,10 @@ export function App() {
   if (phase === 'ending') {
     return (
       <div class="shell"><main class="screen">
-        <Ending state={state} newBest={newBest} onRetry={() => { store.replace(startingGame(state.seed, { name: state.band.name, difficulty: difficultyOf(state), levelId: state.scenarioId })); setSeed(state.seed); begin(store.get()); }} onTitle={() => setPhase('title')} />
+        <Ending state={state} newBest={newBest} onRetry={() => { store.replace(startingGame(state.seed, { name: state.band.name, difficulty: difficultyOf(state), levelId: state.scenarioId })); setSeed(state.seed); begin(store.get()); }}
+          onNext={state.outcome?.result === 'won' && nextLevelId(state.scenarioId) ? () => { setSeed(pickSeed()); setLevelId(nextLevelId(state.scenarioId)!); setPhase('setup'); } : undefined}
+          onKeep={canKeepPlaying(state) ? keepPlaying : undefined}
+          onTitle={() => setPhase('title')} />
       </main></div>
     );
   }

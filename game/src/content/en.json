@@ -18,7 +18,9 @@
     "best": "best #{n}",
     "actionsLeft": "{n} actions left",
     "actionOne": "1 action left",
-    "actionsNone": "No actions left"
+    "actionsNone": "No actions left",
+    "freePlay": "Free play",
+    "freePlayLine": "Level over · nothing counts"
   },
   "slip": {
     "dismiss": "Dismiss",
@@ -2353,6 +2355,7 @@
       "continue": "Continue",
       "continueHint": "Pick up where you left off.",
       "newGame": "New game",
+      "levels": "Levels",
       "newGameHint": "Scenario 1: First Steps.",
       "load": "Load a game",
       "credits": "Credits",
@@ -2576,6 +2579,8 @@
       "newBest": "New personal best",
       "difficultyNames": { "easy": "Easy", "normal": "Normal", "hard": "Hard" },
       "retry": "Retry",
+      "nextLevel": "Next level",
+      "keepPlaying": "Keep playing",
       "toTitle": "Back to title",
       "none": "None"
     }

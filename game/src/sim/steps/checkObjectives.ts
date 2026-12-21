@@ -105,7 +105,8 @@ export const checkObjectives: WeekStep = (state, ctx) => {
 
   const objectives: Record<string, ObjectiveProgress> = { ...state.objectives };
   const events: ObjectiveEvent[] = [];
-  for (const o of scenario.objectives) {
+  const free = state.freePlay === true;   // g45: free play checks no objectives and has no week limit
+  for (const o of free ? [] : scenario.objectives) {
     const env: MeasureEnv = { state, week, turnLimit: scenario.turnLimitWeeks, locked, stored: state.objectives, out: {} };
     const now = measure(env, o);
     Object.assign(objectives, env.out);
@@ -118,18 +119,19 @@ export const checkObjectives: WeekStep = (state, ctx) => {
   const weeksShort = formed && size < tuning.minBandMembers ? (state.bandCheck?.weeksShort ?? 0) + 1 : 0;
 
   const isDone = (id: string) => objectives[id]?.done === true;
-  const won = scenario.objectives.find((o) => objectives[o.id].done);
+  const won = free ? undefined : scenario.objectives.find((o) => objectives[o.id].done);
   // every route to a win has run out of time: the level is lost on time, even before the last week
-  const noRoute = scenario.objectives.length > 0 && scenario.objectives.every((o) => isMissed(o, isDone, week));
+  const noRoute = !free && scenario.objectives.length > 0 && scenario.objectives.every((o) => isMissed(o, isDone, week));
   let outcome: GameOutcome | null = null;
   if (won) outcome = { result: 'won', cause: 'objective', week, objectiveId: won.id };
   else if (state.cash < 0) outcome = { result: 'lost', cause: 'bankrupt', week };
   else if (siblingLeft(state)) outcome = { result: 'lost', cause: 'siblingLeft', week };   // g34
   else if (weeksShort >= tuning.bandCollapseWeeks) outcome = { result: 'lost', cause: 'bandCollapse', week };
-  else if (week >= scenario.turnLimitWeeks || noRoute) outcome = { result: 'lost', cause: 'timeout', week };
+  else if (!free && (week >= scenario.turnLimitWeeks || noRoute)) outcome = { result: 'lost', cause: 'timeout', week };
 
   // g44: the score is worked out here, the moment the level ends, and stored on the outcome so nothing later changes it
-  const score = outcome ? computeScore(state, outcome.result, outcome.week, scenario.turnLimitWeeks, scenario.objectives) : null;
+  // (in free play the score from the first ending is kept as it is)
+  const score = outcome && !state.score ? computeScore(state, outcome.result, outcome.week, scenario.turnLimitWeeks, scenario.objectives) : null;
 
   return {
     state: { ...state, objectives, bandCheck: { formed, weeksShort }, ...(outcome ? { outcome } : {}), ...(score ? { score } : {}) },

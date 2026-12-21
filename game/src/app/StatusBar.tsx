@@ -9,6 +9,7 @@ import type { GameState } from '../state/types';
 import type { Store } from '../state/store';
 import { defaultStore } from '../screens/Band';
 import { Inbox } from '../components/Inbox';
+import { unreadLetterCount } from '../components/LetterCard';
 import { unansweredCount } from '../sim/decisions';
 
 function Stat({ label, value, cash }: { label: string; value: string; cash?: boolean }) {
@@ -20,15 +21,16 @@ function Stat({ label, value, cash }: { label: string; value: string; cash?: boo
   );
 }
 
-export function StatusBar({ state, turnLimit, onMenu, onEndWeek, store = defaultStore }: {
+export function StatusBar({ state, turnLimit, onMenu, onEndWeek, onJump, store = defaultStore }: {
   state: GameState;
+  onJump?: (tab: string, section?: string) => void;
   store?: Store;
   turnLimit: number;
   onMenu: () => void;
   onEndWeek: () => void;
 }) {
   const [inbox, setInbox] = useState(false);
-  const waiting = unansweredCount(state);
+  const waiting = unansweredCount(state) + unreadLetterCount(state.letters);
   return (
     <header class="status-bar">
       <button type="button" class="menu-icon" aria-label={en.status.menu} onClick={onMenu}>
@@ -46,7 +48,7 @@ export function StatusBar({ state, turnLimit, onMenu, onEndWeek, store = default
         {waiting > 0 && <span class="inbox-badge" aria-hidden="true">{waiting}</span>}
       </button>
       <button type="button" class="end-week" onClick={onEndWeek}>{en.status.endWeek} ›</button>
-      {inbox && <Inbox store={store} onClose={() => setInbox(false)} />}
+      {inbox && <Inbox store={store} onClose={() => setInbox(false)} onJump={onJump} />}
     </header>
   );
 }

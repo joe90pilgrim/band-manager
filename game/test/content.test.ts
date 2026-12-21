@@ -11,12 +11,14 @@ import talent from '../src/content/scenarios/talent-show.json';
 import talentText from '../src/content/scenarios/talent-show.en.json';
 import siblings from '../src/content/scenarios/siblings.json';
 import siblingsText from '../src/content/scenarios/siblings.en.json';
-import { SCENARIOS, scenarioById } from '../src/content/scenarios';
+import { SCENARIOS, scenarioById, scenarioTextById } from '../src/content/scenarios';
+import { letterText, unreadLetterCount } from '../src/components/LetterCard';
+import { applyAction } from '../src/state/store';
 import { validateEn, validateTuning, validateScenario, validateScenarioText, FLAGS, SCORE_BANDS } from '../src/content/schema';
 import { startingGame } from '../src/screens/Band';
 import { bioText, quoteText } from '../src/components/MemberCard';
 import { levelGossipText, textAt } from '../src/components/objectives';
-import { validateDecisionText } from '../src/content/schema';
+import { validateDecisionText, validateLetter } from '../src/content/schema';
 import { deckForScenario, allEvents, eventKind } from '../src/sim/eventsDeck';
 import { advanceWeek } from '../src/sim/advanceWeek';
 import { ctxFor } from './helpers/ctx';
@@ -385,5 +387,53 @@ describe('g39: pounds and wording', () => {
     const o = { id: 'x', kind: 'ALL_OF', objectives: [
       { id: 'a', kind: 'CHART_PEAK', target: 10 }, { id: 'b', kind: 'BAND_INTACT' }, { id: 'c', kind: 'FESTIVAL_SLOT', minSlot: 'opening' }] };
     expect(objectiveLabel(o)).toBe('Get a single into the Top 10, keep the band together and play a festival (opening slot or better)');
+  });
+});
+
+describe('welcome letters (g46)', () => {
+  const TABS = ['band', 'studio', 'release', 'gigs', 'prFixer'];
+  // each section a letter can point at, and the system a level must unlock for that section to show
+  const SECTION_SYSTEM: Record<string, string> = {
+    gigs: 'localGigs', merch: 'merch', festivals: 'festivals', scandals: 'scandals', interviews: 'interviews', rival: 'rival',
+  };
+
+  it('every level has a valid letter, and the letter text is found for it', () => {
+    for (const s of SCENARIOS) {
+      const text = scenarioTextById(s.id) as { letter?: unknown } | undefined;
+      expect(text?.letter, s.id).toBeDefined();
+      expect(validateLetter(text?.letter), s.id).toEqual([]);
+      expect(letterText(s.id), s.id).toBeDefined();
+    }
+  });
+
+  it('every "Show me" points at a real tab and section, unlocked on that level', () => {
+    for (const s of SCENARIOS) {
+      for (const f of letterText(s.id)!.whatsNew) {
+        if (f.section) expect(f.tab, `${s.id} ${f.title}`).toBeDefined();
+        if (f.tab) {
+          expect(TABS, `${s.id} ${f.title}`).toContain(f.tab);
+          if (f.tab === 'prFixer') expect(s.unlockedSystems, `${s.id} ${f.title}`).toContain('prFixer');
+        }
+        if (f.section) {
+          expect(Object.keys(SECTION_SYSTEM), `${s.id} ${f.title}`).toContain(f.section);
+          expect(s.unlockedSystems, `${s.id} ${f.title}`).toContain(SECTION_SYSTEM[f.section]);
+        }
+      }
+    }
+  });
+
+  it('a new game of each level starts with its letter unread, and reading it clears the badge', () => {
+    for (const s of SCENARIOS) {
+      const g = startingGame(1, { levelId: s.id });
+      expect(g.letters).toEqual([{ id: s.id, read: false }]);
+      expect(unreadLetterCount(g.letters)).toBe(1);
+      const after = applyAction(g, { type: 'readLetter', args: { id: s.id } });
+      expect(unreadLetterCount(after.letters)).toBe(0);
+      expect(applyAction(after, { type: 'readLetter', args: { id: s.id } })).toBe(after);
+    }
+  });
+
+  it('the validator rejects a letter with no how-to', () => {
+    expect(validateLetter({ from: 'a', who: 'b', sign: 'c', opening: ['x'], whatsNew: [] }).length).toBeGreaterThan(0);
   });
 });

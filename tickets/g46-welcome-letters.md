@@ -1,7 +1,7 @@
 # Ticket: Welcome letters
 
 ## Summary
-- **Status:** Ready once g45 is done
+- **Status:** Done (edit pass on the letter text still needed)
 - **Ceiling:** Sonnet · Medium
 - **Worker:** Claude Code (Claude drafts the writing, Joe edits)
 - **Depends on:** g45 (the flows these letters explain need to be final)

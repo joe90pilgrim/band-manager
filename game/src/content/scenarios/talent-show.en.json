@@ -51,5 +51,28 @@
     { "id": "ts-gossip-10", "kind": "chemistry", "text": "{name} thinks the group hug before every show is a bit much." },
     { "id": "ts-gossip-11", "kind": "ego", "text": "{name}'s agent is, it turns out, their cousin with a briefcase." },
     { "id": "ts-gossip-12", "kind": "mood", "text": "{name} found an old voicemail from Marcus saying 'brilliant, whoever you are'." }
-  ]
+  ],
+  "letter": {
+    "from": "Marcus Veldt",
+    "who": "Producer · Britain's Got Mediocre",
+    "opening": [
+      "Congratulations. The nation voted, mostly by accident, and now you're mine. Sorry, yours.",
+      "Fame is a tap that gets turned off without warning, so let's make hay. Two new things this time: the papers, and the tat."
+    ],
+    "sign": "Marcus. Have my people call your people.",
+    "whatsNew": [
+      {
+        "title": "Press",
+        "text": "Scandals pop up, and you choose how to handle them. You can also book interviews. Say the wrong thing and it's in the paper.",
+        "tab": "prFixer",
+        "section": "scandals"
+      },
+      {
+        "title": "Merch",
+        "text": "Order a range of T-shirts, badges and so on on the Live tab. You pay up front and sell them at gigs. Order too much and you are stuck with them.",
+        "tab": "gigs",
+        "section": "merch"
+      }
+    ]
+  }
 }

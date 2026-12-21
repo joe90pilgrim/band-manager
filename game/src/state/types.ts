@@ -431,6 +431,9 @@ export interface DecisionChoice {
   effects: DecisionEffect[];
 }
 
+/** g46: a welcome letter in the inbox. `id` is the level it belongs to; its words live in that level's text file. */
+export interface Letter { id: string; read: boolean }
+
 /** g22: something happened and the player decides what to do. Its words come from en.json decisions[kind]. */
 export interface Decision {
   id: string;
@@ -551,4 +554,6 @@ export interface GameState {
   rival?: RivalState;
   // Added by g36, optional for the same reason: festival applications and their answers, on levels that list festivals.
   festivals?: FestivalsState;
+  // Added by g46, optional for the same reason: welcome letters in the inbox (the words come from the level's text file).
+  letters?: Letter[];
 }

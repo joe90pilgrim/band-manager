@@ -3,7 +3,7 @@
 // saves use, and never inside a save slot.
 
 import type { KV } from './save';
-import type { GameState } from './types';
+import type { Difficulty, GameState } from './types';
 
 export const CAMPAIGN_KEY = 'campaign';
 
@@ -17,6 +17,8 @@ export interface LevelBest {
 export interface CampaignProgress {
   version: 1;
   won: Record<string, LevelBest>;
+  /** g44: the best score for each level and difficulty (wins and losses both count). Missing in older progress. */
+  bests?: Record<string, Partial<Record<Difficulty, number>>>;
   /** systems the player has been shown a "Something new" card for */
   introduced: string[];
 }
@@ -47,6 +49,26 @@ export function withWin(progress: CampaignProgress, state: GameState): CampaignP
   return { ...progress, won: { ...progress.won, [state.scenarioId]: best } };
 }
 
+/** The best score stored for a level on a difficulty, or null. */
+export const bestScore = (progress: CampaignProgress, levelId: string, difficulty: Difficulty): number | null =>
+  progress.bests?.[levelId]?.[difficulty] ?? null;
+
+/** True when this finished run beats the stored best for its level and difficulty (or is the first). */
+export function isNewBest(progress: CampaignProgress, state: GameState): boolean {
+  const score = state.score?.total;
+  if (score === undefined) return false;
+  const old = bestScore(progress, state.scenarioId, state.difficulty ?? 'normal');
+  return old === null || score > old;
+}
+
+/** The progress with this run's score filed, if it is a best for its level and difficulty. Pure. */
+export function withScore(progress: CampaignProgress, state: GameState): CampaignProgress {
+  if (!isNewBest(progress, state)) return progress;
+  const level = state.scenarioId;
+  const bests = progress.bests ?? {};
+  return { ...progress, bests: { ...bests, [level]: { ...bests[level], [state.difficulty ?? 'normal']: state.score!.total } } };
+}
+
 function parse(text: string | null): CampaignProgress {
   if (text === null) return emptyProgress();
   try {
@@ -63,6 +85,12 @@ export function createCampaign(kv: KV) {
     load,
     /** Records a finished run. Does nothing for a loss. Callers skip this in debug mode. */
     recordWin: async (state: GameState): Promise<CampaignProgress> => write(withWin(await load(), state)),
+    /** g44: records a finished run, win or loss: the win (if any) and the score. Says whether the score is a new best. Callers skip this in debug mode. */
+    recordRun: async (state: GameState): Promise<{ progress: CampaignProgress; newBest: boolean }> => {
+      const old = await load();
+      const newBest = isNewBest(old, state);
+      return { progress: await write(withScore(withWin(old, state), state)), newBest };
+    },
     /** Remembers that the player has been introduced to a system. */
     markIntroduced: async (system: string): Promise<CampaignProgress> => {
       const p = await load();

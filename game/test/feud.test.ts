@@ -1,6 +1,7 @@
 // feud.test.ts -- g34: the sibling feud meter. What pushes it up and brings it down, what each state does, storming off
 // and coming back, leaving for good, peace talks, and First Steps / Talent Show playing exactly as before.
 
+import { withoutScore } from './helpers/score';
 import { describe, it, expect } from 'vitest';
 import tuning from '../src/content/tuning.json';
 import siblings from '../src/content/scenarios/siblings.json';
@@ -321,7 +322,7 @@ describe('First Steps and Talent Show play as they did before the feud (hashes f
       let s = startingGame(seed, { name: 'X', levelId });
       let w = 0;
       while (!s.outcome && w < 30) { s = advanceWeek(s, ctxFor(s)).state; w++; }
-      expect({ w, hash: hash(JSON.stringify(s)) }).toEqual({ w: weeks, hash: h });
+      expect({ w, hash: hash(JSON.stringify(withoutScore(s))) }).toEqual({ w: weeks, hash: h });
     });
   }
 });

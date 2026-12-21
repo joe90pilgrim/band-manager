@@ -6,6 +6,19 @@
     "hype": 0,
     "topChart": null
   },
+  "score": {
+    "weeksSpare": 80,
+    "chartPlaces": 40,
+    "perChartPlace": 10,
+    "cashPerPoint": 10,
+    "cashCap": 500,
+    "marginPerPlace": 40,
+    "marginPerExtraHit": 100,
+    "marginPerTenPercentSales": 20,
+    "marginCap": 400,
+    "lossFactor": 0.5,
+    "difficulty": { "easy": 0.8, "normal": 1, "hard": 1.3 }
+  },
   "difficulty": {
     "easy": { "startingCash": 1.6, "wages": 0.75, "overheadsPerWeek": 0.5, "gigPay": 1.3, "salesUnits": 1.5, "feudStart": 0.9, "feudPush": 0.85 },
     "normal": { "startingCash": 1, "wages": 1, "overheadsPerWeek": 1, "gigPay": 1, "salesUnits": 1 },

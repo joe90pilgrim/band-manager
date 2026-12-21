@@ -615,6 +615,8 @@ export interface RunResult {
   feudRows: boolean;
   talks: number;
   doneWeek: Record<string, number>;
+  /** g44: the level's score (0 if the outcome has none) */
+  score: number;
 }
 
 export function playRun(bot: BotId, seed: number, difficulty: Difficulty = 'normal', levelId = 'first-steps'): RunResult {
@@ -668,6 +670,7 @@ export function playRun(bot: BotId, seed: number, difficulty: Difficulty = 'norm
     won: s.outcome.result === 'won',
     cause: s.outcome.cause,
     endWeek: s.outcome.week,
+    score: s.score?.total ?? 0,
     peak: peaks.length > 0 ? Math.min(...peaks) : null,
     finalCash: Math.round(s.cash),
     firstTop20,

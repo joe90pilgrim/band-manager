@@ -26,6 +26,8 @@
   font-family: var(--font-display); font-weight: 700; font-size: var(--fs-tape); line-height: 1.2; letter-spacing: 0.04em;
   text-transform: uppercase; transform: rotate(-2deg);
 }
+.ls-scores { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: 0; font-size: var(--fs-label); line-height: 1.3; }
+.ls-scores-head { text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); }
 .ls-actions { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .ls-new { font-size: var(--fs-label); line-height: 1.3; letter-spacing: 0.08em; text-transform: uppercase; }
 .ls-debug-line { margin: 0; font-size: var(--fs-label); line-height: 1.3; letter-spacing: 0.08em; text-transform: uppercase; }

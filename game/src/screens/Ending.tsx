@@ -5,13 +5,14 @@ import { scenarioById, FIRST_SCENARIO } from '../content/scenarios';
 import { fmt, money } from '../components/MemberCard';
 import { bestChartPosition, bestSales, textAt } from '../components/objectives';
 import type { GameState } from '../state/types';
+import { difficultyOf } from '../sim/difficulty';
 
 const t = en.frame.ending;
 const CAUSES: Record<string, string> = {
   objective: t.causeObjective, bankrupt: t.causeBankrupt, timeout: t.causeTimeout, bandCollapse: t.causeBandCollapse,
 };
 
-export function Ending({ state, onRetry, onTitle }: { state: GameState; onRetry: () => void; onTitle: () => void }) {
+export function Ending({ state, newBest = false, onRetry, onTitle }: { state: GameState; newBest?: boolean; onRetry: () => void; onTitle: () => void }) {
   const out = state.outcome;
   if (!out) return null;
   const won = out.result === 'won';
@@ -27,6 +28,8 @@ export function Ending({ state, onRetry, onTitle }: { state: GameState; onRetry:
     [t.statGigs, String(gigs)],
     [t.statHype, String(state.band.hype)],
   ];
+  const parts = state.score?.breakdown;
+  const n = (x: number): string => x.toLocaleString('en-GB');
   return (
     <section class="frame-screen ending" data-result={out.result}>
       <h1 class="stamp">{won ? t.won : t.lost}</h1>
@@ -37,6 +40,20 @@ export function Ending({ state, onRetry, onTitle }: { state: GameState; onRetry:
       <dl class="end-stats" aria-label={fmt('{band}', { band: state.band.name })}>
         {stats.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
       </dl>
+      {state.score && parts && (
+        <section class="end-score" aria-label={t.scoreHeading}>
+          <h2 class="end-score-head">{t.scoreHeading}{newBest && <span class="end-score-best">{t.newBest}</span>}</h2>
+          <dl class="end-score-list">
+            {won && <div><dt>{t.scoreWeeks}</dt><dd>{n(parts.weeks)}</dd></div>}
+            <div><dt>{t.scoreChart}</dt><dd>{n(parts.chart)}</dd></div>
+            <div><dt>{t.scoreCash}</dt><dd>{n(parts.cash)}</dd></div>
+            <div><dt>{t.scoreMargin}</dt><dd>{n(parts.margin)}</dd></div>
+            <div><dt>{fmt(t.scoreMultiplier, { name: t.difficultyNames[difficultyOf(state)], n: String(parts.multiplier) })}</dt><dd /></div>
+            <div class="end-score-total"><dt>{t.scoreTotal}</dt><dd>{n(state.score.total)}</dd></div>
+          </dl>
+          {!won && <p class="end-score-note">{t.scoreLossNote}</p>}
+        </section>
+      )}
       <div class="frame-actions">
         <button type="button" class="btn primary big" onClick={onRetry}>{t.retry}</button>
         <button type="button" class="btn big" onClick={onTitle}>{t.toTitle}</button>

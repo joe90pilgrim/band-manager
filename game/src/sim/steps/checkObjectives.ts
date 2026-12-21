@@ -11,6 +11,7 @@ import type { GameOutcome, GameState, ObjectiveProgress } from '../../state/type
 import type { ObjectiveDef, WeekStep } from '../advanceWeek';
 import type { ObjectiveEvent } from '../events';
 import { siblingLeft } from '../feud';
+import { computeScore } from '../score';
 import { bestSlotPlayed, festivalSlotReached, slotRank } from '../festivals';
 
 /** Releases that peaked at position `target` or better. Each release counts once. */
@@ -127,8 +128,11 @@ export const checkObjectives: WeekStep = (state, ctx) => {
   else if (weeksShort >= tuning.bandCollapseWeeks) outcome = { result: 'lost', cause: 'bandCollapse', week };
   else if (week >= scenario.turnLimitWeeks || noRoute) outcome = { result: 'lost', cause: 'timeout', week };
 
+  // g44: the score is worked out here, the moment the level ends, and stored on the outcome so nothing later changes it
+  const score = outcome ? computeScore(state, outcome.result, outcome.week, scenario.turnLimitWeeks, scenario.objectives) : null;
+
   return {
-    state: { ...state, objectives, bandCheck: { formed, weeksShort }, ...(outcome ? { outcome } : {}) },
+    state: { ...state, objectives, bandCheck: { formed, weeksShort }, ...(outcome ? { outcome } : {}), ...(score ? { score } : {}) },
     events,
   };
 };

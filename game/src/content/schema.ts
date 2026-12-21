@@ -76,6 +76,7 @@ export interface EnContent {
 // ---- tuning.json (only the parts g04 adds) ----
 
 export interface TuningContent {
+  score: Record<'weeksSpare' | 'chartPlaces' | 'perChartPlace' | 'cashPerPoint' | 'cashCap' | 'marginPerPlace' | 'marginPerExtraHit' | 'marginPerTenPercentSales' | 'marginCap' | 'lossFactor', number> & { difficulty: Record<'easy' | 'normal' | 'hard', number> };
   difficulty: Record<'easy' | 'normal' | 'hard', Record<'startingCash' | 'wages' | 'overheadsPerWeek' | 'gigPay' | 'salesUnits', number>>;
   week: { actionsPerHub: Record<Hub, number>; overheadsPerWeek: number; hypeDecayPerWeek: number; hypeDecayAfterIdleWeeks: number; hypeIdleDecayPerWeek: number; hypeDrainRampFromWeek: number; hypeDrainRampPerWeek: number; minBandMembers: number; bandCollapseWeeks: number };
   wages: { bySkill: { upToSkill: number; weekly: number }[]; egoSurchargePerPoint: number; hireFee: number };
@@ -301,6 +302,14 @@ export function validateTuning(x: unknown): Problems {
   const p: Problems = [];
   if (!isObj(x)) return ['tuning: not an object'];
   const t = x as unknown as TuningContent;
+  if (isObj(t.score)) {
+    for (const k of ['weeksSpare', 'perChartPlace', 'marginPerPlace', 'marginPerExtraHit', 'marginPerTenPercentSales', 'marginCap', 'cashCap'] as const) num(p, `score.${k}`, t.score[k], 0, 100000);
+    for (const k of ['chartPlaces', 'cashPerPoint'] as const) num(p, `score.${k}`, t.score[k], 1, 100000);
+    num(p, 'score.lossFactor', t.score.lossFactor, 0, 1);
+    if (isObj(t.score.difficulty)) {
+      for (const d of ['easy', 'normal', 'hard'] as const) num(p, `score.difficulty.${d}`, t.score.difficulty[d], 0.1, 5);
+    } else p.push('score.difficulty: missing');
+  } else p.push('score: missing');
   if (isObj(t.difficulty)) {
     for (const d of ['easy', 'normal', 'hard'] as const) {
       for (const k of ['startingCash', 'wages', 'overheadsPerWeek', 'gigPay', 'salesUnits'] as const) num(p, `difficulty.${d}.${k}`, t.difficulty[d]?.[k], 0.1, 5);

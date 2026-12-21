@@ -14,6 +14,7 @@ import type { BandMember } from '../../state/types';
 import { intIn, streamFor } from '../../state/rng';
 import { deckFor, drawEvent } from '../eventsDeck';
 import { feudWeek } from '../feud';
+import { bluesFor, signedTier } from '../labels';
 import { BAND_RULES, chemistryOf, clashPairs, generateHirePool, type BandRules, type GossipTuning } from '../band';
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
@@ -61,6 +62,13 @@ export function makeMoodsAndEvents(rules: BandRules): WeekStep {
         : [],
     );
 
+    // g43: big-label blues. Every week the band is signed, each member loses mood by the label's size.
+    const tier = signedTier(state);
+    const bluesStart = !!tier && !!state.labelDeal && state.labelDeal.signedWeek === state.week
+      && state.band.members.some((m) => bluesFor(tier, m.traits) > 0);
+    if (bluesStart) events.push({ type: 'gossip', textKey: 'band.event.labelBluesStart' });
+    const bluesUnhappy: string[] = [];
+
     // 1. Mood and stamina, one member at a time
     let members = state.band.members.map((m): BandMember => {
       const resting = !!m.resting;
@@ -83,6 +91,8 @@ export function makeMoodsAndEvents(rules: BandRules): WeekStep {
       );
       if (!resting && stamina < w.overworkStaminaBelow) parts.push({ key: 'overwork', delta: -w.overworkPenalty });
       if (clashing.has(m.id)) parts.push({ key: 'egoClash', delta: -mt.egoClashMoodPenalty });
+      const blues = tier ? bluesFor(tier, m.traits) : 0;
+      if (blues > 0) parts.push({ key: 'labelBlues', delta: -blues });
 
       const before = m.mood + parts.reduce((sum, p) => sum + p.delta, 0);
       const pull = before > mt.startMood ? -Math.min(mt.weeklyDrift, before - mt.startMood)
@@ -90,6 +100,8 @@ export function makeMoodsAndEvents(rules: BandRules): WeekStep {
       if (pull !== 0) parts.push({ key: 'drift', delta: pull });
 
       const mood = clamp(Math.round(before + pull), mt.min, mt.max);
+      // g43: a line when the label is what tipped someone into unhappy
+      if (blues > 0 && m.mood >= mt.lowMood && mood < mt.lowMood && mood + blues >= mt.lowMood) bluesUnhappy.push(m.id);
       if (mood !== m.mood) {
         // the reason shown is the biggest push, and settling down only counts when nothing else did
         const named = parts.filter((p) => p.key !== 'drift' && p.delta !== 0);
@@ -109,6 +121,8 @@ export function makeMoodsAndEvents(rules: BandRules): WeekStep {
         nextGigBoost: buzzing ? bt.partyAnimal.gigBoost : undefined,      // a buzz lasts one week only
       });
     });
+
+    for (const id of bluesUnhappy) events.push({ type: 'gossip', textKey: 'band.event.labelBluesUnhappy', memberId: id });
 
     // 2. Gossip: one story a week, sometimes. The story and the member are drawn as they always were;
     // then a member with a trait that has its own stories usually gets one of those instead.

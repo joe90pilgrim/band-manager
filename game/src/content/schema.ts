@@ -356,6 +356,12 @@ export function validateTuning(x: unknown): Problems {
     const pm = t.labels.promoMood as Record<string, unknown> | undefined;
     if (!isObj(pm)) p.push('labels.promoMood: missing');
     else for (const k of ['default', 'sellout', 'purist']) num(p, `labels.promoMood.${k}`, pm[k], -100, 0);
+    const mr = t.labels.multiRelease as Record<string, unknown> | undefined;
+    if (!isObj(mr)) p.push('labels.multiRelease: missing');
+    else { num(p, 'labels.multiRelease.twoAt', mr.twoAt, 0, 2); num(p, 'labels.multiRelease.threeAt', mr.threeAt, 0, 2); num(p, 'labels.multiRelease.advancePerExtra', mr.advancePerExtra, 0, 10); }
+    const bl = t.labels.blues as Record<string, unknown> | undefined;
+    if (!isObj(bl) || !isObj(bl.perWeek)) p.push('labels.blues: missing');
+    else for (const k of ['indie', 'mid', 'major']) num(p, `labels.blues.perWeek.${k}`, (bl.perWeek as Record<string, unknown>)[k], 0, 100);
   } else p.push('labels: missing');
   if (isObj(t.promo)) {
     if (typeof t.promo.oncePerSingle !== 'boolean') p.push('promo.oncePerSingle: must be true or false');

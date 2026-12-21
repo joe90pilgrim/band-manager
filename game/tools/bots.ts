@@ -28,7 +28,7 @@ import {
   STUDIO_RULES, bestTake, bookSession, hitPotential, licenseSong, masterSession, openSession, originalHook,
   startOriginal, studioActionsAvailable, type StudioResult,
 } from '../src/sim/studio';
-import { openOffers, pitchRecording, signOffer, type LabelResult } from '../src/sim/labels';
+import { canReleaseThroughLabel, openOffers, pitchRecording, signOffer, type LabelResult } from '../src/sim/labels';
 import { isSelfRelease, releasePhase, scheduleRelease, weekOnSale } from '../src/sim/release';
 import { bookPromo, promoCost, type PromoResult } from '../src/sim/promo';
 import { bookInterview, qualityOf, type InterviewResult } from '../src/sim/press';
@@ -389,8 +389,10 @@ function release(s: GameState, p: Policy, e: Env): GameState {
     return take(state, pitchRecording(state, { recordingId: rec.id }));
   }
   if ((state.pitches ?? []).some((x) => x.recordingId === rec.id)) return state;   // still waiting for answers
-  // signed for it, or no offer worth taking: out it goes (a self-release if there is no deal for it)
-  return take(state, scheduleRelease(state, { recordingId: rec.id, leadWeeks: 1 }));
+  // signed for it, or no offer worth taking: out it goes. g43: through the label while the deal has releases
+  // left for it, otherwise a self-release (also while signed)
+  const route = canReleaseThroughLabel(state, rec.id) ? 'label' : 'self';
+  return take(state, scheduleRelease(state, { recordingId: rec.id, leadWeeks: 1, route }));
 }
 
 // ---- Promo for self-released singles (g15) ----

@@ -163,6 +163,11 @@ export interface LabelDeal {
   marketingSupport?: number;
   /** how much of the advance the band's royalties have paid back so far */
   recouped?: number;
+  // Added by g43, optional so older saves keep their one-release deals.
+  /** how many releases the deal covers (missing: one) */
+  releasesAllowed?: number;
+  /** how many have gone out through the label so far */
+  releasesUsed?: number;
 }
 
 // ---- Labels (added by g07; every field optional on GameState so older saves stay valid) ----
@@ -186,6 +191,8 @@ export interface LabelOffer {
   marketingSupport: number;
   /** majors only: which note from en.json they attach (flavour only in the slice) */
   creativeControl?: string;
+  /** g43: how many releases the deal would cover (missing: one) */
+  releases?: number;
 }
 
 /** A label saying no. quoteIndex picks the line from en.json. */

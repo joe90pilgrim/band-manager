@@ -57,6 +57,10 @@ export interface LabelRules {
   promoMood: { default: number; sellout: number; purist: number };
   /** how many stunts each label has in en.json */
   stuntCount: Record<string, number>;
+  /** g43: a label that loves a recording may offer a deal covering two or three releases */
+  multiRelease: { twoAt: number; threeAt: number; advancePerExtra: number };
+  /** g43: mood each member loses every week the band is signed, by label tier; trait scales (purists double, sellouts none) */
+  blues: { perWeek: Record<LabelTuning['tier'], number>; traitScale: Record<string, number> };
 }
 
 interface TuningShape {
@@ -67,6 +71,8 @@ interface TuningShape {
     offerLifeWeeks: number;
     dealWeeks: number;
     promoMood?: LabelRules['promoMood'];
+    multiRelease?: LabelRules['multiRelease'];
+    blues?: LabelRules['blues'];
   };
 }
 interface EnShape {
@@ -88,7 +94,9 @@ export function labelRulesFrom(t: TuningShape, e: EnShape): LabelRules {
     stuntCount[l.id] = e.labelPromo?.[l.id]?.length ?? 0;
   }
   const { offerWeights, minScore, advanceScale, offerLifeWeeks, dealWeeks } = t.labels;
-  return { ids, labels, names, weights: offerWeights, minScore, advanceScale, offerLifeWeeks, dealWeeks, quoteCount, stuntCount, promoMood: t.labels.promoMood ?? { default: -4, sellout: 0, purist: -8 } };
+  return { ids, labels, names, weights: offerWeights, minScore, advanceScale, offerLifeWeeks, dealWeeks, quoteCount, stuntCount, promoMood: t.labels.promoMood ?? { default: -4, sellout: 0, purist: -8 },
+    multiRelease: t.labels.multiRelease ?? { twoAt: 2, threeAt: 2, advancePerExtra: 0 },
+    blues: t.labels.blues ?? { perWeek: { indie: 0, mid: 0, major: 0 }, traitScale: {} } };
 }
 
 export const LABEL_RULES: LabelRules = labelRulesFrom(tuningJson as unknown as TuningShape, enJson as unknown as EnShape);
@@ -150,7 +158,7 @@ export function scoreFor(label: LabelTuning, input: OfferInput, rules: LabelRule
 }
 
 export type Verdict =
-  | { kind: 'offer'; advanceCash: number; royaltyRate: number; marketingSupport: number; score: number }
+  | { kind: 'offer'; advanceCash: number; royaltyRate: number; marketingSupport: number; score: number; releases: number }
   | { kind: 'reject'; reason: 'demo' | 'score'; score: number };
 
 /**
@@ -163,9 +171,53 @@ export function evaluate(labelId: string, input: OfferInput, rules: LabelRules =
   if (sc.demoQuality < label.minDemoQuality) return { kind: 'reject', reason: 'demo', score: sc.score };
   if (sc.score < rules.minScore) return { kind: 'reject', reason: 'score', score: sc.score };
   const scale = rules.advanceScale.min + (rules.advanceScale.max - rules.advanceScale.min) * sc.score;
-  const advanceCash = Math.round(((label.advanceBase + label.advancePerHype * clamp(input.hype, 0, 100)) * scale) / 10) * 10;
+  const releases = releasesFor(sc.score, rules);
+  const extra = 1 + rules.multiRelease.advancePerExtra * (releases - 1);
+  const advanceCash = Math.round(((label.advanceBase + label.advancePerHype * clamp(input.hype, 0, 100)) * scale * extra) / 10) * 10;
   const royaltyRate = round2(label.royaltyMin + (label.royaltyRate - label.royaltyMin) * sc.score);
-  return { kind: 'offer', advanceCash, royaltyRate, marketingSupport: label.marketingSupport, score: sc.score };
+  return { kind: 'offer', advanceCash, royaltyRate, marketingSupport: label.marketingSupport, score: sc.score, releases };
+}
+
+/** g43: how many releases an offer at this score covers: one, or two or three when the label loves it. */
+export function releasesFor(score: number, rules: LabelRules = LABEL_RULES): number {
+  if (score >= rules.multiRelease.threeAt) return 3;
+  if (score >= rules.multiRelease.twoAt) return 2;
+  return 1;
+}
+
+// ---- Deals covering several releases (g43) ----
+
+/** How many releases the deal covers; older deals cover one. */
+export const dealReleasesAllowed = (d: LabelDeal): number => d.releasesAllowed ?? 1;
+
+/** How many of the deal's releases have gone out through the label. Older saves count the label's singles since signing. */
+export function dealReleasesUsed(s: GameState): number {
+  const d = s.labelDeal;
+  if (!d) return 0;
+  if (d.releasesUsed !== undefined) return d.releasesUsed;
+  return s.releases.filter((r) => r.labelId === d.labelId && r.releaseWeek >= d.signedWeek).length;
+}
+
+/** Releases still to come through the label on this deal (0 with no deal). */
+export const dealReleasesLeft = (s: GameState): number =>
+  s.labelDeal ? Math.max(0, dealReleasesAllowed(s.labelDeal) - dealReleasesUsed(s)) : 0;
+
+/**
+ * Can this recording go out through the label? The one the deal was signed for always can. Any other can while
+ * there are releases left, keeping one back for the signed recording if it hasn't gone out yet.
+ */
+export function canReleaseThroughLabel(s: GameState, recordingId: string): boolean {
+  const d = s.labelDeal;
+  if (!d) return false;
+  if (d.recordingId === recordingId) return true;
+  const signedPending = d.recordingId !== undefined && !releaseOf(s, d.recordingId);
+  return dealReleasesLeft(s) > (signedPending ? 1 : 0);
+}
+
+/** One of the deal's releases is used. */
+export function useDealRelease(s: GameState): GameState {
+  if (!s.labelDeal) return s;
+  return { ...s, labelDeal: { ...s.labelDeal, releasesUsed: dealReleasesUsed(s) + 1 } };
 }
 
 // ---- Looking things up ----
@@ -253,6 +305,7 @@ export function answerPitches(s: GameState, rules: LabelRules = LABEL_RULES): { 
         const offer: LabelOffer = {
           id, labelId, recordingId: p.recordingId, fromWeek, expiresWeek,
           advanceCash: verdict.advanceCash, royaltyRate: verdict.royaltyRate, marketingSupport: verdict.marketingSupport,
+          ...(verdict.releases > 1 ? { releases: verdict.releases } : {}),
           ...(notes.length > 0 ? { creativeControl: notes[intIn(r, 0, notes.length - 1)] } : {}),
         };
         offers.push(offer);
@@ -270,11 +323,18 @@ export function answerPitches(s: GameState, rules: LabelRules = LABEL_RULES): { 
   return { state: { ...s, pitches: [], offers, rejections }, events };
 }
 
-/** One week of the contract goes by; when it runs out the label lets you go (what is still unpaid is written off). */
+/**
+ * One week of the contract goes by; when it runs out the label lets you go (what is still unpaid is written off).
+ * g43: a deal that covers several releases also ends once they have all gone out and finished selling.
+ * One-release deals (and older saves) run their weeks as before.
+ */
 export function tickDeal(s: GameState): { state: GameState; events: WeekEvent[] } {
   const deal = s.labelDeal;
   if (!deal) return { state: s, events: [] };
-  if (deal.weeksLeft > 1) return { state: { ...s, labelDeal: { ...deal, weeksLeft: deal.weeksLeft - 1 } }, events: [] };
+  const usedUp = dealReleasesAllowed(deal) > 1 && dealReleasesUsed(s) >= dealReleasesAllowed(deal)
+    && !s.releases.some((r) => r.labelId === deal.labelId && r.releaseWeek >= deal.signedWeek
+      && (r.lastWeek === undefined || r.lastWeek > s.week));
+  if (deal.weeksLeft > 1 && !usedUp) return { state: { ...s, labelDeal: { ...deal, weeksLeft: deal.weeksLeft - 1 } }, events: [] };
   return {
     state: { ...s, labelDeal: null },
     events: [{ type: 'dealEnded', labelId: deal.labelId, recouped: deal.recouped ?? 0, advance: deal.advance }],
@@ -350,6 +410,19 @@ export function resolvePromo(start: GameState, rules: LabelRules = LABEL_RULES):
   return { state, events, active };
 }
 
+// ---- Big-label blues (g43) ----
+
+/** Mood a member loses this week for being signed to a label of this tier. Purists feel it twice, sellouts not at all. */
+export function bluesFor(tier: LabelTuning['tier'], traits: readonly string[], rules: LabelRules = LABEL_RULES): number {
+  let n = rules.blues.perWeek[tier] ?? 0;
+  for (const t of traits) if (rules.blues.traitScale[t] !== undefined) n *= rules.blues.traitScale[t];
+  return n;
+}
+
+/** The tier of the label the band is signed to, or null. */
+export const signedTier = (s: GameState, rules: LabelRules = LABEL_RULES): LabelTuning['tier'] | null =>
+  (s.labelDeal ? rules.labels[s.labelDeal.labelId]?.tier ?? null : null);
+
 // ---- Signing ----
 
 /** Why this offer can't be signed, or null. */
@@ -373,6 +446,7 @@ export function signOffer(s: GameState, a: { offerId: string }, rules: LabelRule
   const deal: LabelDeal = {
     labelId: offer.labelId, signedWeek: s.week, advance: offer.advanceCash, royaltyRate: offer.royaltyRate,
     weeksLeft: rules.dealWeeks, recordingId: offer.recordingId, marketingSupport: offer.marketingSupport, recouped: 0,
+    releasesAllowed: offer.releases ?? 1, releasesUsed: 0,
   };
   return ok({
     ...s,

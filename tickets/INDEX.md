@@ -35,7 +35,25 @@ g19–g30 are done. Talent Show playtested 20 Dec 2026.
 | g36 | [Festivals](g36-festivals.md) | Sonnet · High | g31 approved, g33 | alongside g34, g35 |
 | g37 | [Siblings: balance and playtest](g37-siblings-balance-and-playtest.md) | Opus · High | g32–g36 | Joe playtests |
 
-Levels 4 (Christmas Number 1) and 5 (Final World Tour) get their tickets after the Siblings playtest. See `SPEC-gameplay.md` §2.2.
+g31–g37 are done. Sibling Squabbles playtested 20 Dec 2026.
+
+### Improvements after the playtests (before level 4)
+
+| # | Ticket | Model | Depends on | Notes |
+|---|---|---|---|---|
+| g38 | [**Claude Design:** playtest improvements and the new name](g38-claude-design-playtest-improvements.md) | Claude Design | – | Done. Approved by Joe 21 Dec 2026 (guitar poster, short name "C & C"); see `design/g38-notes.md` |
+| g39 | [Pounds, whole numbers and brief wording](g39-pounds-and-brief-wording.md) | Sonnet · Medium | – | |
+| g40 | [Level select tidy-up and Sibling Squabbles](g40-level-select-tidy-up.md) | Sonnet · Low | – | alongside g39 |
+| g41 | [Self-promotion once per single, interview rest periods](g41-promo-once-per-single-and-interview-rest.md) | Sonnet · Medium | – | |
+| g42 | [Chart life curves](g42-chart-life-curves.md) | Opus · High | g41 | Joe plays a level after |
+| g43 | [Multi-release deals, self-release while signed, big-label blues](g43-multi-release-deals-and-big-label-blues.md) | Opus · High | g42 | |
+| g44 | [Score and personal bests](g44-score-and-personal-bests.md) | Sonnet · High | g43 | |
+| g45 | [Keep playing and smarter title buttons](g45-keep-playing-and-smarter-title-buttons.md) | Sonnet · High | g44 | |
+| g46 | [Welcome letters](g46-welcome-letters.md) | Sonnet · Medium | g45 | |
+| g47 | [New name (Charts & Chumps), title poster, action bar, reading text](g47-new-name-title-poster-and-action-bar.md) | Sonnet · High | g38 approved, g45 | |
+| g48 | [Win moment, score screen, pop-ups, Release tab, sales graph](g48-win-moment-score-popups-and-release-tab.md) | Opus · High | g38 approved, g42–g47 | Joe plays a win |
+
+Levels 4 (Christmas Number 1) and 5 (Final World Tour) get their tickets after this set. See `SPEC-gameplay.md` §2.2.
 
 Screen work follows `design/` (see CLAUDE.md, hard rule 10).
 
@@ -112,3 +130,5 @@ Levels 4 and 5 and their systems (licensing to TV and adverts, calendar, tours, 
 **At the very end (not level dependent):**
 - Shared balance fix: the Pro studio's producer bonus plus the major label make the Reckless route far too strong (about 97% wins on Talent Show, Normal). Fix it in the shared numbers, then re-run every level's balance report and replay First Steps.
 - Joe's polish list from the playtests (Joe is keeping track).
+- Balance for human players: Joe won First Steps in week 5 of 24 and Sibling Squabbles in week 11 of 20. Earlier levels being easier is fine (players progress through the game); check the later ones aren't too.
+- Wider playtest with friends and family, since Joe is now too practised to judge difficulty.

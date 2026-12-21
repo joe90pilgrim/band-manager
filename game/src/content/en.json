@@ -2363,38 +2363,37 @@
       "locked": "Win {previous} to unlock",
       "comingSoon": "Coming soon",
       "back": "Back",
+      "newTags": [
+        { "id": "press", "name": "Press", "systems": ["prFixer", "scandals", "interviews"] },
+        { "id": "merch", "name": "Merch", "systems": ["merch"] },
+        { "id": "events", "name": "Events", "systems": ["events"] },
+        { "id": "feud", "name": "Feud", "systems": [] },
+        { "id": "rival", "name": "Rival", "systems": ["rival"] },
+        { "id": "festivals", "name": "Festivals", "systems": ["festivals"] }
+      ],
+      "newUnknown": "???",
       "levels": [
         {
           "id": "first-steps",
-          "pitch": "A leaky pub, a landlord with a pension and a band that owes him money. Get a single into the Top 20.",
-          "new": []
+          "pitch": "A leaky pub, a landlord with a pension and a band that owes him money. Get a single into the Top 20."
         },
         {
           "id": "talent-show-winners",
-          "title": "Talent Show Winners",
-          "pitch": "Loads of hype, almost no talent. Get two Top 10 hits before the nation forgets them.",
-          "new": [
-            "Press",
-            "Merch"
-          ]
+          "pitch": "Loads of hype, almost no talent. Get two Top 10 hits before the nation forgets them."
         },
         {
           "id": "level-3",
-          "title": "[Level 3 title]",
-          "pitch": "",
-          "new": []
+          "pitch": ""
         },
         {
           "id": "level-4",
-          "title": "[Level 4 title]",
-          "pitch": "",
-          "new": []
+          "title": "Christmas Number 1",
+          "pitch": "Coming soon"
         },
         {
           "id": "level-5",
-          "title": "[Level 5 title]",
-          "pitch": "",
-          "new": []
+          "title": "Final World Tour",
+          "pitch": "Coming soon"
         }
       ]
     },

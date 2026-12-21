@@ -1,0 +1,43 @@
+// Level select (g40): every level card is complete, and the NEW tags are worked out from each level's unlocks.
+import { describe, expect, it } from 'vitest';
+import en from '../src/content/en.json';
+import { LEVELS } from '../src/content/scenarios';
+import { levelPitch, levelTitle, newTagsFor } from '../src/screens/LevelSelect';
+
+const slots = en.frame.levelSelect.levels;
+
+describe('level select cards', () => {
+  it('has five cards, and every level with files has a card in the same order', () => {
+    expect(slots).toHaveLength(5);
+    expect(LEVELS.map((l) => l.scenario.id)).toEqual(slots.slice(0, LEVELS.length).map((s) => s.id));
+  });
+
+  it('gives every card a real title and a description', () => {
+    for (const s of slots) {
+      const title = levelTitle(s.id);
+      expect(title, s.id).not.toMatch(/\[|^level-|\./);
+      expect(title.length, s.id).toBeGreaterThan(0);
+      expect(levelPitch(s.id).length, s.id).toBeGreaterThan(0);
+    }
+  });
+
+  it('names level 3 Sibling Squabbles everywhere', () => {
+    expect(levelTitle('level-3')).toBe('Sibling Squabbles');
+    expect(JSON.stringify(LEVELS.map((l) => l.text))).not.toContain('Two Sisters');
+  });
+
+  it('works out the NEW tags from what each level unlocks', () => {
+    expect(newTagsFor('first-steps')).toEqual([]);
+    expect(newTagsFor('talent-show-winners')).toEqual(['Press', 'Merch']);
+    expect(newTagsFor('level-3')).toEqual(['Events', 'Feud', 'Rival', 'Festivals']);
+  });
+
+  it('shows the real names and "NEW: ???" for the levels that are coming soon', () => {
+    expect(levelTitle('level-4')).toBe('Christmas Number 1');
+    expect(levelTitle('level-5')).toBe('Final World Tour');
+    for (const id of ['level-4', 'level-5']) {
+      expect(levelPitch(id)).toBe('Coming soon');
+      expect(newTagsFor(id)).toEqual(['???']);
+    }
+  });
+});

@@ -249,11 +249,11 @@ export function Studio({ store = defaultStore }: { store?: Store } = {}) {
       {sessionPanel}
       {bookPanel}
 
-      <div class="row">
+      <div class="row studio-songs-head">
         <h2 class="section">{en.studio.songsHeading}</h2>
         <button type="button" class="btn primary" onClick={() => { setNote(''); setSheet('catalogue'); }}>{en.studio.openCatalogue}</button>
       </div>
-      <div class="action-row">
+      <div class="action-row studio-write">
         <button type="button" class="btn big" disabled={writeError !== null}
           onClick={() => run(startOriginal(state, rules), en.slip.verbs.booked, () => fmt(en.studio.done.writing, {
             week: (store.get().writing ?? []).slice(-1)[0]?.readyWeek ?? '',

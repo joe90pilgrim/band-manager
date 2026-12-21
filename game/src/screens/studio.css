@@ -103,3 +103,10 @@
 .chip.demo { background: var(--ink); color: var(--paper); }
 
 .btn.wide { width: 100%; margin-top: var(--space-3); }
+
+/* g49: Your songs heading and its button share one line; clear gaps around the write row */
+.studio-songs-head { flex-wrap: nowrap; align-items: center; margin-top: var(--space-6); margin-bottom: var(--space-4); }
+.studio-songs-head .section { flex: 1; min-width: 0; }
+.studio-songs-head .btn { flex: none; }
+.studio-write { gap: var(--space-3) var(--space-4); }
+.studio-write .why { margin-top: var(--space-1); }

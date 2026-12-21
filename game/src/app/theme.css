@@ -32,6 +32,8 @@
   /* g38: reading text, the action bar and the title poster */
   --fs-read: 18px; --lh-read: 1.6; --fs-poster: clamp(88px, 27vw, 116px);
   --action-btn: 52px; --action-bar-h: 79px;
+  /* g48: the win splash headline and the score number */
+  --fs-splash: 52px; --fs-score: 96px;
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --space-8: 32px;
 }
 
@@ -206,3 +208,20 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* g48: shared pieces from design/system/components.css used by the Release tab, the inbox offer card, the win
+   moment and the score screen: label, tape, tag, card, boxes and the chart place. */
+.rm-label { font-size: var(--fs-label); line-height: 1.3; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.rm-tape { display: inline-block; padding: 2px var(--space-2); background: var(--tape); color: var(--tape-ink); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-tape); line-height: 1.2; text-transform: uppercase; letter-spacing: 0.04em; transform: rotate(-2deg); }
+.rm-tape--outline { background: var(--card); box-shadow: inset 0 0 0 2px var(--ink); }
+.rm-tag { display: inline-block; padding: 2px var(--space-2); background: var(--ink); color: var(--paper); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-tape); line-height: 1.2; text-transform: uppercase; }
+.rm-card { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); background: var(--card); border: var(--border); box-shadow: var(--shadow-card); min-width: 0; }
+.rm-card--muted { background: var(--paper-dark); border-style: dashed; box-shadow: none; }
+.rm-boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin: 0; }
+.rm-boxes--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rm-box { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 6px var(--space-2); border: var(--border-thin); }
+.rm-box dd, .rm-box b { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-number); line-height: 1.1; text-transform: uppercase; overflow-wrap: anywhere; }
+.rm-place { flex: none; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-stamp-xl); line-height: 1; }
+.rm-move { display: inline-flex; align-items: center; gap: var(--space-1); margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-title); line-height: 1.1; text-transform: uppercase; }
+.rm-move--up { color: var(--ink); }
+.rm-move--down { color: var(--accent-text); }

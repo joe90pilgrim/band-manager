@@ -11,6 +11,7 @@ import { defaultStore } from '../screens/Band';
 import { Inbox } from '../components/Inbox';
 import { unreadLetterCount } from '../components/LetterCard';
 import { unansweredCount } from '../sim/decisions';
+import { openOffers } from '../sim/labels';
 
 function Stat({ label, value, cash }: { label: string; value: string; cash?: boolean }) {
   return (
@@ -30,7 +31,7 @@ export function StatusBar({ state, turnLimit, onMenu, onEndWeek, onJump, store =
   onEndWeek: () => void;
 }) {
   const [inbox, setInbox] = useState(false);
-  const waiting = unansweredCount(state) + unreadLetterCount(state.letters);
+  const waiting = unansweredCount(state) + unreadLetterCount(state.letters) + openOffers(state).length;   // g48: offers wait in the inbox too
   return (
     <header class="status-bar">
       <button type="button" class="menu-icon" aria-label={en.status.menu} onClick={onMenu}>

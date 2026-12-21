@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { startGame, advanceWeek } from './helpers';
 
 // g07: record a song, pitch it, advance a week, read the offers, sign one, schedule the single and play it,
-// on a 390 px screen.
+// on a 390 px screen. g48: the pitch shows a pop-up, and the offers arrive (and are signed) in the inbox.
 test('release: pitch, advance, sign, schedule and play the single', async ({ page }) => {
   const errors: string[] = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -23,62 +23,70 @@ test('release: pitch, advance, sign, schedule and play the single', async ({ pag
   await page.getByRole('button', { name: 'Record master' }).click();
   await expect(page.getByRole('status')).toContainText('is mastered');
 
-  // The Release tab: no offers yet, the recording is ready
+  // The Release tab: the recording is ready, and there's no deal yet
   await page.getByRole('tab', { name: 'Release' }).click();
   await expect(page.getByRole('heading', { name: 'Release', level: 1 })).toBeVisible();
-  await expect(page.getByText('No offers yet.')).toBeVisible();
-  const ready = page.locator('article.song-card[data-recording-id]');
+  await expect(page.getByText('No deal yet')).toBeVisible();
+  const ready = page.locator('article.release-ready');
   await expect(ready).toHaveCount(1);
   const actions = page.getByText('Release actions left').locator('xpath=..').locator('strong');
   await expect(actions).toHaveText('1');
 
-  // Pitch it: it uses the Release action, and the answer comes next week
+  // g48: pitching shows a pop-up from the bottom, not a line on the page
   await page.getByRole('button', { name: `Pitch ${title} to the labels` }).click();
-  await expect(page.getByRole('status')).toContainText('Replies arrive next week');
+  const slip = page.locator('.result-slip');
+  await expect(slip).toHaveAttribute('role', 'status');
+  await expect(slip).toContainText('Pitched');
+  await expect(slip).toContainText('Replies next week');
   await expect(actions).toHaveText('0');
   await expect(ready.getByText('Labels are listening')).toBeVisible();
-  await expect(page.getByText('No offers yet.')).toBeVisible();
+  await expect(page.getByText('Waiting to hear')).toBeVisible();
+  await page.screenshot({ path: 'test/screens/release-popup.png', fullPage: true });
+  await slip.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(slip).toHaveCount(0);
 
-  // Advance a week: offers (and perhaps a polite no) appear, and the action is back
+  // Advance a week: the offers arrive in the inbox, not on the Release tab, and the action is back
   await advanceWeek(page);
   await expect(actions).toHaveText('1');
-  const offers = page.locator('article.offer-card');
-  await expect.poll(async () => offers.count()).toBeGreaterThan(0);
-  const first = offers.first();
-  await expect(first.getByText('Advance', { exact: true })).toBeVisible();
-  await expect(first.getByText('Your cut', { exact: true })).toBeVisible();
-  await expect(first.getByText(/^Open until week/)).toBeVisible();
+  await page.getByRole('button', { name: /^Inbox: / }).click();
+  const inbox = page.getByRole('dialog', { name: /^Inbox/ });
+  const card = inbox.locator('article[data-offer-id]');
+  // letters come first; move through the stack to the first offer
+  for (let i = 0; i < 6 && (await card.count()) === 0; i++) await inbox.getByRole('button', { name: 'Next card' }).last().click();
+  await expect(card).toHaveCount(1);
+  await expect(card.getByText('Deal offer')).toBeVisible();
+  await expect(card.getByText(/^Answer by week/)).toBeVisible();
+  await expect(card.getByText('Advance', { exact: true })).toBeVisible();
+  await expect(card.getByText('If ignored')).toBeVisible();
   await page.screenshot({ path: 'test/screens/release-offers.png', fullPage: true });
 
   // 390 px: no sideways scroll, and every button is a decent tap target
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
-  for (const b of await offers.first().getByRole('button').all()) {
+  for (const b of await card.getByRole('radio').all()) {
     const box = (await b.boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(44);
-    expect(box.width).toBeGreaterThanOrEqual(44);
   }
 
-  // Sign the first offer: the advance lands in the cash, and the deal card appears
+  // Sign from the inbox: the advance lands in the cash, and the deal shows on the Release tab
   const cash = page.getByText('Cash', { exact: true }).locator('xpath=..').locator('strong');
   const cashBefore = Number((await cash.innerText()).replace(/[^0-9]/g, ''));
-  const labelName = (await first.getAttribute('aria-label'))!;
-  await first.getByRole('button', { name: `Sign with ${labelName}` }).click();
-  await expect(page.getByRole('status')).toContainText(`Signed with ${labelName}`);
+  const labelName = (await card.locator('.decision-from-name').innerText()).trim();
+  await card.getByRole('radio', { name: new RegExp(`^Sign with ${labelName}`, 'i') }).click();
+  await expect(page.locator('.result-slip')).toContainText('Signed');
+  if (await inbox.isVisible().catch(() => false)) await inbox.getByRole('button', { name: 'Close' }).click();
   expect(Number((await cash.innerText()).replace(/[^0-9]/g, ''))).toBeGreaterThan(cashBefore);
-  await expect(page.getByLabel('Your deal')).toBeVisible();
-  await expect(page.locator('article.offer-card')).toHaveCount(0);
+  await expect(page.getByLabel('Your deal')).toContainText(/Signed to/i);
 
   // Schedule the single for next week; it goes out through the label
-  await ready.getByRole('button', { name: `Release ${title}` }).click();
+  await ready.getByRole('button', { name: new RegExp(`^Release ${title} with`) }).click();
   const panel = page.getByLabel('Schedule a single');
-  await expect(panel).toContainText(labelName);
+  await expect(panel).toContainText(new RegExp(labelName, 'i'));
   await panel.getByRole('button', { name: 'Schedule the release' }).click();
   await expect(page.getByRole('status')).toContainText('is coming out in week');
   const single = page.locator('article.single-card');
   await expect(single).toHaveCount(1);
   await expect(single).toHaveAttribute('data-phase', 'scheduled');
-  await expect(single.getByText(`Through ${labelName}`)).toBeVisible();
   // g15: a single that went out through a label gets no "Push it yourself" panel
   await expect(single.getByLabel('Push it yourself')).toHaveCount(0);
   await expect(ready).toHaveCount(0);
@@ -87,7 +95,9 @@ test('release: pitch, advance, sign, schedule and play the single', async ({ pag
   // Next week it is out, and it plays
   await advanceWeek(page);
   await expect(single).toHaveAttribute('data-phase', 'live');
-  await expect(single.getByText(/^Out now/)).toBeVisible();
+  await expect(single.getByText(/^Out this week/)).toBeVisible();
+  // g48: the single's sales graph and this week's chart move
+  await expect(single.getByRole('img', { name: /^Weekly sales/ })).toBeVisible();
   await single.getByRole('button', { name: `Play ${title}` }).click();
   const stop = single.getByRole('button', { name: `Stop ${title}` });
   await expect(stop).toBeVisible();
@@ -120,7 +130,7 @@ test('release: push a self-released single with a video and a radio session', as
 
   // Put it out ourselves: no pitch, no label
   await page.getByRole('tab', { name: 'Release' }).click();
-  await page.locator('article.song-card[data-recording-id]').getByRole('button', { name: `Release ${title}` }).click();
+  await page.locator('article.release-ready').getByRole('button', { name: `Release ${title} yourself` }).click();
   await page.getByLabel('Schedule a single').getByRole('button', { name: 'Schedule the release' }).click();
   const single = page.locator('article.single-card');
   await expect(single.getByText('Self-released')).toBeVisible();

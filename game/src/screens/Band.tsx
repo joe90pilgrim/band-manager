@@ -6,6 +6,7 @@
 
 import { useState } from 'preact/hooks';
 import en from '../content/en.json';
+import { toast } from '../components/Toast';
 import tuning from '../content/tuning.json';
 import { scenarioById, scenarioTextById, FIRST_SCENARIO } from '../content/scenarios';
 import { Sheet } from '../components/Sheet';
@@ -202,10 +203,11 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
   const close = () => setSheet(null);
 
   /** Runs an action: on success saves the new state and says what happened, otherwise says why not. */
-  function run(res: ActionResult, done: (r: ActionResult) => string, then?: () => void) {
+  function run(res: ActionResult, done: (r: ActionResult) => string, then?: () => void, verb: string = en.slip.verbs.done) {
     if (res.error) { setNote(refusalText(res.error)); return; }
     store.replace(res.state);
-    setNote(done(res));
+    setNote('');
+    toast(store, verb, done(res));   // g48: what happened shows as a pop-up, not a line on the page
     then?.();
   }
 
@@ -283,7 +285,7 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
                     <span class="hire-fee">{en.band.hireFee} {money(rules.wages.hireFee)}</span>
                     <button type="button" class="btn primary" disabled={dry.error !== null}
                       aria-label={fmt(en.band.hireLabel, { name: c.name })}
-                      onClick={() => run(hireMember(state, { candidateId: c.id }, rules), (r) => fmt(en.band.done.hired, { name: r.member!.name }))}>
+                      onClick={() => run(hireMember(state, { candidateId: c.id }, rules), (r) => fmt(en.band.done.hired, { name: r.member!.name }), undefined, en.slip.verbs.hired)}>
                       {en.band.hire}
                     </button>
                     {dry.error && <span class="why">{refusalText(dry.error)}</span>}
@@ -308,12 +310,12 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
           <ActionButton
             label={en.band.rest} hint={en.band.restBlurb}
             error={restMember(state, { memberId: open.id }, rules).error}
-            onClick={() => run(restMember(state, { memberId: open.id }, rules), () => fmt(en.band.done.resting, { name: open.name }))}
+            onClick={() => run(restMember(state, { memberId: open.id }, rules), () => fmt(en.band.done.resting, { name: open.name }), undefined, en.slip.verbs.resting)}
           />
           <ActionButton
             label={`${en.band.train} (${money(rules.band.training.cost)})`} hint={en.band.trainBlurb}
             error={trainMember(state, { memberId: open.id }, rules).error}
-            onClick={() => run(trainMember(state, { memberId: open.id }, rules), (r) => fmt(en.band.done.trained, { name: open.name, gain: r.gain ?? 0 }))}
+            onClick={() => run(trainMember(state, { memberId: open.id }, rules), (r) => fmt(en.band.done.trained, { name: open.name, gain: r.gain ?? 0 }), undefined, en.slip.verbs.trained)}
           />
           <ActionButton
             label={en.band.gift} hint={en.band.giftBlurb}
@@ -346,6 +348,7 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
                     withGiftNoted(giftMember(state, { memberId: open.id, giftId: g.id }, rules), open.id),
                     (r) => fmt(en.band.done[r.reaction === 'loved' ? 'giftLoved' : r.reaction === 'liked' ? 'giftLiked' : 'giftMeh'], { name: open.name }),
                     () => setSheet({ kind: 'member', id: open.id }),
+                    en.slip.verbs.gift,
                   )}>
                   {money(g.cost)}
                 </button>
@@ -362,7 +365,7 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
           <p>{fmt(en.band.fireConfirm, { name: open.name, amount: money(severanceFor(open, rules)) })}</p>
           <div class="row">
             <button type="button" class="btn danger big"
-              onClick={() => run(fireMember(state, { memberId: open.id }, rules), (r) => fmt(en.band.done.fired, { name: r.member!.name }), close)}>
+              onClick={() => run(fireMember(state, { memberId: open.id }, rules), (r) => fmt(en.band.done.fired, { name: r.member!.name }), close, en.slip.verbs.fired)}>
               {en.band.fireYes}
             </button>
             <button type="button" class="btn big" onClick={() => setSheet({ kind: 'member', id: open.id })}>{en.band.fireNo}</button>

@@ -1,6 +1,8 @@
 // Inbox.tsx -- g22: the decisions waiting for an answer, as a Sheet with the cards stacked (the next card's edge shows
 // behind). Swipe, or tap the edge, to move between them. Answering shows a ResultSlip and the card leaves the inbox;
 // it is carried out when the week ends. Unanswered cards take their "If ignored" choice once their week ends.
+// g48: label offers arrive here too, as a DecisionCard-style card (design 17) with Sign or Turn down. Signing takes
+// effect at once (the same signOffer the Release tab used); an ignored offer runs out at its week's end, as before.
 
 import { useRef, useState } from 'preact/hooks';
 import en from '../content/en.json';
@@ -8,28 +10,83 @@ import type { Store } from '../state/store';
 import { waitingDecisions } from '../sim/decisions';
 import { DecisionCard, decisionText } from './DecisionCard';
 import { LetterCard, knownLetters } from './LetterCard';
-import type { Decision, Letter } from '../state/types';
+import type { Decision, LabelOffer, Letter } from '../state/types';
+import { LABEL_RULES, declineOffer, openOffers, signOffer, signRefusal } from '../sim/labels';
+import { percent } from './OfferCard';
+import { songById } from '../sim/studio';
+import { fmt, money } from './MemberCard';
 import { Sheet } from './Sheet';
-import { fmt } from './MemberCard';
 
 const t = en.decisions;
 const SWIPE_PX = 40;
 
-type Card = { kind: 'letter'; letter: Letter } | { kind: 'decision'; d: Decision };
+type Card = { kind: 'letter'; letter: Letter } | { kind: 'decision'; d: Decision } | { kind: 'offer'; o: LabelOffer };
+const o = t.offer;
+const labelName = (id: string): string => LABEL_RULES.names[id] ?? id;
+
+/** g48: a label's offer as an inbox card: tag, deadline, who it's from, the terms, then Sign or Turn down (the default). */
+export function OfferInboxCard({ state, offer, onSign, onTurnDown }: {
+  state: ReturnType<Store['get']>; offer: LabelOffer; onSign: () => void; onTurnDown: () => void;
+}) {
+  const headId = `offer-${offer.id}-head`;
+  const name = labelName(offer.labelId);
+  const tier = LABEL_RULES.labels[offer.labelId]?.tier ?? 'indie';
+  const n = offer.releases ?? 1;
+  const info = state.recordingInfo?.[offer.recordingId];
+  const title = songById(state, info?.songId ?? '')?.title ?? '';
+  const why = signRefusal(state, offer.id);
+  const signHint = fmt(tier === 'indie' ? o.signHint : o.signHintBlues, { advance: money(offer.advanceCash), pct: percent(offer.royaltyRate) });
+  return (
+    <article class="decision-card" aria-labelledby={headId} data-offer-id={offer.id}>
+      <div class="decision-top">
+        <span class="decision-tag">{o.tag}</span>
+        <span class="decision-deadline">{fmt(t.answerBy, { week: offer.expiresWeek })}</span>
+      </div>
+      <div class="decision-from">
+        <span class="decision-from-label">{o.from}</span>
+        <span class="decision-from-name">{name}</span>
+      </div>
+      <h3 class="decision-headline" id={headId}>{n > 1 ? fmt(o.headlineMany, { label: name, n }) : fmt(o.headlineOne, { label: name, title })}</h3>
+      <p class="decision-story">{en.labels.find((l) => l.id === offer.labelId)?.personality ?? ''}{n > 1 && title ? ` ${fmt(o.for, { title })}` : ''}</p>
+      <dl class="rm-boxes rm-boxes--two">
+        <div class="rm-box"><dt class="rm-label">{o.advance}</dt><dd>{money(offer.advanceCash)}</dd></div>
+        <div class="rm-box"><dt class="rm-label">{o.releases}</dt><dd>{n > 1 ? fmt(o.releasesMany, { n }) : o.releasesOne}</dd></div>
+        <div class="rm-box"><dt class="rm-label">{o.cut}</dt><dd>{percent(offer.royaltyRate)}</dd></div>
+        <div class="rm-box"><dt class="rm-label">{o.lasts}</dt><dd>{fmt(o.lastsWeeks, { n: LABEL_RULES.dealWeeks })}</dd></div>
+      </dl>
+      <div class="decision-choices" role="radiogroup" aria-labelledby={headId}>
+        <button type="button" class="choice-row" role="radio" aria-checked={false} disabled={why !== null}
+          aria-label={fmt(o.signLabel, { label: name })} onClick={onSign}>
+          <span class="choice-title">{o.sign}</span>
+          <span class="choice-hint">{why ? (en.release.refusal as Record<string, string>)[why] ?? why : signHint}</span>
+        </button>
+        <button type="button" class="choice-row" role="radio" aria-checked={false} onClick={onTurnDown}>
+          <span class="choice-title">{o.turnDown}</span>
+          <span class="choice-ignored">{t.ifIgnored}</span>
+          <span class="choice-hint">{o.turnDownHint}</span>
+        </button>
+      </div>
+    </article>
+  );
+}
 
 /** g46: unread letters first, then decisions waiting for an answer, then letters already read (kept to look things up). */
 export function inboxCards(s: ReturnType<Store['get']>): Card[] {
   const letters = knownLetters(s.letters);
   return [
     ...letters.filter((l) => !l.read).map((letter): Card => ({ kind: 'letter', letter })),
-    ...waitingDecisions(s).filter((d) => d.answer === undefined).map((d): Card => ({ kind: 'decision', d })),
+    // decisions and offers together, the nearest deadline first
+    ...[
+      ...waitingDecisions(s).filter((d) => d.answer === undefined).map((d): [number, Card] => [d.answerBy, { kind: 'decision', d }]),
+      ...openOffers(s).map((x): [number, Card] => [x.expiresWeek, { kind: 'offer', o: x }]),
+    ].sort((a, b) => a[0] - b[0]).map(([, c]) => c),
     ...letters.filter((l) => l.read).map((letter): Card => ({ kind: 'letter', letter })),
   ];
 }
 
 export function Inbox({ store, onClose, onJump }: { store: Store; onClose: () => void; onJump?: (tab: string, section?: string) => void }) {
   const cards = inboxCards(store.state.value);
-  const needAttention = cards.filter((c) => c.kind === 'decision' || !c.letter.read).length;
+  const needAttention = cards.filter((c) => c.kind !== 'letter' || !c.letter.read).length;
   const [at, setAt] = useState(0);
   const touchX = useRef<number | null>(null);
   const i = Math.min(at, Math.max(0, cards.length - 1));
@@ -44,7 +101,19 @@ export function Inbox({ store, onClose, onJump }: { store: Store; onClose: () =>
     store.announce({ verb: t.answerSlip, detail: fmt(t.answered, { choice: decisionText(d, `choices.${choice}.title`) }) });
     if (needAttention <= 1) onClose();
   };
-  const kindOf = (c: Card): string => (c.kind === 'letter' ? en.letters.kind : decisionText(c.d, 'tag').toLowerCase());
+  const kindOf = (c: Card): string => (c.kind === 'letter' ? en.letters.kind : c.kind === 'offer' ? o.kind : decisionText(c.d, 'tag').toLowerCase());
+  /** g48: sign or turn down an offer. It happens at once; the pop-up says so. */
+  const settle = (offer: LabelOffer, sign: boolean) => {
+    const s = store.get();
+    const res = sign ? signOffer(s, { offerId: offer.id }) : declineOffer(s, { offerId: offer.id });
+    if (res.error) return;
+    store.replace(res.state);
+    const name = labelName(offer.labelId);
+    store.announce(sign
+      ? { verb: en.slip.verbs.signed, detail: fmt(en.release.done.signed, { label: name, advance: money(offer.advanceCash) }) }
+      : { verb: en.slip.verbs.turnedDown, detail: fmt(o.turnedDown, { label: name }) });
+    if (needAttention <= 1) onClose();
+  };
   const readLetter = (id: string) => store.dispatch({ type: 'readLetter', args: { id } });
 
   return (
@@ -62,6 +131,8 @@ export function Inbox({ store, onClose, onJump }: { store: Store; onClose: () =>
           {next && <button type="button" class="inbox-edge" aria-label={t.next} onClick={() => go(i + 1)} />}
           {card.kind === 'decision'
             ? <DecisionCard key={card.d.id} decision={card.d} onAnswer={answer} />
+            : card.kind === 'offer'
+            ? <OfferInboxCard key={card.o.id} state={store.state.value} offer={card.o} onSign={() => settle(card.o, true)} onTurnDown={() => settle(card.o, false)} />
             : <LetterCard key={card.letter.id} letter={card.letter}
                 onGotIt={() => { readLetter(card.letter.id); if (needAttention <= 1) onClose(); }}
                 onShowMe={(tab, section) => { readLetter(card.letter.id); onClose(); onJump?.(tab, section); }} />}

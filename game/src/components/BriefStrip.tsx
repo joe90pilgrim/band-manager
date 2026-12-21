@@ -49,6 +49,8 @@ export function BriefStrip(props: {
   secondary: readonly ObjectiveShape[];
   /** actions the player could still spend this week, across the tabs they can see */
   actionsLeft: number;
+  /** g48: free play's card has a Back to title button */
+  onTitle?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const { state, objectives, secondary, actionsLeft } = props;
@@ -86,7 +88,18 @@ export function BriefStrip(props: {
         )}
         <span class="brief-actions">{left} ›</span>
       </button>
-      {open && (
+      {open && free && (
+        // g48 (design 20): in free play the strip opens a small card about the finished level, not the objectives
+        <Sheet title={en.brief.freePlay} onClose={() => setOpen(false)}>
+          <div class="free-card">
+            <p class="frame-sub">{fmt(state.outcome?.result === 'won' ? en.brief.freeWon : en.brief.freeOver, { week: state.outcome?.week ?? state.week })}</p>
+            {state.score && <p>{fmt(en.brief.freeScore, { n: state.score.total.toLocaleString('en-GB') })}</p>}
+            <p>{en.brief.freeEnds}</p>
+            {props.onTitle && <button type="button" class="btn" onClick={() => { setOpen(false); props.onTitle?.(); }}>{en.brief.freeTitle}</button>}
+          </div>
+        </Sheet>
+      )}
+      {open && !free && (
         <Sheet title={t.title} onClose={() => setOpen(false)}>
           <p class="frame-sub">{t.main}</p>
           <ul class="objective-list">

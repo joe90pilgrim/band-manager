@@ -22,7 +22,7 @@ import { PrFixer } from '../screens/PrFixer';
 import { Briefing } from '../screens/Briefing';
 import { NewGame } from '../screens/NewGame';
 import { LevelSelect } from '../screens/LevelSelect';
-import { createCampaign, emptyProgress, hasStarted, type Campaign } from '../state/campaign';
+import { bestScore, createCampaign, emptyProgress, hasStarted, type Campaign } from '../state/campaign';
 import { tuningFor, mergeTuning, difficultyOf, rulesFor, type Tunable } from '../sim/difficulty';
 import { WeekSummary } from '../screens/WeekSummary';
 import { Ending } from '../screens/Ending';
@@ -152,6 +152,7 @@ export function App() {
   const [introTotal, setIntroTotal] = useState(0);
   /** g44: the run that just ended beat the stored best score for its level and difficulty */
   const [newBest, setNewBest] = useState(false);
+  const [oldBest, setOldBest] = useState<number | null>(null);
   const state = store.state.value;
 
   useEffect(() => {
@@ -229,7 +230,15 @@ export function App() {
     const res = advanceWeek(before, weekContextFor(before));
     store.replace(res.state);
     setNewBest(false);
-    if (res.state.outcome && !res.state.freePlay && !isDebug()) void getCampaign().then((c) => c.recordRun(res.state)).then((r) => setNewBest(r.newBest)).catch(() => undefined);
+    setOldBest(null);
+    // g48: the score screen also shows the best this run had to beat
+    if (res.state.outcome && !res.state.freePlay && !isDebug()) {
+      void getCampaign().then(async (c) => {
+        const old = bestScore(await c.load(), res.state.scenarioId, difficultyOf(res.state));
+        const r = await c.recordRun(res.state);
+        setOldBest(old); setNewBest(r.newBest);
+      }).catch(() => undefined);
+    }
     void getSaves().then((s) => s.autosave(res.state));
     setCanContinue(true);
     setReview({ summary: res.summary, before });
@@ -321,7 +330,7 @@ export function App() {
   if (phase === 'ending') {
     return (
       <div class="shell"><main class="screen">
-        <Ending state={state} newBest={newBest} onRetry={() => { store.replace(startingGame(state.seed, { name: state.band.name, difficulty: difficultyOf(state), levelId: state.scenarioId })); setSeed(state.seed); begin(store.get()); }}
+        <Ending state={state} newBest={newBest} oldBest={oldBest} onRetry={() => { store.replace(startingGame(state.seed, { name: state.band.name, difficulty: difficultyOf(state), levelId: state.scenarioId })); setSeed(state.seed); begin(store.get()); }}
           onNext={state.outcome?.result === 'won' && nextLevelId(state.scenarioId) ? () => { setSeed(pickSeed()); setLevelId(nextLevelId(state.scenarioId)!); setPhase('setup'); } : undefined}
           onKeep={canKeepPlaying(state) ? keepPlaying : undefined}
           onTitle={() => setPhase('title')} />
@@ -334,7 +343,7 @@ export function App() {
     <div class="shell" data-seed={seed || undefined}>
       <StatusBar state={state} turnLimit={scenarioOf(state).turnLimitWeeks} onMenu={() => setMenu('menu')} onEndWeek={startAdvance}
         onJump={(to, section) => { setTab(to as TabId); if (section) requestSection(section); }} />
-      <BriefStrip state={state} actionsLeft={unused}
+      <BriefStrip state={state} actionsLeft={unused} onTitle={() => setPhase('title')}
         objectives={scenarioOf(state).objectives as ObjectiveShape[]}
         secondary={((scenarioOf(state) as { secondaryObjectives?: ObjectiveShape[] }).secondaryObjectives ?? [])} />
       <main class="screen" role="tabpanel">

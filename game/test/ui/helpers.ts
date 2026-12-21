@@ -20,7 +20,12 @@ export async function advanceWeek(page: Page): Promise<void> {
 
 export async function finishSummary(page: Page): Promise<void> {
   const next = page.getByRole('button', { name: 'Next card' });
-  await expect(page.getByRole('heading', { name: /in review$/ })).toBeVisible();
+  // g48: the week that decides the level opens with the win or loss moment first
+  const review = page.getByRole('heading', { name: /in review$/ });
+  const moment = page.getByRole('button', { name: 'See the week ›' });
+  await expect(review.or(moment)).toBeVisible();
+  if (await moment.isVisible()) await moment.click();
+  await expect(review).toBeVisible();
   while (await next.isVisible().catch(() => false)) await next.click();
   await page.getByRole('button', { name: /^(On to week|See how it ended)/ }).click();
 }

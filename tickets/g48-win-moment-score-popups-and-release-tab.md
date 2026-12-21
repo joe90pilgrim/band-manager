@@ -1,7 +1,7 @@
 # Ticket: Win moment, score screen, pop-ups, Release tab and sales graph
 
 ## Summary
-- **Status:** Ready once g42 to g47 are done (g38 approved by Joe on 21 Dec 2026)
+- **Status:** Done (21 Dec 2026, branch feat/g48-win-moment-popups-release-tab)
 - **Ceiling:** Opus · High
 - **Worker:** Claude Code
 - **Depends on:** g38 (approved), g42, g43, g44, g45, g46, g47

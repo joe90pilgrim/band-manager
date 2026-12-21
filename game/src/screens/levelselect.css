@@ -31,3 +31,10 @@
 .ls-actions { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .ls-new { font-size: var(--fs-label); line-height: 1.3; letter-spacing: 0.08em; text-transform: uppercase; }
 .ls-debug-line { margin: 0; font-size: var(--fs-label); line-height: 1.3; letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* g48 (design 13): the title with a Won tape, and three small boxes with the best score for each difficulty */
+.ls-title-row { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+.ls-bests { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.ls-bests .rm-box { padding: var(--space-1) 6px; }
+.ls-bests .rm-box b { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-title); line-height: 1.1; }
+.ls-score--none b { color: var(--ink-soft); }

@@ -97,20 +97,25 @@ export function LevelSelect(props: {
             <li key={slot.id} class="ls-row ls-open" data-state={best ? 'won' : 'playable'}>
               {num}
               <div class="ls-body">
-                <h2 class="ls-title">{title}</h2>
-                {best ? (
-                  <p class="ls-result">
-                    <span class="ls-won">{t.won}</span>
-                    {fmt(t.best, { weeks: best.weeks })}{best.peak !== null && ` · ${fmt(t.peaked, { peak: best.peak })}`}
-                  </p>
-                ) : <p class="ls-pitch">{levelPitch(slot.id)}</p>}
-                <p class="ls-scores" aria-label={t.bestScoreHeading}>
-                  <span class="ls-scores-head">{t.bestScoreHeading}</span>
+                <div class="ls-title-row">
+                  <h2 class="ls-title">{title}</h2>
+                  {best && <span class="rm-tape">{t.won}</span>}
+                </div>
+                {!best && <p class="ls-pitch">{levelPitch(slot.id)}</p>}
+                {/* g48 (design 13): the best score for each difficulty; losses count too */}
+                <div class="ls-bests" role="group" aria-label={t.bestScoreHeading}>
                   {(['easy', 'normal', 'hard'] as const).map((d) => {
                     const v = bestScore(progress, slot.id, d);
-                    return <span key={d} class="ls-score">{en.frame.ending.difficultyNames[d]}: {v === null ? t.bestScoreNone : v.toLocaleString('en-GB')}</span>;
+                    const name = en.frame.ending.difficultyNames[d];
+                    return (
+                      <div key={d} class={`rm-box ls-score${v === null ? ' ls-score--none' : ''}`}
+                        role="group" aria-label={v === null ? fmt(t.bestNotPlayed, { difficulty: name }) : fmt(t.bestFor, { difficulty: name, n: v.toLocaleString('en-GB') })}>
+                        <span class="rm-label" aria-hidden="true">{name}</span>
+                        <b aria-hidden="true">{v === null ? t.bestScoreNone : v.toLocaleString('en-GB')}</b>
+                      </div>
+                    );
                   })}
-                </p>
+                </div>
                 <div class="ls-actions">
                   <button type="button" class={`btn${best ? '' : ' primary'}`}
                     aria-label={fmt(best ? t.playAgainLabel : t.playLabel, { title })} onClick={() => props.onPlay(slot.id)}>

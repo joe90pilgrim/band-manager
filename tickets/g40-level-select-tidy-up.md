@@ -1,7 +1,7 @@
 # Ticket: Level select tidy-up and Sibling Squabbles
 
 ## Summary
-- **Status:** Ready now
+- **Status:** Done
 - **Ceiling:** Sonnet · Low
 - **Worker:** Claude Code
 - **Depends on:** nothing

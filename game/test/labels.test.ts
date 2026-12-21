@@ -368,17 +368,14 @@ describe('a label release', () => {
 });
 
 describe('release life', () => {
-  it('lasts 6 to 10 weeks of sales, drawn from the seed', () => {
+  // g42: no fixed window any more; a single gets a life curve and stays on sale until its sales tail off
+  it('has no fixed life: a curve is drawn from the seed and the last week is left open', () => {
     const { s, recordingId } = withRecording();
-    const lives = new Set<number>();
-    for (let seed = 1; seed <= 60; seed++) {
+    for (let seed = 1; seed <= 20; seed++) {
       const r = scheduleRelease({ ...s, seed }, { recordingId, leadWeeks: 1 }).state.releases[0];
-      const life = r.lastWeek! - r.releaseWeek + 1;
-      expect(life).toBeGreaterThanOrEqual(6);
-      expect(life).toBeLessThanOrEqual(10);
-      lives.add(life);
+      expect(r.lastWeek).toBeUndefined();
+      expect(r.curve).toBeDefined();
     }
-    expect(lives.size).toBeGreaterThan(2);   // it really varies
     const a = scheduleRelease(s, { recordingId, leadWeeks: 1 }).state.releases[0];
     const b = scheduleRelease(s, { recordingId, leadWeeks: 1 }).state.releases[0];
     expect(a).toEqual(b);
@@ -387,19 +384,19 @@ describe('release life', () => {
   it('is scheduled, then live, then ended, and Advance Week says so', () => {
     const { s, recordingId } = withRecording();
     let t = scheduleRelease(s, { recordingId, leadWeeks: 2 }).state;
-    const rel = t.releases[0];
-    expect(releasePhase(rel, t.week)).toBe('scheduled');
+    const rel0 = t.releases[0];
+    expect(releasePhase(rel0, t.week)).toBe('scheduled');
     expect(liveReleases(t)).toEqual([]);
     const live: number[] = [], ended: number[] = [];
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 24; i++) {
       const week = t.week;
-      const phase = releasePhase(rel, week);
-      expect(liveReleases(t).length).toBe(phase === 'live' ? 1 : 0);
+      expect(liveReleases(t).length).toBe(releasePhase(t.releases[0], week) === 'live' ? 1 : 0);
       const r = advanceWeek(t, WEEK);
-      if (r.summary.events.some((e) => e.type === 'releaseLive' && e.releaseId === rel.id)) live.push(week);
-      if (r.summary.events.some((e) => e.type === 'releaseEnded' && e.releaseId === rel.id)) ended.push(week);
+      if (r.summary.events.some((e) => e.type === 'releaseLive' && e.releaseId === rel0.id)) live.push(week);
+      if (r.summary.events.some((e) => e.type === 'releaseEnded' && e.releaseId === rel0.id)) ended.push(week);
       t = r.state;
     }
+    const rel = t.releases[0];
     expect(live).toEqual([rel.releaseWeek]);
     expect(ended).toEqual([rel.lastWeek]);
     expect(releasePhase(rel, rel.lastWeek! + 1)).toBe('ended');

@@ -90,7 +90,7 @@ export interface TuningContent {
     youtube: { cost: number; hypeMin: number; hypeMax: number; viralChance: number; viralHype: number; mood: number };
     radio: { cost: number; hypeMin: number; hypeMax: number; radioUnits: number; boostWeeks: number };
   };
-  chart: Record<string, number>;
+  chart: Record<string, unknown>;
   reviews: { bands: { id: string; max: number }[]; flagThresholds: Record<string, number>; flagChance: number };
   mood: Record<string, number>;
   /** a gossip row with a trait is only told about members with that trait (g17) */
@@ -371,7 +371,26 @@ export function validateTuning(x: unknown): Problems {
       if (r.hypeMin > r.hypeMax) p.push('promo.radio: hypeMin is above hypeMax');
     } else p.push('promo.radio: missing');
   } else p.push('promo: missing');
-  if (isObj(t.chart)) for (const [k, v] of Object.entries(t.chart)) num(p, `chart.${k}`, v, 0); else p.push('chart: missing');
+  if (isObj(t.chart)) {
+    for (const [k, v] of Object.entries(t.chart)) {
+      if (k === 'curves' || k === 'curveChoice') continue;
+      num(p, `chart.${k}`, v, 0);
+    }
+    // g42: the life curves: a weekly multiplier list each, then a tail
+    if (isObj(t.chart.curves)) {
+      for (const k of ['grower', 'bigLaunch', 'sleeper']) {
+        const c = (t.chart.curves as Record<string, unknown>)[k];
+        if (!isObj(c)) { p.push(`chart.curves.${k}: missing`); continue; }
+        if (arr(p, `chart.curves.${k}.weeks`, c.weeks, 1)) (c.weeks as unknown[]).forEach((w, i) => num(p, `chart.curves.${k}.weeks[${i}]`, w, 0, 2));
+        num(p, `chart.curves.${k}.tailPerWeek`, c.tailPerWeek, 0, 0.99);
+      }
+    } else p.push('chart.curves: missing');
+    if (isObj(t.chart.curveChoice)) {
+      for (const [k, v] of Object.entries(t.chart.curveChoice)) num(p, `chart.curveChoice.${k}`, v, 0);
+    } else p.push('chart.curveChoice: missing');
+    num(p, 'chart.endBelowUnits', t.chart.endBelowUnits, 0);
+    num(p, 'chart.maxWeeksOnSale', t.chart.maxWeeksOnSale, 1);
+  } else p.push('chart: missing');
   if (isObj(t.reviews) && arr(p, 'reviews.bands', t.reviews.bands)) {
     t.reviews.bands.forEach((b, i) => { str(p, `reviews.bands[${i}].id`, b.id); num(p, `reviews.bands[${i}].max`, b.max, 0, 10); });
     if (t.reviews.bands[t.reviews.bands.length - 1]?.max !== 10) p.push('reviews.bands: last band must reach 10');

@@ -84,7 +84,16 @@ export interface Release {
   // Added by g41, optional for the same reason.
   /** the self-promotion options already used for this single (each can be used once) */
   promoUsed?: PromoKind[];
+  // Added by g42, optional for the same reason. A single with no curve is from an older save: it keeps the old
+  // decay and its fixed lastWeek. A single with a curve has no lastWeek until its sales tail off.
+  /** which life curve the single follows, chosen once when it is scheduled */
+  curve?: ChartCurve;
+  /** copies sold in each week on sale, first week first */
+  salesByWeek?: number[];
 }
+
+/** g42: the shape of a single's life on sale. */
+export type ChartCurve = 'grower' | 'bigLaunch' | 'sleeper';
 
 /** One magazine's verdict on a single (g09). lineId points at a songReviews line in en.json. */
 export interface SingleReview {

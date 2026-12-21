@@ -316,3 +316,20 @@ describe('slots', () => {
     expect(MANUAL_SLOTS).toHaveLength(3);
   });
 });
+
+// ---- g43: an older save keeps its one-release deal ----
+
+describe('g43: older label deals', () => {
+  it('a deal saved without release counts loads and still covers one release', async () => {
+    const { dealReleasesLeft, dealReleasesAllowed } = await import('../src/sim/labels');
+    const saves = createSaves(memoryBackend(), { now: () => FIXED_NOW });
+    const old: GameState = { ...bigGame(), releases: [], labelDeal: { labelId: 'voltage', signedWeek: 1, advance: 500, royaltyRate: 0.2, weeksLeft: 5, recordingId: 'rec-x' } };
+    await saves.save('slot1', old, 'Old deal');
+    const b = await saves.load('slot1');
+    expect(b.ok).toBe(true);
+    if (!b.ok) return;
+    expect(b.state.labelDeal?.releasesAllowed).toBeUndefined();
+    expect(dealReleasesAllowed(b.state.labelDeal!)).toBe(1);
+    expect(dealReleasesLeft(b.state)).toBe(1);
+  });
+});

@@ -16,10 +16,10 @@ import { ChartTable } from '../components/ChartTable';
 import { OfferCard, percent } from '../components/OfferCard';
 import { fmt, money } from '../components/MemberCard';
 import {
-  LABEL_RULES, isPitched, openOffers, pitchRecording, pitchRefusal, releaseActionsLeft, signOffer, signRefusal,
+  LABEL_RULES, canReleaseThroughLabel, dealReleasesAllowed, dealReleasesUsed, isPitched, openOffers, pitchRecording, pitchRefusal, releaseActionsLeft, signOffer, signRefusal,
 } from '../sim/labels';
 import {
-  RELEASE_RULES, isSelfRelease, releasePhase, scheduleRelease, scheduleRefusal, termsFor, weekOnSale,
+  RELEASE_RULES, type ReleaseRoute, isSelfRelease, releasePhase, scheduleRelease, scheduleRefusal, termsFor, weekOnSale,
 } from '../sim/release';
 import { bookPromo, promoOptions, PROMO_RULES, type PromoOption } from '../sim/promo';
 import { STUDIO_RULES, songById } from '../sim/studio';
@@ -59,6 +59,7 @@ export function Release({ store = defaultStore }: { store?: Store } = {}) {
   const [note, setNote] = useState('');
   const [schedulingId, setSchedulingId] = useState<string | null>(null);
   const [lead, setLead] = useState<number>(RELEASE_RULES.lead.min);
+  const [route, setRoute] = useState<ReleaseRoute>('label');
   const [audio, setAudio] = useState<AudioStatus>('ready');
   const [demo, setDemo] = useState(false);
   const [playingKey, setPlayingKey] = useState<string | null>(null);
@@ -133,8 +134,11 @@ export function Release({ store = defaultStore }: { store?: Store } = {}) {
   let schedulePanel = null;
   if (scheduling) {
     const title = recordingTitle(scheduling.rec.id);
-    const terms = termsFor(state, scheduling.rec.id);
-    const dry = scheduleRefusal(state, { recordingId: scheduling.rec.id, leadWeeks: lead });
+    // g43: while signed with releases left, the player picks the route; the signed-for recording always goes through the label
+    const choosable = !!deal && deal.recordingId !== scheduling.rec.id && canReleaseThroughLabel(state, scheduling.rec.id);
+    const pick: ReleaseRoute | undefined = choosable ? route : undefined;
+    const terms = termsFor(state, scheduling.rec.id, undefined, pick);
+    const dry = scheduleRefusal(state, { recordingId: scheduling.rec.id, leadWeeks: lead, route: pick });
     const leads: number[] = [];
     for (let n = RELEASE_RULES.lead.min; n <= RELEASE_RULES.lead.max; n++) leads.push(n);
     schedulePanel = (
@@ -146,6 +150,22 @@ export function Release({ store = defaultStore }: { store?: Store } = {}) {
             ? en.release.selfTerms
             : fmt(en.release.labelTerms, { label: labelName(terms.labelId), pct: percent(terms.royaltyRate), marketing: terms.marketingSupport })}
         </p>
+        {choosable && deal && (
+          <>
+            <h3 class="sub">{en.release.routeHeading}</h3>
+            <div class="tiers lead" role="radiogroup" aria-label={en.release.routeHeading}>
+              {(['label', 'self'] as const).map((r) => {
+                const text = r === 'label' ? fmt(en.release.routeLabel, { label: labelName(deal.labelId) }) : en.release.routeSelf;
+                return (
+                  <label class={`tier-card${route === r ? ' on' : ''}`} key={r}>
+                    <input type="radio" name="route" value={r} checked={route === r} onChange={() => setRoute(r)} aria-label={text} />
+                    <span class="tier-name">{text}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </>
+        )}
         <h3 class="sub">{en.release.leadHeading}</h3>
         <div class="tiers lead" role="radiogroup" aria-label={en.release.leadHeading}>
           {leads.map((n) => (
@@ -159,7 +179,7 @@ export function Release({ store = defaultStore }: { store?: Store } = {}) {
         <div class="action-row">
           <button type="button" class="btn primary big" disabled={dry !== null}
             onClick={() => run(
-              scheduleRelease(state, { recordingId: scheduling.rec.id, leadWeeks: lead }),
+              scheduleRelease(state, { recordingId: scheduling.rec.id, leadWeeks: lead, route: pick }),
               () => fmt(en.release.done.scheduled, { title, week: week + lead }),
               () => setSchedulingId(null),
             )}>
@@ -189,6 +209,7 @@ export function Release({ store = defaultStore }: { store?: Store } = {}) {
               onClick={() => run(signOffer(state, { offerId: o.id }), () => fmt(en.release.done.signed, { label: name, advance: money(o.advanceCash) }))}>
               {en.release.sign}
             </button>
+            {(o.releases ?? 1) > 1 && <span class="why">{fmt(en.release.offerReleases, { n: o.releases ?? 1 })}</span>}
             {why && <span class="why">{refusalText(why)}</span>}
           </>
         )} />
@@ -268,6 +289,8 @@ export function Release({ store = defaultStore }: { store?: Store } = {}) {
               : fmt(en.release.dealRecouped, { recouped: money(deal.recouped ?? 0), advance: money(deal.advance) })}
           </p>
           <p class="blurb">{fmt(en.release.dealWeeksLeft, { n: deal.weeksLeft })}</p>
+          <p class="blurb">{fmt(en.release.dealReleases, { used: dealReleasesUsed(state), total: dealReleasesAllowed(deal) })}</p>
+          {(LABEL_RULES.labels[deal.labelId]?.tier ?? 'indie') !== 'indie' && <p class="blurb" style={{ color: 'var(--warn-text)' }}>{en.release.dealBlues}</p>}
         </div>
       )}
 
@@ -300,7 +323,7 @@ export function Release({ store = defaultStore }: { store?: Store } = {}) {
                     {en.release.pitch}
                   </button>
                   <button type="button" class="btn primary" aria-label={fmt(en.release.releaseLabel, { title: song.title })}
-                    onClick={() => { setNote(''); setSchedulingId(rec.id); setLead(RELEASE_RULES.lead.min); }}>
+                    onClick={() => { setNote(''); setSchedulingId(rec.id); setLead(RELEASE_RULES.lead.min); setRoute('label'); }}>
                     {en.release.release}
                   </button>
                   {pitchWhy && pitchWhy !== 'alreadyPitched' && <span class="why">{refusalText(pitchWhy)}</span>}

@@ -591,6 +591,8 @@
       "promo": { "chance": 0.8, "hype": 3, "refuseHype": 3 }
     },
     "promoMood": { "default": -4, "sellout": 0, "purist": -8 },
+    "multiRelease": { "twoAt": 0.85, "threeAt": 0.93, "advancePerExtra": 0.3 },
+    "blues": { "perWeek": { "indie": 0, "mid": 1, "major": 2 }, "traitScale": { "purist": 2, "sellout": 0 } },
     "offerWeights": {
       "styleMatch": 0.3,
       "bandBuzz": 0.3,

@@ -339,6 +339,12 @@
     "dealRecoupedDone": "Advance paid back. Every royalty now lands in your pocket.",
     "dealWeeksLeft": "{n} weeks left on the contract",
     "dealForSong": "Covers \"{title}\"",
+    "dealReleases": "Releases: {used} of {total} used",
+    "dealBlues": "Being signed wears the band down: a little mood lost each week.",
+    "offerReleases": "Covers {n} releases",
+    "routeHeading": "How it goes out",
+    "routeLabel": "Release with {label}",
+    "routeSelf": "Release it yourself",
     "singlesHeading": "Your singles",
     "noSingles": "No singles scheduled.",
     "outInWeek": "Out in week {week}",
@@ -362,6 +368,7 @@
       "hasDeal": "You’ve already signed a deal for this one.",
       "noOffer": "That offer has gone.",
       "dealActive": "You’re already signed to a label. One contract at a time.",
+      "noDealRelease": "Your deal has no releases left for this one.",
       "badLead": "Pick next week or the week after.",
       "gameOver": "The game has finished.",
       "noPromo": "The label has nothing lined up this week."
@@ -1384,6 +1391,7 @@
       "egoClash": "Ego clash",
       "drift": "Settling down",
       "labelPromo": "Forced to do the label's promo",
+      "labelBlues": "Life on a big label",
       "interview": "The interview",
       "selfPromo": "Had a laugh making a video",
       "studioGarage": "The garage smelled of damp",
@@ -1397,6 +1405,8 @@
       "missedRehearsal": "{name} missed rehearsal. Nobody knows where they were.",
       "lockedSulk": "{name} is sulking. They can't leave, so everyone else will hear about it.",
       "hypeDrainStarts": "The buzz is starting to drain away, a little more each week.",
+      "labelBluesStart": "Being on a big label is starting to wear the band down. Expect a little less cheer every week you're signed.",
+      "labelBluesUnhappy": "{name} is miserable. The label meetings have finally got to them.",
       "partyBuzz": "{name} had a huge night out and is still buzzing. The next gig could be a special one."
     }
   },

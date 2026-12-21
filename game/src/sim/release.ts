@@ -14,7 +14,7 @@ import type { GameState, Release } from '../state/types';
 import { chooseCurve, type CurveChoice } from './chart';
 import { gameStream } from '../state/rng';
 import type { WeekEvent } from './events';
-import { recordingTitle, releaseOf, type LabelRefusal } from './labels';
+import { canReleaseThroughLabel, recordingTitle, releaseOf, useDealRelease, type LabelRefusal } from './labels';
 
 // ---- Rules (tuning.json) ----
 
@@ -41,7 +41,10 @@ export const RELEASE_RULES: ReleaseRules = releaseRulesFrom(tuningJson as unknow
 /** The labelId a self-release carries. */
 export const SELF = 'self';
 
-export type ReleaseRefusal = LabelRefusal;
+export type ReleaseRefusal = LabelRefusal | 'noDealRelease';
+
+/** g43: how a single goes out: through the signed label (using one of the deal's releases) or by the band itself. */
+export type ReleaseRoute = 'label' | 'self';
 
 export interface ReleaseResult {
   state: GameState;
@@ -71,10 +74,13 @@ export const liveReleases = (s: GameState): Release[] => s.releases.filter((r) =
 
 // ---- Scheduling ----
 
-/** The terms a single would go out on right now: the signed label's, or a self-release's. */
-export function termsFor(s: GameState, recordingId: string, rules: ReleaseRules = RELEASE_RULES) {
+/**
+ * The terms a single would go out on right now: the signed label's, or a self-release's. The recording the deal
+ * was signed for always goes through the label; g43: any other goes through it only when the route asks for it.
+ */
+export function termsFor(s: GameState, recordingId: string, rules: ReleaseRules = RELEASE_RULES, route?: ReleaseRoute) {
   const deal = s.labelDeal;
-  if (deal && deal.recordingId === recordingId) {
+  if (deal && (deal.recordingId === recordingId || (route === 'label' && canReleaseThroughLabel(s, recordingId)))) {
     return { labelId: deal.labelId, royaltyRate: deal.royaltyRate, marketingSupport: deal.marketingSupport ?? 0 };
   }
   return { labelId: SELF, royaltyRate: 1, marketingSupport: rules.selfMarketing };
@@ -82,13 +88,15 @@ export function termsFor(s: GameState, recordingId: string, rules: ReleaseRules 
 
 /** Why this recording can't be scheduled, or null. Cheap: the screen asks it for every row. */
 export function scheduleRefusal(
-  s: GameState, a: { recordingId: string; leadWeeks: number }, rules: ReleaseRules = RELEASE_RULES,
+  s: GameState, a: { recordingId: string; leadWeeks: number; route?: ReleaseRoute }, rules: ReleaseRules = RELEASE_RULES,
 ): ReleaseRefusal | null {
   if (s.outcome) return 'gameOver';
   if (!s.recordingInfo?.[a.recordingId]) return 'noRecording';
   if (releaseOf(s, a.recordingId)) return 'released';
   if (!Number.isInteger(a.leadWeeks) || a.leadWeeks < rules.lead.min || a.leadWeeks > rules.lead.max) return 'badLead';
   if (s.actionsLeft.release < 1) return 'noActions';
+  if (a.route === 'label' && !canReleaseThroughLabel(s, a.recordingId)) return 'noDealRelease';
+  if (a.route === 'self' && s.labelDeal?.recordingId === a.recordingId) return 'hasDeal';
   // a pitch still being answered, or offers on the table, would be thrown away by releasing it now
   if ((s.pitches ?? []).some((p) => p.recordingId === a.recordingId)) return 'alreadyPitched';
   return null;
@@ -96,14 +104,14 @@ export function scheduleRefusal(
 
 /** Schedule a single 1-2 weeks ahead. Uses a Release action. */
 export function scheduleRelease(
-  s: GameState, a: { recordingId: string; leadWeeks: number }, rules: ReleaseRules = RELEASE_RULES,
+  s: GameState, a: { recordingId: string; leadWeeks: number; route?: ReleaseRoute }, rules: ReleaseRules = RELEASE_RULES,
 ): ReleaseResult {
   const why = scheduleRefusal(s, a, rules);
   if (why) return refuse(s, why);
 
   const n = s.releases.length + 1;
   const id = `release-${n}`;
-  const terms = termsFor(s, a.recordingId, rules);
+  const terms = termsFor(s, a.recordingId, rules, a.route);
   const releaseWeek = s.week + a.leadWeeks;
   const curve = chooseCurve(rules, s.band.hype, terms.marketingSupport, gameStream(s.seed, s.week, 'release-curve', id)());
   const release: Release = {
@@ -124,9 +132,10 @@ export function scheduleRelease(
     royaltyRate: terms.royaltyRate,
     marketingSupport: terms.marketingSupport,
   };
+  const base = terms.labelId === SELF ? s : useDealRelease(s);   // g43: a label release uses one of the deal's
   return {
     state: {
-      ...s,
+      ...base,
       actionsLeft: { ...s.actionsLeft, release: s.actionsLeft.release - 1 },
       releases: [...s.releases, release],
       // once a recording is going out, its other offers are moot

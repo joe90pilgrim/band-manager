@@ -10,7 +10,7 @@ import { chemistryOf, BAND_RULES } from '../src/sim/band';
 import { bestTake, bookSession, licenseSong, masterSession } from '../src/sim/studio';
 import {
   LABEL_RULES as R, evaluate, expireReplies, isPitched, openOffers, payRoyalty, pitchRecording, pitchRefusal, liftLegacyPromo, promoDecision, rollPromo, scoreFor,
-  signOffer, signRefusal, styleMatch,
+  signOffer, signRefusal, styleMatch, releasesFor, dealReleasesUsed, dealReleasesLeft, canReleaseThroughLabel, tickDeal, bluesFor,
 } from '../src/sim/labels';
 import { answerDecision } from '../src/sim/decisions';
 import { RELEASE_RULES, SELF, liveReleases, releasePhase, scheduleRefusal, scheduleRelease, termsFor, weekOnSale } from '../src/sim/release';
@@ -290,15 +290,16 @@ describe('recouping the advance', () => {
     const { s, offer, release } = signedWithRelease();
     let t = s;
     let recouped = 0, paid = 0;
+    const weekly = Math.ceil(offer.advanceCash / offer.royaltyRate / 8);   // pays the advance back in about eight weeks
     for (let i = 0; i < 12; i++) {
-      const r = payRoyalty(t, { releaseId: release.id, revenue: 900 });
+      const r = payRoyalty(t, { releaseId: release.id, revenue: weekly });
       t = r.state;
       recouped += r.recouped;
       paid += r.paid;
       expect(r.paid).toBeGreaterThanOrEqual(0);
     }
     expect(recouped).toBeCloseTo(offer.advanceCash, 1);
-    expect(recouped + paid).toBeCloseTo(12 * 900 * offer.royaltyRate, 1);
+    expect(recouped + paid).toBeCloseTo(12 * weekly * offer.royaltyRate, 1);
   });
 
   it('does nothing for no revenue or a release that doesn\'t exist', () => {
@@ -544,5 +545,108 @@ describe('hype and label promo (g14)', () => {
     for (let w = 1; w <= 40; w++) {
       expect(advanceWeek({ ...base(), week: w }, NOW).state.decisions).toBeUndefined();
     }
+  });
+});
+
+// ---- g43: deals covering several releases, self-releasing while signed, big-label blues ----
+
+/** A second mastered recording in the same game. */
+function addRecording(s0: GameState, songId: string): { s: GameState; recordingId: string } {
+  let s = licenseSong({ ...s0, actionsLeft: { ...s0.actionsLeft, studio: 2 } }, { songId }).state;
+  s = bookSession(s, { songId, tier: 'indie' }).state;
+  const booking = s.bookings[s.bookings.length - 1];
+  const res = masterSession(s, { bookingId: booking.id, takeId: bestTake(booking.takes!)!.takeId });
+  expect(res.error).toBeNull();
+  return { s: res.state, recordingId: booking.takes![0].record.id };
+}
+
+describe('g43: deals covering several releases', () => {
+  const MR = R.multiRelease;
+  it('only a high offer score covers more than one release, and the advance grows with each extra one', () => {
+    expect(releasesFor(MR.twoAt - 0.01)).toBe(1);
+    expect(releasesFor(MR.twoAt)).toBe(2);
+    expect(releasesFor(MR.threeAt)).toBe(3);
+    const low = evaluate('voltage', { style: 'rock', hype: 0, hitPotential: 60 });
+    expect(low.kind === 'offer' && low.releases).toBe(1);
+    const high = evaluate('voltage', { style: 'rock', hype: 100, hitPotential: 100 });
+    expect(high.kind === 'offer' && high.releases).toBe(3);
+    const flat = evaluate('voltage', { style: 'rock', hype: 100, hitPotential: 100 }, { ...R, multiRelease: { ...MR, twoAt: 2, threeAt: 2 } });
+    expect(high.kind === 'offer' && flat.kind === 'offer' && high.advanceCash).toBeCloseTo(flat.kind === 'offer' ? flat.advanceCash * (1 + 2 * MR.advancePerExtra) : 0, -2);
+  });
+
+  it('a low-scoring offer stays a one-release deal', () => {
+    const { s } = withOffers({ hitPotential: 60, hype: 0 });
+    for (const o of openOffers(s)) expect(o.releases).toBeUndefined();
+  });
+
+  it('each label release uses one; the deal ends when they are all out and sold, or its weeks run out', () => {
+    const { s: s0, recordingId } = withOffers({ hitPotential: 100, hype: 100 });
+    const offer = openOffers(s0).find((o) => (o.releases ?? 1) === 3)!;
+    expect(offer).toBeDefined();
+    let s = signOffer(s0, { offerId: offer.id }).state;
+    expect(s.labelDeal).toMatchObject({ releasesAllowed: 3, releasesUsed: 0 });
+    s = scheduleRelease(s, { recordingId, leadWeeks: 1 }).state;
+    expect(dealReleasesUsed(s)).toBe(1);
+    const second = addRecording({ ...s, actionsLeft: { ...s.actionsLeft, release: 1 } }, 'song-02');
+    expect(canReleaseThroughLabel(second.s, second.recordingId)).toBe(true);
+    const out = scheduleRelease(second.s, { recordingId: second.recordingId, leadWeeks: 1, route: 'label' });
+    expect(out.error).toBeNull();
+    expect(out.state.releases[1].labelId).toBe(offer.labelId);
+    expect(dealReleasesLeft(out.state)).toBe(1);
+    // all three used and none still selling: the deal ends at the next tick, weeks or no weeks
+    const used: GameState = {
+      ...out.state, labelDeal: { ...out.state.labelDeal!, releasesUsed: 3 },
+      releases: out.state.releases.map((r) => ({ ...r, lastWeek: out.state.week - 1 })),
+    };
+    expect(tickDeal(used).state.labelDeal).toBeNull();
+    // still selling: it runs on
+    expect(tickDeal({ ...used, releases: out.state.releases }).state.labelDeal).not.toBeNull();
+    // weeks run out first
+    expect(tickDeal({ ...out.state, labelDeal: { ...out.state.labelDeal!, weeksLeft: 1 } }).state.labelDeal).toBeNull();
+  });
+
+  it('a one-release deal has nothing left for another recording, which can still go out as a self-release', () => {
+    const { s: s0, recordingId } = withOffers({ hitPotential: 60, hype: 0 });
+    let s = signOffer(s0, { offerId: openOffers(s0)[0].id }).state;
+    const other = addRecording(s, 'song-02');
+    expect(canReleaseThroughLabel(other.s, other.recordingId)).toBe(false);
+    expect(scheduleRefusal(other.s, { recordingId: other.recordingId, leadWeeks: 1, route: 'label' })).toBe('noDealRelease');
+    const self = scheduleRelease(other.s, { recordingId: other.recordingId, leadWeeks: 1, route: 'self' });
+    expect(self.error).toBeNull();
+    expect(self.state.releases[0].labelId).toBe(SELF);
+    expect(self.state.labelDeal).toMatchObject({ releasesUsed: 0 });
+    // the signed-for recording can't be self-released
+    const again: GameState = { ...self.state, actionsLeft: { ...self.state.actionsLeft, release: 1 } };
+    expect(scheduleRefusal(again, { recordingId, leadWeeks: 1, route: 'self' })).toBe('hasDeal');
+    s = scheduleRelease(again, { recordingId, leadWeeks: 1 }).state;
+    expect(s.releases[1].labelId).not.toBe(SELF);
+  });
+
+  it('a second label is refused while signed', () => {
+    const { s: s0 } = withOffers({ hitPotential: 90, hype: 60 });
+    const [a, b] = openOffers(s0);
+    const s = signOffer(s0, { offerId: a.id }).state;
+    const other = { ...b, id: 'x', recordingId: 'other' };
+    const s2 = { ...s, offers: [...(s.offers ?? []), other] };
+    expect(signRefusal(s2, 'x')).toBe('dealActive');
+  });
+
+  it('an older one-release deal counts what already went out', () => {
+    const { s: s0, recordingId } = withOffers({ hitPotential: 60, hype: 0 });
+    const signed = signOffer(s0, { offerId: openOffers(s0)[0].id }).state;
+    const { releasesAllowed: _a, releasesUsed: _u, ...oldDeal } = signed.labelDeal!;
+    const old = scheduleRelease({ ...signed, labelDeal: oldDeal }, { recordingId, leadWeeks: 1 }).state;
+    expect(dealReleasesUsed({ ...old, labelDeal: oldDeal })).toBe(1);
+    expect(dealReleasesLeft({ ...old, labelDeal: oldDeal })).toBe(0);
+    expect(tickDeal({ ...old, labelDeal: oldDeal }).state.labelDeal?.weeksLeft).toBe(oldDeal.weeksLeft - 1);
+  });
+
+  it('big-label blues by tier and trait', () => {
+    const B = R.blues;
+    expect(bluesFor('indie', [])).toBe(B.perWeek.indie);
+    expect(bluesFor('mid', [])).toBe(B.perWeek.mid);
+    expect(bluesFor('major', [])).toBe(B.perWeek.major);
+    expect(bluesFor('major', ['purist'])).toBe(B.perWeek.major * 2);
+    expect(bluesFor('major', ['sellout'])).toBe(0);
   });
 });

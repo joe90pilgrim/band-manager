@@ -689,3 +689,28 @@ describe('a locked member (g27)', () => {
     expect(plain.band.members.some((m) => 'locked' in m)).toBe(false);
   });
 });
+
+// ---- g43: big-label blues ----
+
+describe('big-label blues (g43)', () => {
+  const deal = (labelId: string, signedWeek: number) => ({ labelId, signedWeek, advance: 1000, royaltyRate: 0.2, weeksLeft: 10, releasesAllowed: 1, releasesUsed: 0 });
+  const members = () => [member('a', 'vocals'), member('b', 'guitar', { traits: ['purist'] }), member('c', 'drums', { traits: ['sellout'] })];
+  it('drains mood each week by label tier: none for indie, more for a major; purists double, sellouts none', () => {
+    const indie = runMoods(game(members(), { labelDeal: deal('rustbucket', 1) })).state;
+    expect(['a', 'b', 'c'].map((id) => moodOf(indie, id))).toEqual([60, 60, 60]);
+    const mid = runMoods(game(members(), { labelDeal: deal('voltage', 1) })).state;
+    expect(['a', 'b', 'c'].map((id) => moodOf(mid, id))).toEqual([59, 58, 60]);
+    const major = runMoods(game(members(), { labelDeal: deal('megacorp', 1) })).state;
+    expect(['a', 'b', 'c'].map((id) => moodOf(major, id))).toEqual([58, 56, 60]);
+    expect(moodOf(runMoods(game(members())).state, 'a')).toBe(60);   // unsigned: nothing
+  });
+  it('says so the first week, and when it tips someone into unhappy', () => {
+    const s = game(members(), { labelDeal: deal('megacorp', 1) });
+    const first = runMoods({ ...s, week: 1 }).events;
+    expect(first).toContainEqual({ type: 'gossip', textKey: 'band.event.labelBluesStart' });
+    const later = runMoods({ ...s, week: 3 }).events;
+    expect(later.some((e) => e.type === 'gossip' && e.textKey === 'band.event.labelBluesStart')).toBe(false);
+    const edge = game([member('a', 'vocals', { mood: R.mood.lowMood + 1 })], { week: 3, labelDeal: deal('megacorp', 1) });
+    expect(runMoods(edge).events).toContainEqual({ type: 'gossip', textKey: 'band.event.labelBluesUnhappy', memberId: 'a' });
+  });
+});

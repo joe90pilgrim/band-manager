@@ -1,7 +1,7 @@
 # Ticket: Deals covering several releases, self-releasing while signed, and big-label blues
 
 ## Summary
-- **Status:** Ready once g42 is done
+- **Status:** Done (21 Dec 2026)
 - **Ceiling:** Opus · High
 - **Worker:** Claude Code
 - **Depends on:** g42

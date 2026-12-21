@@ -16,7 +16,7 @@ export interface ScoreTuning {
   /** how many chart places count; a number one is worth (chartPlaces) places, a number 40 one place */
   chartPlaces: number;
   perChartPlace: number;
-  /** one point for every this many dollars left at the end, never below zero */
+  /** one point for every this many pounds left at the end, never below zero */
   cashPerPoint: number;
   /** the most points cash can add */
   cashCap: number;

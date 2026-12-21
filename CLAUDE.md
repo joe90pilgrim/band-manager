@@ -1,4 +1,4 @@
-# CLAUDE.md: Rock Manager remake
+# CLAUDE.md: Charts & Chumps (the Rock Manager remake)
 
 A mobile-first PWA remake of the 2001 PC game *Rock Manager*: managing a band as music-industry satire. Owner: Joe.
 

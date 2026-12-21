@@ -11,7 +11,7 @@
 
 const VERSION = '__VERSION__';
 const PRECACHE = __PRECACHE__;
-const SHELL = `rm-shell-${VERSION}`;
+const SHELL = `rm-shell-cc-${VERSION}`;   // g47: "cc" for the new name (Charts & Chumps); still starts rm-shell-, so old shells are cleared
 const BANKS = 'rm-banks';
 const FONTS = 'rm-fonts';
 const BANK_PATH = /\/bank\/(rm-[a-z0-9-]+-\d+)\/[^?#]+$/i;   // e.g. /bank/rm-vocals-1/opus/ah-c4.ogg -> rm-vocals-1

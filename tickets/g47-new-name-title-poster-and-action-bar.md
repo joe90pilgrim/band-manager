@@ -1,7 +1,7 @@
 # Ticket: The new name, title poster, action bar and reading text
 
 ## Summary
-- **Status:** Ready once g45 is done (g38 approved by Joe on 21 Dec 2026)
+- **Status:** Done (21 Dec 2026, branch feat/g47-new-name-title-action-bar)
 - **Ceiling:** Sonnet · High
 - **Worker:** Claude Code
 - **Depends on:** g38 (approved), g45

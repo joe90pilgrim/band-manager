@@ -1,6 +1,8 @@
 {
   "app": {
-    "title": "Rock Manager"
+    "title": "Charts & Chumps",
+    "titleWords": ["Charts", "and", "Chumps"],
+    "strapline": "A Band Management Sim"
   },
   "status": {
     "week": "Wk",
@@ -2359,17 +2361,18 @@
       "ready": "Saved for offline play."
     },
     "title": {
-      "tagline": "Manage a band. Ruin a band. Same thing, really.",
-      "continue": "Continue",
-      "continueHint": "Pick up where you left off.",
+      "posterAlt": "A guitar headstock, drawn huge and close",
+      "posterSmall": "One night only · Probably",
+      "continue": "Continue ›",
+      "continueLine": "{level} · week {week} of {limit}",
+      "continueNext": "Next: {level}",
       "newGame": "New game",
       "levels": "Levels",
-      "newGameHint": "Scenario 1: First Steps.",
       "load": "Load a game",
       "credits": "Credits",
-      "noSave": "Nothing to continue yet.",
-      "menu": "Menu"
+      "menu": "Title menu"
     },
+    "actionBar": "Actions",
     "levelSelect": {
       "title": "Pick a level",
       "intro": "Five jobs, each worse than the last. Win one to unlock the next.",

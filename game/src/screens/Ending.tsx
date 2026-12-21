@@ -6,6 +6,7 @@ import { fmt, money } from '../components/MemberCard';
 import { bestChartPosition, bestSales, textAt } from '../components/objectives';
 import type { GameState } from '../state/types';
 import { difficultyOf } from '../sim/difficulty';
+import { ActionBar } from '../components/ActionBar';
 
 const t = en.frame.ending;
 const CAUSES: Record<string, string> = {
@@ -63,12 +64,12 @@ export function Ending({ state, newBest = false, onRetry, onNext, onKeep, onTitl
           {!won && <p class="end-score-note">{t.scoreLossNote}</p>}
         </section>
       )}
-      <div class="frame-actions">
-        {onNext && <button type="button" class="btn primary big" onClick={onNext}>{t.nextLevel}</button>}
-        {onKeep && <button type="button" class="btn big" onClick={onKeep}>{t.keepPlaying}</button>}
-        <button type="button" class={onNext ? 'btn big' : 'btn primary big'} onClick={onRetry}>{t.retry}</button>
-        <button type="button" class="btn big" onClick={onTitle}>{t.toTitle}</button>
-      </div>
+      <ActionBar>
+        {onNext && <button type="button" class="btn primary rm-actionbar__full" onClick={onNext}>{t.nextLevel}</button>}
+        {onKeep && <button type="button" class="btn rm-actionbar__half" onClick={onKeep}>{t.keepPlaying}</button>}
+        <button type="button" class={onNext ? 'btn rm-actionbar__half' : 'btn primary rm-actionbar__half'} onClick={onRetry}>{t.retry}</button>
+        <button type="button" class="btn rm-actionbar__half" onClick={onTitle}>{t.toTitle}</button>
+      </ActionBar>
     </section>
   );
 }

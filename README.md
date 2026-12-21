@@ -1,4 +1,4 @@
-# Rock Manager remake
+# Charts & Chumps: A Band Management Sim
 
 An original, mobile-first remake of the 2001 PC game *Rock Manager*. You manage a band through hand-made scenarios: hiring and handling the members, recording songs, signing with labels, playing gigs and chasing the charts. It plays as music-industry satire. It runs as a web app (PWA) on your phone.
 

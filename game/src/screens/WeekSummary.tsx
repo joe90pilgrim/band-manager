@@ -7,6 +7,7 @@ import type { ComponentChildren } from 'preact';
 import en from '../content/en.json';
 import { scenarioById, FIRST_SCENARIO } from '../content/scenarios';
 import { GigReport } from '../components/GigReport';
+import { ActionBar } from '../components/ActionBar';
 import { decisionText } from '../components/DecisionCard';
 import { fmt, money } from '../components/MemberCard';
 import { levelGossipText, objectiveFraction, objectiveLabel, textAt } from '../components/objectives';
@@ -164,7 +165,7 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
                 <p class="feud-cross">{fmt(fs.cross, { from: stateName(e.fromState), to: stateName(e.toState) })}</p>
                 <span class="feud-tape">{worse ? fs.worse : fs.better}</span>
               </div>
-              {story[e.toState] && <p>{fmt(story[e.toState], names)}</p>}
+              {story[e.toState] && <p class="rm-read">{fmt(story[e.toState], names)}</p>}
               <FeudBlocks state={order.indexOf(e.toState)} fresh={worse} label={en.feud.meterLabel} />
             </div>
           );
@@ -242,7 +243,7 @@ export function WeekSummary(props: { summary: Summary; before: GameState; after:
             {c.body}
           </article>
         ))}
-        <button type="button" class="btn primary big" onClick={onDone}>{doneLabel}</button>
+        <ActionBar><button type="button" class="btn primary rm-actionbar__full" onClick={onDone}>{doneLabel}</button></ActionBar>
       </section>
     );
   }
@@ -270,12 +271,12 @@ export function WeekSummary(props: { summary: Summary; before: GameState; after:
         {card.body}
       </article>
       <p class="why">{t.swipeHint}</p>
-      <div class="frame-actions">
-        <button type="button" class="btn" disabled={i === 0} onClick={() => go(-1)}>{t.prev}</button>
+      <ActionBar>
+        <button type="button" class="btn rm-actionbar__back" disabled={i === 0} onClick={() => go(-1)}>{t.prev}</button>
         {last
-          ? <button type="button" class="btn primary big" onClick={onDone}>{doneLabel}</button>
-          : <button type="button" class="btn primary big" onClick={() => go(1)}>{t.next}</button>}
-      </div>
+          ? <button type="button" class="btn primary rm-actionbar__main" onClick={onDone}>{doneLabel}</button>
+          : <button type="button" class="btn primary rm-actionbar__main" onClick={() => go(1)}>{t.next}</button>}
+      </ActionBar>
     </section>
   );
 }

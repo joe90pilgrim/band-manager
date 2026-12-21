@@ -1,4 +1,4 @@
-# Rock Manager Remake — Gameplay & Core Loop Specification
+# Charts & Chumps (Rock Manager Remake) — Gameplay & Core Loop Specification
 
 **Document ID:** `SPEC-gameplay.md`  
 **Target Platform:** Mobile-first Progressive Web App (PWA), portrait-first responsive layout  

@@ -7,6 +7,7 @@ import { DIFFICULTIES } from '../sim/difficulty';
 import { cleanBandName, randomBandName } from './Band';
 import { fmt } from '../components/MemberCard';
 import { levelTitle } from './LevelSelect';
+import { ActionBar } from '../components/ActionBar';
 import type { Difficulty } from '../state/types';
 import './newgame.css';
 
@@ -46,11 +47,11 @@ export function NewGame(props: { seed: number; levelId: string; onNext: (name: s
         ))}
       </div>
 
-      <div class="frame-actions">
-        <button type="button" class="btn" onClick={props.onBack}>{t.back}</button>
-        <button type="button" class="btn primary big"
+      <ActionBar>
+        <button type="button" class="btn rm-actionbar__back" onClick={props.onBack}>{t.back}</button>
+        <button type="button" class="btn primary rm-actionbar__main"
           onClick={() => props.onNext(cleanBandName(name, randomBandName(props.seed)), difficulty)}>{t.next}</button>
-      </div>
+      </ActionBar>
     </section>
   );
 }

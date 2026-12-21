@@ -9,6 +9,7 @@ import type { ScenarioDefinition } from '../content/schema';
 import { textAt } from '../components/objectives';
 import { fmt } from '../components/MemberCard';
 import { bestScore, emptyProgress, isUnlocked, type CampaignProgress } from '../state/campaign';
+import { ActionBar } from '../components/ActionBar';
 import './levelselect.css';
 
 const t = en.frame.levelSelect;
@@ -123,7 +124,7 @@ export function LevelSelect(props: {
         })}
       </ol>
       {props.debug && <p class="ls-debug-line">{t.debugLine}</p>}
-      <div class="frame-actions"><button type="button" class="btn" onClick={props.onBack}>{t.back}</button></div>
+      <ActionBar><button type="button" class="btn rm-actionbar__back" onClick={props.onBack}>{t.back}</button></ActionBar>
     </section>
   );
 }

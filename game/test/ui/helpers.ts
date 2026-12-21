@@ -3,7 +3,7 @@ import { expect, type Page } from '@playwright/test';
 /** From a cold page to the first week: New game, then Start the band. A fixed seed keeps a run repeatable. */
 export async function startGame(page: Page, seed = 2001): Promise<void> {
   await page.goto(`/?seed=${seed}`);
-  await page.getByRole('button', { name: 'New game' }).click();
+  await page.getByRole('button', { name: /^(New game|Levels)$/ }).click();
   await page.getByRole('button', { name: 'Play First Steps' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Start the band' }).click();

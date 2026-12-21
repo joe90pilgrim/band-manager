@@ -19,6 +19,8 @@ export interface CampaignProgress {
   won: Record<string, LevelBest>;
   /** g44: the best score for each level and difficulty (wins and losses both count). Missing in older progress. */
   bests?: Record<string, Partial<Record<Difficulty, number>>>;
+  /** g45: the player has started a game at least once (so the title says Levels, not New game). Missing in older progress. */
+  started?: boolean;
   /** systems the player has been shown a "Something new" card for */
   introduced: string[];
 }
@@ -69,6 +71,10 @@ export function withScore(progress: CampaignProgress, state: GameState): Campaig
   return { ...progress, bests: { ...bests, [level]: { ...bests[level], [state.difficulty ?? 'normal']: state.score!.total } } };
 }
 
+/** g45: has the player ever started a game? Older progress with any win or score counts too. */
+export const hasStarted = (p: CampaignProgress): boolean =>
+  p.started === true || Object.keys(p.won).length > 0 || Object.keys(p.bests ?? {}).length > 0;
+
 function parse(text: string | null): CampaignProgress {
   if (text === null) return emptyProgress();
   try {
@@ -90,6 +96,11 @@ export function createCampaign(kv: KV) {
       const old = await load();
       const newBest = isNewBest(old, state);
       return { progress: await write(withScore(withWin(old, state), state)), newBest };
+    },
+    /** g45: remembers that the player has started a game. */
+    markStarted: async (): Promise<CampaignProgress> => {
+      const p = await load();
+      return p.started ? p : write({ ...p, started: true });
     },
     /** Remembers that the player has been introduced to a system. */
     markIntroduced: async (system: string): Promise<CampaignProgress> => {

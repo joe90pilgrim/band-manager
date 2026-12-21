@@ -1,4 +1,4 @@
-// Ending.tsx -- the win or loss card: the cause, a few stats, and Retry / Back to title.
+// Ending.tsx -- the win or loss card: the cause, a few stats, and Next level / Keep playing / Retry / Back to title.
 
 import en from '../content/en.json';
 import { scenarioById, FIRST_SCENARIO } from '../content/scenarios';
@@ -12,7 +12,16 @@ const CAUSES: Record<string, string> = {
   objective: t.causeObjective, bankrupt: t.causeBankrupt, timeout: t.causeTimeout, bandCollapse: t.causeBandCollapse,
 };
 
-export function Ending({ state, newBest = false, onRetry, onTitle }: { state: GameState; newBest?: boolean; onRetry: () => void; onTitle: () => void }) {
+export function Ending({ state, newBest = false, onRetry, onNext, onKeep, onTitle }: {
+  state: GameState;
+  newBest?: boolean;
+  onRetry: () => void;
+  /** g45: opens the next level; given only after a win, when there is a next level */
+  onNext?: () => void;
+  /** g45: carries on in free play; given only when keeping playing is allowed */
+  onKeep?: () => void;
+  onTitle: () => void;
+}) {
   const out = state.outcome;
   if (!out) return null;
   const won = out.result === 'won';
@@ -55,7 +64,9 @@ export function Ending({ state, newBest = false, onRetry, onTitle }: { state: Ga
         </section>
       )}
       <div class="frame-actions">
-        <button type="button" class="btn primary big" onClick={onRetry}>{t.retry}</button>
+        {onNext && <button type="button" class="btn primary big" onClick={onNext}>{t.nextLevel}</button>}
+        {onKeep && <button type="button" class="btn big" onClick={onKeep}>{t.keepPlaying}</button>}
+        <button type="button" class={onNext ? 'btn big' : 'btn primary big'} onClick={onRetry}>{t.retry}</button>
         <button type="button" class="btn big" onClick={onTitle}>{t.toTitle}</button>
       </div>
     </section>

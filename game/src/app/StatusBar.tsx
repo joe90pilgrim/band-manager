@@ -36,7 +36,7 @@ export function StatusBar({ state, turnLimit, onMenu, onEndWeek, store = default
           <path d="M3 6h18M3 12h18M3 18h18" />
         </svg>
       </button>
-      <Stat label={en.status.week} value={`${state.week}/${turnLimit}`} />
+      <Stat label={en.status.week} value={state.freePlay ? String(state.week) : `${state.week}/${turnLimit}`} />
       <Stat label={en.status.cash} value={money(state.cash)} cash />
       <Stat label={en.status.hype} value={String(state.band.hype)} />
       <button type="button" class="inbox-btn" aria-label={fmt(en.decisions.inboxLabel, { n: waiting })} onClick={() => setInbox(true)}>

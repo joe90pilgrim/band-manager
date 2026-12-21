@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { startGame } from './helpers';
+import { startGame, advanceWeek } from './helpers';
 
 // g10: the whole frame of a run on a seeded game, at 390 px:
 // title -> new game -> briefing -> 3 weeks of actions and summaries -> save to slot 2 -> reload -> continue
@@ -143,7 +143,7 @@ test('flow: title to briefing to three weeks to save, reload, continue and a los
           const get = store.get(k);
           get.onsuccess = () => {
             const file = JSON.parse(get.result as string);
-            file.state.cash = 5;
+            if (file.state) file.state.cash = 5;   // g45: the campaign record lives in the same store and has no state
             store.put(JSON.stringify(file), k);
           };
         }
@@ -196,4 +196,79 @@ test('level select: debug mode shows the Debug stamp and its line; a normal visi
   await expect(page.getByText('Debug', { exact: true })).toBeVisible();
   await expect(page.getByText(/Wins here aren.t saved/)).toBeVisible();
   await shot(page, '1a-levels-debug');
+});
+
+// g45: keep playing after the level ends, and the smarter title buttons
+/** Changes the saved game(s) in the browser's storage: fn gets the state and edits it. */
+async function patchSaves(page: Page, patch: Record<string, unknown>) {
+  await page.evaluate((p) => new Promise<void>((resolve, reject) => {
+    const open = indexedDB.open('rock-manager', 1);
+    open.onsuccess = () => {
+      const tx = open.result.transaction('saves', 'readwrite');
+      const store = tx.objectStore('saves');
+      const key = store.getAllKeys();
+      key.onsuccess = () => {
+        for (const k of key.result) {
+          const get = store.get(k);
+          get.onsuccess = () => {
+            const file = JSON.parse(get.result as string);
+            if (file.state) Object.assign(file.state, p);   // the campaign record has no state
+            store.put(JSON.stringify(file), k);
+          };
+        }
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    };
+  }), patch);
+}
+
+test('keep playing: out of time offers it, free play has no limit, saves and loads back', async ({ page }) => {
+  await startGame(page);
+  const status = page.locator('header.status-bar');
+  await advanceWeek(page);
+  await patchSaves(page, { week: 24 });
+  await page.goto('/?seed=2001');
+  // a game has been started, so the title says Levels, not New game
+  await expect(page.getByRole('button', { name: 'New game' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Levels' })).toBeVisible();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(status).toContainText('24/24');
+  await advanceWeek(page);
+
+  await expect(page.getByRole('heading', { name: 'It\'s over', level: 1 })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Next level' })).toHaveCount(0);
+  await shot(page, 'g45-ending-timeout');
+  await page.getByRole('button', { name: 'Keep playing' }).click();
+  await expect(status).not.toContainText('/');
+  await expect(status).toContainText('25');
+  await expect(page.locator('.brief-strip--free')).toContainText('Free play');
+  await noSideScroll(page);
+  await shot(page, 'g45-free-play');
+
+  await advanceWeek(page);
+  await expect(status).toContainText('26');
+  await expect(page.getByRole('button', { name: 'End week' }).first()).toBeVisible();
+
+  // free play saved: reload, Continue, still free play
+  await page.goto('/?seed=2001');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.locator('.brief-strip--free')).toBeVisible();
+  await expect(status).toContainText('26');
+});
+
+test('title: Continue after a win goes to the next level setup; no Keep playing after going bust', async ({ page }) => {
+  await startGame(page);
+  await advanceWeek(page);
+  await patchSaves(page, { outcome: { result: 'won', cause: 'objective', week: 2, objectiveId: 'top20' } });
+  await page.goto('/?seed=2001');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByLabel('Band name')).toBeVisible();
+  await expect(page.getByText('Talent Show Winners')).toBeVisible();
+
+  await patchSaves(page, { outcome: { result: 'lost', cause: 'bankrupt', week: 2 } });
+  await page.goto('/?seed=2001');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('heading', { name: 'It\'s over', level: 1 })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Keep playing' })).toHaveCount(0);
 });

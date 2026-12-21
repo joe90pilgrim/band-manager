@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { bestScore, createCampaign, emptyProgress, isUnlocked, withWin } from '../src/state/campaign';
+import { bestScore, createCampaign, emptyProgress, hasStarted, isUnlocked, withWin } from '../src/state/campaign';
 import { createSaves, memoryBackend, migrate } from '../src/state/save';
 import { newGame } from '../src/state/store';
 import { SAVE_SCHEMA } from '../src/state/types';
@@ -126,5 +126,18 @@ describe('personal bests', () => {
   it('debug mode records nothing: the app skips recordRun, so the stored bests stay empty', async () => {
     const c = createCampaign(memoryBackend());
     expect((await c.load()).bests).toBeUndefined();
+  });
+});
+
+// g45: the title says New game only until the player has started a game
+describe('has the player started a game', () => {
+  it('is false for fresh progress and true once a game is started, a level won or a score kept', async () => {
+    expect(hasStarted(emptyProgress())).toBe(false);
+    const c = createCampaign(memoryBackend());
+    expect(hasStarted(await c.load())).toBe(false);
+    expect(hasStarted(await c.markStarted())).toBe(true);
+    expect(hasStarted(await c.load())).toBe(true);
+    expect(hasStarted(withWin(emptyProgress(), won('first-steps', 10, [3])))).toBe(true);
+    expect(hasStarted({ ...emptyProgress(), bests: { 'first-steps': { normal: 10 } } })).toBe(true);
   });
 });

@@ -70,11 +70,13 @@ export function BriefStrip(props: {
   const feudName = feud ? (en.feud.states as Record<string, string>)[feud.id] ?? feud.id : '';
   const left = feud ? fmt(en.feud.briefLeft, { n: actionsLeft }) : actionsLeft === 0 ? en.brief.actionsNone : actionsLeft === 1 ? en.brief.actionOne : fmt(en.brief.actionsLeft, { n: actionsLeft });
   const t = en.frame.objectives;
+  const free = state.freePlay === true;   // g45: the level is over; the strip says so
   return (
     <>
-      <button type="button" class="brief-strip" onClick={() => setOpen(true)}
+      <button type="button" class={free ? 'brief-strip brief-strip--free' : 'brief-strip'} onClick={() => setOpen(true)}
         aria-label={feud ? `${en.status.objectivesLabel} ${fmt(en.feud.compactAria, { state: feudName })}` : en.status.objectivesLabel}>
-        <span class="brief-main">{parts.join(' · ')}</span>
+        {free && <span class="brief-free-tag">{en.brief.freePlay}</span>}
+        <span class="brief-main">{free ? en.brief.freePlayLine : parts.join(' · ')}</span>
         {feud && (
           <span class="brief-feud" aria-hidden="true">
             {feud.feud.crossedWeek === state.week - 1 && <span class="feud-tape feud-tape--outline">{en.feud.newTape}</span>}

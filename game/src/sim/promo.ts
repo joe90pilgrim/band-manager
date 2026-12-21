@@ -21,8 +21,8 @@ import { isSelfRelease, releasePhase } from './release';
 export const PROMO_KINDS: readonly PromoKind[] = ['youtube', 'radio'];
 
 export interface PromoRules {
-  /** how many of one kind a single can have booked in the same week */
-  limitPerKindPerWeek: number;
+  /** each option can be used once for each single (g41) */
+  oncePerSingle: boolean;
   youtube: { cost: number; hypeMin: number; hypeMax: number; viralChance: number; viralHype: number; mood: number };
   radio: { cost: number; hypeMin: number; hypeMax: number; radioUnits: number; boostWeeks: number };
   /** how many result lines en.json has for each outcome */
@@ -39,7 +39,7 @@ interface EnShape {
 export function promoRulesFrom(t: TuningShape, e: EnShape): PromoRules {
   const o = e.promo.outcomes;
   return {
-    limitPerKindPerWeek: t.promo.limitPerKindPerWeek,
+    oncePerSingle: t.promo.oncePerSingle,
     youtube: t.promo.youtube,
     radio: t.promo.radio,
     lineCount: { youtube: o.youtube.length, youtubeViral: o.youtubeViral.length, radio: o.radio.length },
@@ -55,7 +55,7 @@ const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.m
 export const promoCost = (kind: PromoKind, rules: PromoRules = PROMO_RULES): number => rules[kind].cost;
 
 export type PromoRefusal =
-  | 'gameOver' | 'noRelease' | 'notSelfRelease' | 'ended' | 'noActions' | 'noCash' | 'alreadyBooked';
+  | 'gameOver' | 'noRelease' | 'notSelfRelease' | 'ended' | 'noActions' | 'noCash' | 'alreadyBooked' | 'alreadyDone';
 
 export interface PromoResult {
   state: GameState;
@@ -76,7 +76,8 @@ export function promoRefusal(
   if (!release) return 'noRelease';
   if (!isSelfRelease(release)) return 'notSelfRelease';
   if (releasePhase(release, s.week) === 'ended') return 'ended';
-  if (queuedPromos(s).filter((b) => b.kind === a.kind && b.releaseId === a.releaseId).length >= rules.limitPerKindPerWeek) return 'alreadyBooked';
+  if (rules.oncePerSingle && (release.promoUsed ?? []).includes(a.kind)) return 'alreadyDone';
+  if (queuedPromos(s).some((b) => b.kind === a.kind && b.releaseId === a.releaseId)) return 'alreadyBooked';
   if (s.actionsLeft.release < 1) return 'noActions';
   if (s.cash < promoCost(a.kind, rules)) return 'noCash';
   return null;
@@ -95,6 +96,7 @@ export function bookPromo(
       ...s,
       cash: s.cash - promoCost(a.kind, rules),
       actionsLeft: { ...s.actionsLeft, release: s.actionsLeft.release - 1 },
+      releases: s.releases.map((r) => (r.id === a.releaseId ? { ...r, promoUsed: [...(r.promoUsed ?? []), a.kind] } : r)),
       promoQueue: [...queue, booking],
     },
     error: null,

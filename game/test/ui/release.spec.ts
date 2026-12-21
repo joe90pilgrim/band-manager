@@ -143,7 +143,7 @@ test('release: push a self-released single with a video and a radio session', as
   await expect(page.getByRole('status')).toContainText('is filmed');
   expect(Number((await cash.innerText()).replace(/[^0-9]/g, ''))).toBe(cashBefore - 150);
   await expect(video).toBeDisabled();
-  await expect(panel).toContainText('Booked this week');
+  await expect(panel).toContainText('Already done for this single');
   await page.screenshot({ path: 'test/screens/release-promo.png', fullPage: true });
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);

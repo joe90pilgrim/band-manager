@@ -616,7 +616,7 @@
     }
   },
   "promo": {
-    "limitPerKindPerWeek": 1,
+    "oncePerSingle": true,
     "youtube": { "cost": 150, "hypeMin": 2, "hypeMax": 4, "viralChance": 0.05, "viralHype": 10, "mood": 2 },
     "radio": { "cost": 60, "hypeMin": 1, "hypeMax": 2, "radioUnits": 20, "boostWeeks": 2 }
   },
@@ -1179,10 +1179,10 @@
     "goodSlope": 0.7,
     "unpredictableSpread": 2,
     "outlets": [
-      { "id": "teenMag", "risk": 0.2, "viral": 0.05, "good": [3, 5], "viralHype": [9, 12], "disaster": [-3, -1], "goodMood": 2, "disasterMood": -5 },
-      { "id": "saturdayTv", "risk": 0.4, "viral": 0.12, "good": [5, 8], "viralHype": [14, 20], "disaster": [-8, -4], "goodMood": 3, "disasterMood": -10 },
-      { "id": "tabloid", "risk": 0.6, "viral": 0.18, "good": [6, 10], "viralHype": [16, 22], "disaster": [-10, -5], "goodMood": 2, "disasterMood": -12 },
-      { "id": "localRadio", "risk": 0.1, "viral": 0.02, "good": [2, 3], "viralHype": [6, 8], "disaster": [-2, -1], "goodMood": 2, "disasterMood": -3 }
+      { "id": "teenMag", "risk": 0.2, "viral": 0.05, "good": [3, 5], "viralHype": [9, 12], "disaster": [-3, -1], "goodMood": 2, "disasterMood": -5, "restWeeks": 2 },
+      { "id": "saturdayTv", "risk": 0.4, "viral": 0.12, "good": [5, 8], "viralHype": [14, 20], "disaster": [-8, -4], "goodMood": 3, "disasterMood": -10, "restWeeks": 4 },
+      { "id": "tabloid", "risk": 0.6, "viral": 0.18, "good": [6, 10], "viralHype": [16, 22], "disaster": [-10, -5], "goodMood": 2, "disasterMood": -12, "restWeeks": 3 },
+      { "id": "localRadio", "risk": 0.1, "viral": 0.02, "good": [2, 3], "viralHype": [6, 8], "disaster": [-2, -1], "goodMood": 2, "disasterMood": -3, "restWeeks": 2 }
     ],
     "scandal": { "baseChance": 0.12, "perPartyAnimal": 0.12, "hypeFrom": 60, "perHypePoint": 0.004, "maxChance": 0.6 }
   },

@@ -1,7 +1,7 @@
 # Ticket: Self-promotion once per single, and interview rest periods
 
 ## Summary
-- **Status:** Ready now
+- **Status:** Done. Talent Show Winners Balanced/Normal 39.3%, below 40% floor; accepted by Joe 21 Dec 2026, to tune later
 - **Ceiling:** Sonnet · Medium
 - **Worker:** Claude Code
 - **Depends on:** nothing

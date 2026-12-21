@@ -207,9 +207,10 @@ describe('levels', () => {
 const hash = (s: string): number => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) % 4294967296; return h; };
 
 describe('First Steps and Talent Show play as they did before the deck (hashes from before g32)', () => {
+  // g42: re-taken once, because the rival chart now follows life curves (the weeks played are unchanged)
   const FINAL: [string, number, number, number][] = [
-    ['first-steps', 12345, 24, 1610652760], ['first-steps', 777, 24, 3489484288],
-    ['talent-show-winners', 12345, 15, 2854177025], ['talent-show-winners', 777, 24, 3424426762],
+    ['first-steps', 12345, 24, 788188638], ['first-steps', 777, 24, 3707296568],
+    ['talent-show-winners', 12345, 15, 3548982054], ['talent-show-winners', 777, 24, 3335974146],
   ];
   for (const [levelId, seed, weeks, h] of FINAL) {
     it(`${levelId} seed ${seed}`, () => {

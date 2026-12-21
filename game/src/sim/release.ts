@@ -3,15 +3,16 @@
 //
 // A single is scheduled 1-2 weeks ahead and uses a Release action. If the player signed a deal for that
 // recording it goes out through the label, on the deal's terms; otherwise it is a self-release: no advance,
-// all of the sales, and only a whisper of marketing. Its chart life is 6-10 weeks, drawn from the seeded
-// stream when it is scheduled. The sales and the chart themselves belong to g09; this file only says
-// when a single is out and on what terms.
+// all of the sales, and only a whisper of marketing. g42: there is no fixed chart life any more. A life
+// curve is chosen when it is scheduled (chart.ts chooseCurve), and the single stays on sale until its
+// sales tail off (steps/salesAndChart sets lastWeek then). Singles from older saves keep their lastWeek.
 //
 // Everything here is pure, like the rest of sim/.
 
 import tuningJson from '../content/tuning.json';
 import type { GameState, Release } from '../state/types';
-import { gameStream, intIn } from '../state/rng';
+import { chooseCurve, type CurveChoice } from './chart';
+import { gameStream } from '../state/rng';
 import type { WeekEvent } from './events';
 import { recordingTitle, releaseOf, type LabelRefusal } from './labels';
 
@@ -19,20 +20,20 @@ import { recordingTitle, releaseOf, type LabelRefusal } from './labels';
 
 export interface ReleaseRules {
   lead: { min: number; max: number };
-  life: { min: number; max: number };
   selfMarketing: number;
+  curveChoice: CurveChoice;
 }
 
 interface TuningShape {
   labels: {
     releaseLeadWeeks: ReleaseRules['lead'];
-    singleLifeWeeks: ReleaseRules['life'];
     selfRelease: { marketingSupport: number };
   };
+  chart: { curveChoice: CurveChoice };
 }
 
 export function releaseRulesFrom(t: TuningShape): ReleaseRules {
-  return { lead: t.labels.releaseLeadWeeks, life: t.labels.singleLifeWeeks, selfMarketing: t.labels.selfRelease.marketingSupport };
+  return { lead: t.labels.releaseLeadWeeks, selfMarketing: t.labels.selfRelease.marketingSupport, curveChoice: t.chart.curveChoice };
 }
 
 export const RELEASE_RULES: ReleaseRules = releaseRulesFrom(tuningJson as unknown as TuningShape);
@@ -104,7 +105,7 @@ export function scheduleRelease(
   const id = `release-${n}`;
   const terms = termsFor(s, a.recordingId, rules);
   const releaseWeek = s.week + a.leadWeeks;
-  const life = intIn(gameStream(s.seed, s.week, 'release-life', id), rules.life.min, rules.life.max);
+  const curve = chooseCurve(rules, s.band.hype, terms.marketingSupport, gameStream(s.seed, s.week, 'release-curve', id)());
   const release: Release = {
     id,
     recordingIds: [a.recordingId],
@@ -118,7 +119,8 @@ export function scheduleRelease(
     peakChartPos: null,
     currentChartPos: null,
     hype: 0,
-    lastWeek: releaseWeek + life - 1,
+    curve,
+    salesByWeek: [],
     royaltyRate: terms.royaltyRate,
     marketingSupport: terms.marketingSupport,
   };

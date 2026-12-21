@@ -343,6 +343,7 @@
     "noSingles": "No singles scheduled.",
     "outInWeek": "Out in week {week}",
     "outNow": "Out now · week {n} of {total}",
+    "outNowOpen": "Out now · week {n}",
     "ended": "Run finished",
     "selfReleased": "Self-released",
     "viaLabel": "Through {label}",
@@ -2459,12 +2460,12 @@
       "salesLine": "\"{title}\" sold {copies} copies.",
       "live": "\"{title}\" is out in the shops.",
       "ended": "\"{title}\" has come to the end of its run.",
-      "chartNew": "\"{title}\" goes in at number {to}.",
+      "chartNew": "\"{title}\": new entry at #{to}.",
       "chartRe": "\"{title}\" is back in at number {to}.",
-      "chartUp": "\"{title}\" climbs from {from} to {to}.",
-      "chartDown": "\"{title}\" slips from {from} to {to}.",
-      "chartSame": "\"{title}\" holds at number {to}.",
-      "chartOut": "\"{title}\" drops out of the Top 40.",
+      "chartUp": "\"{title}\": up {n} to #{to}.",
+      "chartDown": "\"{title}\": down {n} to #{to}.",
+      "chartSame": "\"{title}\": holds at #{to}.",
+      "chartOut": "\"{title}\": dropped out.",
       "reviewLine": "{magazine} gave \"{title}\" {stars} out of 5: {text}",
       "songWritten": "\"{title}\" is finished and ready to record.",
       "recorded": "\"{title}\" was recorded.",
@@ -2556,7 +2557,8 @@
       "toTitle": "Back to title",
       "none": "None"
     }
-  },
+  }
+,
   "merch": {
     "slip": "Ordered",
     "done": "{n} {item}, {cost} paid up front.",

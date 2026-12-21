@@ -1,7 +1,10 @@
 // chart.ts -- the weekly Top 40 and what a single sells (SPEC-gameplay.md 4.6, singles only).
 //
 // Weekly units for any single, the band's or a rival's:
-//   baseAppeal x labelMarketing x (pressHype + radioAirplay + gigMomentum) x decayCurve
+//   baseAppeal x labelMarketing x (pressHype + radioAirplay + gigMomentum) x stale buzz x life curve
+// g42: each single follows one of a few life curves (grower, bigLaunch, sleeper), chosen once at release: it
+// builds up, peaks and tails off, and it stays on sale until its weekly sales tail off below endBelowUnits.
+// Singles from older saves have no curve: they keep the old flat decay and their fixed last week.
 // The band's singles take baseAppeal from the recording's hit potential. The 30 rival acts take it from
 // their base popularity and put out singles on seeded schedules. A rival's single is worked out from the
 // seed and the week alone (nothing is stored), so the chart is the same on every device and the same
@@ -15,8 +18,8 @@
 
 import tuningJson from '../content/tuning.json';
 import enJson from '../content/en.json';
-import type { ChartEntry, GameState, GenreStyle, Release } from '../state/types';
-import { gameStream, intIn } from '../state/rng';
+import type { ChartEntry, ChartCurve, GameState, GenreStyle, Release } from '../state/types';
+import { gameStream } from '../state/rng';
 import { releasePhase, weekOnSale } from './release';
 
 // ---- Rules (tuning.json + en.json) ----
@@ -43,9 +46,35 @@ export interface RivalActRule {
   clashChance: number;
 }
 
+/** g42: a life curve: a multiplier for each of its first weeks on sale, then tailPerWeek multiplied in each week after. */
+export interface CurveShape {
+  weeks: number[];
+  tailPerWeek: number;
+}
+
+/** g42: how a single's curve is picked. Player singles: from hype and label marketing; rivals: from popularity x quality. */
+export interface CurveChoice {
+  bigLaunchHype: number;
+  bigLaunchMarketing: number;
+  sleeperChance: number;
+  rivalBigLaunchFrom: number;
+  rivalSleeperChance: number;
+}
+
 export interface ChartRules {
   size: number;
+  /** the old flat decay, kept only for singles from saves made before g42 */
   decayPerWeek: number;
+  curves: Record<ChartCurve, CurveShape>;
+  curveChoice: CurveChoice;
+  /** hype, airplay and gig momentum count for this much less each week a single gets older */
+  staleBuzzPerWeek: number;
+  /** a single comes off sale once, past its peak, a week's sales fall below this */
+  endBelowUnits: number;
+  /** the same for rival singles, which sell far more than a new band's, so they drop off sooner */
+  rivalEndBelowUnits: number;
+  /** and never lasts longer than this many weeks */
+  maxWeeksOnSale: number;
   unitsPerHypePoint: number;
   gigMomentumUnits: number;
   gigNeutralScore: number;
@@ -58,8 +87,6 @@ export interface ChartRules {
   rivalWobble: number;
   rivalUnitsPerPopularity: number;
   rivalReleaseChance: number;
-  rivalLifeMin: number;
-  rivalLifeMax: number;
   rivalQualityMin: number;
   rivalQualityMax: number;
   top20: number;
@@ -94,6 +121,50 @@ export function decayCurve(rules: Pick<ChartRules, 'decayPerWeek'>, age: number)
   let d = 1;
   for (let i = 0; i < age; i++) d *= rules.decayPerWeek;
   return d;
+}
+
+/** g42: a curve's multiplier after `age` weeks on sale (0 in the first week). Lookups and products only. */
+export function curveFactor(rules: Pick<ChartRules, 'curves'>, curve: ChartCurve, age: number): number {
+  const c = rules.curves[curve];
+  if (age < c.weeks.length) return c.weeks[age];
+  let d = c.weeks[c.weeks.length - 1];
+  for (let i = c.weeks.length - 1; i < age; i++) d *= c.tailPerWeek;
+  return d;
+}
+
+/** g42: the week (0-based age) a curve peaks; a single can't tail off the shelves before it. */
+export function curvePeak(rules: Pick<ChartRules, 'curves'>, curve: ChartCurve): number {
+  const w = rules.curves[curve].weeks;
+  let best = 0;
+  for (let i = 1; i < w.length; i++) if (w[i] > w[best]) best = i;
+  return best;
+}
+
+/** g42: how much of the buzz still counts after `age` weeks on sale: staleBuzzPerWeek multiplied in once a week. */
+export function staleBuzz(rules: Pick<ChartRules, 'staleBuzzPerWeek'>, age: number): number {
+  let d = 1;
+  for (let i = 0; i < age; i++) d *= rules.staleBuzzPerWeek;
+  return d;
+}
+
+/** g42: the band's single's curve, chosen once when it is scheduled. A big push launches big; otherwise a seeded small chance of a sleeper. */
+export function chooseCurve(rules: Pick<ChartRules, 'curveChoice'>, hype: number, marketing: number, roll: number): ChartCurve {
+  const c = rules.curveChoice;
+  if (hype >= c.bigLaunchHype || marketing >= c.bigLaunchMarketing) return 'bigLaunch';
+  return roll < c.sleeperChance ? 'sleeper' : 'grower';
+}
+
+/** g42: a rival single's curve, from the act's popularity and how good the single is. */
+export function chooseRivalCurve(rules: Pick<ChartRules, 'curveChoice'>, popularity: number, quality: number, roll: number): ChartCurve {
+  const c = rules.curveChoice;
+  if (popularity * quality >= c.rivalBigLaunchFrom) return 'bigLaunch';
+  return roll < c.rivalSleeperChance ? 'sleeper' : 'grower';
+}
+
+/** g42: true once a single on a curve should come off sale: past its peak and selling under endBelowUnits, or at the safety cap. */
+export function tailedOff(rules: Pick<ChartRules, 'curves' | 'endBelowUnits' | 'maxWeeksOnSale'>, curve: ChartCurve, age: number, units: number): boolean {
+  if (age + 1 >= rules.maxWeeksOnSale) return true;
+  return age >= curvePeak(rules, curve) && units < rules.endBelowUnits;
 }
 
 /** 0-1, from the recording's hit potential. */
@@ -140,8 +211,11 @@ export function playerUnits(s: GameState, r: Release, rules: ChartRules = CHART_
   const info = s.recordingInfo?.[r.recordingIds[0]];
   if (!info) return 0;
   const wobble = 1 + rules.playerWobble * (gameStream(s.seed, s.week, 'sales', r.id)() * 2 - 1);
+  const age = weekOnSale(r, s.week) - 1;
   const buzz = pressHype(s, r, rules) + radioAirplay(r.currentChartPos, rules) + radioBoostUnits(s, r) + gigMomentum(s, rules);
-  const units = baseAppeal(info.hitPotential) * labelMarketing(rules, r.marketingSupport ?? 0) * buzz * decayCurve(rules, weekOnSale(r, s.week) - 1) * wobble;
+  // g42: a single on a curve rises and falls, and its buzz goes stale; an older save's single keeps the old decay
+  const shape = r.curve ? staleBuzz(rules, age) * curveFactor(rules, r.curve, age) : decayCurve(rules, age);
+  const units = baseAppeal(info.hitPotential) * labelMarketing(rules, r.marketingSupport ?? 0) * buzz * shape * wobble;
   return Math.max(0, Math.round(units));
 }
 
@@ -155,6 +229,21 @@ export interface RivalSingle {
   lastWeek: number;
   /** how good this one is compared with the act's usual, between rivalQualityMin and rivalQualityMax */
   quality: number;
+  /** g42: its life curve */
+  curve: ChartCurve;
+}
+
+/** g42: a rival single's units before the week's wobble. */
+function rivalSteady(rules: ChartRules, popularity: number, quality: number, curve: ChartCurve, age: number): number {
+  return popularity * rules.rivalUnitsPerPopularity * quality * curveFactor(rules, curve, age);
+}
+
+/** g42: how many weeks a rival single lasts: until its steady sales tail off, or the safety cap. */
+export function rivalLife(rules: ChartRules, popularity: number, quality: number, curve: ChartCurve): number {
+  let age = 0;
+  const ends = { ...rules, endBelowUnits: rules.rivalEndBelowUnits };
+  while (!tailedOff(ends, curve, age, rivalSteady(rules, popularity, quality, curve, age))) age++;
+  return age + 1;
 }
 
 /**
@@ -165,16 +254,17 @@ export interface RivalSingle {
 export function rivalSingles(seed: number, week: number, rules: ChartRules = CHART_RULES, clashWeeks: readonly number[] = []): RivalSingle[] {
   const out: RivalSingle[] = [];
   const act = rules.rivalAct;
-  for (let w = week - rules.rivalLifeMax + 1; w <= week; w++) {
+  for (let w = week - rules.maxWeeksOnSale + 1; w <= week; w++) {
     for (const rival of rules.rivals) {
       const r = gameStream(seed, w, 'rival-single', rival.id);
       // g35: the level's rival band leans towards putting a single out in a week the band does (the same draw, a higher bar)
       const chance = act && act.id === rival.id && clashWeeks.includes(w) && act.clashChance > rules.rivalReleaseChance ? act.clashChance : rules.rivalReleaseChance;
       if (r() >= chance) continue;
       const quality = rules.rivalQualityMin + (rules.rivalQualityMax - rules.rivalQualityMin) * r();
-      const life = intIn(r, rules.rivalLifeMin, rules.rivalLifeMax);
+      const curve = chooseRivalCurve(rules, rival.basePopularity, quality, r());
+      const life = rivalLife(rules, rival.basePopularity, quality, curve);
       if (w + life - 1 < week) continue;
-      out.push({ id: `${rival.id}-w${w}`, rivalId: rival.id, name: act && act.id === rival.id ? act.name : rival.name, releaseWeek: w, lastWeek: w + life - 1, quality });
+      out.push({ id: `${rival.id}-w${w}`, rivalId: rival.id, name: act && act.id === rival.id ? act.name : rival.name, releaseWeek: w, lastWeek: w + life - 1, quality, curve });
     }
   }
   return out;
@@ -199,7 +289,7 @@ export function rivalUnits(seed: number, week: number, single: RivalSingle, rule
   const rival = rules.rivals.find((x) => x.id === single.rivalId);
   if (!rival) return 0;
   const wobble = 1 + rules.rivalWobble * (gameStream(seed, week, 'rival-sales', single.id)() * 2 - 1);
-  const units = (rival.basePopularity + rivalBonus(rules, rival.id, week)) * rules.rivalUnitsPerPopularity * single.quality * decayCurve(rules, week - single.releaseWeek) * wobble;
+  const units = rivalSteady(rules, rival.basePopularity + rivalBonus(rules, rival.id, week), single.quality, single.curve, week - single.releaseWeek) * wobble;
   return Math.max(0, Math.round(units));
 }
 

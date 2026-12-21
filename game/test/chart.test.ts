@@ -9,8 +9,11 @@ import { advanceWeek, type WeekContext } from '../src/sim/advanceWeek';
 import type { SaleEvent, WeekEvent } from '../src/sim/events';
 import {
   CHART_RULES as C, buildChart, decayCurve, gigMomentum, labelMarketing, movement, playerUnits, radioAirplay, rivalSingles,
-  rivalUnits,
+  rivalUnits, curveFactor, curvePeak, staleBuzz, chooseCurve, chooseRivalCurve, tailedOff, type ChartRules,
 } from '../src/sim/chart';
+import { makeSalesAndChart } from '../src/sim/steps/salesAndChart';
+import { scheduleRelease } from '../src/sim/release';
+import type { ChartCurve } from '../src/state/types';
 import {
   MAGAZINE_RULES as M, attitudeScore, hypeFromStars, publishReviews, reviewScore, starsFor,
 } from '../src/sim/magazines';
@@ -38,6 +41,8 @@ interface Setup {
   production?: number;
   releaseWeek?: number;
   life?: number;
+  /** g42: a life curve; without one the single is like an older save's (fixed life, old decay) */
+  curve?: ChartCurve;
   cash?: number;
 }
 
@@ -54,7 +59,8 @@ function withSingle(a: Setup): GameState {
   const release: Release = {
     id: 'release-1', recordingIds: ['rec-1'], type: 'single', title: 'Test Single', labelId: a.label ?? 'self', coverAppeal: 0,
     releaseWeek, totalSales: 0, weeklySales: 0, peakChartPos: null, currentChartPos: null, hype: 0,
-    lastWeek: releaseWeek + (a.life ?? 8) - 1, royaltyRate: rate, marketingSupport: support,
+    royaltyRate: rate, marketingSupport: support,
+    ...(a.curve ? { curve: a.curve } : { lastWeek: releaseWeek + (a.life ?? 8) - 1 }),
   };
   return {
     ...base,
@@ -94,9 +100,9 @@ describe('the chart', () => {
 
   it('a rival single is the same however you get to the week', () => {
     expect(rivalSingles(11, 30)).toEqual(rivalSingles(11, 30));
-    // singles out between weeks 19 and 29 and still on sale in 30 are the same whichever week you ask from
+    // singles out before week 30 and still on sale in it are the same whichever week you ask from (g42: lives run up to maxWeeksOnSale)
     const here = rivalSingles(11, 30).filter((x) => x.releaseWeek <= 29);
-    const before = rivalSingles(11, 29).filter((x) => x.releaseWeek >= 19 && x.lastWeek >= 30);
+    const before = rivalSingles(11, 29).filter((x) => x.releaseWeek >= 30 - C.maxWeeksOnSale + 1 && x.lastWeek >= 30);
     expect(here.map((x) => x.id).sort()).toEqual(before.map((x) => x.id).sort());
   });
 
@@ -179,11 +185,14 @@ describe('the chart', () => {
     expect(at({ label: 'megacorp' })).toBeGreaterThan(at({}));
   });
 
-  it('rival units follow the same decay', () => {
-    const single = rivalSingles(9, 20).find((x) => x.releaseWeek <= 18 && x.lastWeek >= 20)!;
-    const a = rivalUnits(9, single.releaseWeek, single);
-    const b = rivalUnits(9, single.releaseWeek + 2, single);
-    expect(b).toBeLessThan(a);
+  it('g42: rival singles follow the curves too, so growers climb before they fall', () => {
+    const singles = rivalSingles(9, 30).filter((x) => x.curve === 'grower' && x.lastWeek - x.releaseWeek >= 6);
+    expect(singles.length).toBeGreaterThan(0);
+    for (const single of singles) {
+      const at = (age: number) => rivalUnits(9, single.releaseWeek + age, single);
+      expect(at(2)).toBeGreaterThan(at(0));   // climbing
+      expect(at(6)).toBeLessThan(at(2));      // and falling
+    }
   });
 });
 
@@ -376,5 +385,96 @@ describe('difficulty (g13a)', () => {
     expect(rulesFor('first-steps', 'hard').chart.unitsPerHypePoint).toBe(Math.round(tuning.chart.unitsPerHypePoint * tuning.difficulty.hard.salesUnits));
     expect(copies({ ...WEEK, rules: rulesFor('first-steps', 'easy') })).toBeGreaterThan(normal);
     expect(copies({ ...WEEK, rules: rulesFor('first-steps', 'hard') })).toBeLessThan(normal);
+  });
+});
+
+// ---- g42: life curves ----
+
+describe('g42: life curves', () => {
+  const flat: ChartRules = { ...C, playerWobble: 0 };
+
+  it('each shape gives its weekly multipliers, then the tail multiplied in each week', () => {
+    for (const curve of ['grower', 'bigLaunch', 'sleeper'] as const) {
+      const { weeks, tailPerWeek } = C.curves[curve];
+      weeks.forEach((m, age) => expect(curveFactor(C, curve, age)).toBe(m));
+      const last = weeks[weeks.length - 1];
+      expect(curveFactor(C, curve, weeks.length)).toBe(last * tailPerWeek);
+      expect(curveFactor(C, curve, weeks.length + 1)).toBe(last * tailPerWeek * tailPerWeek);
+    }
+    // the shapes: a grower peaks in week 3, a big launch in week 1, a sleeper late and hangs on
+    expect(curvePeak(C, 'grower')).toBe(2);
+    expect(curvePeak(C, 'bigLaunch')).toBe(0);
+    expect(curvePeak(C, 'sleeper')).toBeGreaterThan(curvePeak(C, 'grower'));
+    expect(C.curves.sleeper.tailPerWeek).toBeGreaterThan(C.curves.bigLaunch.tailPerWeek);
+  });
+
+  it('picks the shape from hype and marketing, with a seeded small chance of a sleeper, the same every time', () => {
+    const cc = C.curveChoice;
+    expect(chooseCurve(C, cc.bigLaunchHype, 0, 0)).toBe('bigLaunch');
+    expect(chooseCurve(C, 0, cc.bigLaunchMarketing, 0)).toBe('bigLaunch');
+    expect(chooseCurve(C, 0, 0, cc.sleeperChance / 2)).toBe('sleeper');
+    expect(chooseCurve(C, 0, 0, cc.sleeperChance)).toBe('grower');
+    expect(chooseRivalCurve(C, cc.rivalBigLaunchFrom, 1, 0.99)).toBe('bigLaunch');
+    expect(chooseRivalCurve(C, 30, 1, 0.99)).toBe('grower');
+
+    const s = { ...withSingle({ seed: 1, hit: 60, hype: 10, label: null }), releases: [], actionsLeft: { band: 0, studio: 0, release: 1, gigs: 0, prFixer: 0 } };
+    const curves = new Set<string>();
+    for (let seed = 1; seed <= 100; seed++) {
+      const a = scheduleRelease({ ...s, seed }, { recordingId: 'rec-1', leadWeeks: 1 }).state.releases[0];
+      const b = scheduleRelease({ ...s, seed }, { recordingId: 'rec-1', leadWeeks: 1 }).state.releases[0];
+      expect(b.curve).toBe(a.curve);
+      expect(a.lastWeek).toBeUndefined();   // no fixed window
+      curves.add(a.curve!);
+    }
+    expect([...curves].sort()).toEqual(['grower', 'sleeper']);
+  });
+
+  it('buzz goes stale: the same single at the same point on a flat curve sells less each week it gets older', () => {
+    expect(staleBuzz(C, 0)).toBe(1);
+    expect(staleBuzz(C, 3)).toBe(C.staleBuzzPerWeek * C.staleBuzzPerWeek * C.staleBuzzPerWeek);
+    const rules: ChartRules = { ...flat, curves: { ...C.curves, grower: { weeks: [1], tailPerWeek: 1 } } };
+    const s = withSingle({ seed: 2, hit: 70, hype: 60, label: null, curve: 'grower' });
+    const at = (week: number) => playerUnits({ ...s, week }, s.releases[0], rules);
+    expect(at(2)).toBeGreaterThan(at(6));
+    expect(at(6) / at(2)).toBeCloseTo(staleBuzz(C, 4), 2);
+  });
+
+  it('a single on a curve stays on sale until its sales tail off, records them, and says so', () => {
+    const { states, events } = play(withSingle({ seed: 5, hit: 60, hype: 30, label: null, curve: 'grower' }), 20);
+    const end = events.findIndex((ev) => ev.some((e) => e.type === 'releaseEnded'));
+    expect(end).toBeGreaterThan(0);
+    const r = states[end + 1].releases[0];
+    expect(r.lastWeek).toBe(states[end].week);
+    const sales = r.salesByWeek!;
+    expect(sales).toHaveLength(r.lastWeek! - r.releaseWeek + 1);
+    expect(sales.reduce((a, b) => a + b, 0)).toBe(r.totalSales);
+    expect(sales[sales.length - 1]).toBeLessThan(C.endBelowUnits);
+    expect(sales.length - 1).toBeGreaterThanOrEqual(curvePeak(C, 'grower'));
+    // and it sells nothing after
+    expect(states[end + 2].releases[0].weeklySales).toBe(0);
+    expect(states[end + 2].releases[0].salesByWeek).toEqual(sales);
+  });
+
+  it('a single that never tails off still ends at the safety cap', () => {
+    expect(tailedOff(C, 'sleeper', C.maxWeeksOnSale - 1, 1e9)).toBe(true);
+    expect(tailedOff(C, 'sleeper', C.maxWeeksOnSale - 2, 1e9)).toBe(false);
+    const rules: ChartRules = { ...C, endBelowUnits: 0 };
+    let s = withSingle({ seed: 3, hit: 90, hype: 80, label: null, curve: 'sleeper' });
+    const step = makeSalesAndChart(rules);
+    for (let week = 2; week < 2 + C.maxWeeksOnSale + 2; week++) s = step({ ...s, week }, { ...WEEK, start: s, events: [] }).state;
+    expect(s.releases[0].lastWeek).toBe(2 + C.maxWeeksOnSale - 1);
+    expect(s.releases[0].salesByWeek).toHaveLength(C.maxWeeksOnSale);
+  });
+
+  it('an older save\'s single (no curve) keeps its last week and the old decay', () => {
+    const s0 = withSingle({ seed: 4, hit: 70, hype: 40, label: null, life: 7 });
+    const rel = s0.releases[0];
+    expect(playerUnits({ ...s0, week: 4 }, rel, flat) / playerUnits({ ...s0, week: 4 }, { ...rel, curve: undefined }, flat)).toBe(1);
+    const { states, events } = play(s0, 12);
+    const ended = events.flatMap((ev, i) => ev.some((e) => e.type === 'releaseEnded') ? [states[i].week] : []);
+    expect(ended).toEqual([rel.lastWeek]);
+    expect(states[12].releases[0].lastWeek).toBe(rel.lastWeek);
+    expect(states[12].releases[0].curve).toBeUndefined();
+    expect(decayCurve(C, 2)).toBeCloseTo(0.85 * 0.85, 12);
   });
 });

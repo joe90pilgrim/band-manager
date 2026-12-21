@@ -323,7 +323,9 @@ export function Release({ store = defaultStore }: { store?: Store } = {}) {
         const status = phase === 'scheduled'
           ? fmt(en.release.outInWeek, { week: r.releaseWeek })
           : phase === 'live'
-            ? fmt(en.release.outNow, { n: weekOnSale(r, week), total: (r.lastWeek ?? r.releaseWeek) - r.releaseWeek + 1 })
+            ? r.lastWeek === undefined
+              ? fmt(en.release.outNowOpen, { n: weekOnSale(r, week) })   // g42: no fixed end, it runs until sales tail off
+              : fmt(en.release.outNow, { n: weekOnSale(r, week), total: r.lastWeek - r.releaseWeek + 1 })
             : en.release.ended;
         const chart = r.currentChartPos === null ? en.release.notCharting : fmt(en.release.chartPos, { pos: r.currentChartPos });
         return (

@@ -27,9 +27,10 @@ function run(difficulty: Difficulty): { weeks: number; hash: number } {
   return { weeks, hash: hash(JSON.stringify({ ...s, saveSchema: 1 })) };
 }
 
+// g42: hashes re-taken once, because the rival chart now follows life curves (the weeks played are unchanged).
 describe('First Steps, fixed seed, no player choices', () => {
-  it('normal ends the same as before g19', () => expect(run('normal')).toEqual({ weeks: 24, hash: 783097092 }));
-  it('hard ends the same as before g19', () => expect(run('hard')).toEqual({ weeks: 19, hash: 3765227770 }));
+  it('normal ends the same as before g19', () => expect(run('normal')).toEqual({ weeks: 24, hash: 1707293322 }));
+  it('hard ends the same as before g19', () => expect(run('hard')).toEqual({ weeks: 19, hash: 3637532742 }));
   it('Normal rules are the import-time defaults', () => {
     expect(rulesFor('first-steps', 'normal').band).toStrictEqual(BAND_RULES);
     expect(rulesFor('first-steps', 'normal').gigs).toStrictEqual(GIG_RULES);

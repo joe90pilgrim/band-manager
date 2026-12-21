@@ -1,7 +1,7 @@
 # Ticket: Chart life curves
 
 ## Summary
-- **Status:** Ready once g41 is done (so the balance re-run measures one change at a time)
+- **Status:** Done (g42, branch feat/g42-chart-life-curves)
 - **Ceiling:** Opus · High
 - **Worker:** Claude Code
 - **Depends on:** g41

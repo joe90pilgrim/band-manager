@@ -52,6 +52,8 @@ const recording = (i: number): RecordingRecord => ({
 const release = (i: number): Release => ({
   id: `rel-${i}`, recordingIds: [`rec-${i}`], type: 'single', title: `Single ${i}`, labelId: 'label-1',
   coverAppeal: 60, releaseWeek: i + 2, totalSales: 1234 * i, weeklySales: 321, peakChartPos: 12, currentChartPos: 18, hype: 40,
+  // g42: half have a life curve and their weekly sales, half are like an older save's (a fixed last week)
+  ...(i % 2 === 0 ? { curve: 'grower' as const, salesByWeek: [120, 180, 210] } : { lastWeek: i + 9 }),
 });
 
 const chartEntry = (i: number): ChartEntry => ({

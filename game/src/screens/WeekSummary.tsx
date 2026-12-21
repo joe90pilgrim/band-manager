@@ -27,7 +27,8 @@ const lineText = (id: string): string => en.songReviews.find((l) => l.id === id)
 const signed = (n: number): string => (n > 0 ? `+${money(n)}` : n < 0 ? `-${money(-n)}` : money(0));
 
 function chartLine(e: Extract<WeekEvent, { type: 'chartMove' }>): string {
-  const v = { title: e.title, from: e.from ?? 0, to: e.to ?? 0 };
+  // g42: "up 4 to #6", "down 2 to #11"
+  const v = { title: e.title, from: e.from ?? 0, to: e.to ?? 0, n: Math.abs((e.from ?? 0) - (e.to ?? 0)) };
   if (e.to === null) return fmt(t.chartOut, v);
   if (e.from === null) return fmt(t.chartNew, v);
   if (e.to < e.from) return fmt(t.chartUp, v);

@@ -5,16 +5,18 @@
 //    advance paid back first) into the cash, and a sale event records it.
 // 3. This week's Top 40 is ranked against last week's. Each single of the band gets its position and peak,
 //    and a chartMove event when it moved in, up, down or out.
+//    g42: each single on sale records its week's copies in salesByWeek; a single on a life curve that has
+//    tailed off (or reached the safety cap) gets this week as its lastWeek and a releaseEnded event.
 // 4. g35: on a level with a rival band, the two acts' best singles are compared and the head-to-head updated.
 // The week's cash is already logged by endWeek for the summary.
 
 import type { WeekStep } from '../advanceWeek';
 import type { WeekEvent } from '../events';
 import type { GameState, Release } from '../../state/types';
-import { CHART_RULES, buildChart, playerUnits, positionIn, rivalsOnlyChart, type ChartRules } from '../chart';
+import { CHART_RULES, buildChart, playerUnits, positionIn, rivalsOnlyChart, tailedOff, type ChartRules } from '../chart';
 import { MAGAZINE_RULES, publishReviews, type MagazineRules } from '../magazines';
 import { payRoyalty } from '../labels';
-import { releasePhase } from '../release';
+import { releasePhase, weekOnSale } from '../release';
 import { onlineSales, recordSale } from '../merch';
 import { rivalBattle } from '../rival';
 
@@ -55,8 +57,16 @@ export function makeSalesAndChart(rules: ChartRules = CHART_RULES, mags: Magazin
       const copies = units.get(r.id) ?? 0;
       const pos = positionIn(thisWeek, r.id);
       const peak = pos !== null && (r.peakChartPos === null || pos < r.peakChartPos) ? pos : r.peakChartPos;
-      if (releasePhase(r, state.week) === 'scheduled') return r;
-      return { ...r, weeklySales: copies, totalSales: r.totalSales + copies, currentChartPos: pos, peakChartPos: peak };
+      const phase = releasePhase(r, state.week);
+      if (phase === 'scheduled') return r;
+      const next: Release = { ...r, weeklySales: copies, totalSales: r.totalSales + copies, currentChartPos: pos, peakChartPos: peak };
+      if (phase !== 'live') return next;
+      next.salesByWeek = [...(r.salesByWeek ?? []), copies];
+      if (r.curve && r.lastWeek === undefined && tailedOff(rules, r.curve, weekOnSale(r, state.week) - 1, copies)) {
+        next.lastWeek = state.week;
+        events.push({ type: 'releaseEnded', releaseId: r.id, title: r.title });
+      }
+      return next;
     });
     for (const r of state.releases) {
       const from = r.currentChartPos;

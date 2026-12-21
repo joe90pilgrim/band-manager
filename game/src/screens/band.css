@@ -23,7 +23,6 @@
   background: var(--tape);
   color: var(--tape-ink);
   font-weight: 600;
-  transform: rotate(-0.5deg);
 }
 
 .lineup { display: grid; gap: var(--space-3); margin-top: var(--space-3); }

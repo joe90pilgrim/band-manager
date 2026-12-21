@@ -341,7 +341,7 @@ export function WeekSummary(props: { summary: Summary; before: GameState; after:
       <p class="card-count" aria-live="polite">{fmt(t.card, { n: i + 1, total: cards.length })}</p>
       <article
         class="zine-card" key={card.id} data-card={card.id}
-        style={{ '--tilt': `${i % 2 === 0 ? -1 : 1}deg` }}
+
         onClick={() => { if (!last) go(1); }}
         onPointerDown={(e) => { startX.current = e.clientX; }}
         onPointerUp={(e) => {

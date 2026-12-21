@@ -150,10 +150,14 @@ export function App() {
   /** systems whose "something new" card is still to show at the start of this level */
   const [intros, setIntros] = useState<string[]>([]);
   const [introTotal, setIntroTotal] = useState(0);
+  /** After Show me: the tab the player was sent to. Remaining cards wait until they leave it. */
+  const [holdTab, setHoldTab] = useState<string | null>(null);
   /** g44: the run that just ended beat the stored best score for its level and difficulty */
   const [newBest, setNewBest] = useState(false);
   const [oldBest, setOldBest] = useState<number | null>(null);
   const state = store.state.value;
+
+  useEffect(() => { if (holdTab !== null && tab !== holdTab) setHoldTab(null); }, [tab, holdTab]);
 
   useEffect(() => {
     if (phase !== 'title') return;
@@ -177,6 +181,7 @@ export function App() {
     setMenu(null);
     setPhase(s.outcome ? 'ending' : 'game');
     setIntros([]);
+    setHoldTab(null);
     if (!s.outcome && showsIntros()) {
       const unlocked = scenarioOf(s).unlockedSystems;
       void getCampaign().then((c) => c.load()).then((p) => { const list = pendingIntros(unlocked, p.introduced); setIntroTotal(list.length); setIntros(list); }).catch(() => {});
@@ -190,7 +195,7 @@ export function App() {
     setIntros(intros.slice(1));
     if (!isDebug()) void getCampaign().then((c) => c.markIntroduced(system));
     const info = unlockInfo(system);
-    if (showMe && info) { setTab(info.tab as TabId); requestSection(info.section); }
+    if (showMe && info) { setTab(info.tab as TabId); requestSection(info.section); setHoldTab(info.tab); }
   }
 
   function startNew(withSeed: number) {
@@ -352,7 +357,7 @@ export function App() {
       <ResultSlip store={store} />
       <TabBar active={tab} unlocked={scenarioOf(state).unlockedSystems} onSelect={setTab} />
 
-      {intros.length > 0 && (
+      {intros.length > 0 && (holdTab === null || tab !== holdTab) && (
         <UnlockCard key={intros[0]} system={intros[0]} index={introTotal - intros.length} total={introTotal}
           onGotIt={() => dismissIntro(false)} onShowMe={() => dismissIntro(true)} />
       )}

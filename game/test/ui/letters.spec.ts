@@ -12,6 +12,9 @@ test('the welcome letter is unread in week 1; Show me opens the Studio and clear
   await page.screenshot({ path: 'test/screens/inbox-letter.png' });
   await letter.getByRole('button', { name: /^Show me/ }).nth(1).click();   // "Recording" opens the Studio tab
   await expect(page.getByRole('tab', { name: 'Studio' })).toHaveAttribute('aria-selected', 'true');
+  // g50: nothing covers the feature it sent you to
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Studio', level: 1 })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Inbox: 0 waiting' })).toBeVisible();
   // the read letter stays in the inbox for looking things up, without the Unread tape
   await page.getByRole('button', { name: 'Inbox: 0 waiting' }).click();

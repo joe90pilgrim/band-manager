@@ -12,7 +12,7 @@ import { BAND_RULES, quoteMood } from '../sim/band';
 export const fmt = (text: string, vars: Record<string, string | number>): string =>
   text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
 
-export const money = (n: number): string => `$${n.toLocaleString('en-GB')}`;
+export const money = (n: number): string => `${n < 0 ? '-' : ''}£${Math.floor(Math.abs(n)).toLocaleString('en-GB')}`;
 
 const lookup = (table: object, key: string): string => (table as Record<string, string>)[key] ?? key;
 

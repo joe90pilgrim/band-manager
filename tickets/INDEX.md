@@ -42,7 +42,7 @@ g31–g37 are done. Sibling Squabbles playtested 20 Dec 2026.
 | # | Ticket | Model | Depends on | Notes |
 |---|---|---|---|---|
 | g38 | [**Claude Design:** playtest improvements and the new name](g38-claude-design-playtest-improvements.md) | Claude Design | – | Done. Approved by Joe 21 Dec 2026 (guitar poster, short name "C & C"); see `design/g38-notes.md` |
-| g39 | [Pounds, whole numbers and brief wording](g39-pounds-and-brief-wording.md) | Sonnet · Medium | – | |
+| g39 | [Pounds, whole numbers and brief wording](g39-pounds-and-brief-wording.md) | Sonnet · Medium | – | Done |
 | g40 | [Level select tidy-up and Sibling Squabbles](g40-level-select-tidy-up.md) | Sonnet · Low | – | alongside g39 |
 | g41 | [Self-promotion once per single, interview rest periods](g41-promo-once-per-single-and-interview-rest.md) | Sonnet · Medium | – | |
 | g42 | [Chart life curves](g42-chart-life-curves.md) | Opus · High | g41 | Joe plays a level after |

@@ -52,6 +52,8 @@ g31–g37 are done. Sibling Squabbles playtested 20 Dec 2026.
 | g46 | [Welcome letters](g46-welcome-letters.md) | Sonnet · Medium | g45 | Done |
 | g47 | [New name (Charts & Chumps), title poster, action bar, reading text](g47-new-name-title-poster-and-action-bar.md) | Sonnet · High | g38 approved, g45 | |
 | g48 | [Win moment, score screen, pop-ups, Release tab, sales graph](g48-win-moment-score-popups-and-release-tab.md) | Opus · High | g38 approved, g42–g47 | Joe plays a win |
+| g49 | [Screen fit on real phones](g49-screen-fit-on-real-phones.md) | Sonnet · High | g47, g48 | From Joe's phone test, 21 Dec 2026. Joe checks on his phone |
+| g50 | [Show me fix and the slant rule](g50-show-me-fix-and-the-slant-rule.md) | Sonnet · Medium | g49 | From Joe's phone test, 21 Dec 2026 |
 
 Levels 4 (Christmas Number 1) and 5 (Final World Tour) get their tickets after this set. See `SPEC-gameplay.md` §2.2.
 

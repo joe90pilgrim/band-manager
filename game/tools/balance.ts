@@ -120,6 +120,10 @@ interface Summary {
   medianLongestRed: number | null;
   worstLongestRed: number;
   medianWeek4: number | null;
+  /** g44: the level's score: the average over all runs, the best run, and the average over wins only */
+  avgScore: number;
+  bestScore: number;
+  avgWinScore: number | null;
 }
 
 function summarise(level: Difficulty, bot: BotId, runs: RunResult[]): Summary {
@@ -143,6 +147,9 @@ function summarise(level: Difficulty, bot: BotId, runs: RunResult[]): Summary {
     medianLongestRed: median(runs.map((r) => r.longestRed)),
     worstLongestRed: Math.max(0, ...runs.map((r) => r.longestRed)),
     medianWeek4: median(runs.map((r) => r.week4Net).filter((x): x is number => x !== null)),
+    avgScore: sum((r) => r.score) / n,
+    bestScore: Math.max(0, ...runs.map((r) => r.score)),
+    avgWinScore: runs.some((r) => r.won) ? sum((r) => (r.won ? r.score : 0)) / runs.filter((r) => r.won).length : null,
   };
 }
 
@@ -206,12 +213,12 @@ function targetText(t: Target | undefined): string {
 }
 
 function table(rows: Summary[]): string {
-  const head = '| Bot | Win | Target | Bankrupt | Timed out | Band split | Charted | Median peak | Median win week | Median final cash | Weeks in the red | In the red before first Top 20 | Longest losing run (median / worst) | Week 4 money card (median) | Met? |';
-  const line = '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|';
+  const head = '| Bot | Win | Target | Bankrupt | Timed out | Band split | Charted | Median peak | Median win week | Median final cash | Weeks in the red | In the red before first Top 20 | Longest losing run (median / worst) | Week 4 money card (median) | Average score | Average score of wins | Best score | Met? |';
+  const line = '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|';
   const body = rows.map((s) => {
     const v = verdict(s);
     const met = v === null ? '–' : v.ok ? 'yes' : `**no**: ${v.why}`;
-    return `| ${s.bot} | ${pct(s.win)} | ${targetText(targetFor(s.level, s.bot))} | ${pct(s.bankrupt)} | ${pct(s.timeout)} | ${pct(s.collapse)} | ${pct(s.charted)} | ${num(s.medianPeak)} | ${num(s.medianWinWeek)} | ${cash(s.medianCash)} | ${pct(s.red)} | ${pct(s.redBeforeTop20)} | ${num(s.medianLongestRed)} / ${s.worstLongestRed} | ${cash(s.medianWeek4)} | ${met} |`;
+    return `| ${s.bot} | ${pct(s.win)} | ${targetText(targetFor(s.level, s.bot))} | ${pct(s.bankrupt)} | ${pct(s.timeout)} | ${pct(s.collapse)} | ${pct(s.charted)} | ${num(s.medianPeak)} | ${num(s.medianWinWeek)} | ${cash(s.medianCash)} | ${pct(s.red)} | ${pct(s.redBeforeTop20)} | ${num(s.medianLongestRed)} / ${s.worstLongestRed} | ${cash(s.medianWeek4)} | ${num(s.avgScore)} | ${num(s.avgWinScore)} | ${s.bestScore} | ${met} |`;
   });
   return [head, line, ...body].join('\n');
 }

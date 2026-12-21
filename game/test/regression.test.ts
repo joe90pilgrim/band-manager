@@ -1,5 +1,6 @@
 // g19: First Steps must play exactly as it did before levels drove the settings.
 // The hashes were taken from the code as it stood before g19 (same seed, no player choices).
+import { withoutScore } from './helpers/score';
 import { describe, it, expect } from 'vitest';
 import { startingGame } from '../src/screens/Band';
 import { advanceWeek } from '../src/sim/advanceWeek';
@@ -24,7 +25,7 @@ function run(difficulty: Difficulty): { weeks: number; hash: number } {
   let weeks = 0;
   while (!s.outcome && weeks < 24) { s = advanceWeek(s, ctxFor(s)).state; weeks++; }
   // g20 raised the save schema from 1 to 2; that is bookkeeping, not play, so the hash is taken as schema 1.
-  return { weeks, hash: hash(JSON.stringify({ ...s, saveSchema: 1 })) };
+  return { weeks, hash: hash(JSON.stringify({ ...withoutScore(s), saveSchema: 1 })) };
 }
 
 // g42: hashes re-taken once, because the rival chart now follows life curves (the weeks played are unchanged).

@@ -346,6 +346,24 @@ export interface GameOutcome {
   objectiveId?: string;
 }
 
+/** g44: a level's score, worked out once when it ended and never changed after. Missing on older saves and while playing. */
+export interface GameScore {
+  total: number;
+  breakdown: ScoreBreakdown;
+}
+
+/** g44: the parts of a score, before the difficulty multiplier. A loss's chart, cash and margin are already cut. */
+export interface ScoreBreakdown {
+  /** weeks to spare, wins only */
+  weeks: number;
+  chart: number;
+  cash: number;
+  /** objectives beaten by a margin */
+  margin: number;
+  /** the difficulty multiplier the sum was scaled by */
+  multiplier: number;
+}
+
 /** Tracks the "band below the minimum size for N weeks running" loss. */
 export interface BandCheck {
   /** true once the band has reached the minimum size; before that a small band isn't a collapse */
@@ -496,6 +514,8 @@ export interface GameState {
   // Added by g03. Optional so schema-1 saves stay valid: a missing key means "still playing" and
   // "band not formed yet". Never written as undefined.
   outcome?: GameOutcome;
+  /** g44: set in the same step as the outcome */
+  score?: GameScore;
   bandCheck?: BandCheck;
   // Added by g06, optional for the same reason.
   songInfo?: Record<string, SongInfo>;

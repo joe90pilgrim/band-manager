@@ -8,7 +8,7 @@ import { LEVELS } from '../content/scenarios';
 import type { ScenarioDefinition } from '../content/schema';
 import { textAt } from '../components/objectives';
 import { fmt } from '../components/MemberCard';
-import { emptyProgress, isUnlocked, type CampaignProgress } from '../state/campaign';
+import { bestScore, emptyProgress, isUnlocked, type CampaignProgress } from '../state/campaign';
 import './levelselect.css';
 
 const t = en.frame.levelSelect;
@@ -103,6 +103,13 @@ export function LevelSelect(props: {
                     {fmt(t.best, { weeks: best.weeks })}{best.peak !== null && ` · ${fmt(t.peaked, { peak: best.peak })}`}
                   </p>
                 ) : <p class="ls-pitch">{levelPitch(slot.id)}</p>}
+                <p class="ls-scores" aria-label={t.bestScoreHeading}>
+                  <span class="ls-scores-head">{t.bestScoreHeading}</span>
+                  {(['easy', 'normal', 'hard'] as const).map((d) => {
+                    const v = bestScore(progress, slot.id, d);
+                    return <span key={d} class="ls-score">{en.frame.ending.difficultyNames[d]}: {v === null ? t.bestScoreNone : v.toLocaleString('en-GB')}</span>;
+                  })}
+                </p>
                 <div class="ls-actions">
                   <button type="button" class={`btn${best ? '' : ' primary'}`}
                     aria-label={fmt(best ? t.playAgainLabel : t.playLabel, { title })} onClick={() => props.onPlay(slot.id)}>

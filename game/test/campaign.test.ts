@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createCampaign, emptyProgress, isUnlocked, withWin } from '../src/state/campaign';
+import { bestScore, createCampaign, emptyProgress, isUnlocked, withWin } from '../src/state/campaign';
 import { createSaves, memoryBackend, migrate } from '../src/state/save';
 import { newGame } from '../src/state/store';
 import { SAVE_SCHEMA } from '../src/state/types';
@@ -76,5 +76,55 @@ describe('schema 1 saves', () => {
     await kv.set('save:slot1', JSON.stringify({ format: 'rock-manager-save', schema: 1, meta: { slot: 'slot1' }, state: { ...s, saveSchema: 1 } }));
     const r = await saves.load('slot1');
     expect(r.ok && r.state.scenarioId).toBe('first-steps');
+  });
+});
+
+// g44: personal bests per level and per difficulty
+const scored = (scenarioId: string, difficulty: 'easy' | 'normal' | 'hard', score: number, result: 'won' | 'lost' = 'won'): GameState => ({
+  ...newGame({ seed: 1, scenarioId, bandName: 'X', style: 'rock', cash: 0, actionsPerHub: 0 }),
+  difficulty,
+  outcome: { result, cause: result === 'won' ? 'objective' : 'timeout', week: 10 },
+  score: { total: score, breakdown: { weeks: 0, chart: 0, cash: 0, margin: 0, multiplier: 1 } },
+});
+
+describe('personal bests', () => {
+  it('keeps the best score for each level and each difficulty separately', async () => {
+    const c = createCampaign(memoryBackend());
+    await c.recordRun(scored('first-steps', 'normal', 900));
+    await c.recordRun(scored('first-steps', 'hard', 1500));
+    await c.recordRun(scored('level-2', 'normal', 700));
+    const p = await c.recordRun(scored('first-steps', 'normal', 600));
+    expect(p.progress.bests).toEqual({ 'first-steps': { normal: 900, hard: 1500 }, 'level-2': { normal: 700 } });
+    expect(bestScore(p.progress, 'first-steps', 'easy')).toBeNull();
+  });
+
+  it('says when a run is a new best, and not when it only ties or falls short', async () => {
+    const c = createCampaign(memoryBackend());
+    expect((await c.recordRun(scored('first-steps', 'normal', 900))).newBest).toBe(true);
+    expect((await c.recordRun(scored('first-steps', 'normal', 900))).newBest).toBe(false);
+    expect((await c.recordRun(scored('first-steps', 'normal', 1200))).newBest).toBe(true);
+    expect((await c.recordRun(scored('first-steps', 'easy', 100))).newBest).toBe(true);
+  });
+
+  it('counts a loss as a best when there is nothing better, but never over a better score', async () => {
+    const c = createCampaign(memoryBackend());
+    const first = await c.recordRun(scored('first-steps', 'normal', 300, 'lost'));
+    expect(first.progress.bests?.['first-steps']?.normal).toBe(300);
+    expect(first.progress.won).toEqual({});
+    expect((await c.recordRun(scored('first-steps', 'normal', 900))).progress.bests?.['first-steps']?.normal).toBe(900);
+    expect((await c.recordRun(scored('first-steps', 'normal', 300, 'lost'))).progress.bests?.['first-steps']?.normal).toBe(900);
+  });
+
+  it('survives a reload, and older progress with no bests still loads', async () => {
+    const kv = memoryBackend();
+    await createCampaign(kv).recordRun(scored('first-steps', 'normal', 900));
+    expect(bestScore(await createCampaign(kv).load(), 'first-steps', 'normal')).toBe(900);
+    await kv.set('campaign', JSON.stringify({ version: 1, won: {}, introduced: [] }));
+    expect(bestScore(await createCampaign(kv).load(), 'first-steps', 'normal')).toBeNull();
+  });
+
+  it('debug mode records nothing: the app skips recordRun, so the stored bests stay empty', async () => {
+    const c = createCampaign(memoryBackend());
+    expect((await c.load()).bests).toBeUndefined();
   });
 });

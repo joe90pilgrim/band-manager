@@ -1,6 +1,7 @@
 // eventsDeck.test.ts -- g32: the backstage events deck. Off by default, conditions, cooldown, seeding, level extras,
 // the content checks, and First Steps / Talent Show playing exactly as they did before the deck existed.
 
+import { withoutScore } from './helpers/score';
 import { describe, it, expect } from 'vitest';
 import tuning from '../src/content/tuning.json';
 import en from '../src/content/en.json';
@@ -217,7 +218,7 @@ describe('First Steps and Talent Show play as they did before the deck (hashes f
       let s = startingGame(seed, { name: 'X', levelId });
       let w = 0;
       while (!s.outcome && w < 30) { s = advanceWeek(s, ctxFor(s)).state; w++; }
-      expect({ w, hash: hash(JSON.stringify(s)) }).toEqual({ w: weeks, hash: h });
+      expect({ w, hash: hash(JSON.stringify(withoutScore(s))) }).toEqual({ w: weeks, hash: h });
     });
   }
 });

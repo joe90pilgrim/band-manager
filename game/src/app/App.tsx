@@ -116,6 +116,8 @@ export function App() {
   /** systems whose "something new" card is still to show at the start of this level */
   const [intros, setIntros] = useState<string[]>([]);
   const [introTotal, setIntroTotal] = useState(0);
+  /** g44: the run that just ended beat the stored best score for its level and difficulty */
+  const [newBest, setNewBest] = useState(false);
   const state = store.state.value;
 
   useEffect(() => {
@@ -164,7 +166,8 @@ export function App() {
     const before = store.get();
     const res = advanceWeek(before, weekContextFor(before));
     store.replace(res.state);
-    if (res.state.outcome?.result === 'won' && !isDebug()) void getCampaign().then((c) => c.recordWin(res.state));
+    setNewBest(false);
+    if (res.state.outcome && !isDebug()) void getCampaign().then((c) => c.recordRun(res.state)).then((r) => setNewBest(r.newBest)).catch(() => undefined);
     void getSaves().then((s) => s.autosave(res.state));
     setCanContinue(true);
     setReview({ summary: res.summary, before });
@@ -254,7 +257,7 @@ export function App() {
   if (phase === 'ending') {
     return (
       <div class="shell"><main class="screen">
-        <Ending state={state} onRetry={() => { store.replace(startingGame(state.seed, { name: state.band.name, difficulty: difficultyOf(state), levelId: state.scenarioId })); setSeed(state.seed); begin(store.get()); }} onTitle={() => setPhase('title')} />
+        <Ending state={state} newBest={newBest} onRetry={() => { store.replace(startingGame(state.seed, { name: state.band.name, difficulty: difficultyOf(state), levelId: state.scenarioId })); setSeed(state.seed); begin(store.get()); }} onTitle={() => setPhase('title')} />
       </main></div>
     );
   }

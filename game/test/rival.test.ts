@@ -1,6 +1,7 @@
 // rival.test.ts -- g35: the rival band. The head-to-head, stunts (seeded, one at a time), the rival's release leaning
 // towards the band's, a leaving sibling becoming the rival, and First Steps / Talent Show playing exactly as before.
 
+import { withoutScore } from './helpers/score';
 import { describe, it, expect } from 'vitest';
 import tuning from '../src/content/tuning.json';
 import en from '../src/content/en.json';
@@ -285,7 +286,7 @@ describe('First Steps and Talent Show play as they did before the rival (hashes 
       let w = 0;
       while (!s.outcome && w < 30) { s = advanceWeek(s, ctxFor(s)).state; w++; }
       expect('rival' in s).toBe(false);
-      expect({ w, hash: hash(JSON.stringify(s)) }).toEqual({ w: weeks, hash: h });
+      expect({ w, hash: hash(JSON.stringify(withoutScore(s))) }).toEqual({ w: weeks, hash: h });
     });
   }
 });

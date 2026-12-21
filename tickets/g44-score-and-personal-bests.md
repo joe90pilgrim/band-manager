@@ -1,7 +1,7 @@
 # Ticket: Score and personal bests
 
 ## Summary
-- **Status:** Ready once g43 is done
+- **Status:** Done
 - **Ceiling:** Sonnet · High
 - **Worker:** Claude Code
 - **Depends on:** g43 (so the score is tuned against the final economy)

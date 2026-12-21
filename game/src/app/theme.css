@@ -29,6 +29,9 @@
   --fs-stamp-xl: 44px; --fs-stamp: 36px; --fs-headline: 26px; --fs-section: 22px; --fs-number: 20px;
   --fs-title: 19px; --fs-button: 19px; --fs-tab: 16px; --fs-tape: 15px;
   --fs-body: 16px; --fs-small: 15px; --fs-note: 14px; --fs-label: 12px;
+  /* g38: reading text, the action bar and the title poster */
+  --fs-read: 18px; --lh-read: 1.6; --fs-poster: clamp(88px, 27vw, 116px);
+  --action-btn: 52px; --action-bar-h: 79px;
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --space-8: 32px;
 }
 

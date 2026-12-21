@@ -41,10 +41,11 @@ test('flow: title to briefing to three weeks to save, reload, continue and a los
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
 
-  // Title: no autosave yet, so Continue is switched off
+  // Title: no saves yet, so there is no Continue and no Load a game (g47)
   await page.goto('/?seed=2001');
-  await expect(page.getByRole('heading', { name: 'Rock Manager', level: 1 })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Continue' })).toBeDisabled();
+  await expect(page.getByRole('heading', { name: 'Charts and Chumps', level: 1 })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Continue' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Load a game' })).toHaveCount(0);
   await shot(page, '1-title');
 
   // New game: name the band, pick a difficulty (Normal is the default)
@@ -170,7 +171,7 @@ test('flow: title to briefing to three weeks to save, reload, continue and a los
   await expect(status).toContainText('1/24');
   await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'Back to title' }).click();
-  await expect(page.getByRole('heading', { name: 'Rock Manager', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Charts and Chumps', level: 1 })).toBeVisible();
 
   expect(errors.filter((e) => !/fonts\.(googleapis|gstatic)/.test(e) && !/ERR_/.test(e))).toEqual([]);
 });

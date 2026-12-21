@@ -3,6 +3,7 @@
 import en from '../content/en.json';
 import { scenarioById, FIRST_SCENARIO } from '../content/scenarios';
 import { objectiveLabel, textAt } from '../components/objectives';
+import { ActionBar } from '../components/ActionBar';
 
 const t = en.frame.briefing;
 
@@ -13,7 +14,7 @@ export function Briefing({ levelId, onStart, onBack }: { levelId: string; onStar
       <h1 class="stamp">{textAt(scenario.titleKey)}</h1>
       <article class="letter">
         <p class="letter-from">{t.from}: {textAt(scenario.patronKey)}</p>
-        <p>{textAt(scenario.briefingKey)}</p>
+        <div class="rm-read"><p>{textAt(scenario.briefingKey)}</p></div>
       </article>
       <h2 class="frame-sub">{t.goals}</h2>
       <ul class="goal-list">
@@ -21,10 +22,10 @@ export function Briefing({ levelId, onStart, onBack }: { levelId: string; onStar
           <li key={o.id}>{objectiveLabel(o)}</li>
         ))}
       </ul>
-      <div class="frame-actions">
-        <button type="button" class="btn" onClick={onBack}>{t.back}</button>
-        <button type="button" class="btn primary big" onClick={onStart}>{t.start}</button>
-      </div>
+      <ActionBar>
+        <button type="button" class="btn rm-actionbar__back" onClick={onBack}>{t.back}</button>
+        <button type="button" class="btn primary rm-actionbar__main" onClick={onStart}>{t.start}</button>
+      </ActionBar>
     </section>
   );
 }

@@ -10,10 +10,48 @@
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
-.big-stamp { font-size: var(--fs-stamp-xl); line-height: 1; align-self: flex-start; transform: rotate(-2deg); }
-.title-screen { padding-top: var(--space-8); }
-.title-buttons { display: flex; flex-direction: column; gap: var(--space-3); }
-.title-buttons .btn { min-height: 52px; }
+
+/* The title poster (g38/g47): the poster taped to the screen, then the buttons pinned to the bottom */
+.title-screen { gap: var(--space-6); min-height: 100%; padding-bottom: env(safe-area-inset-bottom); }
+.poster { position: relative; flex: none; margin: 0; background: var(--card); border: var(--border-thin); box-shadow: var(--shadow-card-lg); transform: rotate(-1deg); }
+.poster-art { display: block; width: 100%; height: clamp(270px, 78vw, 330px); object-fit: cover; border-bottom: var(--border-thin); }
+.poster-words { position: relative; padding: var(--space-3); }
+.poster-title { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-poster); line-height: 0.8; letter-spacing: -0.01em; text-transform: uppercase; color: var(--ink); text-shadow: 4px 3px 0 var(--accent); }
+.poster-title span { display: block; }
+.poster-title .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.poster-amp { position: absolute; right: var(--space-3); top: -34px; width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--accent); border: var(--border); color: var(--accent-ink); font-family: var(--font-display); font-weight: 800; font-size: var(--fs-stamp-xl); line-height: 1; transform: rotate(-8deg); }
+.poster-strap { display: inline-block; margin: var(--space-3) 0 0; padding: var(--space-1) var(--space-2); background: var(--ink); color: var(--card); font-family: var(--font-display); font-weight: 800; font-size: var(--fs-section); line-height: 1; letter-spacing: 0.04em; text-transform: uppercase; transform: rotate(-2deg); }
+.poster-small { margin: var(--space-2) 0 0; font-size: var(--fs-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.poster-tape { position: absolute; z-index: 2; width: 70px; height: 24px; background: var(--tape); opacity: 0.9; }
+.poster-tape--left { top: -10px; left: -14px; transform: rotate(-35deg); }
+.poster-tape--right { top: -8px; right: -16px; transform: rotate(30deg); }
+.title-buttons { display: flex; flex-direction: column; gap: var(--space-2); margin-top: auto; }
+.title-buttons .btn { min-height: var(--action-btn); }
+.title-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.title-note { margin: -2px 0 var(--space-1); text-align: center; font-size: var(--fs-note); line-height: 1.35; color: var(--ink-soft); }
+@media (prefers-reduced-motion: no-preference) {
+  .poster { animation: poster-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+}
+@keyframes poster-in { from { transform: rotate(-6deg) translateY(-30px); opacity: 0; } }
+
+/* The action bar (g38/g47): fixed to the bottom of every screen that isn't a tab. The page scrolls under it. */
+.rm-actionbar {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 5;
+  display: flex; flex-wrap: wrap; gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));
+  background: var(--paper); border-top: var(--border);
+}
+.rm-actionbar .btn { min-height: var(--action-btn); }
+.rm-actionbar__back { flex: 0 0 auto; min-width: 112px; }
+.rm-actionbar__main { flex: 1 1 0; min-width: 0; }
+.rm-actionbar__full { flex: 1 0 100%; }
+.rm-actionbar__half { flex: 1 1 0; min-width: 0; }
+.screen:has(.rm-actionbar) { padding-bottom: calc(var(--action-bar-h) + env(safe-area-inset-bottom) + var(--space-6)); }
+
+/* Reading text (g38/g47): briefing, letters, review stories */
+.rm-read { font-size: var(--fs-read); line-height: var(--lh-read); color: var(--ink); }
+.rm-read p { margin: 0; }
+.rm-read p + p { margin-top: var(--space-4); }
 .frame-actions { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
 .menu-list { display: flex; flex-direction: column; gap: var(--space-2); }
 

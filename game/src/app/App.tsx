@@ -27,6 +27,9 @@ import { tuningFor, mergeTuning, difficultyOf, rulesFor, type Tunable } from '..
 import { WeekSummary } from '../screens/WeekSummary';
 import { Ending } from '../screens/Ending';
 import { Saves } from '../screens/Saves';
+import { levelTitle } from '../screens/LevelSelect';
+import { ActionBar } from '../components/ActionBar';
+import posterArt from '../assets/poster-guitar-head.svg';
 import { fmt } from '../components/MemberCard';
 import { advanceWeek, type ObjectiveDef, type WeekContext, type WeekTuning } from '../sim/advanceWeek';
 import type { WeekSummary as Summary } from '../sim/events';
@@ -91,19 +94,41 @@ function unusedActions(s: GameState): number {
 /** g45: the level after this one that has files, or null. */
 const nextLevelId = (id: string): string | null => SCENARIOS[SCENARIOS.findIndex((s) => s.id === id) + 1]?.id ?? null;
 
-function Title(props: { canContinue: boolean; started: boolean; onContinue: () => void; onNew: () => void; onLoad: () => void; onCredits: () => void }) {
+/** g47: the line under Continue, saying what it continues: the next level after a win, else the level and week. */
+function continueLine(s: GameState): string {
   const t = en.frame.title;
+  const next = s.outcome?.result === 'won' && !s.freePlay ? nextLevelId(s.scenarioId) : null;
+  if (next) return fmt(t.continueNext, { level: levelTitle(next) });
+  return fmt(t.continueLine, { level: levelTitle(s.scenarioId), week: s.week, limit: scenarioOf(s).turnLimitWeeks });
+}
+
+/** g47: the title poster (design/g38, option B: the guitar head). Load a game only shows when there are saves. */
+function Title(props: { continueFrom: GameState | null; hasSaves: boolean; started: boolean; onContinue: () => void; onNew: () => void; onLoad: () => void; onCredits: () => void }) {
+  const t = en.frame.title;
+  const [a, and, b] = en.app.titleWords;
+  const levels = <button type="button" class={`btn${props.continueFrom ? '' : ' primary'}`} onClick={props.onNew}>{props.started ? t.levels : t.newGame}</button>;
+  const load = props.hasSaves && <button type="button" class="btn" onClick={props.onLoad}>{t.load}</button>;
   return (
     <section class="frame-screen title-screen">
-      <h1 class="stamp big-stamp">{en.app.title}</h1>
-      <p class="blurb">{t.tagline}</p>
-      <div class="title-buttons">
-        <button type="button" class="btn primary" disabled={!props.canContinue} onClick={props.onContinue}>{t.continue}</button>
-        {!props.canContinue && <p class="why">{t.noSave}</p>}
-        <button type="button" class="btn" onClick={props.onNew}>{props.started ? t.levels : t.newGame}</button>
-        <button type="button" class="btn" onClick={props.onLoad}>{t.load}</button>
+      <figure class="poster">
+        <span class="poster-tape poster-tape--left" aria-hidden="true" />
+        <span class="poster-tape poster-tape--right" aria-hidden="true" />
+        <img class="poster-art" src={posterArt} alt={t.posterAlt} />
+        <div class="poster-words">
+          <h1 class="poster-title"><span>{a}</span> <span class="sr-only">{and}</span> <span>{b}</span></h1>
+          <span class="poster-amp" aria-hidden="true">&amp;</span>
+          <p class="poster-strap">{en.app.strapline}</p>
+          <p class="poster-small">{t.posterSmall}</p>
+        </div>
+      </figure>
+      <nav class="title-buttons" aria-label={t.menu}>
+        {props.continueFrom && <>
+          <button type="button" class="btn primary" onClick={props.onContinue}>{t.continue}</button>
+          <p class="title-note">{continueLine(props.continueFrom)}</p>
+        </>}
+        {props.continueFrom && load ? <div class="title-pair">{levels}{load}</div> : <>{levels}{load}</>}
         <button type="button" class="btn" onClick={props.onCredits}>{t.credits}</button>
-      </div>
+      </nav>
     </section>
   );
 }
@@ -113,6 +138,9 @@ export function App() {
   const [tab, setTab] = useState<TabId>('band');
   const [review, setReview] = useState<Review | null>(null);
   const [canContinue, setCanContinue] = useState(false);
+  /** g47: the autosave, for the line under Continue, and whether any save exists (Load a game hides without one) */
+  const [continueState, setContinueState] = useState<GameState | null>(null);
+  const [hasSaves, setHasSaves] = useState(false);
   /** g45: the player has started a game before, so the title offers Levels instead of New game */
   const [started, setStarted] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -127,7 +155,18 @@ export function App() {
   const state = store.state.value;
 
   useEffect(() => {
-    void getSaves().then((s) => s.list()).then((l) => setCanContinue(l.some((x) => x.slot === 'auto' && x.meta !== null && !x.problem)));
+    if (phase !== 'title') return;
+    void getSaves().then(async (s) => {
+      const l = await s.list();
+      const auto = l.some((x) => x.slot === 'auto' && x.meta !== null && !x.problem);
+      setCanContinue(auto);
+      setHasSaves(l.some((x) => x.meta !== null && !x.problem));
+      const r = auto ? await s.load('auto') : null;
+      setContinueState(r?.ok ? r.state : null);
+    });
+  }, [phase]);
+
+  useEffect(() => {
     void getCampaign().then((c) => c.load()).then((p) => setStarted(hasStarted(p))).catch(() => undefined);
   }, []);
 
@@ -212,7 +251,7 @@ export function App() {
             <ul class="credits-list">
               {(credits as string[]).map((line) => <li key={line}>{line}</li>)}
             </ul>
-            <div class="frame-actions"><button type="button" class="btn" onClick={() => setPhase('title')}>{c.back}</button></div>
+            <ActionBar><button type="button" class="btn rm-actionbar__back" onClick={() => setPhase('title')}>{c.back}</button></ActionBar>
           </section>
         </main>
       </div>
@@ -225,7 +264,8 @@ export function App() {
         <main class="screen">
           {phase === 'title' ? (
             <Title
-              canContinue={canContinue}
+              continueFrom={canContinue ? continueState : null}
+              hasSaves={hasSaves}
               started={started || canContinue}
               onContinue={() => void getSaves().then((s) => s.continueGame()).then((r) => { if (r.ok) continueFrom(r.state); })}
               onNew={() => startNew(pickSeed())}
@@ -236,7 +276,7 @@ export function App() {
             <section class="frame-screen">
               <h1 class="stamp">{en.frame.saves.loadTitle}</h1>
               <SavesLoader onLoad={begin} />
-              <div class="frame-actions"><button type="button" class="btn" onClick={() => setPhase('title')}>{en.frame.saves.back}</button></div>
+              <ActionBar><button type="button" class="btn rm-actionbar__back" onClick={() => setPhase('title')}>{en.frame.saves.back}</button></ActionBar>
             </section>
           )}
         </main>

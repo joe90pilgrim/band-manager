@@ -2496,9 +2496,11 @@
         "CHART_NUMBER_ONE_BY_WEEK": "Be number 1 in week {week}",
         "BAND_INTACT": "Keep the band together",
         "ALL_OF": "All of these",
-        "FESTIVAL_SLOT": "Play a festival, {slot} slot or better"
+        "FESTIVAL_SLOT": "Play a festival ({slot} slot or better)"
       },
       "joiner": " and ",
+      "separator": ", ",
+      "more": "+{n} more",
       "line": {
         "short": "{n} of {of}",
         "doneShort": "Done",
@@ -2716,7 +2718,7 @@
         "choices": {
           "riseAbove": { "title": "Rise above it", "hint": "You lose a little buzz as some of your crowd drifts over to theirs." },
           "hitBack": { "title": "Hit back on air", "hint": "Buzz up. The rivalry gets hotter." },
-          "moveGig": { "title": "Move your gig", "hint": "Costs $200. A smaller crowd, but no clash." }
+          "moveGig": { "title": "Move your gig", "hint": "Costs £200. A smaller crowd, but no clash." }
         }
       },
       "rivalStunt3": {
@@ -2727,7 +2729,7 @@
         "quoteBy": "{singer}, in a press release",
         "choices": {
           "stickToDate": { "title": "Stick to your date", "hint": "Even odds. Buzz up if you win the week, down if you don't. The rivalry gets hotter." },
-          "buyAds": { "title": "Buy some ads", "hint": "Costs $150. Buzz up. The rivalry gets hotter." },
+          "buyAds": { "title": "Buy some ads", "hint": "Costs £150. Buzz up. The rivalry gets hotter." },
           "laughItOff": { "title": "Laugh it off", "hint": "A little buzz for taking it well." }
         }
       },
@@ -2739,7 +2741,7 @@
         "quoteBy": "{singer}, backstage",
         "choices": {
           "letThem": { "title": "Let them have it", "hint": "Buzz drops and the band mutters." },
-          "outbid": { "title": "Outbid them", "hint": "Costs $250. You keep the slot, and your dignity." },
+          "outbid": { "title": "Outbid them", "hint": "Costs £250. You keep the slot, and your dignity." },
           "badMouth": { "title": "Bad-mouth them to the promoter", "hint": "Even odds. Buzz up if it works, down if it gets back to them. The rivalry gets hotter." }
         }
       },

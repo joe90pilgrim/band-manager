@@ -64,7 +64,7 @@ describe('booking (g15)', () => {
     expect(radio.state.promoQueue?.map((b) => b.kind)).toEqual(['youtube', 'radio']);
   });
 
-  it('the tuned costs are about $150 and $60', () => {
+  it('the tuned costs are about £150 and £60', () => {
     expect(R.youtube.cost).toBe(150);
     expect(R.radio.cost).toBe(60);
   });

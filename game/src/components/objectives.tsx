@@ -35,7 +35,12 @@ export function objectiveLabel(o: ObjectiveShape): string {
   const byId = (en.frame.objectives.byId as Record<string, string>)[o.id];
   if (byId) return byId;
   const text = (en.frame.objectives.label as Record<string, string>)[o.kind] ?? o.kind;
-  if (o.kind === 'ALL_OF') return (o.objectives ?? []).map(objectiveLabel).join(en.frame.objectives.joiner);
+  if (o.kind === 'ALL_OF') {
+    // one sentence: capital on the first word only, commas between parts, "and" before the last
+    const parts = (o.objectives ?? []).map(objectiveLabel).map((l, i) => (i === 0 ? l : l.charAt(0).toLowerCase() + l.slice(1)));
+    const t = en.frame.objectives;
+    return parts.length < 2 ? parts.join('') : parts.slice(0, -1).join(t.separator) + t.joiner + parts[parts.length - 1];
+  }
   const target = o.target ?? 0;
   return fmt(text, {
     target: o.kind === 'CASH_TARGET' ? money(target) : target.toLocaleString('en-GB'),
@@ -95,7 +100,7 @@ function counted(s: GameState, o: ObjectiveShape, lockedIds: readonly string[]):
 }
 
 /** Done as far as the player can tell. BAND_INTACT counts as done while everyone is still here. */
-function isDone(s: GameState, o: ObjectiveShape, lockedIds: readonly string[]): boolean {
+export function isDone(s: GameState, o: ObjectiveShape, lockedIds: readonly string[]): boolean {
   const c = counted(s, o, lockedIds);
   if (c) return o.kind === 'BAND_INTACT' || o.kind === 'ALL_OF' ? c.done : c.done || s.objectives[o.id]?.done === true;
   return s.objectives[o.id]?.done === true;

@@ -367,3 +367,23 @@ describe('text keys used in code', () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe('g39: pounds and wording', () => {
+  it('has no dollar sign in any player-facing text', () => {
+    for (const [name, doc] of Object.entries({ en, first: scenarioText, talent: talentText, siblings: siblingsText })) {
+      expect(JSON.stringify(doc).includes('$'), name).toBe(false);
+    }
+  });
+  it('shows money as whole pounds, rounded down', async () => {
+    const { money } = await import('../src/components/MemberCard');
+    expect(money(910)).toBe('£910');
+    expect(money(4317.5)).toBe('£4,317');
+    expect(money(-12.9)).toBe('-£12');
+  });
+  it('reads an ALL_OF brief as one sentence', async () => {
+    const { objectiveLabel } = await import('../src/components/objectives');
+    const o = { id: 'x', kind: 'ALL_OF', objectives: [
+      { id: 'a', kind: 'CHART_PEAK', target: 10 }, { id: 'b', kind: 'BAND_INTACT' }, { id: 'c', kind: 'FESTIVAL_SLOT', minSlot: 'opening' }] };
+    expect(objectiveLabel(o)).toBe('Get a single into the Top 10, keep the band together and play a festival (opening slot or better)');
+  });
+});

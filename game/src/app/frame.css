@@ -57,7 +57,7 @@
   text-transform: uppercase;
   text-align: left;
 }
-.brief-main { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brief-main { flex: 1; min-width: 0; overflow-wrap: break-word; }
 .brief-actions { flex: none; }
 
 /* Plan strip: "This week's plan" at the top of a tab */

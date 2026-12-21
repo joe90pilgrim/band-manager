@@ -1,7 +1,7 @@
 # Ticket: Pounds, whole numbers and tidier brief wording
 
 ## Summary
-- **Status:** Ready now
+- **Status:** Done
 - **Ceiling:** Sonnet · Medium
 - **Worker:** Claude Code
 - **Depends on:** nothing

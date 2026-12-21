@@ -154,7 +154,7 @@ test('flow: title to briefing to three weeks to save, reload, continue and a los
   }));
   await page.goto('/?seed=2001');
   await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(status).toContainText('$5');
+  await expect(status).toContainText('£5');
   await advanceWithShots(page, 'loss');
 
   // The ending: the cause, stats, Retry and Back to title

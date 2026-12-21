@@ -6,7 +6,7 @@ import en from '../content/en.json';
 import { Sheet } from './Sheet';
 import { fmt, money } from './MemberCard';
 import {
-  bestChartPosition, bestSales, objectiveFraction, objectiveLabel, objectiveLines, objectiveMissed, weeksLeft, type ObjectiveShape,
+  bestChartPosition, bestSales, isDone, objectiveFraction, objectiveLabel, objectiveLines, objectiveMissed, weeksLeft, type ObjectiveShape,
 } from './objectives';
 import type { GameState } from '../state/types';
 import { FeudBlocks, feudView } from '../screens/Band';
@@ -56,7 +56,11 @@ export function BriefStrip(props: {
   const best = bestChartPosition(state);
   const parts: string[] = [];
   if (first) {
-    parts.push(fmt(en.brief.line, { label: objectiveLabel(first) }));
+    // a long brief shows only its first unfinished part, then "+N more", so the strip never cuts a word
+    const list = first.kind === 'ALL_OF' && first.objectives?.length ? first.objectives : objectives;
+    const todo = list.filter((k) => !isDone(state, k, []));
+    const head = todo[0] ?? list[0] ?? first;
+    parts.push(fmt(en.brief.line, { label: objectiveLabel(head) }) + (todo.length > 1 ? ` ${fmt(en.frame.objectives.more, { n: todo.length - 1 })}` : ''));
     const lines = objectiveLines(state, first);
     parts.push(lines ? lines.short : fmt(en.brief.progress, { pct: Math.round(objectiveFraction(state, first) * 100) }));
     if (first.kind === 'CHART_PEAK' && best !== null) parts.push(fmt(en.brief.best, { n: best }));

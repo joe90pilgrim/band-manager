@@ -33,7 +33,7 @@
     { "id": "hit-thermostat", "titleKey": "scenarios.worldTour.hitThermostat", "seed": 198706, "style": "rock", "hook": 62, "year": 1987, "royalty": 110 }
   ],
   "rival": { "actId": "rival-21", "nameKey": "scenarios.worldTour.rivalName", "blurbKey": "scenarios.worldTour.rivalBlurb", "singerKey": "scenarios.worldTour.rivalSinger", "singleKey": "scenarios.worldTour.rivalSingle" },
-  "unlockedSystems": ["studio", "label", "localGigs", "chart", "prFixer", "interviews", "merch", "events", "rival"],
+  "unlockedSystems": ["studio", "label", "localGigs", "chart", "prFixer", "interviews", "merch", "events", "rival", "lessons"],
   "startingHype": 40,
   "venues": [
     { "id": "tour-village-hall", "tier": "pub", "capacity": 90, "demand": 0.2, "baseFee": 80, "ticketSplit": 0.6, "openness": 0.9, "crowdStyleWeights": { "rock": 0.45, "pop": 0.3, "metal": 0.1, "indie": 0.1, "punk": 0.05 } },
@@ -43,6 +43,7 @@
   ],
   "tuningOverrides": {
     "gigRules": { "merch": { "stock": true } },
+    "lessons": { "on": true },
     "band": { "maxMembers": 4, "rust": { "halfwayFrom": 0.5 } },
     "wages": { "bySkill": [ { "upToSkill": 100, "weekly": 340 } ], "egoSurchargePerPoint": 0.7 },
     "mood": { "egoClashMoodPenalty": 4 },

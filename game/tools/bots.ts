@@ -31,6 +31,7 @@ import {
 import { canReleaseThroughLabel, openOffers, pitchRecording, signOffer, type LabelResult } from '../src/sim/labels';
 import { isSelfRelease, releasePhase, scheduleRelease, weekOnSale, type ReleaseResult } from '../src/sim/release';
 import { isTroubleScandal, keepBusy, riskOf, type KeepBusyResult } from '../src/sim/trouble';
+import { bookLesson } from '../src/sim/lessons';
 import { bedsFree, sendRefusal, sendToRehab, type SendResult } from '../src/sim/rehab';
 import { bookPromo, promoCost, type PromoResult } from '../src/sim/promo';
 import { bookInterview, qualityOf, type InterviewResult } from '../src/sim/press';
@@ -86,12 +87,13 @@ export function startingGame(seed: number, difficulty: Difficulty = 'normal', le
  * Number One is all about its five fixed egos. Talent Show and Siblings were balanced without theirs (g30, g37), and adding
  * them there would move those reports, so that is left as a note in the g55 report.
  */
-const FULL_ROSTER = new Set(['level-4']);
+// g59: Final World Tour too: its four have a best to get back to, so without them a lesson would mean nothing.
+const FULL_ROSTER = new Set(['level-4', 'level-5']);
 
 function rosterExtras(level: Level) {
   const r = level.scenario.startingRoster;
   const word = (key: string): string => key.split('.').reduce<unknown>((o, k) => (o && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined), level.text) as string;
-  const fixedMembers = r.fixedMembers?.map((f) => ({ id: f.id, name: word(f.nameKey), traits: f.traits, skill: f.skill, ...(f.ego !== undefined ? { ego: f.ego } : {}), ...(f.starQuality !== undefined ? { starQuality: f.starQuality } : {}), bio: f.bio, quirk: f.quirk, quote: f.quote }));
+  const fixedMembers = r.fixedMembers?.map((f) => ({ id: f.id, name: word(f.nameKey), traits: f.traits, skill: f.skill, ...(f.ego !== undefined ? { ego: f.ego } : {}), ...(f.starQuality !== undefined ? { starQuality: f.starQuality } : {}), ...(f.stamina !== undefined ? { stamina: f.stamina } : {}), ...(f.peakSkill !== undefined ? { peakSkill: f.peakSkill } : {}), ...(f.founder ? { founder: true } : {}), bio: f.bio, quirk: f.quirk, quote: f.quote }));
   return { lockedMembers: r.lockedMembers, ...(fixedMembers ? { fixedMembers } : {}) };
 }
 
@@ -320,7 +322,7 @@ function care(s: GameState, p: Policy, e: Env): GameState {
     state = take(state, giftMember(state, { memberId: m.id, giftId: gift.id }, e.rules.band));
   }
   // spare cash and a spare action: train the weakest happy member
-  if (state.cash > p.trainAbove && state.actionsLeft.band > 0) {
+  if (!e.rules.lessons && state.cash > p.trainAbove && state.actionsLeft.band > 0) {   // g59: lessons replace training
     const happy = state.band.members.filter((m) => !m.resting && m.mood >= 55 && m.stamina >= 50);
     if (happy.length > 0) {
       const weakest = happy.reduce((a, b) => (b.skill < a.skill ? b : a));
@@ -661,6 +663,27 @@ function rehab(s: GameState, p: Policy, e: Env): GameState {
 let stays = 0;
 let tasksSet = 0;
 
+// ---- g59: lessons ----
+
+/**
+ * On a level with lessons, spare Band actions go on whoever is furthest from their best: the biggest share of the gap the
+ * reserve allows (dearer first on a tie). Nobody who is already miserable is sent to a teacher who stings.
+ */
+function lessons(s: GameState, p: Policy, e: Env): GameState {
+  const rules = e.rules.lessons;
+  if (!rules) return s;
+  let state = s;
+  const teachers = [...rules.teachers].sort((a, b) => b.share - a.share || b.price - a.price);
+  const gap = (m: BandMember): number => (m.peakSkill ?? m.skill) - m.skill;
+  for (const m of [...state.band.members].sort((a, b) => gap(b) - gap(a))) {
+    const t = teachers.find((x) => (x.mood >= 0 || m.mood >= 55) && canSpend(state, p, e, x.price));
+    if (!t) continue;
+    const r = bookLesson(state, { memberId: m.id, teacherId: t.id }, rules);
+    if (!r.error) state = r.state;
+  }
+  return state;
+}
+
 // ---- g53: keeping egos busy ----
 
 /**
@@ -695,6 +718,7 @@ export function botWeek(s: GameState, p: Policy, e: Env): GameState {
   let state = hire(s, p, e);
   if (p.rehab === 'always') state = rehab(state, p, e);   // g55: beds first, before rest and training use the Band actions
   state = care(state, p, e);
+  state = lessons(state, p, e);   // g59: after rest, so nobody resting is booked
   state = songs(state, p, e);
   // answered after the band is looked after, so the mood it sees is this week's
   state = answer(state, p, e);

@@ -502,6 +502,22 @@ export function validateTuning(x: unknown): Problems {
   p.push(...validateFestivals((x as Record<string, unknown>).festivals));
   p.push(...validateTrouble((x as Record<string, unknown>).trouble));
   p.push(...validateRehab((x as Record<string, unknown>).rehab));
+  p.push(...validateLessons((x as Record<string, unknown>).lessons));
+  return p;
+}
+
+/** tuning.json "lessons" (g59): what a booking costs, what shows bring back and the teachers. */
+export function validateLessons(x: unknown): Problems {
+  const p: Problems = [];
+  if (!isObj(x)) return ['lessons: missing'];
+  if (typeof x.on !== 'boolean') p.push('lessons.on: expected true or false');
+  num(p, 'lessons.actions', x.actions, 0, 5); num(p, 'lessons.stamina', x.stamina, 0, 100);
+  num(p, 'lessons.showShare', x.showShare, 0, 1); num(p, 'lessons.snapWithin', x.snapWithin, 0, 10);
+  if (arr(p, 'lessons.teachers', x.teachers, 1)) x.teachers.forEach((t, i) => {
+    const w = `lessons.teachers[${i}]`;
+    if (!isObj(t)) return void p.push(`${w}: not an object`);
+    str(p, `${w}.id`, t.id); num(p, `${w}.price`, t.price, 0); num(p, `${w}.share`, t.share, 0, 1); num(p, `${w}.mood`, t.mood, -100, 0);
+  });
   return p;
 }
 

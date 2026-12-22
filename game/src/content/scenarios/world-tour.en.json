@@ -27,6 +27,46 @@
       "rivalSingle": "Motorway Woman (But Faster)"
     }
   },
+  "lessons": {
+    "teachers": {
+      "local": { "name": "Local music teacher", "with": "the music teacher", "catch": "Also teaches the recorder." },
+      "session": { "name": "Retired session player", "with": "the session player", "catch": "Played on everything. Mentions it." },
+      "kid": { "name": "Eleven-year-old who learned it online", "with": "the eleven-year-old", "catch": "Mood drops: it's humiliating." }
+    },
+    "members": {
+      "start-0": {
+        "short": "Duke", "subject": "he", "object": "him", "possessive": "his",
+        "veryRusty": "I was magnificent. Ask anyone who's still about.",
+        "halfway": "Hit the high one today. A dog came round.",
+        "best": "There he is. I've missed him terribly."
+      },
+      "start-1": {
+        "short": "Gordon", "subject": "he", "object": "him", "possessive": "his",
+        "veryRusty": "There are more strings than there used to be.",
+        "halfway": "It's coming back. The solo isn't, yet.",
+        "best": "That's the solo. All of it. Nobody was listening."
+      },
+      "start-2": {
+        "short": "Barry", "subject": "he", "object": "him", "possessive": "his",
+        "veryRusty": "They were very patient. That was the worst part.",
+        "halfway": "I played a whole song and only stopped for one sandwich.",
+        "best": "Turns out it was the big one with four strings."
+      },
+      "start-3": {
+        "short": "Mona", "subject": "she", "object": "her", "possessive": "her",
+        "veryRusty": "I hit something. Might have been a drum.",
+        "halfway": "Both hands, same song. I'm having a party.",
+        "best": "Told you. Like riding a bike, but louder."
+      }
+    },
+    "closing": [
+      "Nobody has got to the end of \u201cMotorway Woman\u201d yet. Duke blames the song.",
+      "One of them can now play most of \u201cMotorway Woman\u201d. The other three are very happy for them.",
+      "Two of them can now play the opening of \u201cMotorway Woman\u201d at the same time.",
+      "Three of them are playing \u201cMotorway Woman\u201d. The fourth is playing something with a similar title.",
+      "All four can play \u201cMotorway Woman\u201d, and they finish within a second of each other."
+    ]
+  },
   "founders": {
     "start-0": {
       "short": "Duke",

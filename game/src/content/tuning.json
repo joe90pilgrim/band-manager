@@ -1518,6 +1518,18 @@
     "leaverRivalry": 4,
     "act": { "popularityBonus": 12, "bonusWeeks": 10, "clashChance": 0.7 }
   },
+  "lessons": {
+    "on": false,
+    "actions": 1,
+    "stamina": 2,
+    "showShare": 0.03,
+    "snapWithin": 1,
+    "teachers": [
+      { "id": "local", "price": 150, "share": 0.15, "mood": 0 },
+      { "id": "session", "price": 600, "share": 0.25, "mood": 0 },
+      { "id": "kid", "price": 50, "share": 0.25, "mood": -8 }
+    ]
+  },
   "rehab": {
     "on": false,
     "beds": 2,

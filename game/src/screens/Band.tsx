@@ -11,7 +11,7 @@ import tuning from '../content/tuning.json';
 import { scenarioById, scenarioTextById, FIRST_SCENARIO } from '../content/scenarios';
 import { Sheet } from '../components/Sheet';
 import { Sections, type SectionDef } from '../components/Section';
-import { MemberCard, Meter, bioText, fmt, money, quirkText, roleName } from '../components/MemberCard';
+import { MemberCard, Meter, RustBar, bioText, fmt, money, quirkText, roleName } from '../components/MemberCard';
 import { createStore, newGame, type Store } from '../state/store';
 import { gameStream, intIn } from '../state/rng';
 import type { Difficulty, GameState } from '../state/types';
@@ -27,6 +27,9 @@ import {
   bedsFree, isAway, nextBedWeek, occupied, overallRefusal, sendRefusal, stayCount, stayWeeks, backWeekIf, type RehabRules, type SendRefusal,
 } from '../sim/rehab';
 import { venueById } from '../sim/gigs';
+import {
+  closeGap, lessonOf, lessonRefusal, lessonsThisWeek, memberLessonRefusal, teacherById, type LessonRules,
+} from '../sim/lessons';
 import { startCatalogue } from '../sim/catalogue';
 import { dateForWeek, formatDate } from '../sim/calendar';
 import './band.css';
@@ -93,7 +96,8 @@ type SheetState =
   | { kind: 'gift'; id: string }
   | { kind: 'fire'; id: string }
   | { kind: 'busy'; id: string }
-  | { kind: 'rehab'; id: string };
+  | { kind: 'rehab'; id: string }
+  | { kind: 'lesson'; id: string };
 
 /** A button that is switched off when the action wouldn't work, and says why. */
 function ActionButton(props: { label: string; hint?: string; error: Refusal | null; onClick: () => void; danger?: boolean }) {
@@ -513,6 +517,92 @@ function RehabSheet({ state, store, rules, trouble, start, onClose }: {
   );
 }
 
+// ---- g59: lessons (design/g57 screens 03 to 05) ----
+
+const lt = en.lessons;
+interface LessonText {
+  teachers?: Record<string, { name: string; with: string; catch: string }>;
+  members?: Record<string, { short: string; subject: string; object: string; possessive: string }>;
+}
+const lessonText = (s: GameState): LessonText => (scenarioTextById(s.scenarioId)?.lessons as LessonText | undefined) ?? {};
+const teacherWords = (s: GameState, id: string): { name: string; with: string; catch: string } =>
+  lessonText(s).teachers?.[id] ?? { name: id, with: id, catch: '' };
+const memberWords = (s: GameState, m: BandMember) =>
+  lessonText(s).members?.[m.id] ?? { short: m.name, subject: 'they', object: 'them', possessive: 'their' };
+
+/** Why the Lesson button is off, as the bold lead and the rest of the line. */
+function lessonWhy(s: GameState, m: BandMember, rules: LessonRules): { lead: string; text: string } | null {
+  const e = memberLessonRefusal(s, m.id, rules);
+  if (e !== 'atBest' && e !== 'booked' && e !== 'resting' && e !== 'noActions') return null;
+  const w = memberWords(s, m);
+  const booked = lessonOf(s, m.id);
+  const line = lt.why[e];
+  return {
+    lead: line.lead,
+    text: fmt(line.text, { ...w, teacher: booked ? teacherWords(s, booked.teacherId).with : '' }),
+  };
+}
+
+/** "Book a lesson": who, how rusty, the three teachers as radio rows, and Book it in a footer that stays put. */
+function LessonSheet({ state, store, m, rules, halfwayFrom, onClose }: {
+  state: GameState; store: Store; m: BandMember; rules: LessonRules; halfwayFrom: number; onClose: () => void;
+}) {
+  const refusal = (teacherId: string) => lessonRefusal(state, { memberId: m.id, teacherId }, rules);
+  const [pick, setPick] = useState<string | null>(rules.teachers.find((t) => refusal(t.id) === null)?.id ?? null);
+  const chosen = pick !== null && refusal(pick) === null ? teacherById(rules, pick) : undefined;
+  const w = memberWords(state, m);
+  const after = (share: number): number => Math.round(closeGap(m, share, rules.snapWithin));
+  const dear = rules.teachers.filter((t) => refusal(t.id) === 'noCash');
+  const cost = chosen?.price ?? Math.min(...rules.teachers.map((t) => t.price));
+
+  function book() {
+    if (!chosen) return;
+    const before = store.get();
+    if (store.dispatch({ type: 'bookLesson', args: { memberId: m.id, teacherId: chosen.id } }) === before) return;
+    onClose();
+    toast(store, lt.slipVerb, fmt(lt.slipDetail, { name: w.short, teacher: teacherWords(state, chosen.id).with }));
+  }
+
+  return (
+    <Sheet title={lt.title} onClose={onClose}>
+      <div class="lesson-who">
+        <span class="role-stamp">{roleName(m.role)}</span>
+        <h3 class="member-name">{m.name}</h3>
+      </div>
+      <RustBar member={m} rust={{ halfwayFrom }} />
+      <p class="lesson-intro">{lt.intro}</p>
+      <div class="lesson-choices" role="radiogroup" aria-label={lt.teacherLabel}>
+        {rules.teachers.map((t) => {
+          const words = teacherWords(state, t.id);
+          const off = refusal(t.id) !== null;
+          const short = t.price - state.cash;
+          return (
+            <button type="button" key={t.id} class="choice-row rm-choice--cost" role="radio" aria-checked={chosen?.id === t.id} aria-disabled={off}
+              onClick={() => { if (!off) setPick(t.id); }}>
+              <span class="lesson-radio" aria-hidden="true" />
+              <span class="choice-title">{words.name}</span>
+              <span class="rm-choice__cost">{short > 0 ? <span class="lesson-short">{fmt(lt.short, { amount: money(short) })}</span> : money(t.price)}</span>
+              <span class="choice-hint">{fmt(lt.gives, { n: after(t.share) - Math.round(m.skill), pct: Math.round(t.share * 100), catch: words.catch })}</span>
+            </button>
+          );
+        })}
+      </div>
+      {dear.length > 0
+        ? dear.map((t) => (
+          <p class="lesson-note" key={t.id}><b>{teacherWords(state, t.id).name}:</b> {fmt(lt.cantAfford, { cash: money(state.cash), price: money(t.price) })}</p>
+        ))
+        : chosen && <p class="lesson-note">{fmt(lt.forecast, { from: Math.round(m.skill), to: after(chosen.share) })}</p>}
+      <div class="rm-sheet__foot lesson-foot">
+        <span class="lesson-sum">
+          <span class="rm-label">{fmt(rules.actions === 1 ? lt.foot : lt.footMany, { cost: money(cost), n: rules.actions })}</span>
+          <b>{w.short}</b>
+        </span>
+        <button type="button" class="btn primary rm-sheet__main" disabled={!chosen} onClick={book}>{lt.book}</button>
+      </div>
+    </Sheet>
+  );
+}
+
 /** g58: the Lineup's summary on a level with rust: how many still aren't at their best. */
 export function rustSummary(members: readonly BandMember[], halfwayFrom: number): string {
   const n = members.filter((m) => { const stage = rustStage(m, { halfwayFrom }); return stage !== null && stage !== 'best'; }).length;
@@ -530,6 +620,8 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
   const trouble = levelRules.trouble;   // g53: scandal risk and tasks, on levels with trouble
   const rehab = levelRules.rehab;   // g54: the clinic, on levels with rehab
   const rust = rules.band.rust;   // g58: rust bars, on a level about getting back to their best
+  const lessons = levelRules.lessons;   // g59: lessons take the place of training
+  const booked = lessons ? lessonsThisWeek(state).length : 0;
   const canHire = (scenarioById(state.scenarioId) ?? FIRST_SCENARIO).unlockedSystems.includes('hiring');
   const [sheet, setSheet] = useState<SheetState | null>(null);
   const [note, setNote] = useState('');
@@ -577,6 +669,20 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
       </>
     );
   };
+  /** g59: Lesson (wide) and Manage, with the reason underneath when it's off. */
+  const lessonActions = (m: BandMember, r: LessonRules) => {
+    const why = lessonWhy(state, m, r);
+    return (
+      <>
+        <button type="button" class="btn" disabled={why !== null} aria-label={fmt(lt.buttonLabel, { name: m.name })}
+          onClick={() => { setNote(''); setSheet({ kind: 'lesson', id: m.id }); }}>
+          {lt.button}
+        </button>
+        {manage(m)}
+        {why && <p class="why"><b>{why.lead}</b> {why.text}</p>}
+      </>
+    );
+  };
   const card = (m: BandMember, sibling: boolean) => rehab && isAway(state, m.id) ? (
     <RehabAwayCard key={m.id} state={state} m={m} untilWeek={state.rehab!.stays.find((x) => x.memberId === m.id)!.untilWeek} />
   ) : (
@@ -587,8 +693,9 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
       footer={<>{money(m.weeklyWage)}{en.band.perWeek}</>}
       rust={rust}
       risk={trouble && views ? <RiskBox m={m} v={views.get(m.id)!} rules={trouble} /> : undefined}
-      wideActions={!!trouble}
-      actions={trouble ? busyActions(m, trouble) : (
+      tape={lessons && lessonOf(state, m.id) ? lt.tape : undefined}
+      wideActions={!!trouble || !!lessons}
+      actions={trouble ? busyActions(m, trouble) : lessons ? lessonActions(m, lessons) : (
         <>
           {sibling && <span class="feud-tape">{ft.sibling}</span>}
           {manage(m)}
@@ -644,7 +751,11 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
             <h2 class="section">{en.band.lineupHeading}</h2>
             {views
               ? <span class="lineup-aside">{lineupSummary([...views.values()])}</span>
-              : rust && members.length > 0 ? <span class="lineup-aside">{rustSummary(members, rust.halfwayFrom)}</span>
+              : rust && members.length > 0 ? (
+                <span class="lineup-aside">
+                  {booked > 0 ? fmt(booked === 1 ? lt.summaryOne : lt.summaryMany, { n: booked }) : rustSummary(members, rust.halfwayFrom)}
+                </span>
+              )
               : canHire && (
                 <button type="button" class="btn primary" onClick={() => { setNote(''); setSheet({ kind: 'market' }); }}>
                   {en.band.openMarket}
@@ -698,16 +809,25 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
               {quirkText(open) && <p><strong>{en.members.quirkLabel}</strong> {quirkText(open)}</p>}
             </div>
           )}
-          <ActionButton
-            label={en.band.rest} hint={en.band.restBlurb}
-            error={restMember(state, { memberId: open.id }, rules).error}
-            onClick={() => run(restMember(state, { memberId: open.id }, rules), () => fmt(en.band.done.resting, { name: open.name }), undefined, en.slip.verbs.resting)}
-          />
-          <ActionButton
-            label={`${en.band.train} (${money(rules.band.training.cost)})`} hint={en.band.trainBlurb}
-            error={trainMember(state, { memberId: open.id }, rules).error}
-            onClick={() => run(trainMember(state, { memberId: open.id }, rules), (r) => fmt(en.band.done.trained, { name: open.name, gain: r.gain ?? 0 }), undefined, en.slip.verbs.trained)}
-          />
+          {lessons && lessonOf(state, open.id) ? (
+            <div class="action-row">
+              <button type="button" class="btn big" disabled>{en.band.rest}</button>
+              <span class="why">{lt.restBooked}</span>
+            </div>
+          ) : (
+            <ActionButton
+              label={en.band.rest} hint={en.band.restBlurb}
+              error={restMember(state, { memberId: open.id }, rules).error}
+              onClick={() => run(restMember(state, { memberId: open.id }, rules), () => fmt(en.band.done.resting, { name: open.name }), undefined, en.slip.verbs.resting)}
+            />
+          )}
+          {!lessons && (
+            <ActionButton
+              label={`${en.band.train} (${money(rules.band.training.cost)})`} hint={en.band.trainBlurb}
+              error={trainMember(state, { memberId: open.id }, rules).error}
+              onClick={() => run(trainMember(state, { memberId: open.id }, rules), (r) => fmt(en.band.done.trained, { name: open.name, gain: r.gain ?? 0 }), undefined, en.slip.verbs.trained)}
+            />
+          )}
           {rehab && (() => {
             const err = sendRefusal(state, { memberId: open.id }, rehab);
             return (
@@ -736,6 +856,10 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
 
       {sheet?.kind === 'busy' && open && trouble && (
         <BusySheet key={open.id} state={state} store={store} m={open} rules={trouble} onClose={close} />
+      )}
+
+      {sheet?.kind === 'lesson' && open && lessons && (
+        <LessonSheet key={open.id} state={state} store={store} m={open} rules={lessons} halfwayFrom={rust?.halfwayFrom ?? 0} onClose={close} />
       )}
 
       {sheet?.kind === 'rehab' && rehab && (

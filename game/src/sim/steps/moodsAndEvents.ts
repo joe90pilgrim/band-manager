@@ -16,6 +16,7 @@ import { intIn, streamFor } from '../../state/rng';
 import { deckFor, drawEvent } from '../eventsDeck';
 import { feudWeek } from '../feud';
 import { comingBack, isAway, rehabWeek } from '../rehab';
+import { finishLessons, lessonMood, lessonsThisWeek } from '../lessons';
 import { bluesFor, signedTier } from '../labels';
 import { BAND_RULES, chemistryOf, clashPairs, generateHirePool, type BandRules, type GossipTuning } from '../band';
 
@@ -79,6 +80,8 @@ export function makeMoodsAndEvents(rules: BandRules): WeekStep {
       const inRehab = isAway(state, m.id);   // g54: in a bed this week
       if (resting && state.feud?.away?.memberId !== m.id && !inRehab) parts.push({ key: 'rest', delta: mt.restWeekGain });
       if (inRehab && comingBack(state, m.id) && ctx.rules?.rehab) parts.push({ key: 'rehabBack', delta: ctx.rules.rehab.returnMood });
+      const taught = ctx.rules?.lessons ? lessonMood(state, m.id, ctx.rules.lessons) : 0;   // g59: some teachers sting
+      if (taught !== 0) parts.push({ key: 'lesson', delta: taught });
       parts.push(unpaid ? { key: 'wagesMissed', delta: -mt.unpaidWagePenalty } : { key: 'wagesPaid', delta: w.wagesPaidBonus });
       if (!resting && goodReviews > 0) parts.push({ key: 'goodReview', delta: goodReviews * mt.goodReviewBonus });
       if (!resting && badReviews > 0) {
@@ -125,6 +128,14 @@ export function makeMoodsAndEvents(rules: BandRules): WeekStep {
         nextGigBoost: buzzing ? bt.partyAnimal.gigBoost : undefined,      // a buzz lasts one week only
       });
     });
+
+    // 1b. g59: this week's lessons finish, on levels with lessons
+    const lessonRules = ctx.rules?.lessons;
+    if (lessonRules && lessonsThisWeek(state).length > 0) {
+      const taught = finishLessons(state, members, lessonRules, { halfwayFrom: rules.band.rust?.halfwayFrom ?? 0 });
+      members = taught.members;
+      events.push(...taught.events);
+    }
 
     for (const id of bluesUnhappy) events.push({ type: 'gossip', textKey: 'band.event.labelBluesUnhappy', memberId: id });
 

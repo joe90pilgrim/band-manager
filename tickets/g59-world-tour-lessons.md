@@ -1,7 +1,7 @@
 # Ticket: Final World Tour: lessons
 
 ## Summary
-- **Status:** Ready once g58 is done (g57 approved by Joe on 22 Dec 2026)
+- **Status:** Done, 22 Dec 2026. Waiting on Joe's edit pass on the teachers and lines (`lessons` in `game/src/content/scenarios/world-tour.en.json`, and `lessons` in `game/src/content/en.json`). For g62: the bots now start level 5 with its real four and book lessons, but still without the old hits.
 - **Ceiling:** Sonnet · High
 - **Worker:** Claude Code (Claude drafts the writing, Joe edits)
 - **Depends on:** g57 (approved), g58

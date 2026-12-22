@@ -530,6 +530,14 @@ export interface RivalState {
 }
 
 /**
+ * g59: lessons booked, on levels that switch them on. Only this week's bookings count; older ones are dropped at the
+ * next booking. Only written once a lesson has been booked.
+ */
+export interface LessonsState {
+  booked: { memberId: string; teacherId: string; week: number }[];
+}
+
+/**
  * g58: the old hits' lift, on levels with a back catalogue: every old hit pays its royalty times `lift`. The songs and
  * their royalties stay in the level's own file.
  */
@@ -611,4 +619,6 @@ export interface GameState {
   rehab?: RehabState;
   // Added by g58, optional for the same reason: how the old hits are doing, on levels with a back catalogue.
   catalogue?: CatalogueState;
+  // Added by g59, optional for the same reason: lessons booked, on levels with lessons.
+  lessons?: LessonsState;
 }

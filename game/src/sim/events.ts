@@ -262,11 +262,32 @@ export interface ObjectiveEvent {
   done: boolean;
 }
 
+/** g59: a lesson that finished this week. `stage` is how rusty they are afterwards. */
+export interface LessonEvent {
+  type: 'lesson';
+  memberId: string;
+  teacherId: string;
+  from: number;
+  to: number;
+  stage: 'veryRusty' | 'halfway' | 'best';
+  moodDrop: boolean;
+}
+
+/** g59: what a show brought back for the people on stage (levels with lessons). */
+export interface ShowPracticeEvent {
+  type: 'showPractice';
+  bookingId: string;
+  venueId: string;
+  gains: { memberId: string; from: number; to: number }[];
+}
+
 export type WeekEvent =
   | WageEvent
   | SongWrittenEvent
   | RecordingMadeEvent
   | GigReviewEvent
+  | LessonEvent
+  | ShowPracticeEvent
   | LabelOfferEvent
   | LabelRejectEvent
   | ReleaseLiveEvent

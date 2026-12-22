@@ -55,7 +55,38 @@ g31–g37 are done. Sibling Squabbles playtested 20 Dec 2026.
 | g49 | [Screen fit on real phones](g49-screen-fit-on-real-phones.md) | Sonnet · High | g47, g48 | From Joe's phone test, 21 Dec 2026. Joe checks on his phone |
 | g50 | [Show me fix and the slant rule](g50-show-me-fix-and-the-slant-rule.md) | Sonnet · Medium | g49 | From Joe's phone test, 21 Dec 2026 |
 
-Levels 4 (Christmas Number 1) and 5 (Final World Tour) get their tickets after this set. See `SPEC-gameplay.md` §2.2.
+### Level 4: Christmas Number One
+
+| # | Ticket | Model | Depends on | Notes |
+|---|---|---|---|---|
+| g51 | [**Claude Design:** Christmas Number One screens](g51-claude-design-christmas-screens.md) | Claude Design | – | Done. Approved by Joe 22 Dec 2026; see `design/g51-notes.md` |
+| g52 | [Christmas Number One: the level, its words and the calendar](g52-christmas-scenario-words-and-calendar.md) | Sonnet · High | g50 | Level 4 starts |
+| g53 | [Christmas Number One: scandals that hurt, and keeping egos busy](g53-christmas-scandals-and-keeping-egos-busy.md) | Opus · High | g51 approved, g52 | Also the festive win screen |
+| g54 | [Christmas Number One: rehab](g54-christmas-rehab.md) | Sonnet · High | g51 approved, g53 | |
+| g55 | [Christmas Number One: balance and playtest](g55-christmas-balance-and-playtest.md) | Opus · High | g52–g54 | Joe playtests |
+
+### Level 5: Final World Tour (agreed 22 Dec 2026, tickets not written yet)
+
+Win by finishing the tour in profit with every original member still in the band. The old hits pay a small weekly royalty that grows as the tour goes well. No albums.
+
+- g56 Claude Design: Final World Tour screens
+- g57 Final World Tour: the level, its words and the back catalogue
+- g58 Final World Tour: lessons (week-long, and they bring old skill back quickly)
+- g59 Final World Tour: multi-week tours
+- g60 Final World Tour: hiring the crew (tour manager, sound engineer, roadie; at least one is needed to set off, because the band is ancient)
+- g61 Final World Tour: balance and playtest
+
+### Level 6: Rags to Riches (agreed 22 Dec 2026, tickets not written yet)
+
+Win with a number one single and a video at the top of HmmTv's chart. Starts with no band and next to no money.
+
+- g62 Claude Design: Rags to Riches screens
+- g63 Rags to Riches: the level, its words and starting with no band
+- g64 Rags to Riches: adverts and applicants (replies come to the inbox; turn them down and hope for better next week)
+- g65 Rags to Riches: the 2D figure and wardrobe from Hue-drobe
+- g66 Rags to Riches: outfits, the stylist and Image
+- g67 Rags to Riches: music videos and HmmTv (these replace the YouTube promo on this level)
+- g68 Rags to Riches: balance and playtest
 
 Screen work follows `design/` (see CLAUDE.md, hard rule 10).
 
@@ -127,10 +158,11 @@ Order: g13, then g13a; g14 and g16 in any order, then g15, then g18. g17 can run
 - Edit the Talent Show writing (g26–g29) and playtest it (g30).
 
 ## Later (not ticketed yet)
-Levels 4 and 5 and their systems (licensing to TV and adverts, calendar, tours, crew, albums), one level at a time. The Fixer and cover designer come in where a level needs them.
+Levels 5 and 6 (g56 to g68 above), one level at a time. The Fixer and cover designer come in where a level needs them. Licensing songs to TV and adverts, and albums, are dropped.
 
 **At the very end (not level dependent):**
 - Shared balance fix: the Pro studio's producer bonus plus the major label make the Reckless route far too strong (about 97% wins on Talent Show, Normal). Fix it in the shared numbers, then re-run every level's balance report and replay First Steps.
+- Chemistry choices do nothing: a decision's `chemistry` effect is applied in step 4, then step 6 works chemistry out again from scratch and overwrites it (checked 22 Dec 2026). The amounts are also in whole points (−8 to +8) while chemistry runs from 0 to 1. Fixing it will move Siblings' balance, so re-run its report.
 - Joe's polish list from the playtests (Joe is keeping track).
 - Balance for human players: Joe won First Steps in week 5 of 24 and Sibling Squabbles in week 11 of 20. Earlier levels being easier is fine (players progress through the game); check the later ones aren't too.
 - Wider playtest with friends and family, since Joe is now too practised to judge difficulty.

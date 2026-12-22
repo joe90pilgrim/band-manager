@@ -1,7 +1,7 @@
 # Ticket: Final World Tour: balance and playtest
 
 ## Summary
-- **Status:** Ready once g58 to g61 are done
+- **Status:** Done, 22 Dec 2026, apart from Joe's playtest. Every target is met on two sets of 300 seeds; see `game/reports/balance-world-tour.md` for the results, the number changes and the rule problems. Joe to decide: small rooms twice a week win 97% of the time on Normal (no set bot plays that way), and it needs a rule change to fix; and whether refunds under 7.5 out of 10 (it was 5) feel fair.
 - **Ceiling:** Opus · High
 - **Worker:** Claude Code
 - **Depends on:** g58, g59, g60, g61

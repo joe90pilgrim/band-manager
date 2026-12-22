@@ -11,8 +11,8 @@
     "founderLeft": "scenarios.worldTour.loseFounderLeft",
     "tourLoss": "scenarios.worldTour.loseTourLoss"
   },
-  "startingCash": 15000,
-  "turnLimitWeeks": 26,
+  "startingCash": 22000,
+  "turnLimitWeeks": 23,
   "startingRoster": {
     "size": 4,
     "roles": ["vocals", "guitar", "bass", "drums"],
@@ -36,10 +36,10 @@
   "winMoment": "farewell",
   "tour": {
     "legs": [
-      { "id": "britain", "weeks": 2, "travel": "low", "cost": 1800, "tired": 4, "days": [1, 5, 2, 5], "openness": 0.8, "crowdStyleWeights": { "rock": 0.6, "pop": 0.25, "metal": 0.05, "indie": 0.05, "punk": 0.05 } },
-      { "id": "europe", "weeks": 2, "travel": "medium", "cost": 4800, "tired": 8, "days": [1, 5, 2, 5], "openness": 0.75, "crowdStyleWeights": { "rock": 0.6, "pop": 0.2, "metal": 0.15, "indie": 0.05 } },
-      { "id": "north-america", "weeks": 3, "travel": "high", "cost": 9500, "tired": 10, "days": [1, 5, 2, 5, 3, 6], "openness": 0.75, "crowdStyleWeights": { "rock": 0.65, "pop": 0.2, "metal": 0.1, "punk": 0.05 } },
-      { "id": "japan-australia", "weeks": 2, "travel": "highest", "cost": 12000, "tired": 13, "days": [2, 5, 3, 6], "openness": 0.85, "crowdStyleWeights": { "rock": 0.6, "pop": 0.2, "metal": 0.15, "punk": 0.05 } }
+      { "id": "britain", "weeks": 2, "travel": "low", "cost": 2000, "tired": 2, "days": [1, 5, 2, 5], "openness": 0.8, "crowdStyleWeights": { "rock": 0.6, "pop": 0.25, "metal": 0.05, "indie": 0.05, "punk": 0.05 } },
+      { "id": "europe", "weeks": 2, "travel": "medium", "cost": 4000, "tired": 3, "days": [1, 5, 2, 5], "openness": 0.75, "crowdStyleWeights": { "rock": 0.6, "pop": 0.2, "metal": 0.15, "indie": 0.05 } },
+      { "id": "north-america", "weeks": 3, "travel": "high", "cost": 7000, "tired": 5, "days": [1, 5, 2, 5, 3, 6], "openness": 0.75, "crowdStyleWeights": { "rock": 0.65, "pop": 0.2, "metal": 0.1, "punk": 0.05 } },
+      { "id": "japan-australia", "weeks": 2, "travel": "highest", "cost": 8000, "tired": 6, "days": [2, 5, 3, 6], "openness": 0.85, "crowdStyleWeights": { "rock": 0.6, "pop": 0.2, "metal": 0.15, "punk": 0.05 } }
     ]
   },
   "rival": { "actId": "rival-21", "nameKey": "scenarios.worldTour.rivalName", "blurbKey": "scenarios.worldTour.rivalBlurb", "singerKey": "scenarios.worldTour.rivalSinger", "singleKey": "scenarios.worldTour.rivalSingle" },
@@ -52,13 +52,36 @@
     { "id": "tour-assembly-rooms", "tier": "club", "capacity": 450, "demand": 0.5, "baseFee": 320, "ticketSplit": 0.55, "openness": 0.6, "crowdStyleWeights": { "rock": 0.55, "pop": 0.2, "metal": 0.15, "indie": 0.05, "punk": 0.05 } }
   ],
   "tuningOverrides": {
-    "gigRules": { "merch": { "stock": true }, "tiers": { "theatre": { "costs": 1200 }, "arena": { "costs": 6000 } } },
-    "lessons": { "on": true },
-    "tour": { "on": true },
-    "crew": { "on": true },
+    "week": { "hypeDecayPerWeek": 2 },
+    "difficulty": { "easy": { "wages": 1 }, "hard": { "wages": 1.1 } },
+    "gigRules": {
+      "merch": { "stock": true },
+      "tiers": { "theatre": { "costs": 9650 }, "arena": { "costs": 20000 } },
+      "attendance": { "minFill": 0.4, "fillPerRatio": 0.2 },
+      "hype": { "max": 3 }
+    },
+    "lessons": {
+      "on": true,
+      "showShare": 0.01,
+      "teachers": [
+        { "id": "local", "price": 150, "share": 0.09, "mood": 0 },
+        { "id": "session", "price": 600, "share": 0.16, "mood": 0 },
+        { "id": "kid", "price": 50, "share": 0.16, "mood": -8 }
+      ]
+    },
+    "tour": {
+      "on": true,
+      "rooms": [
+        { "id": "club", "capacity": 400, "demand": 0.3, "fee": 2200, "split": 0.8, "needs": 36 },
+        { "id": "theatre", "capacity": 2000, "demand": 0.5, "fee": 100, "split": 0.5, "needs": 47 },
+        { "id": "arena", "capacity": 12000, "demand": 0.85, "fee": 2000, "split": 0.12, "needs": 72 }
+      ],
+      "refund": { "from": 7.5, "all": 2 }
+    },
+    "crew": { "on": true, "manager": { "wage": 200, "lessTired": 0.2 }, "sound": { "wage": 300, "skill": 6 }, "roadie": { "wage": 300, "travelOff": 0.35 } },
     "band": { "maxMembers": 4, "rust": { "halfwayFrom": 0.5 } },
     "wages": { "bySkill": [ { "upToSkill": 100, "weekly": 340 } ], "egoSurchargePerPoint": 0.7 },
-    "mood": { "egoClashMoodPenalty": 4 },
+    "mood": { "egoClashMoodPenalty": 7, "walkoutChanceBelowLow": 0.4 },
     "eventsDeck": {
       "extra": [
         {

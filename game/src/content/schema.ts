@@ -47,6 +47,8 @@ export interface ScenarioDefinition {
     christmasSingle?: { week: number; popularity: number; quality: number } };
   /** g52: a level on a real calendar: week 1 starts on this day (a Monday). Dates are plain arithmetic; no year is ever shown. */
   calendar?: { startDay: number; startMonth: number };
+  /** g53: this level has its own win moment (the Christmas edition) instead of the shared one */
+  winMoment?: 'christmas';
   /** g36: the festivals this level lists (when, what they look for, the bar for each slot); the keys point at the level's text file */
   festivals?: FestivalDef[];
 }
@@ -194,6 +196,7 @@ export function validateScenario(x: unknown): Problems {
     });
   } else p.push('startingRoster: missing');
   strList(p, 'unlockedSystems', x.unlockedSystems);
+  if (x.winMoment !== undefined && x.winMoment !== 'christmas') p.push(`winMoment: unknown moment ${String(x.winMoment)}`);
   num(p, 'startingHype', x.startingHype, 0, 100);
   if (!isObj(x.tuningOverrides)) p.push('tuningOverrides: expected an object');
   if (arr(p, 'venues', x.venues, 1)) x.venues.forEach((v, i) => {
@@ -475,6 +478,36 @@ export function validateTuning(x: unknown): Problems {
   p.push(...validateFeud((x as Record<string, unknown>).feud));
   p.push(...validateRival((x as Record<string, unknown>).rival));
   p.push(...validateFestivals((x as Record<string, unknown>).festivals));
+  p.push(...validateTrouble((x as Record<string, unknown>).trouble));
+  return p;
+}
+
+/** tuning.json "trouble" (g53): each member's scandal chance, the marker's lines, the tasks and the three answers. */
+export function validateTrouble(x: unknown): Problems {
+  const p: Problems = [];
+  if (!isObj(x)) return ['trouble: missing'];
+  if (typeof x.on !== 'boolean') p.push('trouble.on: expected true or false');
+  num(p, 'trouble.fromWeek', x.fromWeek, 1, 104);
+  for (const k of ['baseChance', 'perEgoPoint', 'maxChance', 'halfFactor', 'restlessFrom', 'troubleFrom']) num(p, `trouble.${k}`, x[k], 0, 1);
+  num(p, 'trouble.egoFrom', x.egoFrom, 0, 100);
+  num(p, 'trouble.maxPerWeek', x.maxPerWeek, 1, 5); num(p, 'trouble.taskActions', x.taskActions, 0, 5);
+  num(p, 'trouble.cleanWeekPoints', x.cleanWeekPoints, 0, 1000);
+  if (isObj(x.traits)) for (const [k, v] of Object.entries(x.traits)) num(p, `trouble.traits.${k}`, v, 0, 1);
+  else p.push('trouble.traits: missing');
+  if ((x.restlessFrom as number) > (x.troubleFrom as number)) p.push('trouble: restlessFrom is above troubleFrom');
+  if (arr(p, 'trouble.tasks', x.tasks, 1)) x.tasks.forEach((t, i) => {
+    if (!isObj(t)) return void p.push(`trouble.tasks[${i}]: not an object`);
+    str(p, `trouble.tasks[${i}].id`, t.id); num(p, `trouble.tasks[${i}].cost`, t.cost, 0);
+    num(p, `trouble.tasks[${i}].hype`, t.hype, -100, 100); num(p, `trouble.tasks[${i}].mood`, t.mood, -100, 100);
+  });
+  const c = x.choices;
+  if (!isObj(c) || !isObj(c.sayNothing) || !isObj(c.apologise) || !isObj(c.bury)) return [...p, 'trouble.choices: missing'];
+  // no answer to a scandal may raise hype
+  num(p, 'trouble.choices.sayNothing.hype', c.sayNothing.hype, -100, 0);
+  num(p, 'trouble.choices.apologise.hype', c.apologise.hype, -100, 0); num(p, 'trouble.choices.apologise.mood', c.apologise.mood, -100, 100);
+  num(p, 'trouble.choices.bury.cash', c.bury.cash, -1000000, 0); num(p, 'trouble.choices.bury.leakChance', c.bury.leakChance, 0, 1);
+  num(p, 'trouble.choices.bury.leakHype', c.bury.leakHype, -100, 0);
+  if (!Array.isArray(x.scandals)) p.push('trouble.scandals: expected a list');
   return p;
 }
 

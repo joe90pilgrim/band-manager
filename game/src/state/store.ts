@@ -15,6 +15,8 @@ import { bookInterview as bookInterviewRules } from '../sim/press';
 import { orderMerch as orderMerchRules } from '../sim/merch';
 import { peaceTalks as peaceTalksRules } from '../sim/feud';
 import { applyToFestival as applyToFestivalRules, withdrawFestival as withdrawFestivalRules } from '../sim/festivals';
+import { keepBusy as keepBusyRules } from '../sim/trouble';
+import { rulesForState } from '../sim/difficulty';
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
 
@@ -128,6 +130,12 @@ export function withdrawFestival(s: GameState, a: { festivalId: string }): GameS
   return withdrawFestivalRules(s, a);
 }
 
+/** g53: one task for one member this week, on a level with trouble: a Band action and the task's price. Unchanged if it can't be booked. */
+export function keepBusy(s: GameState, a: { memberId: string; taskId: string }): GameState {
+  const rules = rulesForState(s);
+  return keepBusyRules(s, a, rules.trouble, rules.band.mood).state;
+}
+
 /** g45: true when the level ended in a win or by running out of time. Going bust or the band splitting leaves nothing to play with. */
 export const canKeepPlaying = (s: GameState): boolean =>
   !s.freePlay && !!s.outcome && (s.outcome.result === 'won' || s.outcome.cause === 'timeout');
@@ -186,6 +194,7 @@ export const ACTIONS = {
   peaceTalks,
   applyToFestival,
   withdrawFestival,
+  keepBusy,
   keepPlaying,
   advanceWeek,
 } as const;

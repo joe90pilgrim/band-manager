@@ -16,6 +16,7 @@ import { addDecision, resolveDecisions } from '../decisions';
 import { releaseEvents } from '../release';
 import { resolveInterviews, rollScandal } from '../press';
 import { rollRivalStunt } from '../rival';
+import { rollTrouble } from '../trouble';
 import { acceptFillIns, answerFestivals, rollFillIn } from '../festivals';
 
 export const mediaAndHype: WeekStep = (start, ctx) => {
@@ -69,8 +70,13 @@ export const mediaAndHype: WeekStep = (start, ctx) => {
   if (next) state = addDecision(state, promoDecision(next, state.week + 1));
 
   // g28: in a level with scandals, one may break now and then; it arrives in the inbox for next week.
-  const scandal = rollScandal(state, ctx.tuning.scandalsFromWeek);
-  if (scandal) state = addDecision(state, scandal);
+  // g53: a level with trouble uses its own roll instead: every member's own chance, up to two a week, answered next week.
+  const trouble = ctx.rules?.trouble;
+  if (trouble) state = rollTrouble(state, trouble).state;
+  else {
+    const scandal = rollScandal(state, ctx.tuning.scandalsFromWeek);
+    if (scandal) state = addDecision(state, scandal);
+  }
 
   // g35: in a level with a rival band, it may pull a stunt now and then; it arrives in the inbox for next week.
   const stunt = rollRivalStunt(state);

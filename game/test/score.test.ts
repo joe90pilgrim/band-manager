@@ -100,3 +100,25 @@ describe('locked when the level ends', () => {
     expect(later.score).toEqual(won.score);
   });
 });
+
+describe('clean weeks (g53)', () => {
+  const xmas = (over: Partial<GameState> = {}): GameState =>
+    ({ ...newGame({ seed: 1, scenarioId: 'level-4', bandName: 'X', style: 'pop', cash: 0, actionsPerHub: 0 }), ...over });
+  const points = (tuning as unknown as { trouble: { cleanWeekPoints: number } }).trouble.cleanWeekPoints;
+  const xscore = (s: GameState, result: 'won' | 'lost') => computeScore(s, result, 20, 20, [], T);
+
+  it('on a level with trouble, the weeks part counts clean weeks, win or lose', () => {
+    const s = xmas({ trouble: { cleanWeeks: 7 }, releases: [rel('a', 1)] });
+    expect(xscore(s, 'won').breakdown).toMatchObject({ weeks: 7 * points, cleanWeeks: 7 });
+    expect(xscore(s, 'lost').breakdown).toMatchObject({ weeks: 7 * points, cleanWeeks: 7 });
+    expect(xscore(s, 'won').total).toBe(7 * points + 400);
+  });
+  it('no clean weeks yet (an old save) counts as none', () => {
+    expect(xscore(xmas(), 'won').breakdown).toMatchObject({ weeks: 0, cleanWeeks: 0 });
+  });
+  it('every other level scores exactly as before', () => {
+    const b = score(game({ trouble: { cleanWeeks: 9 } }), 'won', 20).breakdown;
+    expect(b.weeks).toBe(400);
+    expect(b.cleanWeeks).toBeUndefined();
+  });
+});

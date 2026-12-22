@@ -13,6 +13,7 @@ import { gameStream, intIn, streamFor, type Rng } from '../state/rng';
 import { STYLES } from '../content/schema';
 import tuningJson from '../content/tuning.json';
 import enJson from '../content/en.json';
+import { markBusy } from './trouble';
 
 // ---- The numbers ----
 
@@ -408,7 +409,7 @@ export function restMember(s: GameState, a: { memberId: string }, rules: BandRul
   return { state: replaceMember(paid, { ...m, resting: true }, rules), error: null, member: m };
 }
 
-/** Training: skill goes up by a seeded 1-3, mood and stamina go down, and it costs cash. */
+/** Training: skill goes up by a seeded 1-3, mood and stamina go down, and it costs cash. g53: on a level with trouble it keeps them busy this week. */
 export function trainMember(s: GameState, a: { memberId: string }, rules: BandRules): ActionResult {
   const m = s.band.members.find((x) => x.id === a.memberId);
   if (!m) return refuse(s, 'noSuchMember');
@@ -424,7 +425,7 @@ export function trainMember(s: GameState, a: { memberId: string }, rules: BandRu
     mood: clamp(m.mood - t.moodDrop, rules.mood.min, rules.mood.max),
     stamina: clamp(m.stamina - t.staminaDrop, 0, 100),
   };
-  return { state: replaceMember(paid, trained, rules), error: null, member: trained, gain };
+  return { state: markBusy(replaceMember(paid, trained, rules), m.id, 'train'), error: null, member: trained, gain };
 }
 
 /**

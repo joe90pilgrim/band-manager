@@ -2,6 +2,9 @@
 //
 //   weeks to spare (wins only) + best chart place + cash at the end (capped) + objectives beaten by a margin
 //
+// g53: on a level with trouble (which can only be won in its last week) the first part counts clean weeks instead,
+// win or lose: weeks with nobody in the paper, at trouble.cleanWeekPoints each.
+//
 // A loss still scores: no weeks to spare, and the rest is cut by tuning.score.lossFactor.
 // The numbers all live in tuning.json (score). Pure: no clock, no randomness. checkObjectives calls this once,
 // when the level ends, and stores the result on the outcome, so nothing later can change it.
@@ -9,6 +12,7 @@
 import tuningJson from '../content/tuning.json';
 import type { Difficulty, GameScore, GameState } from '../state/types';
 import type { ObjectiveDef } from './advanceWeek';
+import { rulesForState } from './difficulty';
 
 export interface ScoreTuning {
   /** points for each week left when the level was won */
@@ -75,7 +79,9 @@ export function computeScore(
   t: ScoreTuning = scoreTuning(),
 ): GameScore {
   const won = result === 'won';
-  const weeks = won ? Math.max(0, turnLimitWeeks - week) * t.weeksSpare : 0;
+  const trouble = rulesForState(state).trouble;
+  const clean = trouble ? state.trouble?.cleanWeeks ?? 0 : null;
+  const weeks = clean !== null ? clean * trouble!.cleanWeekPoints : won ? Math.max(0, turnLimitWeeks - week) * t.weeksSpare : 0;
   const place = bestPlace(state);
   const chart = place === null ? 0 : Math.max(0, t.chartPlaces + 1 - place) * t.perChartPlace;
   const cash = Math.min(t.cashCap, Math.max(0, Math.floor(state.cash / t.cashPerPoint)));
@@ -83,5 +89,7 @@ export function computeScore(
   const kept = won ? 1 : t.lossFactor;
   const multiplier = t.difficulty[state.difficulty ?? 'normal'];
   const score = Math.round((weeks + (chart + cash + margin) * kept) * multiplier);
-  return { total: score, breakdown: { weeks, chart: Math.round(chart * kept), cash: Math.round(cash * kept), margin: Math.round(margin * kept), multiplier } };
+  const breakdown: GameScore['breakdown'] = { weeks, chart: Math.round(chart * kept), cash: Math.round(cash * kept), margin: Math.round(margin * kept), multiplier };
+  if (clean !== null) breakdown.cleanWeeks = clean;
+  return { total: score, breakdown };
 }

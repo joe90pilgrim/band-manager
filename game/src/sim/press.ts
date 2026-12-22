@@ -19,6 +19,7 @@ import { intIn, streamFor } from '../state/rng';
 import type { InterviewEvent, WeekEvent } from './events';
 import { BAND_RULES } from './band';
 import { DECISION_TEMPLATES, createDecision } from './decisions';
+import { markBusy } from './trouble';
 
 // ---- Rules (tuning.json + en.json) ----
 
@@ -123,17 +124,17 @@ export function interviewRefusal(s: GameState, a: { outletId: string; memberId: 
   return null;
 }
 
-/** Books an interview: free, and it uses one Press action. It is carried out when the week ends. */
+/** Books an interview: free, and it uses one Press action. It is carried out when the week ends. g53: on a level with trouble it keeps the member busy this week. */
 export function bookInterview(s: GameState, a: { outletId: string; memberId: string }, rules: PressRules = PRESS_RULES): InterviewResult {
   const error = interviewRefusal(s, a, rules);
   if (error) return { state: s, error };
   const booking: InterviewBooking = { id: `interview-${s.week}-${queuedInterviews(s).length + 1}`, outletId: a.outletId, memberId: a.memberId, week: s.week };
   const rest = outletById(a.outletId, rules)?.restWeeks ?? 0;
   return {
-    state: {
+    state: markBusy({
       ...s, actionsLeft: { ...s.actionsLeft, prFixer: s.actionsLeft.prFixer - 1 }, pressQueue: [...queuedInterviews(s), booking],
       ...(rest > 0 ? { pressRestUntil: { ...(s.pressRestUntil ?? {}), [a.outletId]: s.week + rest } } : {}),
-    },
+    }, a.memberId, 'interview'),
     error: null,
   };
 }

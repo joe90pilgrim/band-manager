@@ -2,6 +2,11 @@
 
 import { test, expect, type Page } from '@playwright/test';
 import { advanceWeek } from './helpers';
+import { readFileSync } from 'node:fs';
+
+const readJson = (rel: string) => JSON.parse(readFileSync(new URL(rel, import.meta.url), 'utf8'));
+/** g55: the clinic's fee on this level: its own override, or the shared tuning's. */
+const REHAB_FEE: number = readJson('../../src/content/scenarios/christmas.json').tuningOverrides.rehab?.fee ?? readJson('../../src/content/tuning.json').rehab.fee;
 
 async function startChristmas(page: Page) {
   await page.goto('/?seed=2001&debug=1');
@@ -85,7 +90,7 @@ for (const width of [375, 430]) {
     const clinic = page.getByRole('article', { name: 'Serenity Paddock' });
     await expect(clinic).toBeVisible();
     await expect(clinic).toContainText('Twelve acres, two beds and a very large gift shop.');
-    await expect(clinic).toContainText('£1,500');
+    await expect(clinic).toContainText(`£${REHAB_FEE.toLocaleString('en-GB')}`);   // g55: the level's own fee
     await expect(page.locator('#section-rehab')).toContainText('2 beds free');
     await noSideways();
 

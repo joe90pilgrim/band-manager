@@ -448,7 +448,7 @@ describe('scenario 4: Christmas Number One (g52)', () => {
     expect(scenarioById('level-4')).toBe(SCENARIOS[3]);
     expect(christmas.turnLimitWeeks).toBe(20);
     expect(christmas.calendar).toEqual({ startDay: 10, startMonth: 8 });
-    expect(christmas.startingCash).toBe(40000);
+    expect(christmas.startingCash).toBeGreaterThan(0);   // g55: the amount itself is tuning
     expect(christmas.startingHype).toBe(85);
     expect(christmas.objectives).toEqual([{ id: 'christmas-number-one', kind: 'CHART_NUMBER_ONE_BY_WEEK', week: 20 }]);
     expect(christmas.unlockedSystems).toEqual([...siblings.unlockedSystems.filter((x) => x !== 'festivals'), 'rehab']);   // g54: and rehab
@@ -472,7 +472,7 @@ describe('scenario 4: Christmas Number One (g52)', () => {
       expect(f.starQuality, f.id).toBeGreaterThanOrEqual(80);
     }
     const g = startingGame(7, { levelId: 'level-4' });
-    expect(g.cash).toBe(40000);
+    expect(g.cash).toBe(christmas.startingCash);
     expect(g.band.hype).toBe(85);
     expect(g.band.members.map((m) => [m.name, m.role])).toEqual([
       ['Dane Valour', 'vocals'], ['Crispin Vole', 'guitar'], ['Big Tony Marl', 'bass'], ['Roxanne Thunder', 'drums'], ['Lady Jessamy Pike', 'keys'],
@@ -556,10 +556,16 @@ describe('scenario 4: Christmas Number One (g52)', () => {
   });
   it('can be played to a win: the band is number one in Christmas week', () => {
     // Nothing the favourite could sell beats a single that sells like this one, so only week 20's chart decides it.
+    // g55: label marketing counts for nothing on this level, so the push comes from a radio session's extra airplay:
+    // ten times the most any act on the level (the favourite's Christmas single included) could sell in a week.
+    const XR = rulesFor('level-4', 'normal').chart;
+    const fav = XR.rivalAct!.christmasSingle!;
+    const strongest = Math.max(fav.popularity * fav.quality, ...XR.rivals.map((r) => (r.basePopularity + XR.rivalAct!.popularityBonus) * XR.rivalQualityMax));
+    const boost = Math.ceil(10 * strongest * XR.rivalUnitsPerPopularity * (1 + XR.rivalWobble));
     const g = startingGame(12345, { name: 'X', levelId: 'level-4' });
     const rec = { id: 'rec-1', songId: 'song-1' };
     const info = { recordingId: 'rec-1', songId: 'song-1', bookingId: 'b1', studioTier: 'pro', week: 1, takeId: 't1', technicalScore: 10, productionScore: 10, hitPotential: 100, styleTag: 'rock', mixLevels: {} };
-    const release = { id: 'release-1', recordingIds: ['rec-1'], type: 'single', title: 'Bells on the Bypass', labelId: 'self', coverAppeal: 100, releaseWeek: 19, totalSales: 0, weeklySales: 0, peakChartPos: null, currentChartPos: null, hype: 100, royaltyRate: 1, marketingSupport: 1000, curve: 'bigLaunch' };
+    const release = { id: 'release-1', recordingIds: ['rec-1'], type: 'single', title: 'Bells on the Bypass', labelId: 'self', coverAppeal: 100, releaseWeek: 19, totalSales: 0, weeklySales: 0, peakChartPos: null, currentChartPos: null, hype: 100, royaltyRate: 1, marketingSupport: 1000, curve: 'bigLaunch', radioBoost: { units: boost, fromWeek: 19, untilWeek: 20 } };
     let s = { ...g, week: 19, band: { ...g.band, hype: 100 }, recordings: [rec], recordingInfo: { 'rec-1': info }, releases: [release] } as unknown as GameState;
     s = playOut(s);
     expect(s.outcome?.result).toBe('won');

@@ -17,6 +17,7 @@ import { peaceTalks as peaceTalksRules } from '../sim/feud';
 import { applyToFestival as applyToFestivalRules, withdrawFestival as withdrawFestivalRules } from '../sim/festivals';
 import { keepBusy as keepBusyRules } from '../sim/trouble';
 import { sendToRehab as sendToRehabRules } from '../sim/rehab';
+import { bookLesson as bookLessonRules } from '../sim/lessons';
 import { rulesForState } from '../sim/difficulty';
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
@@ -142,6 +143,11 @@ export function sendToRehab(s: GameState, a: { memberId: string }): GameState {
   return sendToRehabRules(s, a, rulesForState(s).rehab).state;
 }
 
+/** g59: books one member a lesson for this week, on a level with them: a Band action and the teacher's price. Unchanged if it can't be done. */
+export function bookLesson(s: GameState, a: { memberId: string; teacherId: string }): GameState {
+  return bookLessonRules(s, a, rulesForState(s).lessons).state;
+}
+
 /** g45: true when the level ended in a win or by running out of time. Going bust or the band splitting leaves nothing to play with. */
 export const canKeepPlaying = (s: GameState): boolean =>
   !s.freePlay && !!s.outcome && (s.outcome.result === 'won' || s.outcome.cause === 'timeout');
@@ -202,6 +208,7 @@ export const ACTIONS = {
   withdrawFestival,
   keepBusy,
   sendToRehab,
+  bookLesson,
   keepPlaying,
   advanceWeek,
 } as const;

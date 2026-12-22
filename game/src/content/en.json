@@ -125,6 +125,7 @@
       "tours": { "name": "Tours", "text": "Plan a run of dates. The van is cheap, the miles are long and the band gets tired.", "tab": "gigs", "section": "tours" },
       "rival": { "name": "Rival band", "text": "Another act in the chart has got you in its sights. Beat them to the better place, and watch what they get up to.", "tab": "prFixer", "section": "rival" },
       "prFixer": { "name": "Press", "text": "Scandals to put out and interviews to survive. Say the wrong thing and it's in the paper.", "tab": "prFixer", "section": "scandals" },
+      "lessons": { "name": "Lessons", "text": "They've forgotten how to play. Book them a teacher on the Band tab: it comes back quickly at first, then slowly.", "tab": "band", "section": "lineup" },
       "rehab": { "name": "Rehab", "text": "The strongest way to keep someone out of the paper. Two beds, a fee up front, and the effect wears off, so choose who goes.", "tab": "band", "section": "rehab" }
     }
   },
@@ -1539,7 +1540,8 @@
       "studioPro": "Treated like proper stars",
       "studioPerfectionist": "Couldn’t stand the garage sound",
       "studioPurist": "Thought the palace was far too slick",
-      "rehabBack": "Back from the clinic"
+      "rehabBack": "Back from the clinic",
+      "lesson": "Humbled by the lesson"
     },
     "event": {
       "quitLowMood": "Had enough and walked out.",
@@ -2533,7 +2535,8 @@
         { "id": "feud", "name": "Feud", "systems": [] },
         { "id": "rival", "name": "Rival", "systems": ["rival"] },
         { "id": "festivals", "name": "Festivals", "systems": ["festivals"] },
-        { "id": "rehab", "name": "Rehab", "systems": ["rehab"] }
+        { "id": "rehab", "name": "Rehab", "systems": ["rehab"] },
+        { "id": "lessons", "name": "Lessons", "systems": ["lessons"] }
       ],
       "newUnknown": "???",
       "levels": [
@@ -3518,6 +3521,44 @@
       "cleanOf": "{n} of {weeks}",
       "worth": "Worth so far",
       "worthPoints": "{points} points"
+    }
+  },
+  "lessons": {
+    "button": "Lesson",
+    "buttonLabel": "Book {name} a lesson",
+    "tape": "Lesson this week",
+    "title": "Book a lesson",
+    "intro": "One lesson a week each. It finishes when the week ends, so you'll see what came back in the week review.",
+    "teacherLabel": "Teacher",
+    "gives": "About +{n} skill ({pct}% of the gap). {catch}",
+    "short": "{amount} short",
+    "cantAfford": "you have {cash}. Their fee is {price}.",
+    "forecast": "Skill {from} \u2192 about {to} by the end of the week. A little stamina goes too.",
+    "foot": "{cost} \u00b7 {n} Band action",
+    "footMany": "{cost} \u00b7 {n} Band actions",
+    "book": "Book it",
+    "slipVerb": "Booked",
+    "slipDetail": "{name}'s with {teacher}. See what comes back at the end of the week.",
+    "summaryOne": "1 lesson booked",
+    "summaryMany": "{n} lessons booked",
+    "why": {
+      "atBest": { "lead": "Nothing left to teach:", "text": "{subject}'s back to {possessive} best. Shows keep {object} there." },
+      "booked": { "lead": "One lesson a week:", "text": "{subject}'s with {teacher}. Back to it next week." },
+      "resting": { "lead": "Resting this week:", "text": "lessons can wait until next week." },
+      "noActions": { "lead": "No Band actions left:", "text": "try again next week." }
+    },
+    "restBooked": "They've got a lesson this week, so no rest until next week.",
+    "review": {
+      "tag": "Lessons",
+      "heading": "What came back",
+      "with": "with {teacher}",
+      "change": "{from} \u2192 {to}",
+      "moodDropped": "Mood dropped.",
+      "show": "The gig at {venue}",
+      "onStage": "Everyone on stage",
+      "each": "+{n} each",
+      "eachRange": "+{min} to +{max} each",
+      "eachSmall": "Under +1 each"
     }
   },
   "rehab": {

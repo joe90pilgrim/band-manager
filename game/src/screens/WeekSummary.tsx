@@ -20,6 +20,7 @@ import type { WeekEvent, WeekSummary as Summary } from '../sim/events';
 import type { GameState } from '../state/types';
 import { FeudBlocks } from './Band';
 import { ignoreCost, isTroubleScandal } from '../sim/trouble';
+import { rustStage } from '../sim/band';
 
 const t = en.frame.summary;
 const t2 = en.decisions;
@@ -99,6 +100,58 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
       body: gigs.map((g) => (
         <GigReport key={g.bookingId} result={g.review} venueName={venueById(rulesForState(before).gigs, g.venueId)?.name ?? g.venueId} week={sum.week} members={before.band.members} />
       )),
+    });
+  }
+
+  // g59: what the lessons brought back, and what a show added on top
+  const taught = of('lesson');
+  const practised = of('showPractice');
+  if (taught.length > 0 || practised.length > 0) {
+    const lr = en.lessons.review;
+    const words = scenarioTextById(after.scenarioId)?.lessons as {
+      teachers: Record<string, { with: string }>;
+      members: Record<string, Record<'veryRusty' | 'halfway' | 'best', string>>;
+      closing: string[];
+    } | undefined;
+    const rules = rulesForState(after).band.band.rust;
+    const back = rules ? after.band.members.filter((x) => rustStage(x, rules) !== 'veryRusty').length : 0;
+    cards.push({
+      id: 'lessons', title: lr.tag,
+      body: (
+        <div class="lesson-review">
+          <p class="rm-label">{lr.heading}</p>
+          <div>
+            {taught.map((e) => (
+              <div class="lesson-row" key={e.memberId}>
+                <div class="lesson-row__top">
+                  <p class="lesson-row__who"><strong>{nameOf(e.memberId)}</strong><span>{fmt(lr.with, { teacher: words?.teachers[e.teacherId]?.with ?? e.teacherId })}</span></p>
+                  <b>{fmt(lr.change, { from: Math.round(e.from), to: Math.round(e.to) })}</b>
+                </div>
+                <p class="lesson-row__line">
+                  {words?.members[e.memberId] ? fmt(en.members.quoteFormat, { quote: words.members[e.memberId][e.stage] }) : ''}{e.moodDrop ? ` ${lr.moodDropped}` : ''}
+                </p>
+              </div>
+            ))}
+            {practised.map((e) => {
+              const gains = e.gains.map((g) => Math.round(g.to) - Math.round(g.from));
+              const min = Math.min(...gains);
+              const max = Math.max(...gains);
+              return (
+                <div class="lesson-row" key={e.bookingId}>
+                  <div class="lesson-row__top">
+                    <p class="lesson-row__who">
+                      <strong>{fmt(lr.show, { venue: venueById(rulesForState(before).gigs, e.venueId)?.name ?? e.venueId })}</strong>
+                      <span>{lr.onStage}</span>
+                    </p>
+                    <b>{max === 0 ? lr.eachSmall : min === max ? fmt(lr.each, { n: max }) : fmt(lr.eachRange, { min, max })}</b>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          {words && <p class="rm-read">{words.closing[Math.min(back, words.closing.length - 1)]}</p>}
+        </div>
+      ),
     });
   }
 

@@ -96,9 +96,11 @@ export interface MemberCardProps {
   rust?: RustTuning;
   /** g53: the buttons take a row of their own, under the traits */
   wideActions?: boolean;
+  /** g59: an outlined tape under the name, such as "Lesson this week" */
+  tape?: string;
 }
 
-export function MemberCard({ member: m, footer, actions, lowMood = 25, risk, rust, wideActions = false }: MemberCardProps) {
+export function MemberCard({ member: m, footer, actions, lowMood = 25, risk, rust, tape, wideActions = false }: MemberCardProps) {
   const quote = quoteText(m);
   const rusty = rust !== undefined && m.peakSkill !== undefined;
   return (
@@ -108,6 +110,7 @@ export function MemberCard({ member: m, footer, actions, lowMood = 25, risk, rus
         <h3 class="member-name">{m.name}</h3>
         {footer && <span class="member-wage">{footer}</span>}
       </header>
+      {tape && <span class="rm-tape rm-tape--outline member-tape">{tape}</span>}
       {quote && <p class="member-quote">{quote}</p>}
       {risk}
       {rusty && <RustBar member={m} rust={rust} />}

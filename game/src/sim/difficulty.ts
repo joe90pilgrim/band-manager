@@ -17,6 +17,7 @@ import { chartRulesFrom, type ChartRules } from './chart';
 import { troubleRulesFrom, type TroubleRules } from './trouble';
 import { rehabRulesFrom, type RehabRules } from './rehab';
 import type { CatalogueRules, LiftTuning } from './catalogue';
+import { lessonRulesFrom, type LessonRules } from './lessons';
 
 export const DIFFICULTIES: readonly Difficulty[] = ['easy', 'normal', 'hard'];
 
@@ -75,6 +76,8 @@ export interface LevelRules {
   trouble?: TroubleRules;
   /** g54: rehab, on a level that switches on `rehab` (its numbers can be changed in tuningOverrides) */
   rehab?: RehabRules;
+  /** g59: lessons, on a level that switches on `lessons` */
+  lessons?: LessonRules;
   /** g58: the old hits and what lifts them, on a level with a back catalogue */
   catalogue?: CatalogueRules;
 }
@@ -147,6 +150,7 @@ export function rulesForLevel(scenario: ScenarioDefinition, text: Record<string,
     gigs: gigRulesFrom(t as unknown as Parameters<typeof gigRulesFrom>[0], words as unknown as Parameters<typeof gigRulesFrom>[1]),
     ...((t as unknown as { trouble: { on: boolean } }).trouble.on ? { trouble: troubleRulesFrom(t as unknown as Parameters<typeof troubleRulesFrom>[0]) } : {}),
     ...((t as unknown as { rehab: { on: boolean } }).rehab.on ? { rehab: rehabRulesFrom(t as unknown as Parameters<typeof rehabRulesFrom>[0]) } : {}),
+    ...((t as unknown as { lessons: { on: boolean } }).lessons.on ? { lessons: lessonRulesFrom(t as unknown as Parameters<typeof lessonRulesFrom>[0]) } : {}),
     ...(scenario.backCatalogue ? {
       catalogue: {
         hits: scenario.backCatalogue.map(({ titleKey, ...h }) => ({ ...h, title: titleOf(titleKey) ?? h.id })),

@@ -7,12 +7,13 @@
 
 import type { WeekStep } from '../advanceWeek';
 import type { WeekEvent } from '../events';
-import { BAND_RULES, type BandRules } from '../band';
+import { BAND_RULES, availableMembers, type BandRules } from '../band';
+import { showPractice, type LessonRules } from '../lessons';
 import { recordSale } from '../merch';
 import { GIG_RULES, playGig, type GigRules } from '../gigs';
 import { gigStateWithFeud } from '../feud';
 
-export function makeRunGigs(rules: GigRules = GIG_RULES, bandRules: BandRules = BAND_RULES): WeekStep {
+export function makeRunGigs(rules: GigRules = GIG_RULES, bandRules: BandRules = BAND_RULES, lessons?: LessonRules): WeekStep {
   return (start) => {
     let state = start;
     const events: WeekEvent[] = [];
@@ -33,6 +34,13 @@ export function makeRunGigs(rules: GigRules = GIG_RULES, bandRules: BandRules = 
       };
       events.push({ type: 'gigReview', bookingId: booking.id, venueId: booking.venueId ?? '', review: played.result });
       if (played.hypeAfter !== hypeFrom) events.push({ type: 'hypeChange', from: hypeFrom, to: played.hypeAfter, reason: 'gig' });
+      // g59: playing helps too: everyone on stage gets a little back
+      if (lessons) {
+        const onStage = new Set(availableMembers(state).map((m) => m.id));
+        const practised = showPractice(state.band.members, onStage, lessons);
+        state = { ...state, band: { ...state.band, members: practised.members } };
+        if (practised.gains.length > 0) events.push({ type: 'showPractice', bookingId: booking.id, venueId: booking.venueId ?? '', gains: practised.gains });
+      }
     }
     return { state, events };
   };
@@ -42,4 +50,4 @@ const normalRunGigs = makeRunGigs();
 
 /** g13a: venue fees come from the level's gig rules when the week context carries them. */
 export const runGigs: WeekStep = (state, ctx) =>
-  (ctx.rules?.gigs || ctx.rules?.band ? makeRunGigs(ctx.rules.gigs ?? GIG_RULES, ctx.rules.band ?? BAND_RULES) : normalRunGigs)(state, ctx);
+  (ctx.rules?.gigs || ctx.rules?.band ? makeRunGigs(ctx.rules.gigs ?? GIG_RULES, ctx.rules.band ?? BAND_RULES, ctx.rules.lessons) : normalRunGigs)(state, ctx);

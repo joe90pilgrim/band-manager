@@ -1,7 +1,7 @@
 // balance.ts -- runs every bot over many seeds, on every difficulty, and writes the balance report (tickets g11, g18, g24).
 //
 //   npx vite-node tools/balance.ts                 300 seeds per bot and difficulty, writes reports/balance-first-steps.md
-//   npx vite-node tools/balance.ts --level ID      any level (a campaign level or test-level), writes reports/balance-ID.md
+//   npx vite-node tools/balance.ts --level ID      any level (a campaign level or test-level), writes reports/balance-ID.md (level-3: balance-siblings.md, level-4: balance-christmas.md)
 //   npx vite-node tools/balance.ts --seeds 50      a quick look
 //   npx vite-node tools/balance.ts --no-write      print the tables only
 //   npx vite-node tools/balance.ts --levels normal only some difficulties (comma-separated)
@@ -36,9 +36,17 @@ const BASELINE = arg('--baseline') ?? '1497f4e';
 const LEVEL_ID = arg('--level') ?? 'first-steps';
 const LEVEL = levelById(LEVEL_ID);
 const FIRST_STEPS = LEVEL_ID === 'first-steps';
-const OUT = resolve(GAME, arg('--out') ?? `reports/balance-${LEVEL_ID}.md`);
+/** g55: report file names for levels whose id isn't their name */
+const REPORT_NAME: Record<string, string> = { 'level-3': 'siblings', 'level-4': 'christmas' };
+const OUT = resolve(GAME, arg('--out') ?? `reports/balance-${REPORT_NAME[LEVEL_ID] ?? LEVEL_ID}.md`);
 const WRITE = !args.includes('--no-write');
-const ONLY = (arg('--bots')?.split(',') as BotId[] | undefined) ?? ((LEVEL.scenario as { feud?: unknown }).feud ? [...BOT_IDS, 'peacemaker'] : BOT_IDS); // g37: a feud level also runs the always-peace-talks bot
+/** g55: a level with scandals (trouble) and rehab */
+const overrides = (LEVEL.scenario.tuningOverrides ?? {}) as { trouble?: { on?: boolean }; rehab?: { on?: boolean } };
+const TROUBLE = overrides.trouble?.on === true;
+const REHAB = overrides.rehab?.on === true;
+// g37: a feud level also runs the always-peace-talks bot; g55: a rehab level runs the all-rehab and tasks-only bots
+const ONLY = (arg('--bots')?.split(',') as BotId[] | undefined)
+  ?? ((LEVEL.scenario as { feud?: unknown }).feud ? [...BOT_IDS, 'peacemaker'] : REHAB ? [...BOT_IDS, 'allRehab', 'tasksOnly'] : BOT_IDS);
 const ALL_LEVELS: Difficulty[] = ['easy', 'normal', 'hard'];
 const LEVELS = (arg('--levels')?.split(',') as Difficulty[] | undefined) ?? ALL_LEVELS;
 
@@ -89,6 +97,16 @@ const LEVEL_TARGETS: Record<string, Record<Difficulty, Partial<Record<BotId, Tar
       idle: { winMin: 0, winMax: 0 },
     },
     hard: { balanced: { winMin: 0.25, winMax: 0.4 }, idle: { winMin: 0, winMax: 0 } },
+  },
+  // g55: Christmas Number One, a step harder than Siblings
+  'level-4': {
+    easy: { balanced: { winMin: 0.6, winMax: 0.75 }, idle: { winMin: 0, winMax: 0 } },
+    normal: {
+      balanced: { winMin: 0.45, winMax: 0.6 },
+      cautious: { winMin: 0.25, winMax: 0.4 },
+      idle: { winMin: 0, winMax: 0 },
+    },
+    hard: { balanced: { winMin: 0.2, winMax: 0.35 }, idle: { winMin: 0, winMax: 0 } },
   },
 };
 
@@ -186,6 +204,59 @@ function feudTable(level: Difficulty, all: Record<string, RunResult[]>): string 
     return `| ${bot} | ${pct(won.length / n)} | ${share(runs, (r) => r.feudRows)} | ${num(median(runs.map((r) => r.feudMax ?? 0)))} | ${num(median(runs.map((r) => r.talks)))} | ${share(runs, (r) => r.talks > 0)} | ${share(lost, (r) => r.cause === 'siblingLeft')} | ${share(won, lastIsFestival)} |`;
   });
   return [head, line, ...body].join('\n');
+}
+
+/** g55: hype as a week starts (week 1 is the starting hype); a run that ended sooner counts its last week. */
+const hypeAt = (r: RunResult, week: number): number => r.hypeStart[Math.min(week, r.hypeStart.length - 1)];
+const shareOf = (xs: RunResult[], f: (r: RunResult) => boolean): number | null => (xs.length === 0 ? null : xs.filter(f).length / xs.length);
+const pctOrDash = (x: number | null): string => (x === null ? '–' : pct(x));
+
+/** g55: a level with scandals: how many break, whether hype runs out, rehab and tasks, and who was number one when it was lost. */
+function troubleTable(level: Difficulty, all: Record<string, RunResult[]>): string {
+  const head = '| Bot | Win | Scandals a game (median / mean) | Games with 4–8 scandals | Weeks with a scandal | Losses with less hype in week 19 than week 1 | Reached week 20 with hype 70+ and lost (of all runs) | Hype in week 19 (median) | Losses to bankruptcy | Losses with the favourite at number one / another act | Rehab stays (median) | Tasks (median) |';
+  const line = '|---|---|---|---|---|---|---|---|---|---|---|---|';
+  const body = ONLY.map((bot) => {
+    const runs = all[key(level, bot)];
+    const lost = runs.filter((r) => !r.won);
+    const scandals = runs.map((r) => r.scandals);
+    const weeks = runs.reduce((t, r) => t + r.troubleWeeks, 0);
+    const mean = scandals.reduce((t, x) => t + x, 0) / runs.length;
+    return `| ${bot} | ${pct(runs.filter((r) => r.won).length / runs.length)} | ${num(median(scandals))} / ${num(mean)} | ${pct(runs.filter((r) => r.scandals >= 4 && r.scandals <= 8).length / runs.length)} | ${pct(runs.reduce((t, r) => t + r.scandalWeeks, 0) / Math.max(1, weeks))} | ${pctOrDash(shareOf(lost, (r) => hypeAt(r, 19) < hypeAt(r, 1)))} | ${pct(lost.filter((r) => r.endWeek >= 20 && hypeAt(r, 20) >= 70).length / runs.length)} | ${num(median(runs.map((r) => hypeAt(r, 19))))} | ${pctOrDash(shareOf(lost, (r) => r.cause === 'bankrupt'))} | ${pctOrDash(shareOf(lost, (r) => r.topAtEnd === 'favourite'))} / ${pctOrDash(shareOf(lost, (r) => r.topAtEnd === 'other'))} | ${num(median(runs.map((r) => r.stays)))} | ${num(median(runs.map((r) => r.tasks)))} |`;
+  });
+  return [head, line, ...body].join('\n');
+}
+
+/** g55: the ticket's feel targets for Christmas Number One, checked on Normal. */
+interface FeelCheck { what: string; value: string; ok: boolean | null }
+function feelChecks(all: Record<string, RunResult[]>): FeelCheck[] {
+  if (LEVEL_ID !== 'level-4' || !LEVELS.includes('normal')) return [];
+  const runs = (bot: BotId): RunResult[] => all[key('normal', bot)] ?? [];
+  const win = (bot: BotId): number => shareOf(runs(bot), (r) => r.won) ?? 0;
+  const idle = runs('idle');
+  const idleWeeks = idle.reduce((t, r) => t + r.scandalWeeks, 0) / Math.max(1, idle.reduce((t, r) => t + r.troubleWeeks, 0));
+  const bal = runs('balanced');
+  const lost = bal.filter((r) => !r.won);
+  const scandals = median(bal.map((r) => r.scandals)) ?? 0;
+  const lowHype = shareOf(lost, (r) => hypeAt(r, 19) < hypeAt(r, 1)) ?? 0;
+  const broke = shareOf(lost, (r) => r.cause === 'bankrupt') ?? 0;
+  const goodRunLost = bal.filter((r) => !r.won && r.endWeek >= 20 && hypeAt(r, 20) >= 70).length / Math.max(1, bal.length);
+  const goodRuns = bal.filter((r) => r.endWeek >= 20 && hypeAt(r, 20) >= 70);
+  const checks: FeelCheck[] = [
+    { what: 'An idle band has a scandal in at least nine weeks out of ten', value: `${pct(idleWeeks)} of weeks`, ok: idleWeeks >= 0.9 },
+    { what: 'Balanced gets four to eight scandals a game (median)', value: `${num(scandals)} (mean ${num(bal.reduce((t, r) => t + r.scandals, 0) / Math.max(1, bal.length))})`, ok: scandals >= 4 && scandals <= 8 },
+    { what: 'In most of Balanced\'s losses, hype in week 19 is lower than in week 1', value: `${pct(lowHype)} of losses`, ok: lowHype > 0.5 },
+  ];
+  if (ONLY.includes('allRehab')) checks.push({ what: 'The all-rehab bot wins less often than Balanced', value: `${pct(win('allRehab'))} against ${pct(win('balanced'))}`, ok: win('allRehab') < win('balanced') });
+  if (ONLY.includes('tasksOnly')) checks.push({ what: 'The tasks-only bot wins less often than Balanced', value: `${pct(win('tasksOnly'))} against ${pct(win('balanced'))}`, ok: win('tasksOnly') < win('balanced') });
+  checks.push(
+    { what: 'Money never decides it: under 5% of Balanced\'s losses are bankruptcies', value: `${pct(broke)} of losses`, ok: broke < 0.05 },
+    { what: 'Balanced reaches week 20 with hype 70 or more and still loses (report only)', value: `${pct(goodRunLost)} of all runs (${goodRuns.length === 0 ? '–' : pct(goodRuns.filter((r) => !r.won).length / goodRuns.length)} of the runs that got there)`, ok: null },
+  );
+  return checks;
+}
+
+function feelCheckTable(checks: FeelCheck[]): string {
+  return ['| Feel target (Normal) | Result | Met? |', '|---|---|---|', ...checks.map((c) => `| ${c.what} | ${c.value} | ${c.ok === null ? '–' : c.ok ? 'yes' : '**no**'} |`)].join('\n');
 }
 
 function verdict(s: Summary): { ok: boolean; why: string } | null {
@@ -354,6 +425,56 @@ Starting cash ($8,000), starting hype (70), length (16 weeks) and the roster are
 
 Play Talent Show on Normal and say whether it feels like a race against the fame running out.
 `,
+  'level-4': `## Changes to christmas.json (g55)
+
+Only the level's own numbers moved; tuning.json, the sim and the other levels are untouched.
+
+| Number | Before | After |
+|---|---|---|
+| startingCash | $40,000 | $20,000 |
+| rival.christmasSingle.popularity (the favourite's Christmas single) | 80 | 59 |
+| week.hypeDecayPerWeek (hype lost every week) | 0 (shared) | 2 |
+| gigRules.hype.max (the most hype one gig can add) | 8 (shared) | 2 |
+| trouble.baseChance (everyone's scandal chance before ego and traits) | 0.1 (shared) | 0.12 |
+| trouble.halfFactor (what a gig or a studio week leaves of the chance) | 0.5 (shared) | 0.25 |
+| trouble.restlessFrom / troubleFrom (the risk marker's steps) | 0.14 / 0.22 (shared) | 0.07 / 0.1 |
+| trouble.choices.sayNothing.hype | -8 (shared) | -20 |
+| trouble.choices.apologise.hype (mood -6 unchanged) | -5 (shared) | -15 |
+| rehab.fee | $1,500 (shared) | $8,000 |
+| chart.labelMarketingPerPoint (copies per label marketing point) | 0.04 (shared) | 0 |
+| chart.rivalQualityMin / rivalQualityMax (how good other acts' singles are) | 0.7 / 1.3 (shared) | 0.6 / 0.95 |
+| chart.playerWobble / rivalWobble (week-to-week luck in sales) | 0.15 / 0.2 (shared) | 0.1 / 0.1 |
+| difficulty.easy.salesUnits | 1.5 (shared) | 1.1 |
+| difficulty.hard.salesUnits | 0.6 (shared) | 0.9 |
+
+Burying a scandal ($6,000, 30% chance it leaks for -12 hype), the tasks, two beds, two-week stays, the roster, venues, length (20 weeks) and starting hype (85) are unchanged.
+
+## Changes to the bots (g55)
+
+- **The date.** On a level won by a number one in one given week, Balanced, Cautious and Reckless keep their best recording back. Lesser recordings go out as usual; from week 16 the best one is pitched to the labels (if there's no deal) and scheduled to go on sale in week 19, so it has two weeks in the chart.
+- **New bots:** allRehab (beds always full, no tasks) and tasksOnly (tasks, never rehab), both otherwise Balanced. They only run on levels with rehab.
+- **The five egos.** The bots used to start this level with a rolled band instead of its five fixed members (Dane, Crispin, Big Tony, Roxanne and Lady Jessamy). They now start with them, as the game does. This is switched on for this level only: Talent Show (one locked member) and Siblings (two fixed sisters) were balanced without theirs, and switching it on there would move their reports. Worth a look in a later pass.
+
+## Notes
+
+- Before this pass (300 seeds, old bots): Balanced won 15% on Normal, 89% on Easy and 0% on Hard; Cautious 9% on Easy and 0% on Normal and Hard. With the new bots and the old numbers (150 seeds), Balanced won 29% on Normal but got 13 scandals a game and still had hype of 97 in week 19: gigs (up to +8 each, twice a week), magazine reviews and interviews filled hype back to the top every week, so scandals cost nothing. In the losses looked at one by one, another act simply had a bigger week.
+- What fixed it: hype now leaks 2 a week, a gig adds at most 2, and a scandal costs 15 to 20. On Normal, Balanced's median hype in week 19 is now 77, against 46 for the tasks-only bot, which lets about four more scandals out a game. Keeping hype up is now the band's main lever on the week 20 chart.
+- Other acts' singles are a little weaker and the weekly luck is smaller, so the band's hype counts for more against a lucky week. The favourite's single was lowered from 80 to 59. Even so, in most losses the act at number one is another act, not the favourite (see "Losses with the favourite at number one"): with this many acts in the chart, one of them usually has a strong single out at Christmas. The win rates are touchy here: the favourite at 60 instead of 59 took Balanced on Normal from about 57% to 38% (other acts at 0.9, 150 seeds), so other acts' quality (0.9 to 0.95) was used for the last few points. Label marketing counts for nothing on this level: with it on, Cautious (which never signs) won 0–3% on Normal in every setting tried.
+- Rehab costs $8,000 a stay and the level starts with $20,000, so on Normal filling both beds all game can't be afforded (the all-rehab bot manages about five stays, not sixteen). On Easy, with more money, it can, and wins more than Balanced there. At $1,500 the all-rehab bot won 92% against Balanced's 63% in one trial setting (150 seeds): two beds always full means two egos who can never be in the paper, and the ones just out are at a quarter of their usual risk.
+- The feel targets are for Normal only. On Easy and Hard the all-rehab bot wins more often than Balanced (see their tables).
+- The idle band now runs out of money before week 20 on Normal and Hard, so its losses count as bankruptcies. It still never wins.
+- Reckless (no target) wins about half the time on Normal, but most of its losses are bankruptcies: Pro studio, biggest clubs and box sets on $20,000.
+- Worth a look (story, not numbers): the briefing sets up the favourite as the one to beat, but another act is number one in most losses. One try at that (other acts' top quality 0.8, favourite 62; 150 seeds) gave Balanced 39% and Cautious 10% on Normal, both under target. Nothing else in that direction was tried.
+- Rule worth a look (not changed): a human with spare cash can bury every scandal ($6,000 for an expected -3.6 hype) rather than apologise (-15). No bot buries, so the bots don't measure that route; Joe's playtest should.
+- Rule worth a look (not changed): the difficulty sales multiplier is rounded to whole copies per hype point (8 on Normal), so Easy 1.1 and Hard 0.9 give 9 and 7. Nothing between 1.07 and 1.18 makes a difference.
+
+## Decisions needed from Joe
+
+- Play it on Normal and say whether keeping five egos out of the paper is the thing you're managing, and whether week 20 is tense.
+- Are 20 weeks too many, given you can't win early?
+- Do scandals at -15 / -20 hype feel fair, or too brutal for one bad night out?
+- Is $8,000 a rehab stay right, given $20,000 to start? It is what stops "everyone in rehab all the time".
+`,
 };
 
 // ---- Run ----
@@ -411,8 +532,9 @@ const total = (performance.now() - t0) / 1000;
 const results: Summary[] = LEVELS.flatMap((level) => ONLY.map((bot) => summarise(level, bot, all[key(level, bot)])));
 
 const { changes, error } = tuningChanges();
-const allMet = results.every((s) => verdict(s)?.ok ?? true);
-const sections = LEVELS.map((level) => `### ${LEVEL_NAME[level]}\n\n${table(results.filter((s) => s.level === level))}\n\nEach objective: the share of runs that met it.\n\n${objectiveTable(level, all)}${FIRST_STEPS ? '' : `\n\nHow the level feels (g30).\n\n${feelTable(level, all)}`}${all[key(level, ONLY[0])].some((r) => r.feudMax !== null) ? `\n\nThe sibling feud (g37).\n\n${feudTable(level, all)}` : ''}`).join('\n\n');
+const checks = feelChecks(all);
+const allMet = results.every((s) => verdict(s)?.ok ?? true) && checks.every((c) => c.ok !== false);
+const sections = LEVELS.map((level) => `### ${LEVEL_NAME[level]}\n\n${table(results.filter((s) => s.level === level))}\n\nEach objective: the share of runs that met it.\n\n${objectiveTable(level, all)}${FIRST_STEPS ? '' : `\n\nHow the level feels (g30).\n\n${feelTable(level, all)}`}${all[key(level, ONLY[0])].some((r) => r.feudMax !== null) ? `\n\nThe sibling feud (g37).\n\n${feudTable(level, all)}` : ''}${TROUBLE ? `\n\nScandals, hype and rehab (g55). "Hype in week N" is the hype as week N starts, so week 1 is the starting hype.\n\n${troubleTable(level, all)}` : ''}${level === 'normal' && checks.length > 0 ? `\n\nThe feel targets (g55).\n\n${feelCheckTable(checks)}` : ''}`).join('\n\n');
 
 console.log(sections);
 console.log(`\n${LEVEL_ID}: ${ONLY.length} bots x ${LEVELS.length} levels x ${SEEDS} seeds in ${total.toFixed(1)} s. Targets ${allMet ? 'all met' : 'NOT all met'}. ${changes.length} tuning changes.`);
@@ -448,7 +570,11 @@ Generated by \`game/tools/balance.ts\` (tickets g11, g18 and g24). Don't edit by
 - **Cautious:** keeps the starting three, writes its own songs, records in the Garage, self-releases, books local radio for its singles when it can spare the money, plays pubs at the fair price and keeps six weeks of costs in the bank.
 - **Reckless:** fills the band to five with the biggest egos going, buys the priciest song, records at the Pro studio from week 1, signs the biggest advance, plays the biggest clubs at 1.6 times the fair price, books YouTube videos, goes along with every label stunt and never rests anyone.
 - **Idle:** presses Advance Week and nothing else.
-
+${REHAB ? `- **allRehab** (g55): Balanced, but it keeps both rehab beds full whoever is riskiest, whenever the cash allows, and hands out no tasks.
+- **tasksOnly** (g55): Balanced, but it keeps egos busy with tasks only and never uses rehab.
+` : ''}${TROUBLE ? `
+On a level with scandals (g53, g54), every bot but Idle sends whoever is in Trouble to rehab when a bed and the cash are free, and spends spare Band actions on the cheapest task for whoever is Restless or worse. On a level won by a number one in one week (g55), Balanced, Cautious and Reckless keep their best recording back and put it out the week before (on sale in week 19), pitching it to the labels first if they have no deal; the others go out as usual.
+` : ''}
 Every bot guesses a song's chances with the studio's producer bonus included (g16). Bots only use the systems the level has unlocked, and they read its objectives: a level that needs the band kept together gets every bot looking after the band.
 
 Decisions in the inbox (g24): Balanced picks the choice with the best expected outcome for its goal, Cautious the one with the best worst case, Reckless the riskiest (the widest spread, then the best case), and Idle answers nothing, so the defaults happen. Mood only counts when the band is unhappy (below 45) or the level needs the band kept together, and Reckless ignores mood unless the level needs it. For the label's promo stunt this means Balanced and Cautious turn it down when the band is unhappy, and Reckless always goes along with it, as before.

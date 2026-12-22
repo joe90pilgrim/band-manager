@@ -9,7 +9,7 @@
     "timeout": "scenarios.christmas.loseTimeout",
     "bandCollapse": "scenarios.christmas.loseBandCollapse"
   },
-  "startingCash": 40000,
+  "startingCash": 20000,
   "turnLimitWeeks": 20,
   "calendar": { "startDay": 10, "startMonth": 8 },
   "startingRoster": {
@@ -27,7 +27,7 @@
   },
   "rival": {
     "actId": "rival-09", "nameKey": "scenarios.christmas.rivalName", "blurbKey": "scenarios.christmas.rivalBlurb", "singerKey": "scenarios.christmas.rivalSinger", "singleKey": "scenarios.christmas.rivalSingle",
-    "christmasSingle": { "week": 19, "popularity": 80, "quality": 1 }
+    "christmasSingle": { "week": 19, "popularity": 59, "quality": 1 }
   },
   "unlockedSystems": ["hiring", "studio", "label", "localGigs", "chart", "prFixer", "scandals", "interviews", "merch", "events", "rival", "rehab"],
   "winMoment": "christmas",
@@ -42,12 +42,17 @@
     { "id": "office-party-circuit", "tier": "club", "capacity": 350, "demand": 0.4, "baseFee": 800, "ticketSplit": 0.5, "openness": 0.85, "fromWeek": 17, "toWeek": 19, "crowdStyleWeights": { "pop": 0.5, "rock": 0.25, "indie": 0.1, "punk": 0.1, "metal": 0.05 } }
   ],
   "tuningOverrides": {
-    "gigRules": { "merch": { "stock": true } },
+    "gigRules": { "merch": { "stock": true }, "hype": { "max": 2 } },
     "band": { "lockedSulkLines": ["band.event.xmasSulk1", "band.event.xmasSulk2", "band.event.xmasSulk3"], "weekly": { "chemistryClashPenalty": 0.02 } },
     "mood": { "egoClashMoodPenalty": 1 },
-    "week": { "scandalsFromWeek": 3 },
-    "rehab": { "on": true },
-    "trouble": { "on": true, "scandals": ["swan", "buggy", "fountain", "weatherman", "panto", "hamper", "reindeer", "tree"] },
+    "week": { "scandalsFromWeek": 3, "hypeDecayPerWeek": 2 },
+    "chart": { "rivalQualityMin": 0.6, "rivalQualityMax": 0.95, "rivalWobble": 0.1, "playerWobble": 0.1, "labelMarketingPerPoint": 0 },
+    "difficulty": { "easy": { "salesUnits": 1.1 }, "hard": { "salesUnits": 0.9 } },
+    "rehab": { "on": true, "fee": 8000 },
+    "trouble": {
+      "on": true, "baseChance": 0.12, "halfFactor": 0.25, "restlessFrom": 0.07, "troubleFrom": 0.1,
+      "choices": { "sayNothing": { "hype": -20 }, "apologise": { "hype": -15, "mood": -6 } },
+      "scandals": ["swan", "buggy", "fountain", "weatherman", "panto", "hamper", "reindeer", "tree"] },
     "eventsDeck": {
       "extra": [
         {

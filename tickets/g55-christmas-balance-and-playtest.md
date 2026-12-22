@@ -1,7 +1,7 @@
 # Ticket: Christmas Number One: balance and playtest
 
 ## Summary
-- **Status:** Ready once g52 to g54 are done
+- **Status:** Tuned, 22 Dec 2026: every target met in `game/reports/balance-christmas.md`. Waiting on Joe's playtest, and on his OK to update 11 tests (outside this ticket's files) that still expect g52–g54's placeholder numbers.
 - **Ceiling:** Opus · High
 - **Worker:** Claude Code
 - **Depends on:** g52, g53, g54

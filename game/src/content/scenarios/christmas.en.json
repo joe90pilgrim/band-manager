@@ -87,6 +87,14 @@
   ],
   "decisions": {
     "kinds": {
+      "scandalTrouble_swan": {"tag":"Scandal","headline":"{who} loses fight with swan","story":"{name} has been asked to leave a boating lake. The swan has been asked to stay.","choices":{"sayNothing":{"title":"Say nothing","hint":"It blows over, and takes some fans with it."},"apologise":{"title":"Apologise","hint":"Smaller dent. {name}'s mood drops: they aren't sorry."},"bury":{"title":"Pay to bury it","hint":"It might come out anyway, for −{leak} hype."}}},
+      "scandalTrouble_buggy": {"tag":"Scandal","headline":"{who} in golf buggy chase","story":"{name} borrowed a golf buggy at a charity tournament and was last seen heading for the eighteenth green at its top speed, which is eleven miles an hour.","choices":{"sayNothing":{"title":"Say nothing","hint":"It blows over, and takes some fans with it."},"apologise":{"title":"Apologise","hint":"Smaller dent. {name}'s mood drops: they aren't sorry."},"bury":{"title":"Pay to bury it","hint":"It might come out anyway, for −{leak} hype."}}},
+      "scandalTrouble_fountain": {"tag":"Scandal","headline":"{who} in town hall fountain","story":"{name} climbed into the fountain outside the town hall \"to see if it was warm\". It was not. The mayor has been told.","choices":{"sayNothing":{"title":"Say nothing","hint":"It blows over, and takes some fans with it."},"apologise":{"title":"Apologise","hint":"Smaller dent. {name}'s mood drops: they aren't sorry."},"bury":{"title":"Pay to bury it","hint":"It might come out anyway, for −{leak} hype."}}},
+      "scandalTrouble_weatherman": {"tag":"Scandal","headline":"{who} in feud with weatherman","story":"{name} called the local weatherman \"a man who points at clouds for money\". He replied, on air, with a cold front.","choices":{"sayNothing":{"title":"Say nothing","hint":"It blows over, and takes some fans with it."},"apologise":{"title":"Apologise","hint":"Smaller dent. {name}'s mood drops: they aren't sorry."},"bury":{"title":"Pay to bury it","hint":"It might come out anyway, for −{leak} hype."}}},
+      "scandalTrouble_panto": {"tag":"Scandal","headline":"{who} walks out of panto","story":"{name} agreed to play the back half of a pantomime horse, then asked for top billing. The front half has spoken to the papers.","choices":{"sayNothing":{"title":"Say nothing","hint":"It blows over, and takes some fans with it."},"apologise":{"title":"Apologise","hint":"Smaller dent. {name}'s mood drops: they aren't sorry."},"bury":{"title":"Pay to bury it","hint":"It might come out anyway, for −{leak} hype."}}},
+      "scandalTrouble_hamper": {"tag":"Scandal","headline":"{who} sends back luxury hamper","story":"{name} sent a hotel's Christmas hamper back to the kitchen because the figs were \"smug\". The chef has framed the note.","choices":{"sayNothing":{"title":"Say nothing","hint":"It blows over, and takes some fans with it."},"apologise":{"title":"Apologise","hint":"Smaller dent. {name}'s mood drops: they aren't sorry."},"bury":{"title":"Pay to bury it","hint":"It might come out anyway, for −{leak} hype."}}},
+      "scandalTrouble_reindeer": {"tag":"Scandal","headline":"{who} banned from reindeer centre","story":"{name} tried to ride a reindeer at a garden centre grotto, \"for a photo\". The reindeer, Clive, said no.","choices":{"sayNothing":{"title":"Say nothing","hint":"It blows over, and takes some fans with it."},"apologise":{"title":"Apologise","hint":"Smaller dent. {name}'s mood drops: they aren't sorry."},"bury":{"title":"Pay to bury it","hint":"It might come out anyway, for −{leak} hype."}}},
+      "scandalTrouble_tree": {"tag":"Scandal","headline":"{who} in village tree row","story":"{name} asked for the village Christmas tree to be moved two feet to the left, \"for the light\". The village has started a petition.","choices":{"sayNothing":{"title":"Say nothing","hint":"It blows over, and takes some fans with it."},"apologise":{"title":"Apologise","hint":"Smaller dent. {name}'s mood drops: they aren't sorry."},"bury":{"title":"Pay to bury it","hint":"It might come out anyway, for −{leak} hype."}}},
       "event_xmasPhoto": {
         "tag": "Photo call",
         "headline": "Who stands in the middle?",
@@ -128,6 +136,16 @@
         }
       }
     }
+  },
+  "trouble": {
+    "cleanPages": [
+      { "headline": "Man finds glove", "line": "Local man has found a glove. Full story, pages 1 to 9." },
+      { "headline": "Bins emptied on time", "line": "Residents say they are 'not sure how to feel'." },
+      { "headline": "Cat sits on wall", "line": "It is a nice wall. Pictures, pages 2 to 6." },
+      { "headline": "Council meeting runs long", "line": "Biscuits ran out at twenty past eight. Our reporter was there." },
+      { "headline": "Fog lifts by lunchtime", "line": "The weatherman says he saw it coming. Nobody else did." }
+    ],
+    "suspicious": "Si is suspicious."
   },
   "letter": {
     "from": "Si Cawl",

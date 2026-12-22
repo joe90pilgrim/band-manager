@@ -30,6 +30,7 @@
     "christmasSingle": { "week": 19, "popularity": 80, "quality": 1 }
   },
   "unlockedSystems": ["hiring", "studio", "label", "localGigs", "chart", "prFixer", "scandals", "interviews", "merch", "events", "rival"],
+  "winMoment": "christmas",
   "startingHype": 85,
   "venues": [
     { "id": "teatime-telly", "tier": "club", "capacity": 300, "demand": 0.5, "baseFee": 500, "ticketSplit": 0.5, "openness": 0.5, "crowdStyleWeights": { "pop": 0.5, "rock": 0.2, "indie": 0.1, "punk": 0.1, "metal": 0.1 } },
@@ -45,6 +46,7 @@
     "band": { "lockedSulkLines": ["band.event.xmasSulk1", "band.event.xmasSulk2", "band.event.xmasSulk3"], "weekly": { "chemistryClashPenalty": 0.02 } },
     "mood": { "egoClashMoodPenalty": 1 },
     "week": { "scandalsFromWeek": 3 },
+    "trouble": { "on": true, "scandals": ["swan", "buggy", "fountain", "weatherman", "panto", "hamper", "reindeer", "tree"] },
     "eventsDeck": {
       "extra": [
         {

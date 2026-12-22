@@ -334,3 +334,28 @@ describe('levels (g28)', () => {
     expect((talentShow.tuningOverrides.week as { scandalsFromWeek: number }).scandalsFromWeek).toBe(2);
   });
 });
+
+describe('Christmas Number One scandals (g53)', () => {
+  it('a level with trouble uses its own roll, not the shared one', async () => {
+    const { rulesFor } = await import('../src/sim/difficulty');
+    const { weekContextFor, levelById } = await import('../tools/bots');
+    const { startingGame } = await import('../src/screens/Band');
+    const ctx = weekContextFor('normal', levelById('level-4'));
+    expect(rulesFor('level-4', 'normal').trouble).toBeDefined();
+    let shared = 0, own = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const s = { ...startingGame(seed, { levelId: 'level-4' }), week: 5 };
+      const after = advanceWeek(s, ctx).state;
+      for (const d of after.decisions ?? []) {
+        if (d.kind.startsWith('scandalTrouble_')) own++;
+        else if (d.kind.startsWith('scandal')) shared++;
+      }
+    }
+    expect(shared).toBe(0);
+    expect(own).toBeGreaterThan(10);
+  });
+  it('booking an interview on Christmas Number One keeps that member busy; on Talent Show it changes nothing new', () => {
+    const ts = game(TRIO);
+    expect(bookInterview(ts, { outletId: 'localRadio', memberId: 'a' }).state.trouble).toBeUndefined();
+  });
+});

@@ -205,3 +205,30 @@
   .rm-meter__seg.newseg { animation: feud-fillin 0.3s ease-out; transform-origin: left; }
 }
 @keyframes feud-fillin { from { transform: scaleX(0); } }
+
+/* g53: scandal risk on each member card (design/g51 screen 01): label, the state in words, three blocks, why. */
+.rm-risk { display: grid; gap: 6px; margin-top: var(--space-2); padding: var(--space-2) 10px; border: var(--border-thin); background: var(--paper); }
+.rm-risk__row { display: flex; align-items: center; gap: var(--space-3); }
+.rm-risk__word { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-section); line-height: 1; text-transform: uppercase; white-space: nowrap; }
+.rm-risk__segs { display: flex; flex: 1; gap: var(--space-1); min-width: 60px; }
+.rm-risk--restless .rm-meter__seg.on { background: var(--warn); }
+.rm-risk--restless .rm-risk__word { color: var(--warn-text); }
+.rm-risk--trouble .rm-meter__seg.on { background: var(--accent-text); }
+.rm-risk--trouble .rm-risk__word { color: var(--accent-text); }
+.rm-risk__why { margin: 0; font-size: var(--fs-note); line-height: 1.35; color: var(--ink-soft); }
+.member-actions--wide { flex: 1 1 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.member-actions--wide .why { grid-column: 1 / -1; margin: 0; }
+.lineup-aside { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-tape); line-height: 1.2; letter-spacing: 0.04em; text-transform: uppercase; }
+
+/* g53: the Keep busy sheet (screens 02 and 03): tasks scroll, the footer with Book it stays at the bottom of the sheet. */
+.busy-intro { margin: 0; font-size: var(--fs-body); line-height: 1.5; }
+.busy-tasks { display: grid; gap: var(--space-3); }
+.rm-sheet__foot {
+  position: sticky; bottom: 0; z-index: 1;
+  display: flex; align-items: center; gap: var(--space-3);
+  margin: 0 calc(-1 * var(--space-3)) calc(-1 * (var(--space-4) + env(safe-area-inset-bottom)));
+  padding: var(--space-3) var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom));
+  border-top: var(--border); background: var(--paper);
+}
+.busy-foot { flex: 1; min-width: 0; font-size: var(--fs-small); line-height: 1.35; color: var(--ink-soft); }
+.rm-sheet__main { min-height: var(--action-btn); }

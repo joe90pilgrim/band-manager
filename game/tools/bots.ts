@@ -29,7 +29,8 @@ import {
   startOriginal, studioActionsAvailable, type StudioResult,
 } from '../src/sim/studio';
 import { canReleaseThroughLabel, openOffers, pitchRecording, signOffer, type LabelResult } from '../src/sim/labels';
-import { isSelfRelease, releasePhase, scheduleRelease, weekOnSale } from '../src/sim/release';
+import { isSelfRelease, releasePhase, scheduleRelease, weekOnSale, type ReleaseResult } from '../src/sim/release';
+import { keepBusy, riskOf, type KeepBusyResult } from '../src/sim/trouble';
 import { bookPromo, promoCost, type PromoResult } from '../src/sim/promo';
 import { bookInterview, qualityOf, type InterviewResult } from '../src/sim/press';
 import { SLOT_IDS, anyChance, applyToFestival, festivalDefs, festivalScore, festivalStatus, slotChance } from '../src/sim/festivals';
@@ -101,7 +102,7 @@ export function goalsFor(objectives: readonly ObjectiveDef[]): Goals {
 }
 
 /** Everything about the level a bot needs while it plays. */
-interface Env {
+export interface Env {
   rules: LevelRules;
   tuning: Tuning;
   turnLimitWeeks: number;
@@ -109,7 +110,7 @@ interface Env {
   goals: Goals;
 }
 
-function envFor(level: Level, difficulty: Difficulty): Env {
+export function envFor(level: Level, difficulty: Difficulty): Env {
   return {
     rules: rulesForLevel(level.scenario, level.text, difficulty),
     tuning: levelTuning(level),
@@ -201,7 +202,7 @@ export const BOT_IDS: BotId[] = ['balanced', 'cautious', 'reckless', 'idle'];
 
 // ---- Small helpers ----
 
-type Result = ActionResult | StudioResult | LabelResult | GigResult | PromoResult | InterviewResult | MerchResult;
+type Result = ActionResult | StudioResult | LabelResult | GigResult | PromoResult | InterviewResult | MerchResult | ReleaseResult | KeepBusyResult;
 /** Keep the new state if the action worked; a refused action changes nothing. */
 const take = (s: GameState, r: Result): GameState => (r.error ? s : r.state);
 
@@ -561,6 +562,30 @@ function answer(s: GameState, p: Policy, e: Env): GameState {
   return state;
 }
 
+// ---- g53: keeping egos busy ----
+
+/**
+ * On a level with trouble, spare Band actions go on tasks for whoever is likeliest to end up in the paper (Restless or
+ * worse, after this week's gigs are booked), cheapest task first, keeping the cash reserve.
+ */
+function busy(s: GameState, p: Policy, e: Env): GameState {
+  const rules = e.rules.trouble;
+  if (!rules) return s;
+  let state = s;
+  const tasks = [...rules.tasks].sort((a, b) => a.cost - b.cost);
+  const risky = [...state.band.members]
+    .map((m) => ({ m, risk: riskOf(state, m, rules) }))
+    .filter((x) => x.risk >= rules.restlessFrom)
+    .sort((a, b) => b.risk - a.risk);
+  for (const { m } of risky) {
+    if (state.actionsLeft.band < rules.taskActions) break;
+    const task = tasks.find((t) => canSpend(state, p, e, t.cost));
+    if (!task) break;
+    state = take(state, keepBusy(state, { memberId: m.id, taskId: task.id }, rules, e.rules.band.mood));
+  }
+  return state;
+}
+
 // ---- One week, and one whole run ----
 
 /** Everything a bot does in one week, before it presses Advance Week. */
@@ -577,6 +602,7 @@ export function botWeek(s: GameState, p: Policy, e: Env): GameState {
   state = merch(state, p, e);   // first, so it keeps its Live action
   state = festivals(state, p, e);   // a festival slot is worth a Live action; the rest go on gigs
   state = gigs(state, p, e);
+  state = busy(state, p, e);   // g53: after the gigs, so it knows who a gig already half covers
   return state;
 }
 

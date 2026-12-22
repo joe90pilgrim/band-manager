@@ -14,6 +14,7 @@ import { scenarioById, scenarioTextById, FIRST_SCENARIO } from '../content/scena
 import { bandRulesFrom, ROLES, type BandRules } from './band';
 import { gigRulesFrom, type GigRules } from './gigs';
 import { chartRulesFrom, type ChartRules } from './chart';
+import { troubleRulesFrom, type TroubleRules } from './trouble';
 
 export const DIFFICULTIES: readonly Difficulty[] = ['easy', 'normal', 'hard'];
 
@@ -68,6 +69,8 @@ export interface LevelRules {
   band: BandRules;
   gigs: GigRules;
   chart: ChartRules;
+  /** g53: scandals and tasks, on a level that switches on `trouble` (its numbers can be changed in tuningOverrides) */
+  trouble?: TroubleRules;
 }
 
 const isPlain = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -135,6 +138,7 @@ export function rulesForLevel(scenario: ScenarioDefinition, text: Record<string,
   const built: LevelRules = {
     band: bandRulesFrom({ ...t, gossip: levelGossip(t.gossip as unknown as { trait?: string }[], (merged as unknown as Record<string, unknown>).levelGossip) }, enJson.names.musician, levelMembers(text.members)),
     gigs: gigRulesFrom(t as unknown as Parameters<typeof gigRulesFrom>[0], words as unknown as Parameters<typeof gigRulesFrom>[1]),
+    ...((t as unknown as { trouble: { on: boolean } }).trouble.on ? { trouble: troubleRulesFrom(t as unknown as Parameters<typeof troubleRulesFrom>[0]) } : {}),
     chart: chartRulesWithRival(chartRulesFrom(t as unknown as Parameters<typeof chartRulesFrom>[0], enJson as unknown as Parameters<typeof chartRulesFrom>[1]), scenario, text, (t as unknown as { rival: { act: { popularityBonus: number; bonusWeeks: number; clashChance: number } } }).rival.act),
   };
   LEVEL_RULES.set(key, built);

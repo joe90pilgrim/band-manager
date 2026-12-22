@@ -39,8 +39,12 @@ export function Ending({ state, newBest = false, oldBest = null, onNext, onKeep,
   const parts = state.score?.breakdown;
   const total = state.score?.total ?? 0;
   const best = bestChartPosition(state);
+  // g53: on a level with trouble the first part is clean weeks, win or lose, with its own label
+  const clean = parts?.cleanWeeks;
   const rows: [string, string, string][] = parts ? [
-    [t.scoreWeeks, won ? fmt(t.noteWeeks, { week: out.week, limit: scenario.turnLimitWeeks }) : t.noteWeeksLost, plus(parts.weeks)],
+    clean !== undefined
+      ? [t.scoreCleanWeeks, clean === 1 ? t.noteCleanWeeksOne : fmt(t.noteCleanWeeks, { n: clean }), plus(parts.weeks)]
+      : [t.scoreWeeks, won ? fmt(t.noteWeeks, { week: out.week, limit: scenario.turnLimitWeeks }) : t.noteWeeksLost, plus(parts.weeks)],
     [t.scoreChart, best === null ? t.noteChartNone : `#${best}`, plus(parts.chart)],
     [t.scoreCash, state.cash > 0 ? fmt(t.noteCash, { cash: money(state.cash), cap: money(CASH_CAP) }) : t.noteCashNone, plus(parts.cash)],
     [t.scoreMargin, parts.margin > 0 ? t.noteMargin : t.noteMarginNone, plus(parts.margin)],
@@ -69,7 +73,7 @@ export function Ending({ state, newBest = false, oldBest = null, onNext, onKeep,
           <div class="receipt-total"><span>{t.scoreTotal}</span><b>{n(total)}</b></div>
         </section>
       )}
-      {!won && parts && <p class="note">{t.scoreLossNote}</p>}
+      {!won && parts && <p class="note">{clean !== undefined ? t.scoreLossNoteClean : t.scoreLossNote}</p>}
       <ActionBar>
         {onNext && <button type="button" class="btn primary rm-actionbar__full" onClick={onNext}>{t.nextLevel}</button>}
         {onKeep && <button type="button" class={`btn${keepPrimary ? ' primary' : ''} rm-actionbar__half`} onClick={onKeep}>{t.keepPlaying}</button>}

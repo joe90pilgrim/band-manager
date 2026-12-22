@@ -1517,5 +1517,32 @@
     "clashRivalry": 1,
     "leaverRivalry": 4,
     "act": { "popularityBonus": 12, "bonusWeeks": 10, "clashChance": 0.7 }
+  },
+  "trouble": {
+    "on": false,
+    "fromWeek": 1,
+    "baseChance": 0.1,
+    "egoFrom": 50,
+    "perEgoPoint": 0.005,
+    "traits": { "party_animal": 0.15, "unpredictable": 0.1 },
+    "maxChance": 0.6,
+    "halfFactor": 0.5,
+    "restlessFrom": 0.14,
+    "troubleFrom": 0.22,
+    "maxPerWeek": 2,
+    "taskActions": 1,
+    "tasks": [
+      { "id": "fete", "cost": 150, "hype": 2, "mood": -3 },
+      { "id": "vegShow", "cost": 0, "hype": 0, "mood": -6 },
+      { "id": "cookery", "cost": 900, "hype": 4, "mood": 0 },
+      { "id": "retreat", "cost": 1800, "hype": 0, "mood": 8 }
+    ],
+    "choices": {
+      "sayNothing": { "hype": -8 },
+      "apologise": { "hype": -5, "mood": -6 },
+      "bury": { "cash": -6000, "leakChance": 0.3, "leakHype": -12 }
+    },
+    "scandals": [],
+    "cleanWeekPoints": 40
   }
 }

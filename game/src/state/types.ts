@@ -366,6 +366,8 @@ export interface ScoreBreakdown {
   margin: number;
   /** the difficulty multiplier the sum was scaled by */
   multiplier: number;
+  /** g53: on a level with trouble, "weeks" counts clean weeks (win or lose), and this is how many there were */
+  cleanWeeks?: number;
 }
 
 /** Tracks the "band below the minimum size for N weeks running" loss. */
@@ -480,6 +482,17 @@ export interface FeudState {
 }
 
 /**
+ * g53: scandals on a level with `trouble`: who is busy this week (training, an interview or a task keeps them out of
+ * the paper) and how many weeks have gone by with nobody in it. Only written on levels with trouble.
+ */
+export interface TroubleState {
+  /** weeks with no scandal so far */
+  cleanWeeks: number;
+  /** this week's busy members: member id to what they are doing ('train', 'interview' or a task id) */
+  busy?: { week: number; by: Record<string, string> };
+}
+
+/**
  * g35: the rival band, on levels that name one. Which chart act it is, how heated things are (rivalry points, four
  * states in tuning.json "rival"), the head-to-head record and when the last stunt was. Only written once the rivalry
  * has something to remember; a missing key means a fresh rivalry.
@@ -560,4 +573,6 @@ export interface GameState {
   festivals?: FestivalsState;
   // Added by g46, optional for the same reason: welcome letters in the inbox (the words come from the level's text file).
   letters?: Letter[];
+  // Added by g53, optional for the same reason: scandals and tasks, on levels with trouble.
+  trouble?: TroubleState;
 }

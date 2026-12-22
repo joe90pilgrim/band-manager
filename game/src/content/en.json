@@ -2565,7 +2565,13 @@
         "levels": {
           "first-steps": { "headline": "Garage band cracks the Top 20", "disc": "TOP 20", "caption": "The band, yesterday, still in the garage" },
           "talent-show-winners": { "headline": "Talent show kids land two hits", "disc": "2 × TOP 10", "caption": "The band, yesterday, practising their surprised faces" },
-          "level-3": { "headline": "Sisters smash the Top 10", "disc": "TOP 10", "caption": "Leah and Nell, yesterday, not speaking" }
+          "level-3": { "headline": "Sisters smash the Top 10", "disc": "TOP 10", "caption": "Leah and Nell, yesterday, not speaking" },
+          "level-4": {
+            "headline": "Five egos, one number one", "disc": "No. 1", "caption": "The band, yesterday, sharing a cracker",
+            "edition": "Christmas edition",
+            "line": "“{title}” is the Christmas number one. “I always said they’d do it,” said Si Cawl, who said the opposite on Tuesday.",
+            "pictureAria": "Five people in paper hats round a gold disc engraved No. 1, all looking in different directions"
+          }
         },
         "fallback": { "headline": "Local band does well", "disc": "HIT", "caption": "The band, yesterday, unavailable for comment" },
         "lostHeadlines": {
@@ -2720,6 +2726,10 @@
       "scoreMargin": "Beat the brief",
       "scoreMultiplier": "Difficulty: {name}, times {n}",
       "scoreLossNote": "A loss keeps half of the points. No weeks to spare.",
+      "scoreLossNoteClean": "A loss keeps half of the other points. Clean weeks count in full.",
+      "scoreCleanWeeks": "Clean weeks",
+      "noteCleanWeeks": "{n} weeks with nobody in the paper",
+      "noteCleanWeeksOne": "1 week with nobody in the paper",
       "scoreTotal": "Score",
       "newBest": "New personal best",
       "difficultyNames": { "easy": "Easy", "normal": "Normal", "hard": "Hard" },
@@ -3360,6 +3370,90 @@
       "stormOff": "{name} stormed off after a row. Due back in week {week}.",
       "back": "{name} is back, acting as though nothing happened.",
       "left": "{name} has left for good to start a new band, {band}."
+    }
+  },
+  "trouble": {
+    "who": { "vocals": "Singer", "guitar": "Guitarist", "bass": "Bassist", "drums": "Drummer", "keys": "Keyboard player" },
+    "risk": {
+      "label": "Next week's paper",
+      "meterLabel": "Scandal risk",
+      "states": { "busy": "Busy this week", "behaving": "Behaving", "restless": "Restless", "trouble": "Trouble" },
+      "lead": "Ego {ego}",
+      "leadOne": "Ego {ego} and {a}",
+      "leadTwo": "Ego {ego}, {a} and {b}",
+      "traitWords": { "party_animal": "a party animal", "unpredictable": "unpredictable" },
+      "why": {
+        "gig": { "trouble": "{lead}. This week's gig only halves it.", "restless": "{lead}. This week's gig takes the edge off.", "behaving": "{lead}, and there's a gig to play." },
+        "studio": { "trouble": "{lead}. This week's studio session only halves it.", "restless": "{lead}. This week's studio session takes the edge off.", "behaving": "{lead}, and there's a song to record." },
+        "rest": "{lead}. A rest week isn't a task: idle hands.",
+        "idle": "{lead}, and nothing booked this week.",
+        "busy": "{doing}. No risk."
+      },
+      "doing": {
+        "train": "Training all week",
+        "interview": "Doing an interview",
+        "fete": "Opening a village fete",
+        "vegShow": "Judging a vegetable show",
+        "cookery": "On a celebrity cookery show",
+        "retreat": "On a silent retreat"
+      },
+      "summaryTrouble": "{n} in trouble",
+      "summaryRestless": "{n} restless",
+      "summaryBehaving": "All behaving"
+    },
+    "keepBusy": {
+      "button": "Keep busy",
+      "label": "Keep {name} busy",
+      "busyLabel": "Keep {name} busy: already busy this week",
+      "title": "Keep {name} busy",
+      "intro": "One task, this week only. {name} can still play the gig, and stays out of next week's paper.",
+      "free": "Free",
+      "short": "{amount} short",
+      "foot": "{cost} · 1 Band action",
+      "footMany": "{cost} · {n} Band actions",
+      "book": "Book it",
+      "slipVerb": "Booked",
+      "slipDetail": "{name} is {doing}. Out of the paper next week.",
+      "refusal": {
+        "gameOver": "The game is over.",
+        "notTrouble": "Not on this level.",
+        "noMember": "They're not in the band.",
+        "noTask": "There's no such task.",
+        "resting": "On a rest week. Rest isn't a task.",
+        "busy": "Already busy this week.",
+        "noActions": "No Band actions left this week.",
+        "noCash": "Not enough cash."
+      }
+    },
+    "tasks": {
+      "fete": { "name": "Open a village fete", "hint": "A little hype. Loses a little mood: they wanted a bigger ribbon.", "doing": "opening a village fete" },
+      "vegShow": { "name": "Judge a vegetable show", "hint": "Costs nothing. Loses more mood: they're insulted.", "doing": "judging a vegetable show" },
+      "cookery": { "name": "Celebrity cookery show", "hint": "Some hype, if nobody eats the result.", "doing": "on a celebrity cookery show" },
+      "retreat": { "name": "Silent retreat", "hint": "Mood up. No hype. No talking, either.", "doing": "on a silent retreat" }
+    },
+    "front": {
+      "paper": "The Daily Grub",
+      "page": "Front page",
+      "answerThisWeek": "Answer this week",
+      "hypeBox": "Say nothing and hype goes",
+      "hypeBoxNoFrom": "Say nothing and you lose",
+      "hype": "Hype",
+      "cash": "Cash"
+    },
+    "review": {
+      "title": "In the paper",
+      "ignoreOne": "Ignore it and you lose",
+      "ignoreMany": "Ignore both and you lose",
+      "lossHype": "{hype} hype",
+      "answerOne": "It's in your inbox. Answer it before you end week {week}.",
+      "answerMany": "Both are in your inbox. Answer them before you end week {week}.",
+      "pageOne": "Front page",
+      "pageMore": "Page {n}",
+      "clean": "Nobody was in the paper",
+      "cleanWeeks": "Clean weeks",
+      "cleanOf": "{n} of {weeks}",
+      "worth": "Worth so far",
+      "worthPoints": "{points} points"
     }
   }
 }

@@ -61,9 +61,13 @@ export interface MemberCardProps {
   actions?: ComponentChildren;
   /** the line that says how low mood is allowed to go before trouble starts */
   lowMood?: number;
+  /** g53: the scandal risk box, under the quote and above the bars (levels with trouble only) */
+  risk?: ComponentChildren;
+  /** g53: the buttons take a row of their own, under the traits */
+  wideActions?: boolean;
 }
 
-export function MemberCard({ member: m, footer, actions, lowMood = 25 }: MemberCardProps) {
+export function MemberCard({ member: m, footer, actions, lowMood = 25, risk, wideActions = false }: MemberCardProps) {
   const quote = quoteText(m);
   return (
     <article class="member-card" aria-label={m.name}>
@@ -73,6 +77,7 @@ export function MemberCard({ member: m, footer, actions, lowMood = 25 }: MemberC
         {footer && <span class="member-wage">{footer}</span>}
       </header>
       {quote && <p class="member-quote">{quote}</p>}
+      {risk}
 
       <div class="meters">
         {METERS.map((k) => (
@@ -90,7 +95,7 @@ export function MemberCard({ member: m, footer, actions, lowMood = 25 }: MemberC
           {(m.nextGigBoost ?? 0) > 0 && <span class="chip status">{en.band.status.buzzing}</span>}
           {m.missedRehearsal && <span class="chip status">{en.band.status.missedRehearsal}</span>}
         </div>
-        {actions && <div class="member-actions">{actions}</div>}
+        {actions && <div class={`member-actions${wideActions ? ' member-actions--wide' : ''}`}>{actions}</div>}
       </div>
     </article>
   );

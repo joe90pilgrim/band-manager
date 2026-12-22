@@ -4,7 +4,7 @@
 // The screen reads one shared game store. Until the new-game flow (g10) exists it starts its own
 // Scenario 1 game, so the tab works on its own; g10 passes the real store in.
 
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import en from '../content/en.json';
 import { toast } from '../components/Toast';
 import tuning from '../content/tuning.json';
@@ -21,6 +21,7 @@ import {
 } from '../sim/band';
 import { feudOf, feudSetupFor, noteGift, peaceTalks, stateIndex, type FeudSetup, type TalksRefusal } from '../sim/feud';
 import type { BandMember, FeudState } from '../state/types';
+import { keepBusyRefusal, riskView, taskById, type KeepBusyRefusal, type RiskView, type TroubleRules } from '../sim/trouble';
 import './band.css';
 
 /** g34: a gift to a feuding sibling is remembered, so a gift to both in one week calms the feud. */
@@ -81,7 +82,8 @@ type SheetState =
   | { kind: 'market' }
   | { kind: 'member'; id: string }
   | { kind: 'gift'; id: string }
-  | { kind: 'fire'; id: string };
+  | { kind: 'fire'; id: string }
+  | { kind: 'busy'; id: string };
 
 /** A button that is switched off when the action wouldn't work, and says why. */
 function ActionButton(props: { label: string; hint?: string; error: Refusal | null; onClick: () => void; danger?: boolean }) {
@@ -189,12 +191,105 @@ function AwayCard({ m, untilWeek, week }: { m: BandMember; untilWeek: number; we
   );
 }
 
+// ---- g53: scandal risk and keeping egos busy (design/g51 screens 01 to 04) ----
+
+const tt = en.trouble;
+const riskWord = (v: RiskView): string => tt.risk.states[v.level];
+const busyRefusal = (e: KeepBusyRefusal): string => tt.keepBusy.refusal[e];
+
+/** Why the marker says what it does, from only what the roll uses: ego, traits and what they're doing this week. */
+export function riskWhy(m: BandMember, v: RiskView, rules: TroubleRules): string {
+  const r = tt.risk;
+  if (v.doing.kind === 'busy') return fmt(r.why.busy, { doing: (r.doing as Record<string, string>)[v.doing.what] ?? v.doing.what });
+  const words = m.traits.filter((t) => (rules.traits[t] ?? 0) > 0).map((t) => (r.traitWords as Record<string, string>)[t] ?? t);
+  const lead = words.length === 0 ? fmt(r.lead, { ego: m.ego })
+    : words.length === 1 ? fmt(r.leadOne, { ego: m.ego, a: words[0] })
+    : fmt(r.leadTwo, { ego: m.ego, a: words[0], b: words[1] });
+  const d = v.doing.kind;
+  const line = d === 'gig' || d === 'studio' ? r.why[d][v.level as 'trouble' | 'restless' | 'behaving'] : r.why[d];
+  return fmt(line, { lead });
+}
+
+/** "Next week's paper": the state in words, three blocks and one line saying why. A block that fills grows in from the left. */
+export function RiskBox({ m, v, rules }: { m: BandMember; v: RiskView; rules: TroubleRules }) {
+  const before = useRef(v.blocks);
+  const from = v.blocks > before.current ? before.current : v.blocks;
+  useEffect(() => { before.current = v.blocks; });
+  const word = riskWord(v);
+  return (
+    <div class={`rm-risk rm-risk--${v.level}`}>
+      <span class="rm-label">{tt.risk.label}</span>
+      <div class="rm-risk__row">
+        <p class="rm-risk__word">{word}</p>
+        <div class="rm-risk__segs" role="meter" aria-label={tt.risk.meterLabel} aria-valuemin={0} aria-valuemax={3} aria-valuenow={v.blocks} aria-valuetext={word}>
+          {[0, 1, 2].map((i) => <span key={i} class={`rm-meter__seg${i < v.blocks ? ' on' : ''}${i >= from && i < v.blocks ? ' newseg' : ''}`} />)}
+        </div>
+      </div>
+      <p class="rm-risk__why">{riskWhy(m, v, rules)}</p>
+    </div>
+  );
+}
+
+/** The Lineup's summary on a level with trouble: the worst news first. */
+export function lineupSummary(views: readonly RiskView[]): string {
+  const trouble = views.filter((v) => v.level === 'trouble').length;
+  if (trouble > 0) return fmt(tt.risk.summaryTrouble, { n: trouble });
+  const restless = views.filter((v) => v.level === 'restless').length;
+  return restless > 0 ? fmt(tt.risk.summaryRestless, { n: restless }) : tt.risk.summaryBehaving;
+}
+
+/** "Keep them busy": the four tasks as radio rows with their price, and Book it in a footer that stays put. */
+function BusySheet({ state, store, m, rules, onClose }: { state: GameState; store: Store; m: BandMember; rules: TroubleRules; onClose: () => void }) {
+  const refusal = (id: string) => keepBusyRefusal(state, { memberId: m.id, taskId: id }, rules);
+  const [pick, setPick] = useState<string | null>(rules.tasks.find((t) => refusal(t.id) === null)?.id ?? null);
+  const chosen = pick !== null && refusal(pick) === null ? taskById(rules, pick) : undefined;
+  const price = (cost: number): string => (cost === 0 ? tt.keepBusy.free : money(cost));
+  const title = fmt(tt.keepBusy.title, { name: m.name });
+  const blocked = rules.tasks.map((t) => refusal(t.id)).find((e) => e !== null && e !== 'noCash');
+
+  function book() {
+    if (!chosen) return;
+    const before = store.get();
+    const after = store.dispatch({ type: 'keepBusy', args: { memberId: m.id, taskId: chosen.id } });
+    if (after === before) return;
+    onClose();
+    toast(store, tt.keepBusy.slipVerb, fmt(tt.keepBusy.slipDetail, { name: m.name, doing: (tt.tasks as Record<string, { doing: string }>)[chosen.id]?.doing ?? chosen.id }));
+  }
+
+  return (
+    <Sheet title={title} onClose={onClose}>
+      <p class="busy-intro">{fmt(tt.keepBusy.intro, { name: m.name })}</p>
+      <div class="busy-tasks" role="radiogroup" aria-label={title}>
+        {rules.tasks.map((t) => {
+          const words = (tt.tasks as Record<string, { name: string; hint: string }>)[t.id] ?? { name: t.id, hint: '' };
+          const off = refusal(t.id) !== null;
+          const short = t.cost - state.cash;
+          return (
+            <button type="button" key={t.id} class="choice-row rm-choice--cost" role="radio" aria-checked={chosen?.id === t.id} aria-disabled={off}
+              onClick={() => { if (!off) setPick(t.id); }}>
+              <span class="choice-title">{words.name}</span>
+              <span class="rm-choice__cost">{price(t.cost)}{short > 0 && <small>{fmt(tt.keepBusy.short, { amount: money(short) })}</small>}</span>
+              <span class="choice-hint">{words.hint}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div class="rm-sheet__foot">
+        <span class="busy-foot">{blocked ? busyRefusal(blocked) : chosen ? fmt(rules.taskActions === 1 ? tt.keepBusy.foot : tt.keepBusy.footMany, { cost: price(chosen.cost), n: rules.taskActions }) : busyRefusal('noCash')}</span>
+        <button type="button" class="btn primary rm-sheet__main" disabled={!chosen} onClick={book}>{tt.keepBusy.book}</button>
+      </div>
+    </Sheet>
+  );
+}
+
 // ---- The screen ----
 
 export function Band({ store = defaultStore }: { store?: Store } = {}) {
   const state = store.state.value;
   // g13a: wages, hire fees and the hire pool as this game's level sets them
-  const rules = rulesForState(state).band;
+  const levelRules = rulesForState(state);
+  const rules = levelRules.band;
+  const trouble = levelRules.trouble;   // g53: scandal risk and tasks, on levels with trouble
   const [sheet, setSheet] = useState<SheetState | null>(null);
   const [note, setNote] = useState('');
 
@@ -217,21 +312,44 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
   const feud = feudView(state)?.feud ?? null;
   const sibs = feud ? feud.members.map((id) => members.find((m) => m.id === id)).filter((m): m is BandMember => !!m) : [];
   const others = members.filter((m) => !sibs.includes(m));
+  const views = trouble ? new Map(members.map((m) => [m.id, riskView(state, m, trouble)])) : null;
+  const manage = (m: BandMember) => (
+    <button type="button" class="btn" aria-label={fmt(en.band.manageLabel, { name: m.name })}
+      onClick={() => { setNote(''); setSheet({ kind: 'member', id: m.id }); }}>
+      {en.band.manage}
+    </button>
+  );
+  /** g53: Keep busy (wide) and Manage. Switched off when they're already busy, resting or there are no Band actions. */
+  const busyActions = (m: BandMember, t: TroubleRules) => {
+    const free = [...t.tasks].sort((a, b) => a.cost - b.cost)[0];
+    const dry = free ? keepBusyRefusal(state, { memberId: m.id, taskId: free.id }, t) : 'noTask';
+    const off = dry !== null && dry !== 'noCash';
+    return (
+      <>
+        <button type="button" class="btn" disabled={off}
+          aria-label={fmt(dry === 'busy' ? tt.keepBusy.busyLabel : tt.keepBusy.label, { name: m.name })}
+          onClick={() => { setNote(''); setSheet({ kind: 'busy', id: m.id }); }}>
+          {tt.keepBusy.button}
+        </button>
+        {manage(m)}
+        {(dry === 'noActions' || dry === 'resting') && <p class="why">{busyRefusal(dry)}</p>}
+      </>
+    );
+  };
   const card = (m: BandMember, sibling: boolean) => (
     <MemberCard
       key={m.id}
       member={m}
       lowMood={rules.mood.lowMood}
       footer={<>{money(m.weeklyWage)}{en.band.perWeek}</>}
-      actions={
+      risk={trouble && views ? <RiskBox m={m} v={views.get(m.id)!} rules={trouble} /> : undefined}
+      wideActions={!!trouble}
+      actions={trouble ? busyActions(m, trouble) : (
         <>
           {sibling && <span class="feud-tape">{ft.sibling}</span>}
-          <button type="button" class="btn" aria-label={fmt(en.band.manageLabel, { name: m.name })}
-            onClick={() => { setNote(''); setSheet({ kind: 'member', id: m.id }); }}>
-            {en.band.manage}
-          </button>
+          {manage(m)}
         </>
-      }
+      )}
     />
   );
 
@@ -247,9 +365,13 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
 
       <div class="row">
         <h2 class="section">{en.band.lineupHeading}</h2>
-        <button type="button" class="btn primary" onClick={() => { setNote(''); setSheet({ kind: 'market' }); }}>
-          {en.band.openMarket}
-        </button>
+        {views
+          ? <span class="lineup-aside">{lineupSummary([...views.values()])}</span>
+          : (
+            <button type="button" class="btn primary" onClick={() => { setNote(''); setSheet({ kind: 'market' }); }}>
+              {en.band.openMarket}
+            </button>
+          )}
       </div>
 
       {!sheet && noteLine}
@@ -332,6 +454,10 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
               />
             )}
         </Sheet>
+      )}
+
+      {sheet?.kind === 'busy' && open && trouble && (
+        <BusySheet key={open.id} state={state} store={store} m={open} rules={trouble} onClose={close} />
       )}
 
       {sheet?.kind === 'gift' && open && (

@@ -2569,7 +2569,7 @@
           "level-4": {
             "headline": "Five egos, one number one", "disc": "No. 1", "caption": "The band, yesterday, sharing a cracker",
             "edition": "Christmas edition",
-            "line": "\"{title}\" is the Christmas number one. \"I always said they'd do it,\" said Si Cawl, who said the opposite on Tuesday.",
+            "line": "“{title}” is the Christmas number one. “I always said they’d do it,” said Si Cawl, who said the opposite on Tuesday.",
             "pictureAria": "Five people in paper hats round a gold disc engraved No. 1, all looking in different directions"
           }
         },
@@ -3442,13 +3442,18 @@
     },
     "review": {
       "title": "In the paper",
-      "ignoreOne": "Ignore it and you lose {hype} hype",
-      "ignoreMany": "Ignore both and you lose {hype} hype",
-      "answerOne": "Answer it in the inbox in week {week}.",
-      "answerMany": "Answer them in the inbox in week {week}.",
+      "ignoreOne": "Ignore it and you lose",
+      "ignoreMany": "Ignore both and you lose",
+      "lossHype": "{hype} hype",
+      "answerOne": "It's in your inbox. Answer it before you end week {week}.",
+      "answerMany": "Both are in your inbox. Answer them before you end week {week}.",
+      "pageOne": "Front page",
+      "pageMore": "Page {n}",
       "clean": "Nobody was in the paper",
       "cleanWeeks": "Clean weeks",
-      "cleanPoints": "{n} so far · {points} points"
+      "cleanOf": "{n} of {weeks}",
+      "worth": "Worth so far",
+      "worthPoints": "{points} points"
     }
   }
 }

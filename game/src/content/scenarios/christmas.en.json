@@ -138,7 +138,13 @@
     }
   },
   "trouble": {
-    "cleanHeadlines": ["Man finds glove", "Bins emptied on time", "Local cat sits on wall", "Pigeon spotted near statue", "Council meeting runs long"],
+    "cleanPages": [
+      { "headline": "Man finds glove", "line": "Local man has found a glove. Full story, pages 1 to 9." },
+      { "headline": "Bins emptied on time", "line": "Residents say they are 'not sure how to feel'." },
+      { "headline": "Cat sits on wall", "line": "It is a nice wall. Pictures, pages 2 to 6." },
+      { "headline": "Council meeting runs long", "line": "Biscuits ran out at twenty past eight. Our reporter was there." },
+      { "headline": "Fog lifts by lunchtime", "line": "The weatherman says he saw it coming. Nobody else did." }
+    ],
     "suspicious": "Si is suspicious."
   },
   "letter": {

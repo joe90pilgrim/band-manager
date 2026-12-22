@@ -391,6 +391,29 @@
 @keyframes stamp-thump { from { transform: rotate(-12deg) scale(2.2); opacity: 0; } }
 @keyframes moment-fade { from { opacity: 0; } }
 
+/* g53: the Christmas edition (design/g51 section 7): paper-hats picture, zine snow behind the page, the stamp in the
+   bottom right corner of the page so it doesn't cover the picture. Every other level's win moment is unchanged. */
+.moment--xmas .splash { z-index: 1; padding-bottom: 46px; }
+.moment--xmas .moment-line { position: relative; z-index: 1; margin-top: 58px; }
+.splash-stamp--corner { top: auto; right: var(--space-2); bottom: -34px; }
+.moment-snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.moment-hats { display: block; width: 100%; height: auto; }
+.moment--xmas .f-ink { fill: var(--ink); }
+.moment--xmas .f-card { fill: var(--card); }
+.moment--xmas .f-tape { fill: var(--tape); }
+.moment--xmas .f-accent { fill: var(--accent); }
+.moment--xmas .s-ink { stroke: var(--ink); }
+.moment--xmas .s-card { stroke: var(--card); }
+.moment--xmas .s-tape { stroke: var(--tape); }
+.moment--xmas .s-accent { stroke: var(--accent); }
+.moment-hats .x-text { font-family: var(--font-display); font-weight: 800; font-size: 23px; }
+@media (prefers-reduced-motion: no-preference) {
+  .moment-snow .fall { animation: snow-fall 9s 0.9s ease-out backwards; }
+  .moment-snow .fall + .fall { animation-duration: 12s; }
+}
+@media (prefers-reduced-motion: reduce) { .moment-snow { animation: moment-fade 0.15s both; } }
+@keyframes snow-fall { from { transform: translateY(-900px); } }
+
 /* g48: the loss moment (design 10), quieter: normal paper, a plain ink stamp and a small clipping. */
 .lost-stamp { align-self: flex-start; margin: var(--space-4) 0 0; padding: 0 var(--space-2); border: var(--border); font-family: var(--font-display); font-weight: 800; font-size: var(--fs-stamp); line-height: 1.1; text-transform: uppercase; transform: rotate(-2deg); }
 .clipping { display: grid; gap: var(--space-2); padding: var(--space-3); background: var(--card); border: var(--border-thin); box-shadow: var(--shadow-card); transform: rotate(1deg); }

@@ -12,10 +12,11 @@ import type { BandMember, Booking, GameState, TourRoomId } from '../state/types'
 import { rulesForState } from '../sim/difficulty';
 import { venueById } from '../sim/gigs';
 import {
-  awayLeg, bandSkill, bookLeg, homeWeek, isOnTour, latestStart, legAccounts, legClashes, legClosed, legDates, legDefById, legEnd, legRefusal, legStops,
-  legsDone, nextLeg, openLeg, pullRefusal, pullStamina, roomForecasts, startWeeks, tiredForecast, tiredWord, tourAccounts, tourOver, travelCost,
+  awayLeg, bookLeg, homeWeek, isOnTour, latestStart, legAccounts, legClashes, legClosed, legDates, legDefById, legEnd, legRefusal, legStops,
+  legsDone, nextLeg, openLeg, pullRefusal, pullStamina, roomForecasts, startWeeks, tiredForecast, tiredWord, tourAccounts, tourOver, tourSkill, travelCost,
   type LegPlan, type RoomForecast, type TiredRow, type TourDate, type TourLegDef, type TourRules, type TourWords,
 } from '../sim/tour';
+import { hasCrew } from '../sim/crew';
 import { ActionBar } from './ActionBar';
 import { Sheet } from './Sheet';
 import { fmt, money } from './MemberCard';
@@ -297,7 +298,7 @@ function PullSheet({ state, store, rules, d, onClose }: { state: GameState; stor
       <p class="tour-small">{fmt(p.where, { day: tt.days[d.def.day], week: d.week, venue: d.def.venue })}</p>
       <Boxes rows={[
         [p.fee, money(rules.pull.fee)], [p.hype, `\u2212${rules.pull.hype}`],
-        [p.stamina, fmt(p.each, { n: pullStamina({ tour: rules, band: rulesForState(state).band }) })],
+        [p.stamina, fmt(p.each, { n: pullStamina(state, { tour: rules, band: rulesForState(state).band }) })],
       ]} />
       <p class="tour-small">{p.after}</p>
       {why === 'noCash' && <p class="why">{fmt(p.noCash, { fee: money(rules.pull.fee) })}</p>}
@@ -326,7 +327,7 @@ function roomHint(f: RoomForecast, skill: number): string {
 }
 
 /** The full screen for booking the next leg (design screens 15 and 16). Everything on it follows the choices as they change. */
-export function BookLeg({ state, store, rules, onClose }: { state: GameState; store: Store; rules: TourRules; onClose: () => void }) {
+export function BookLeg({ state, store, rules, onClose, onHireCrew }: { state: GameState; store: Store; rules: TourRules; onClose: () => void; onHireCrew: () => void }) {
   const level = rulesForState(state);
   const both = { tour: rules, gigs: level.gigs };
   const b = tt.book;
@@ -345,10 +346,11 @@ export function BookLeg({ state, store, rules, onClose }: { state: GameState; st
   const plan: LegPlan = { start, room, pace };
   const why = legRefusal(state, plan, rules);
   const clashes = legClashes(state, start, rules);
-  const skill = bandSkill(state);
+  const skill = tourSkill(state, rules);
+  const noCrew = !!rules.crew && !state.crew?.length;   // g61
   const chosen = rooms.find((r) => r.room.id === room)!;
   const shows = legStops(def, start, pace).length;
-  const cost = money(travelCost(def));
+  const cost = money(travelCost(state, def, rules));
   const [low, high] = [roundly(chosen.low * shows), roundly(chosen.high * shows)];
   const range = low === high ? money(low) : fmt(b.range, { low: money(low), high: money(high) });
   const place = (x: Booking): string => venueById(level.gigs, x.venueId ?? '')?.name ?? '';
@@ -409,6 +411,15 @@ export function BookLeg({ state, store, rules, onClose }: { state: GameState; st
         {chips(b.pace, rules.paces, pace, setPace, (n) => fmt(n === 1 ? b.paceOne : b.paceMany, { n }))}
       </section>
 
+      {noCrew ? (
+        <div class="fc fc--none">
+          <span class="rm-tag">{en.crew.book.tag}</span>
+          <h3>{en.crew.book.title}</h3>
+          <p class="tour-small">{en.crew.book.text}</p>
+          <button type="button" class="btn primary" onClick={onHireCrew}>{en.crew.book.button}</button>
+          <p class="tour-note">{en.crew.book.note}</p>
+        </div>
+      ) : (<>
       <div class="fc">
         <h3>{b.before}</h3>
         <dl class="fc-rows">
@@ -424,7 +435,9 @@ export function BookLeg({ state, store, rules, onClose }: { state: GameState; st
       <div class="fc">
         <h3>{tt.tired.byLast}</h3>
         <TiredRows state={state} rows={tiredForecast(state, { tour: rules, band: level.band }, plan)} rules={rules} home={start + def.weeks} />
+        {rules.crew && hasCrew(state, 'manager') && <p class="tour-note">{fmt(en.crew.forecast, { pct: Math.round(rules.crew.manager.lessTired * 100) })}</p>}
       </div>
+      </>)}
 
       {why && <p class="tour-why"><b>{b.cantYet}</b> {reason}</p>}
       <ActionBar>

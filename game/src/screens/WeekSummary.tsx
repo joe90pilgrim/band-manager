@@ -21,7 +21,7 @@ import type { GameState } from '../state/types';
 import { FeudBlocks } from './Band';
 import { ignoreCost, isTroubleScandal } from '../sim/trouble';
 import { rustStage } from '../sim/band';
-import { legDefById, legsDone, tourTotal } from '../sim/tour';
+import { legDefById, legsDone, tourOver, tourTotal } from '../sim/tour';
 import { tourGoal } from '../sim/steps/checkObjectives';
 import type { ObjectiveDef } from '../sim/advanceWeek';
 import { backWords, memberWords, signedMoney, tourText } from '../components/Tour';
@@ -121,7 +121,8 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
             {row(r.tickets, a.tickets, a.shows === 1 ? r.showOne : fmt(r.shows, { n: a.shows }))}
             {row(r.merch, a.merch)}
             {a.refunds > 0 && row(r.refunds, -a.refunds, fmt(r.refundNote, { list: list(legMoney.refunds.map((x) => fmt(r.refundItem, { city: city(x.stop), score: x.score.toFixed(1) }))) }), true)}
-            {row(r.travel, -a.travel, r.travelNote)}
+            {row(r.travel, -a.travel, legMoney.paidWeek === undefined ? r.travelNote : fmt(r.travelNoteWeek, { week: legMoney.paidWeek }))}
+            {a.crew > 0 && row(r.crewWages, -a.crew, fmt(legMoney.weeks === 1 ? r.crewWeek : r.crewWeeks, { n: legMoney.weeks, crew: after.crew?.length ?? 0 }))}
             {row(r.bandWages, -a.wages, legMoney.weeks === 1 ? r.weekOne : fmt(r.weeks, { n: legMoney.weeks }))}
             {a.pulled > 0 && row(legMoney.pulled.length === 1 ? r.pulledOne : r.pulled, -a.pulled, list(legMoney.pulled.map(city)))}
             <div class="receipt-total"><span>{r.thisLeg}</span><b class={a.total < 0 ? 'loss' : undefined}>{signedMoney(a.total)}</b></div>
@@ -135,6 +136,25 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
             </article>
           )}
         </div>
+      ),
+    });
+  }
+
+  // g61: the last leg is done: a word from each of the crew about the last night
+  const crewText = (scenarioTextById(after.scenarioId) as { crew?: Record<string, { name: string; lastNight: string }> } | undefined)?.crew;
+  if (legMoney && tour && tourOver(after, tour) && after.crew?.length) {
+    cards.push({
+      id: 'crew', title: en.crew.lastNight.title,
+      body: (
+        <>
+          <p class="rm-label">{en.crew.lastNight.heading}</p>
+          {after.crew.map((job) => (
+            <div class="back-row" key={job}>
+              <p class="tour-small"><b>{crewText?.[job]?.name}</b></p>
+              <p class="rm-read">{fmt(en.members.quoteFormat, { quote: crewText?.[job]?.lastNight ?? '' })}</p>
+            </div>
+          ))}
+        </>
       ),
     });
   }
@@ -252,6 +272,7 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
   const rows: [string, string][] = [[t.cashBefore, money(sum.cashBefore)]];
   if (wage) {
     rows.push([t.wages, signed(-wage.wages)]);
+    if (wage.crew) rows.push([t.crewWages, signed(-wage.crew)]);
     rows.push([t.overheads, signed(-(wage.overheads + wage.loanInterest))]);
   }
   if (gigs.length > 0) rows.push([t.gigNet, signed(gigNet)]);

@@ -10,6 +10,8 @@ import type { TourAccounts } from './tour';
 export interface WageEvent {
   type: 'wage';
   wages: number;
+  /** g61: the tour crew's wages, when there's a crew */
+  crew?: number;
   loanInterest: number;
   overheads: number;
   total: number;
@@ -289,6 +291,8 @@ export interface TourMoneyEvent {
   start: number;
   weeks: number;
   accounts: TourAccounts;
+  /** g61: the week the travel was paid (missing from legs booked before it was kept) */
+  paidWeek?: number;
   tourTotal: number;
   /** the shows that gave money back, by stop */
   refunds: { stop: number; score: number; amount: number }[];

@@ -43,7 +43,7 @@
     ]
   },
   "rival": { "actId": "rival-21", "nameKey": "scenarios.worldTour.rivalName", "blurbKey": "scenarios.worldTour.rivalBlurb", "singerKey": "scenarios.worldTour.rivalSinger", "singleKey": "scenarios.worldTour.rivalSingle" },
-  "unlockedSystems": ["studio", "label", "localGigs", "chart", "prFixer", "interviews", "merch", "events", "rival", "lessons", "tours"],
+  "unlockedSystems": ["studio", "label", "localGigs", "chart", "prFixer", "interviews", "merch", "events", "rival", "lessons", "crew", "tours"],
   "startingHype": 40,
   "venues": [
     { "id": "tour-village-hall", "tier": "pub", "capacity": 90, "demand": 0.2, "baseFee": 80, "ticketSplit": 0.6, "openness": 0.9, "crowdStyleWeights": { "rock": 0.45, "pop": 0.3, "metal": 0.1, "indie": 0.1, "punk": 0.05 } },
@@ -55,6 +55,7 @@
     "gigRules": { "merch": { "stock": true }, "tiers": { "theatre": { "costs": 1200 }, "arena": { "costs": 6000 } } },
     "lessons": { "on": true },
     "tour": { "on": true },
+    "crew": { "on": true },
     "band": { "maxMembers": 4, "rust": { "halfwayFrom": 0.5 } },
     "wages": { "bySkill": [ { "upToSkill": 100, "weekly": 340 } ], "egoSurchargePerPoint": 0.7 },
     "mood": { "egoClashMoodPenalty": 4 },

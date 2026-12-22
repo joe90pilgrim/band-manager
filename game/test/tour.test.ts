@@ -27,9 +27,11 @@ import type { GameState, TourLeg } from '../src/state/types';
 import { levelById, playRun, weekContextFor } from '../tools/bots';
 
 const LEVEL = 'level-5';
-const base = weekContextFor('normal', levelById(LEVEL));
+const withCrew = weekContextFor('normal', levelById(LEVEL));
 const real = rulesFor(LEVEL, 'normal');
-const TOUR = real.tour!;
+// g61: these are the tour's own rules, so the crew is left out here (test/crew.test.ts has it)
+const TOUR: TourRules = { ...real.tour!, crew: undefined };
+const base: WeekContext = { ...withCrew, rules: { ...withCrew.rules!, tour: TOUR, crew: undefined } };
 /** the level's tour, with whatever a test needs changed */
 const ctxWith = (tour: Partial<TourRules>, over: object = {}): WeekContext =>
   ({ ...base, rules: { ...base.rules!, tour: { ...base.rules!.tour!, ...tour }, ...over } });
@@ -69,7 +71,7 @@ describe('booking a leg', () => {
     const def = TOUR.legs[0];
     expect(s.cash - next.cash).toBe(def.cost);
     expect(s.actionsLeft.gigs - next.actionsLeft.gigs).toBe(TOUR.actions);
-    expect(next.tour!.legs).toEqual([{ id: def.id, start: 4, weeks: def.weeks, room: 'theatre', pace: 2, travel: def.cost, wages: 0 }]);
+    expect(next.tour!.legs).toEqual([{ id: def.id, start: 4, weeks: def.weeks, room: 'theatre', pace: 2, travel: def.cost, paidWeek: s.week, wages: 0 }]);
     expect(nextLeg(next, TOUR)!.id).toBe(TOUR.legs[1].id);
   });
   it.each([1, 2])('lands %i show(s) in each week of the leg, at the size asked for', (pace) => {
@@ -358,7 +360,7 @@ describe('saving', () => {
 
 describe('elsewhere', () => {
   it('the store books, pulls and cancels', () => {
-    const s = applyAction(start(), { type: 'bookLeg', args: plan() });
+    const s = applyAction(start({ crew: ['manager'] }), { type: 'bookLeg', args: plan() });
     expect(s.tour!.legs.length).toBe(1);
     const on = play(s, 1).s;
     expect(applyAction(on, { type: 'pullShow', args: { bookingId: on.bookings[0].id } }).tour!.legs[0].pulled!.length).toBe(1);

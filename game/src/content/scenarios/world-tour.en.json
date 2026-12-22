@@ -28,6 +28,35 @@
       "rivalSingle": "Motorway Woman (But Faster)"
     }
   },
+  "crew": {
+    "manager": {
+      "name": "Pat Kettle", "short": "Pat", "subject": "she", "object": "her",
+      "history": "Has a clipboard for the clipboards. Has toured with worse.",
+      "extra": "Enforced naps.",
+      "busy": "she's got the clipboard",
+      "hired": "Pat Kettle starts this week. She's already made a list.",
+      "letGo": "She takes all the clipboards with her, in order of date.",
+      "lastNight": "Everyone's home, and in the right order. I've had tidier tours with a brass band."
+    },
+    "sound": {
+      "name": "Clive Hum", "short": "Clive", "subject": "he", "object": "him",
+      "history": "Can make anyone sound like the record. Charges like it.",
+      "extra": "Also knows which knob is the volume.",
+      "busy": "he's at the desk",
+      "hired": "Clive Hum starts this week. He's already asked for a quieter drummer.",
+      "letGo": "He turns everything up to ten on his way out.",
+      "lastNight": "Best they've sounded since 1983. I only had to turn two of them down."
+    },
+    "roadie": {
+      "name": "Big Dougie", "short": "Dougie", "subject": "he", "object": "him",
+      "history": "Carries two amps at once. Won't say how old he is.",
+      "extra": "In charge of the stairlift.",
+      "busy": "he's driving",
+      "hired": "Big Dougie starts this week. He's carried two amps in already, and asked where the stairlift goes.",
+      "letGo": "He keeps the van keys as a souvenir; you'll need new ones.",
+      "lastNight": "Four legs, no dropped amps. I've toured with worse. They had a harpist."
+    }
+  },
   "tour": {
     "legs": {
       "britain": {
@@ -313,6 +342,12 @@
         "text": "Britain, Europe, America, then Japan and Australia. Book each leg on the Live tab. Go too soon and people want their money back. Leave it too late and there's no time to finish. It has to end in profit.",
         "tab": "gigs",
         "section": "tours"
+      },
+      {
+        "title": "Hire a crew",
+        "text": "They can't go without one: a tour manager, a sound engineer or a roadie. Each one solves something, and each one wants paying every week, at home too.",
+        "tab": "band",
+        "section": "crew"
       },
       {
         "title": "All four, or nothing",

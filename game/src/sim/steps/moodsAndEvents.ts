@@ -17,9 +17,10 @@ import { deckFor, drawEvent } from '../eventsDeck';
 import { feudWeek } from '../feud';
 import { comingBack, isAway, rehabWeek } from '../rehab';
 import { finishLessons, lessonMood, lessonsThisWeek } from '../lessons';
-import { awayLeg, backIsOut, legDefById, tourWeek, travelTired } from '../tour';
+import { awayLeg, backIsOut, legDefById, tourStamina, tourWeek, travelTired } from '../tour';
+import { lessTired } from '../crew';
 import { bluesFor, signedTier } from '../labels';
-import { BAND_RULES, chemistryOf, clashPairs, generateHirePool, staminaAfterWeek, type BandRules, type GossipTuning } from '../band';
+import { BAND_RULES, chemistryOf, clashPairs, generateHirePool, type BandRules, type GossipTuning } from '../band';
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
 
@@ -99,7 +100,7 @@ export function makeMoodsAndEvents(rules: BandRules): WeekStep {
       if (climbed) parts.push({ key: 'chartClimb', delta: mt.chartClimbBonus });
 
       const party = m.traits.includes(PARTY);
-      const stamina = backOut ? m.stamina : staminaAfterWeek(m, { resting, sessions, extra }, rules);
+      const stamina = backOut ? m.stamina : tourStamina(m, { resting, sessions, extra }, rules, legNow ? lessTired(state, tour!.crew) : 0);
       if (!resting && stamina < w.overworkStaminaBelow) parts.push({ key: 'overwork', delta: -w.overworkPenalty });
       if (clashing.has(m.id)) parts.push({ key: 'egoClash', delta: -mt.egoClashMoodPenalty });
       const blues = tier ? bluesFor(tier, m.traits) : 0;

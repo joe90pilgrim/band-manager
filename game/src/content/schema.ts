@@ -549,6 +549,7 @@ export function validateTuning(x: unknown): Problems {
   p.push(...validateRehab((x as Record<string, unknown>).rehab));
   p.push(...validateLessons((x as Record<string, unknown>).lessons));
   p.push(...validateTour((x as Record<string, unknown>).tour));
+  p.push(...validateCrew((x as Record<string, unknown>).crew));
   return p;
 }
 
@@ -576,6 +577,21 @@ export function validateTour(x: unknown): Problems {
   part('back', { below: [0, 100], chance: [0, 1] });
   part('pull', { fee: [0, 1e6], hype: [0, 100], stamina: [0, 100] });
   part('tiredFrom', { fine: [0, 100], tired: [0, 100] });
+  return p;
+}
+
+/** tuning.json "crew" (g61): what each of the three costs a week and what they're worth. */
+export function validateCrew(x: unknown): string[] {
+  const p: string[] = [];
+  if (!isObj(x)) return ['crew: missing'];
+  if (typeof x.on !== 'boolean') p.push('crew.on: expected true or false');
+  num(p, 'crew.actions', x.actions, 0, 5);
+  for (const [job, field, hi] of [['manager', 'lessTired', 1], ['sound', 'skill', 100], ['roadie', 'travelOff', 1]] as const) {
+    const o = x[job];
+    if (!isObj(o)) { p.push(`crew.${job}: missing`); continue; }
+    num(p, `crew.${job}.wage`, o.wage, 0);
+    num(p, `crew.${job}.${field}`, o[field], 0, hi);
+  }
   return p;
 }
 

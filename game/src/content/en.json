@@ -127,6 +127,7 @@
       "rival": { "name": "Rival band", "text": "Another act in the chart has got you in its sights. Beat them to the better place, and watch what they get up to.", "tab": "prFixer", "section": "rival" },
       "prFixer": { "name": "Press", "text": "Scandals to put out and interviews to survive. Say the wrong thing and it's in the paper.", "tab": "prFixer", "section": "scandals" },
       "lessons": { "name": "Lessons", "text": "They've forgotten how to play. Book them a teacher on the Band tab: it comes back quickly at first, then slowly.", "tab": "band", "section": "lineup" },
+      "crew": { "name": "Crew", "text": "A tour manager, a sound engineer and a roadie. They can't go without at least one, and each one wants paying every week.", "tab": "band", "section": "crew" },
       "rehab": { "name": "Rehab", "text": "The strongest way to keep someone out of the paper. Two beds, a fee up front, and the effect wears off, so choose who goes.", "tab": "band", "section": "rehab" }
     }
   },
@@ -2541,7 +2542,8 @@
         { "id": "rival", "name": "Rival", "systems": ["rival"] },
         { "id": "festivals", "name": "Festivals", "systems": ["festivals"] },
         { "id": "rehab", "name": "Rehab", "systems": ["rehab"] },
-        { "id": "lessons", "name": "Lessons", "systems": ["lessons"] }
+        { "id": "lessons", "name": "Lessons", "systems": ["lessons"] },
+        { "id": "crew", "name": "Crew", "systems": ["crew"] }
       ],
       "newUnknown": "???",
       "levels": [
@@ -2671,6 +2673,7 @@
       "cashBefore": "Cash at the start",
       "cashAfter": "Cash at the end",
       "wages": "Wages",
+      "crewWages": "Crew wages",
       "overheads": "Overheads and interest",
       "gigNet": "Gigs, after costs",
       "sales": "Record sales (your share)",
@@ -3716,6 +3719,7 @@
         "noSong": "they need a song to play.",
         "noActions": "no Live actions left this week.",
         "noCash": "you have {cash}. Travel is {cost}, up front.",
+        "noCrew": "hire at least one crew member.",
         "tooLate": "set off by week {week}, or the rest won't fit.",
         "badWeek": "pick another week.",
         "legBooked": "one leg at a time.",
@@ -3796,6 +3800,10 @@
       "refundItem": "{city} {score}",
       "travel": "Travel",
       "travelNote": "Paid up front",
+      "travelNoteWeek": "Paid up front, week {week}",
+      "crewWages": "Crew wages",
+      "crewWeek": "1 week, {crew} crew",
+      "crewWeeks": "{n} weeks, {crew} crew",
       "bandWages": "Band wages",
       "weekOne": "1 week away",
       "weeks": "{n} weeks away",
@@ -3810,6 +3818,67 @@
       "backTitle": "Bad back",
       "backLine": "{subject} misses the rest of this leg ({shows}) and is fine by week {week}."
     }
+  },
+  "crew": {
+    "title": "Crew",
+    "summary": { "none": "Nobody hired", "some": "{n} of {of}", "all": "All three" },
+    "noCrew": "No crew",
+    "warn": "You can't set off on tour without at least one. Nobody in the band can lift an amp, or knows which city they're in: they haven't planned their own tea since 1983.",
+    "wagesBefore": "Crew wages:",
+    "wagesAfter": ", at home and away. Away weeks count in the tour money; home weeks come out of cash.",
+    "perWeek": "{wage}/wk",
+    "nobody": "Nobody",
+    "hired": "Hired",
+    "hire": "Hire",
+    "hireLabel": "Hire a {job}",
+    "letGo": "Let go",
+    "letGoLabel": "Let {name} go",
+    "jobs": {
+      "manager": { "title": "Tour manager", "hireTitle": "Hire a tour manager", "does": "The band gets {pct}% less tired on tour.", "goes": "Tiredness on tour goes back to normal." },
+      "sound": { "title": "Sound engineer", "hireTitle": "Hire a sound engineer", "does": "Everyone plays as if they were {skill} skill better on tour.", "goes": "On tour they're back to sounding like themselves." },
+      "roadie": { "title": "Roadie", "hireTitle": "Hire a roadie", "does": "Travel costs {share} less.", "goes": "Travel goes back to full price." }
+    },
+    "fractions": { "quarter": "a quarter", "third": "a third", "half": "half", "other": "{pct}%" },
+    "sheet": {
+      "wage": "Wage",
+      "starts": "Starts",
+      "costs": "Costs",
+      "action": "{n} action",
+      "actions": "{n} actions",
+      "does": "What {subject} does",
+      "costsHead": "What it costs",
+      "costsText": "{wage} every week from now, at home and away. Hiring early means paying {object} to wait.",
+      "notNow": "Not now",
+      "hire": "Hire {name}"
+    },
+    "let": {
+      "title": "Let go",
+      "ask": "Let {name} go?",
+      "saves": "Saves",
+      "costs": "Costs",
+      "nothing": "Nothing",
+      "lead": "Only between legs.",
+      "mid": "Mid-leg, Let go is switched off and says: \u201c{why}\u201d",
+      "keep": "Keep {object}",
+      "go": "Let {object} go",
+      "slip": "Let go",
+      "slipDetail": "{name} has gone."
+    },
+    "why": {
+      "onTour": { "lead": "Not in the middle of a leg:", "text": "{busy}. Let {object} go when you're home." },
+      "legBooked": { "lead": "Not with a leg booked:", "text": "{subject}'s packed for it. Let {object} go when you're home." },
+      "noActions": { "lead": "No Band actions left:", "text": "try again next week." }
+    },
+    "hiredSlip": "Hired",
+    "forecast": "With your tour manager: {pct}% less tired than without one.",
+    "book": {
+      "tag": "No crew",
+      "title": "You can't set off without a crew",
+      "text": "Nobody in the band can lift an amp, or knows which city they're in: they haven't planned their own tea since 1983. Hire at least one: a tour manager, a sound engineer or a roadie.",
+      "button": "Hire crew",
+      "note": "Opens Band, Crew. Hiring costs a Band action."
+    },
+    "lastNight": { "title": "The crew", "heading": "Last night of the tour" }
   },
   "lessons": {
     "button": "Lesson",

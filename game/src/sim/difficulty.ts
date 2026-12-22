@@ -18,6 +18,7 @@ import { troubleRulesFrom, type TroubleRules } from './trouble';
 import { rehabRulesFrom, type RehabRules } from './rehab';
 import type { CatalogueRules, LiftTuning } from './catalogue';
 import { lessonRulesFrom, type LessonRules } from './lessons';
+import type { CrewRules } from './crew';
 import { tourGigRules, tourRulesFrom, type TourRules, type TourTuning, type TourWords } from './tour';
 
 export const DIFFICULTIES: readonly Difficulty[] = ['easy', 'normal', 'hard'];
@@ -81,6 +82,8 @@ export interface LevelRules {
   lessons?: LessonRules;
   /** g60: the tour and its legs, on a level that switches on `tour` and lists some */
   tour?: TourRules;
+  /** g61: the tour crew, on a level that switches on `crew` (the tour rules carry the same) */
+  crew?: CrewRules;
   /** g58: the old hits and what lifts them, on a level with a back catalogue */
   catalogue?: CatalogueRules;
 }
@@ -151,12 +154,16 @@ export function rulesForLevel(scenario: ScenarioDefinition, text: Record<string,
   // g60: a tour: its legs with their words, and the venues they play (the gig rules carry those)
   const tourTuning = (t as unknown as { tour: TourTuning }).tour;
   const tourWords = text.tour as TourWords | undefined;
-  const tour = tourTuning.on && scenario.tour && tourWords ? tourRulesFrom({ tour: tourTuning }, scenario.tour.legs, tourWords, scenario.turnLimitWeeks) : undefined;
+  const crewTuning = (t as unknown as { crew: CrewRules }).crew;
+  const crew = crewTuning.on ? crewTuning : undefined;
+  const legs = tourTuning.on && scenario.tour && tourWords ? tourRulesFrom({ tour: tourTuning }, scenario.tour.legs, tourWords, scenario.turnLimitWeeks) : undefined;
+  const tour = legs && crew ? { ...legs, crew } : legs;
   const gigs = gigRulesFrom(t as unknown as Parameters<typeof gigRulesFrom>[0], words as unknown as Parameters<typeof gigRulesFrom>[1]);
   const built: LevelRules = {
     band: bandRulesFrom({ ...t, gossip: levelGossip(t.gossip as unknown as { trait?: string }[], (merged as unknown as Record<string, unknown>).levelGossip) }, enJson.names.musician, levelMembers(text.members)),
     gigs: tour ? { ...gigs, tour: tourGigRules(tour, tourWords!, base.difficulty[difficulty].gigPay) } : gigs,
     ...(tour ? { tour } : {}),
+    ...(crew ? { crew } : {}),
     ...((t as unknown as { trouble: { on: boolean } }).trouble.on ? { trouble: troubleRulesFrom(t as unknown as Parameters<typeof troubleRulesFrom>[0]) } : {}),
     ...((t as unknown as { rehab: { on: boolean } }).rehab.on ? { rehab: rehabRulesFrom(t as unknown as Parameters<typeof rehabRulesFrom>[0]) } : {}),
     ...((t as unknown as { lessons: { on: boolean } }).lessons.on ? { lessons: lessonRulesFrom(t as unknown as Parameters<typeof lessonRulesFrom>[0]) } : {}),

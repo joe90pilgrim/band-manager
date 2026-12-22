@@ -315,8 +315,12 @@ export interface TourLeg {
   pace: number;
   /** the travel money paid up front */
   travel: number;
+  /** g61: the week it was paid (the week the leg was booked) */
+  paidWeek?: number;
   /** the band's wages in the weeks away so far */
   wages: number;
+  /** g61: the crew's, on levels with one */
+  crewWages?: number;
   /** shows cancelled, and the fee paid for each */
   pulled?: { stop: number; fee: number }[];
   /** members who have put their back out: they miss the rest of the leg */
@@ -324,6 +328,9 @@ export interface TourLeg {
   /** set at the end of its last week */
   done?: true;
 }
+
+/** g61: the three crew jobs (sim/crew.ts). */
+export type CrewJob = 'manager' | 'sound' | 'roadie';
 
 /** g60: the legs booked so far, in order. Only written once one has been, on levels with a tour. */
 export interface TourState { legs: TourLeg[] }
@@ -655,4 +662,6 @@ export interface GameState {
   lessons?: LessonsState;
   // Added by g60, optional for the same reason: the tour's legs, on levels with one.
   tour?: TourState;
+  // Added by g61, optional for the same reason: who is on the crew, on levels with one.
+  crew?: CrewJob[];
 }

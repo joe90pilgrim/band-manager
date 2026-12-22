@@ -18,7 +18,7 @@ import { newGame } from '../src/state/store';
 import { difficultyOf, mergeTuning, rulesForLevel, tuningFor, startingCashFor, type LevelRules, type Tunable } from '../src/sim/difficulty';
 import { scenarioById, scenarioTextById } from '../src/content/scenarios';
 import type { ScenarioDefinition } from '../src/content/schema';
-import type { BandMember, BandRole, Decision, DecisionEffect, Difficulty, GameState, GenreStyle, ObjectiveProgress, StudioTier } from '../src/state/types';
+import type { BandMember, BandRole, Decision, DecisionEffect, Difficulty, GameState, TourRoomId, GenreStyle, ObjectiveProgress, StudioTier } from '../src/state/types';
 import { advanceWeek, type ObjectiveDef, type WeekContext, type WeekTuning } from '../src/sim/advanceWeek';
 import { checkObjectives } from '../src/sim/steps/checkObjectives';
 import { answerDecision } from '../src/sim/decisions';
@@ -32,7 +32,8 @@ import { canReleaseThroughLabel, openOffers, pitchRecording, signOffer, type Lab
 import { isSelfRelease, releasePhase, scheduleRelease, weekOnSale, type ReleaseResult } from '../src/sim/release';
 import { isTroubleScandal, keepBusy, riskOf, type KeepBusyResult } from '../src/sim/trouble';
 import { bookLesson } from '../src/sim/lessons';
-import { bandSkill, bookLeg, isOnTour, latestStart, legClosed, nextLeg, pullShow, roomFit, tiredForecast } from '../src/sim/tour';
+import { bookLeg, isOnTour, latestStart, legClosed, nextLeg, pullShow, roomFit, tiredForecast, tourSkill } from '../src/sim/tour';
+import { crewWages, hireCrew, type CrewJob } from '../src/sim/crew';
 import { bedsFree, sendRefusal, sendToRehab, type SendResult } from '../src/sim/rehab';
 import { bookPromo, promoCost, type PromoResult } from '../src/sim/promo';
 import { bookInterview, qualityOf, type InterviewResult } from '../src/sim/press';
@@ -193,13 +194,15 @@ export interface Policy {
   tasks?: boolean;
   /** g60: on a level with a tour: the biggest room the band is good enough for (the default), clubs once a week, or arenas twice a week from the start */
   tour?: 'fits' | 'small' | 'big';
+  /** g61: on a level with a crew: who it hires when it's ready to book (all three if left out) */
+  crew?: CrewJob[];
 }
 
 export const POLICIES: Record<BotId, Policy> = {
   cautious: {
     bandSize: 3, hirePick: 'cheapest', maxWage: 140, maxEgo: 100, studio: 'garage', licence: 'never', label: 'never',
     gigTiers: ['pub'], clubsFromHype: Infinity, venuePick: 'bestFit', priceFactor: 1, gigsPerWeek: 2, reserveWeeks: 6, care: true, trainAbove: Infinity,
-    promo: 'radio', decisions: 'safest', interviews: 'safe', merch: 'tat', tour: 'small',
+    promo: 'radio', decisions: 'safest', interviews: 'safe', merch: 'tat', tour: 'small', crew: ['manager'],
   },
   balanced: {
     bandSize: 4, hirePick: 'bestValue', maxWage: 180, maxEgo: 60, studio: 'indie', licence: 'whenBetter', label: 'preferMid',
@@ -209,7 +212,7 @@ export const POLICIES: Record<BotId, Policy> = {
   reckless: {
     bandSize: 5, hirePick: 'bigEgo', maxWage: Infinity, maxEgo: 100, studio: 'pro', licence: 'priciest', label: 'biggestAdvance',
     gigTiers: ['club'], clubsFromHype: 0, venuePick: 'biggest', priceFactor: 1.6, gigsPerWeek: 2, reserveWeeks: 0, care: false, trainAbove: Infinity,
-    promo: 'video', decisions: 'riskiest', interviews: 'big', merch: 'boxset', tour: 'big',
+    promo: 'video', decisions: 'riskiest', interviews: 'big', merch: 'boxset', tour: 'big', crew: ['roadie'],
   },
   // g37: Balanced, but it holds peace talks every week (only for levels with a feud; not in BOT_IDS)
   peacemaker: {
@@ -241,12 +244,12 @@ export const BOT_IDS: BotId[] = ['balanced', 'cautious', 'reckless', 'idle'];
 
 // ---- Small helpers ----
 
-type Result = ActionResult | StudioResult | LabelResult | GigResult | PromoResult | InterviewResult | MerchResult | ReleaseResult | KeepBusyResult | SendResult | ReturnType<typeof bookLeg> | ReturnType<typeof pullShow>;
+type Result = ActionResult | StudioResult | LabelResult | GigResult | PromoResult | InterviewResult | MerchResult | ReleaseResult | KeepBusyResult | SendResult | ReturnType<typeof bookLeg> | ReturnType<typeof pullShow> | ReturnType<typeof hireCrew>;
 /** Keep the new state if the action worked; a refused action changes nothing. */
 const take = (s: GameState, r: Result): GameState => (r.error ? s : r.state);
 
 const upkeep = (s: GameState, e: Env): number =>
-  s.band.members.reduce((sum, m) => sum + m.weeklyWage, 0) + e.tuning.week.overheadsPerWeek;
+  s.band.members.reduce((sum, m) => sum + m.weeklyWage, 0) + e.tuning.week.overheadsPerWeek + crewWages(s, e.rules.crew);
 
 const canSpend = (s: GameState, p: Policy, e: Env, cost: number): boolean => s.cash - cost >= upkeep(s, e) * p.reserveWeeks;
 
@@ -715,6 +718,37 @@ function busy(s: GameState, p: Policy, e: Env): GameState {
 
 // ---- g60: the tour ----
 
+/** The leg the bot would book this week, and whether it thinks the band is ready to go (the crew it has counts). */
+function legPlan(s: GameState, p: Policy, e: Env): { start: number; room: TourRoomId; pace: number; ready: boolean } | null {
+  const rules = e.rules.tour;
+  if (!rules || legClosed(s, rules) !== null || !nextLeg(s, rules)) return null;
+  const plan = p.tour ?? 'fits';
+  const skill = tourSkill(s, rules);
+  const good = rules.rooms.filter((r) => roomFit(skill, r, rules) !== 'no');
+  const room = plan === 'big' ? rules.rooms[rules.rooms.length - 1] : plan === 'small' ? rules.rooms[0] : good[good.length - 1] ?? rules.rooms[0];
+  const pace = plan === 'small' ? 1 : 2;
+  const start = s.week + 1;
+  const fit = plan === 'big' || (good.length >= (plan === 'small' ? 1 : 2) && !wornOut(s, e, { start, pace }));
+  return { start, room: room.id, pace, ready: fit || start >= latestStart(s, rules) };
+}
+
+const wornOut = (s: GameState, e: Env, a?: { start: number; pace: number }): boolean =>
+  tiredForecast(s, { tour: e.rules.tour!, band: e.rules.band }, a).some((r) => !r.out && r.to < e.rules.tour!.back.below);
+
+const wantedCrew = (p: Policy): CrewJob[] => p.crew ?? ['manager', 'sound', 'roadie'];
+
+/**
+ * g61: on a level with a crew, hires who it wants the week it is ready to set off (and any it couldn't afford the Band
+ * action for, once the tour is under way). Run before anything else spends the Band actions.
+ */
+function crewUp(s: GameState, p: Policy, e: Env): GameState {
+  const rules = e.rules.crew;
+  if (!rules) return s;
+  const plan = legPlan({ ...s, crew: wantedCrew(p) }, p, e);
+  if (!s.tour && !plan?.ready) return s;
+  return wantedCrew(p).reduce((state, job) => take(state, hireCrew(state, { job }, rules)), s);
+}
+
 /**
  * On a level with a tour: pull a show when somebody is heading for a bad back, and book the next leg. A careful bot waits
  * until the band is good enough for its rooms and fit enough to finish the leg, but never past the last week it can go.
@@ -722,23 +756,14 @@ function busy(s: GameState, p: Policy, e: Env): GameState {
 function tour(s: GameState, p: Policy, e: Env): GameState {
   const rules = e.rules.tour;
   if (!rules) return s;
-  const plan = p.tour ?? 'fits';
-  const wornOut = (x: GameState, a?: { start: number; pace: number }): boolean =>
-    tiredForecast(x, { tour: rules, band: e.rules.band }, a).some((r) => !r.out && r.to < rules.back.below);
   let state = s;
-  if (p.care && isOnTour(state) && wornOut(state)) {
+  if (p.care && isOnTour(state) && wornOut(state, e)) {
     const show = state.bookings.find((b) => b.tour && !b.result && b.week >= state.week);
     if (show) state = take(state, pullShow(state, { bookingId: show.id }, rules));
   }
-  if (legClosed(state, rules) !== null || !nextLeg(state, rules)) return state;
-  const skill = bandSkill(state);
-  const good = rules.rooms.filter((r) => roomFit(skill, r, rules) !== 'no');
-  const room = plan === 'big' ? rules.rooms[rules.rooms.length - 1] : plan === 'small' ? rules.rooms[0] : good[good.length - 1] ?? rules.rooms[0];
-  const pace = plan === 'small' ? 1 : 2;
-  const start = state.week + 1;
-  const ready = plan === 'big' || (good.length >= (plan === 'small' ? 1 : 2) && !wornOut(state, { start, pace }));
-  if (!ready && start < latestStart(state, rules)) return state;
-  return take(state, bookLeg(state, { start, room: room.id, pace }, { tour: rules, gigs: e.rules.gigs }));
+  const plan = legPlan(state, p, e);
+  if (!plan?.ready) return state;
+  return take(state, bookLeg(state, { start: plan.start, room: plan.room, pace: plan.pace }, { tour: rules, gigs: e.rules.gigs }));
 }
 
 // ---- One week, and one whole run ----
@@ -749,6 +774,7 @@ export function botWeek(s: GameState, p: Policy, e: Env): GameState {
   let state = hire(s, p, e);
   if (p.rehab === 'always') state = rehab(state, p, e);   // g55: beds first, before rest and training use the Band actions
   state = care(state, p, e);
+  state = crewUp(state, p, e);   // g61: before the lessons, so there's a Band action for it
   state = lessons(state, p, e);   // g59: after rest, so nobody resting is booked
   state = songs(state, p, e);
   // answered after the band is looked after, so the mood it sees is this week's

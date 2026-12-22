@@ -63,7 +63,8 @@ g31–g37 are done. Sibling Squabbles playtested 20 Dec 2026.
 | g52 | [Christmas Number One: the level, its words and the calendar](g52-christmas-scenario-words-and-calendar.md) | Sonnet · High | g50 | Level 4 starts |
 | g53 | [Christmas Number One: scandals that hurt, and keeping egos busy](g53-christmas-scandals-and-keeping-egos-busy.md) | Opus · High | g51 approved, g52 | Also the festive win screen |
 | g54 | [Christmas Number One: rehab](g54-christmas-rehab.md) | Sonnet · High | g51 approved, g53 | |
-| g55 | [Christmas Number One: balance and playtest](g55-christmas-balance-and-playtest.md) | Opus · High | g52–g54 | Joe playtests |
+| g55 | [Christmas Number One: balance and playtest](g55-christmas-balance-and-playtest.md) | Opus · High | g52–g54 | Done 22 Dec 2026; Joe playtested |
+| g56 | [Christmas Number One: follow-ups](g56-christmas-follow-ups.md) | Opus · High | g55 | Countdown, race card, two-scandal inbox, rehab marker, flaky tests, favourite wins more |
 
 ### Level 5: Final World Tour (agreed 22 Dec 2026, tickets not written yet)
 

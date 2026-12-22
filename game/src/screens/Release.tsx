@@ -25,6 +25,7 @@ import {
 } from '../sim/release';
 import { bookPromo, promoOptions, PROMO_RULES, type PromoOption } from '../sim/promo';
 import { STUDIO_RULES, songById } from '../sim/studio';
+import { levelWord, raceFor, type RaceSide, type RaceView } from '../components/race';
 import {
   onStatus, playRecording, stopPreview, unlock, type AudioStatus, type PreviewHandle,
 } from '../audio/preview';
@@ -46,7 +47,79 @@ function bylineFor(s: GameState, songId: string): string {
 
 const leadText = (n: number): string => (n === 1 ? en.release.leadOne : fmt(en.release.leadMany, { n }));
 
-export function Release({ store = defaultStore }: { store?: Store } = {}) {
+const rw = en.release.race;
+
+/** g56: how a race entry moved this week, in the card's short words ("▲ Up 3", "New in"). */
+const moveText = (m: NonNullable<RaceSide['move']>): string => (m.kind === 'up' || m.kind === 'down' ? fmt(rw.move[m.kind], { n: m.n }) : rw.move[m.kind]);
+
+/** g56: one half of the race card: who, the single, its place (44 px), then a bold line and a plain one. */
+function raceSide(label: string, title: string, place: preact.ComponentChildren, bold: preact.ComponentChildren, plain: string | null) {
+  return (
+    <div class="race__side">
+      <p class="rm-label">{label}</p>
+      <h4>{title}</h4>
+      {place}
+      {bold}
+      {plain && <p class="race__note">{plain}</p>}
+    </div>
+  );
+}
+
+/** g56 (design/g51 screens 15 to 17): the Christmas race card, from three weeks before Christmas week. */
+function RaceCard({ state, race, ready, onReady, onStudio }: {
+  state: GameState; race: RaceView; ready: number; onReady: () => void; onStudio: () => void;
+}) {
+  const { mine, rival } = race;
+  const place = (pos: number) => <p class="race__place" aria-label={fmt(rw.placeLabel, { n: pos })}>{fmt(rw.place, { n: pos })}</p>;
+  const words = (text: string) => <p class="race__place race__place--words">{text}</p>;
+  const lead = (b: string, rest: string) => <p class="race-line"><b>{b}</b> {rest}</p>;
+  const bold = (text: string, cls = 'race__note race__move') => <p class={cls}>{text}</p>;
+
+  let line;
+  let button = null;
+  if (race.countdown.final) line = lead(rw.finalLead, rw.final);
+  else if (!mine) {
+    const late = state.week > race.lastBookWeek;
+    line = <p class="race-line">{late ? rw.tooLate : ready === 0 ? rw.nothing : fmt(ready === 1 ? rw.readyOne : rw.readyMany, { n: ready, week: race.lastBookWeek })}</p>;
+    if (!late) {
+      button = ready > 0
+        ? <button type="button" class="btn primary race-go" onClick={onReady}>{rw.seeReady}</button>
+        : <button type="button" class="btn primary race-go" onClick={onStudio}>{rw.toStudio}</button>;
+    }
+  } else if (mine.pos !== null && rival.pos !== null) {
+    line = mine.pos < rival.pos ? lead(rw.aheadLead, levelWord(state, 'raceAhead') ?? '') : lead(levelWord(state, 'raceBehindLead') ?? '', levelWord(state, 'raceBehind') ?? '');
+  } else line = <p class="race-line">{levelWord(state, 'raceBlurb') ?? ''}</p>;
+
+  // yours: in the chart, on its way, out but not charting, or nothing at all
+  const you = !mine
+    ? raceSide(rw.you, rw.noSingle, <p class="race__place race__place--none" aria-label={rw.noPlace}>–</p>, bold(rw.notIn, 'race__note race__none'), null)
+    : mine.pos !== null
+    ? raceSide(rw.you, mine.title, place(mine.pos), mine.move && bold(moveText(mine.move)), fmt(rw.weeksIn, { n: mine.weeksIn }))
+    : mine.scheduled
+    ? raceSide(rw.you, mine.title, <p class="race__place race__place--none" aria-label={rw.noPlace}>–</p>, bold(fmt(rw.outOn, { date: mine.outDate, week: mine.release.releaseWeek })), null)
+    : raceSide(rw.you, mine.title, words(mine.weeksIn === 0 ? rw.outNow : rw.notCharting), mine.weeksIn === 0 ? bold(rw.chartsNext) : null, null);
+  const his = rival.pos !== null
+    ? raceSide(rival.name, rival.title, place(rival.pos), rival.move && bold(moveText(rival.move)), levelWord(state, 'raceNote'))
+    : raceSide(rival.name, rival.title, words(rival.out ? rw.outNow : rw.notOutYet),
+      bold(rival.out ? rw.chartsNext : fmt(rw.outOn, { date: rival.outDate, week: rival.outWeek })), levelWord(state, 'raceNote'));
+  return (
+    <article class="rm-card race-card" aria-label={rw.heading}>
+      <div class="race-top">
+        <p class="rm-label">{fmt(rw.decided, { date: race.decided })}</p>
+        <span class={race.countdown.final ? 'rm-tag rm-count rm-count--final' : 'rm-tag rm-count'}>{race.countdown.text}</span>
+      </div>
+      <div class="race">
+        {you}
+        {his}
+        <span class="race__v" aria-hidden="true">v</span>
+      </div>
+      {line}
+      {button}
+    </article>
+  );
+}
+
+export function Release({ store = defaultStore, onJump }: { store?: Store; onJump?: (tab: string, section?: string) => void } = {}) {
   const state: GameState = store.state.value;
   const [note, setNote] = useState('');
   const [schedulingId, setSchedulingId] = useState<string | null>(null);
@@ -120,6 +193,7 @@ export function Release({ store = defaultStore }: { store?: Store } = {}) {
   const singles = [...state.releases].reverse();
   const promoChoices = promoOptions(state);
   const inChart = state.releases.filter((r) => r.currentChartPos !== null).length;
+  const race = raceFor(state, RELEASE_RULES.lead.min);   // g56: only on a level with a Christmas race, from week 17
 
   /** Opens the scheduling panel for a recording, with the route its button picked. */
   const openSchedule = (recordingId: string, r: ReleaseRoute) => {
@@ -395,10 +469,15 @@ export function Release({ store = defaultStore }: { store?: Store } = {}) {
       {noteLine}
 
       <nav class="jump-row" aria-label={en.sections.jumpLabel}>
-        {(['ready', 'deal', 'singles'] as const).map((id) => (
+        {([...(race ? ['race'] as const : []), 'ready', 'deal', 'singles'] as const).map((id) => (
           <button key={id} type="button" class="jump-chip" onClick={() => jump(id)}>{en.release.jump[id]}</button>
         ))}
       </nav>
+
+      {race && head('race', rw.heading, race.mine?.pos != null ? fmt(rw.summaryPlace, { n: race.mine.pos })
+        : race.mine && (race.mine.scheduled || race.mine.weeksIn === 0) ? fmt(rw.summaryComing, { week: race.mine.release.releaseWeek })
+        : race.mine ? rw.summaryOutside : rw.summaryNone)}
+      {race && <RaceCard state={state} race={race} ready={ready.length} onReady={() => jump('ready')} onStudio={() => onJump?.('studio')} />}
 
       {head('ready', en.release.recordingsHeading, fmt(en.release.readySummary, { n: ready.length }))}
       {ready.length === 0 && <p class="blurb">{state.recordings.length === 0 ? en.release.noRecordings : en.release.allOut}</p>}

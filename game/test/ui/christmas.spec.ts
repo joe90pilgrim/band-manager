@@ -103,6 +103,9 @@ for (const width of [375, 430]) {
     await expect(sheet).toContainText('No early exit.');
     await expect(sheet).toContainText('Wages still due');
     await noSideways();
+    // g56: the sheet slides up as it opens, and part-way through a fractional shift can make a 44 px button measure
+    // 43.99998. Measure once it has settled.
+    await sheet.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
     for (const b of await sheet.getByRole('button').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     const chosen = sheet.getByRole('radio', { checked: true });
     await expect(chosen).toHaveCount(1);
@@ -128,3 +131,96 @@ for (const width of [375, 430]) {
     expect(errors).toEqual([]);
   });
 }
+
+/** g56: move the autosave to another week and open it again, so the late weeks can be looked at without playing them. */
+async function jumpToWeek(page: Page, week: number) {
+  await page.evaluate((w) => new Promise<void>((resolve, reject) => {
+    const open = indexedDB.open('rock-manager', 1);
+    open.onsuccess = () => {
+      const tx = open.result.transaction('saves', 'readwrite');
+      const store = tx.objectStore('saves');
+      const get = store.get('save:auto');
+      get.onsuccess = () => {
+        const file = JSON.parse(get.result as string);
+        file.state.week = w;
+        file.meta.week = w;
+        store.put(JSON.stringify(file), 'save:auto');
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    };
+  }), week);
+  await page.goto('/?seed=2001&debug=1');
+  await page.getByRole('button', { name: /^Continue/ }).click();
+  await expect(page.getByRole('button', { name: 'End week' })).toBeVisible();
+}
+
+// g56: the countdown in the brief strip and the Christmas race on Release (design/g51 sections 5 and 6, screens 14 to 17)
+for (const width of [375, 430]) {
+  test(`the countdown and the Christmas race, and they fit at ${width} px`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.setViewportSize({ width, height: 844 });
+    await startChristmas(page);
+    const noSideways = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    const strip = page.locator('.brief-strip');
+    const sections = page.getByRole('navigation', { name: 'Sections' }).getByRole('button');
+
+    // week 1: "Christmas No. 1", the countdown, "N left", and no "0%"; one line, so the strip keeps its height
+    await expect(strip.locator('.brief-main')).toHaveText('Christmas No. 1');
+    await expect(strip.locator('.rm-count')).toHaveText('19 weeks to go');
+    await expect(strip.locator('.brief-actions')).toHaveText(/^\d+ left ›$/);
+    await expect(strip).not.toContainText('%');
+    await expect(strip).toHaveAccessibleName(/19 weeks to go/);
+    expect((await strip.boundingBox())!.height).toBeLessThanOrEqual(40);
+    await page.getByRole('tab', { name: 'Release' }).click();
+    await expect(sections).toHaveText(['Ready', 'Deal', 'Singles']);
+    await expect(page.locator('#section-race')).toHaveCount(0);
+    await noSideways();
+
+    // week 17 with nothing out or recorded: the race card says so, and sends you to the Studio
+    await advanceWeek(page);
+    await jumpToWeek(page, 17);
+    await expect(strip.locator('.rm-count')).toHaveText('3 weeks to go');
+    await page.getByRole('tab', { name: 'Release' }).click();
+    await expect(sections).toHaveText(['Race', 'Ready', 'Deal', 'Singles']);
+    await expect(page.locator('#section-race')).toContainText('Not entered');
+    const card = page.getByRole('article', { name: 'The Christmas race' });
+    await expect(card).toContainText('Decided 21 Dec');
+    await expect(card.locator('.rm-count')).toHaveText('3 weeks to go');
+    await expect(card).toContainText('No single out');
+    await expect(card).toContainText('You can’t win a race you’re not in.');
+    await expect(card).toContainText('Barnaby Sprout');
+    await expect(card).toContainText('Gravy for Two');
+    await expect(card).toContainText('Not out yet');
+    await expect(card).toContainText('Out 14 Dec, week 19');
+    const go = card.getByRole('button', { name: 'Go to the Studio ›' });
+    expect((await go.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    for (const b of await sections.all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await noSideways();
+    await go.click();
+    await expect(page.getByRole('tab', { name: 'Studio' })).toHaveAttribute('aria-selected', 'true');
+
+    // Christmas week: the tag turns red and changes its words, and the card says this is the one
+    await jumpToWeek(page, 20);
+    await expect(strip.locator('.rm-count--final')).toHaveText('Christmas week');
+    await page.getByRole('tab', { name: 'Release' }).click();
+    await expect(card.locator('.rm-count--final')).toHaveText('Christmas week');
+    await expect(card).toContainText('This is the one. End the week and the Christmas chart comes out.');
+    await noSideways();
+    expect(errors).toEqual([]);
+  });
+}
+
+test('the earlier levels have no countdown and no Christmas race', async ({ page }) => {
+  await page.goto('/?seed=2001&debug=1');
+  await page.getByRole('button', { name: /^(New game|Levels)$/ }).click();
+  await page.getByRole('button', { name: 'Play Sibling Squabbles' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Start the band' }).click();
+  await expect(page.getByRole('button', { name: 'End week' })).toBeVisible();
+  await expect(page.locator('.rm-count')).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Release' }).click();
+  await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('button')).toHaveText(['Ready', 'Deal', 'Singles']);
+  await expect(page.locator('#section-race')).toHaveCount(0);
+});

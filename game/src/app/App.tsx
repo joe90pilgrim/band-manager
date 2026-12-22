@@ -38,7 +38,8 @@ import { createSaves, memoryBackend, openBackend, type KV, type Saves as SavesAp
 import type { Difficulty, GameState } from '../state/types';
 import './frame.css';
 
-const SCREENS: Record<TabId, () => preact.JSX.Element> = {
+/** g56: a screen can send the player to another tab (the race card's "Go to the Studio"). */
+const SCREENS: Record<TabId, (p: { store?: undefined; onJump?: (tab: string, section?: string) => void }) => preact.JSX.Element> = {
   band: Band,
   studio: Studio,
   release: Release,
@@ -352,7 +353,7 @@ export function App() {
         objectives={scenarioOf(state).objectives as ObjectiveShape[]}
         secondary={((scenarioOf(state) as { secondaryObjectives?: ObjectiveShape[] }).secondaryObjectives ?? [])} />
       <main class="screen" role="tabpanel">
-        <Screen />
+        <Screen onJump={(to, section) => { setTab(to as TabId); if (section) requestSection(section); }} />
       </main>
       <ResultSlip store={store} />
       <TabBar active={tab} unlocked={scenarioOf(state).unlockedSystems} onSelect={setTab} />

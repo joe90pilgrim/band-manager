@@ -144,6 +144,22 @@ describe('fixed starting members (g33)', () => {
   it('is unchanged for a level that has none', () => {
     expect(startBand(game([]), { ...roster, fixedMembers: [] }, R)).toEqual(startBand(game([]), roster, R));
   });
+  it('g52: sets ego and star quality when the level names them, and keeps the rolled ones when it does not', () => {
+    const plain = startBand(game([]), { ...roster, fixedMembers: fixed }, R).band.members[1];
+    const named = startBand(game([]), { ...roster, fixedMembers: [{ ...fixed[0], ego: 91, starQuality: 88 }] }, R);
+    const m = named.band.members[1];
+    expect([m.ego, m.starQuality]).toEqual([91, 88]);
+    // the wage follows the ego that was set
+    expect(m.weeklyWage).toBeGreaterThan(plain.weeklyWage);
+    // one without the new fields is exactly as before (ego and star quality from the roll)
+    const rolled = startBand(game([]), roster, R).band.members[1];
+    expect([plain.ego, plain.starQuality]).toEqual([rolled.ego, rolled.starQuality]);
+    // naming only one leaves the other alone
+    const onlyEgo = startBand(game([]), { ...roster, fixedMembers: [{ ...fixed[0], ego: 91 }] }, R).band.members[1];
+    expect([onlyEgo.ego, onlyEgo.starQuality]).toEqual([91, rolled.starQuality]);
+    // and nobody else moves
+    expect(named.band.members[0]).toEqual(startBand(game([]), roster, R).band.members[0]);
+  });
   it('lets a level name the exact lines, and keeps the member unlocked', () => {
     const s = startBand(game([]), { ...roster, fixedMembers: [{ ...fixed[0], bio: 'b1', quirk: 'q1', quote: 'x1' }] }, R);
     expect([s.band.members[1].bio, s.band.members[1].quirk, s.band.members[1].quote]).toEqual(['b1', 'q1', 'x1']);

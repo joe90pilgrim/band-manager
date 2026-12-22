@@ -110,6 +110,8 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 }
 .status-bar { align-items: center; }
 .status-bar .stat--cash { flex: 1.4; }
+/* g52: with the date, each column takes the width it needs instead of a fixed share (design/g51-notes.md section 5) */
+.status-bar--dated .stat, .status-bar--dated .stat--cash { flex: 1 1 auto; }
 .menu-icon {
   flex: none;
   width: 40px;

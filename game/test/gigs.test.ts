@@ -11,7 +11,7 @@ import { advanceWeek, type WeekContext } from '../src/sim/advanceWeek';
 import { BAND_RULES, chemistryOf } from '../src/sim/band';
 import { STUDIO_RULES, licenseSong } from '../src/sim/studio';
 import {
-  GIG_RULES as R, attendanceFor, bookGig, bookRefusal, forecast, leadSong, moneyFor, openVenues, pickHeadline, playGig,
+  GIG_RULES as R, attendanceFor, bookGig, bookRefusal, forecast, leadSong, listedVenues, moneyFor, openVenues, pickHeadline, playGig,
   playedGigs, styleBadge, toMusicVenue, upcomingGigs, venueById, type GigRules, type GigVenue,
 } from '../src/sim/gigs';
 import { makeRunGigs } from '../src/sim/steps/runGigs';
@@ -401,5 +401,54 @@ describe('merch on a level with a merch table (g29)', () => {
     const stocked = moneyFor(200, 5, 6, v, { ...R, merch: { ...R.merch, stock: true } });
     expect(stocked.merch).toBe(0);
     expect(stocked.net).toBe(flat.net - flat.merch);
+  });
+});
+
+// ---- g52: seasonal venues ----
+
+describe('seasonal venues (g52)', () => {
+  const XR = rulesFor('level-4', 'normal').gigs;
+  const at = (week: number): GameState => ({ ...game(60, 'rock'), week });
+  const try_ = (id: string, now: number, week: number) => bookRefusal(at(now), { venueId: id, price: 8, week }, XR);
+
+  it('lists seasonal venues with their weeks, and leaves every other level\'s venues without any', () => {
+    const bonfire = XR.venues.find((v) => v.id === 'bonfire-night')!;
+    expect([bonfire.fromWeek, bonfire.toWeek]).toEqual([13, 13]);
+    expect(XR.venues.filter((v) => v.fromWeek === undefined && v.toWeek === undefined).length).toBeGreaterThanOrEqual(2);
+    for (const v of R.venues) expect(v.fromWeek === undefined && v.toWeek === undefined, v.id).toBe(true);
+  });
+
+  it('refuses a venue before its season, says when it opens, and then lets it be booked', () => {
+    expect(try_('bonfire-night', 11, 12)).toBe('notOpenYet');
+    expect(try_('bonfire-night', 11, 13)).toBeNull();
+    expect(bookGig(at(11), { venueId: 'bonfire-night', price: 8, week: 13 }, XR).error).toBeNull();
+    expect(bookGig(at(11), { venueId: 'bonfire-night', price: 8, week: 12 }, XR).error).toBe('notOpenYet');
+  });
+
+  it('is open through the whole of a multi-week season, and shut after it', () => {
+    expect([16, 17, 18].map((w) => try_('shopping-grotto', 16, w))).toEqual(['notOpenYet', null, null]);
+    expect(try_('shopping-grotto', 19, 19)).toBeNull();
+    expect(try_('shopping-grotto', 20, 20)).toBe('seasonOver');
+    expect(try_('lights-switch-on', 16, 17)).toBe('seasonOver');
+  });
+
+  it('hides a venue once its season is over, but keeps one that has not opened yet on the list', () => {
+    const ids = (week: number) => listedVenues(week, XR).map((v) => v.id);
+    expect(ids(1)).toContain('bonfire-night');
+    expect(ids(13)).toContain('bonfire-night');
+    expect(ids(14)).not.toContain('bonfire-night');
+    expect(ids(14)).toContain('lights-switch-on');
+    expect(ids(17)).not.toContain('lights-switch-on');
+    expect(ids(19)).toContain('shopping-grotto');
+    expect(ids(20)).not.toContain('shopping-grotto');
+    expect(ids(1)).toContain('teatime-telly');
+    expect(ids(20)).toContain('teatime-telly');
+  });
+
+  it('always has something to book on every week of the run', () => {
+    for (let w = 1; w <= 20; w++) {
+      const open = XR.venues.filter((v) => openVenues(XR).includes(v) && try_(v.id, w, w) === null);
+      expect(open.length, `week ${w}`).toBeGreaterThanOrEqual(3);
+    }
   });
 });

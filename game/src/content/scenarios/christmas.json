@@ -1,0 +1,109 @@
+{
+  "id": "level-4",
+  "titleKey": "scenarios.christmas.title",
+  "patronKey": "scenarios.christmas.patron",
+  "briefingKey": "scenarios.christmas.briefing",
+  "winKey": "scenarios.christmas.win",
+  "loseKeys": {
+    "bankrupt": "scenarios.christmas.loseBankrupt",
+    "timeout": "scenarios.christmas.loseTimeout",
+    "bandCollapse": "scenarios.christmas.loseBandCollapse"
+  },
+  "startingCash": 40000,
+  "turnLimitWeeks": 20,
+  "calendar": { "startDay": 10, "startMonth": 8 },
+  "startingRoster": {
+    "size": 5,
+    "roles": ["vocals", "guitar", "bass", "drums", "keys"],
+    "skillRange": [70, 85],
+    "lockedMembers": ["start-0", "start-1", "start-2", "start-3", "start-4"],
+    "fixedMembers": [
+      { "id": "start-0", "nameKey": "scenarios.christmas.nameDane", "traits": ["party_animal", "betterLive"], "skill": 82, "ego": 92, "starQuality": 90, "bio": "xmas-bio-dane", "quirk": "xmas-quirk-dane", "quote": "xmas-quote-dane" },
+      { "id": "start-1", "nameKey": "scenarios.christmas.nameCrispin", "traits": ["perfectionist", "betterStudio"], "skill": 85, "ego": 85, "starQuality": 80, "bio": "xmas-bio-crispin", "quirk": "xmas-quirk-crispin", "quote": "xmas-quote-crispin" },
+      { "id": "start-2", "nameKey": "scenarios.christmas.nameTony", "traits": ["party_animal", "reliable"], "skill": 72, "ego": 80, "starQuality": 85, "bio": "xmas-bio-tony", "quirk": "xmas-quirk-tony", "quote": "xmas-quote-tony" },
+      { "id": "start-3", "nameKey": "scenarios.christmas.nameRoxanne", "traits": ["unpredictable"], "skill": 78, "ego": 88, "starQuality": 92, "bio": "xmas-bio-roxanne", "quirk": "xmas-quirk-roxanne", "quote": "xmas-quote-roxanne" },
+      { "id": "start-4", "nameKey": "scenarios.christmas.nameJessamy", "traits": ["sellout"], "skill": 75, "ego": 95, "starQuality": 95, "bio": "xmas-bio-jessamy", "quirk": "xmas-quirk-jessamy", "quote": "xmas-quote-jessamy" }
+    ]
+  },
+  "rival": {
+    "actId": "rival-09", "nameKey": "scenarios.christmas.rivalName", "blurbKey": "scenarios.christmas.rivalBlurb", "singerKey": "scenarios.christmas.rivalSinger", "singleKey": "scenarios.christmas.rivalSingle",
+    "christmasSingle": { "week": 19, "popularity": 80, "quality": 1 }
+  },
+  "unlockedSystems": ["hiring", "studio", "label", "localGigs", "chart", "prFixer", "scandals", "interviews", "merch", "events", "rival"],
+  "startingHype": 85,
+  "venues": [
+    { "id": "teatime-telly", "tier": "club", "capacity": 300, "demand": 0.5, "baseFee": 500, "ticketSplit": 0.5, "openness": 0.5, "crowdStyleWeights": { "pop": 0.5, "rock": 0.2, "indie": 0.1, "punk": 0.1, "metal": 0.1 } },
+    { "id": "members-club", "tier": "club", "capacity": 220, "demand": 0.45, "baseFee": 700, "ticketSplit": 0.4, "openness": 0.4, "crowdStyleWeights": { "pop": 0.3, "indie": 0.3, "rock": 0.25, "metal": 0.1, "punk": 0.05 } },
+    { "id": "radio-roadshow", "tier": "pub", "capacity": 500, "demand": 0.35, "baseFee": 250, "ticketSplit": 0.5, "openness": 0.8, "crowdStyleWeights": { "pop": 0.4, "rock": 0.3, "indie": 0.15, "punk": 0.1, "metal": 0.05 } },
+    { "id": "bonfire-night", "tier": "club", "capacity": 900, "demand": 0.6, "baseFee": 1200, "ticketSplit": 0.5, "openness": 0.7, "fromWeek": 13, "toWeek": 13, "crowdStyleWeights": { "pop": 0.4, "rock": 0.3, "indie": 0.15, "punk": 0.1, "metal": 0.05 } },
+    { "id": "lights-switch-on", "tier": "club", "capacity": 1200, "demand": 0.65, "baseFee": 1500, "ticketSplit": 0.5, "openness": 0.8, "fromWeek": 15, "toWeek": 16, "crowdStyleWeights": { "pop": 0.6, "rock": 0.15, "indie": 0.15, "punk": 0.05, "metal": 0.05 } },
+    { "id": "shopping-grotto", "tier": "pub", "capacity": 200, "demand": 0.3, "baseFee": 300, "ticketSplit": 0.5, "openness": 0.9, "fromWeek": 17, "toWeek": 19, "crowdStyleWeights": { "pop": 0.7, "rock": 0.1, "indie": 0.1, "punk": 0.05, "metal": 0.05 } },
+    { "id": "office-party-circuit", "tier": "club", "capacity": 350, "demand": 0.4, "baseFee": 800, "ticketSplit": 0.5, "openness": 0.85, "fromWeek": 17, "toWeek": 19, "crowdStyleWeights": { "pop": 0.5, "rock": 0.25, "indie": 0.1, "punk": 0.1, "metal": 0.05 } }
+  ],
+  "tuningOverrides": {
+    "gigRules": { "merch": { "stock": true } },
+    "band": { "lockedSulkLines": ["band.event.xmasSulk1", "band.event.xmasSulk2", "band.event.xmasSulk3"], "weekly": { "chemistryClashPenalty": 0.02 } },
+    "mood": { "egoClashMoodPenalty": 1 },
+    "week": { "scandalsFromWeek": 3 },
+    "eventsDeck": {
+      "extra": [
+        {
+          "id": "xmasPhoto", "weight": 3, "member": true, "when": [ { "kind": "weeks", "from": 2 } ],
+          "answerWeeks": 1, "default": "rotate",
+          "choices": [
+            { "id": "middle", "effects": [ { "kind": "mood", "amount": 8 }, { "kind": "chemistry", "amount": -5 } ] },
+            { "id": "rotate", "effects": [ { "kind": "mood", "amount": -3 }, { "kind": "chemistry", "amount": 3 } ] },
+            { "id": "crop", "effects": [ { "kind": "chance", "chance": 0.5, "then": [ { "kind": "hype", "amount": 3 }, { "kind": "chemistry", "amount": 1 } ], "otherwise": [ { "kind": "mood", "amount": -6 }, { "kind": "chemistry", "amount": -3 } ] } ] }
+          ]
+        },
+        {
+          "id": "xmasDressingRoom", "weight": 3, "member": true, "when": [ { "kind": "weeks", "from": 3 } ],
+          "answerWeeks": 1, "default": "refuse",
+          "choices": [
+            { "id": "upgrade", "effects": [ { "kind": "cash", "amount": -250 }, { "kind": "mood", "amount": 7 }, { "kind": "chemistry", "amount": -3 } ] },
+            { "id": "refuse", "effects": [ { "kind": "mood", "amount": -5 }, { "kind": "chemistry", "amount": 1 } ] },
+            { "id": "swap", "effects": [ { "kind": "mood", "amount": 3 }, { "kind": "chemistry", "amount": -2 }, { "kind": "moodAll", "amount": -1 } ] }
+          ]
+        },
+        {
+          "id": "xmasCharity", "weight": 2, "member": false, "when": [ { "kind": "weeks", "from": 6 }, { "kind": "flagNotSet", "flag": "xmasCharity" } ],
+          "answerWeeks": 1, "default": "decline",
+          "choices": [
+            { "id": "sing", "effects": [ { "kind": "cash", "amount": -300 }, { "kind": "hype", "amount": 4 }, { "kind": "moodAll", "amount": 2 }, { "kind": "flag", "flag": "xmasCharity" } ] },
+            { "id": "decline", "effects": [ { "kind": "hype", "amount": -2 }, { "kind": "moodAll", "amount": 1 }, { "kind": "flag", "flag": "xmasCharity" } ] },
+            { "id": "photoOnly", "effects": [ { "kind": "hype", "amount": 1 }, { "kind": "chemistry", "amount": -2 }, { "kind": "flag", "flag": "xmasCharity" } ] }
+          ]
+        },
+        {
+          "id": "xmasKnitwear", "weight": 2, "member": false, "when": [ { "kind": "weeks", "from": 8 }, { "kind": "flagNotSet", "flag": "xmasKnitwear" } ],
+          "answerWeeks": 1, "default": "decline",
+          "choices": [
+            { "id": "wear", "effects": [ { "kind": "cash", "amount": 600 }, { "kind": "hype", "amount": -3 }, { "kind": "moodAll", "amount": -3 }, { "kind": "flag", "flag": "xmasKnitwear" } ] },
+            { "id": "decline", "effects": [ { "kind": "moodAll", "amount": 1 }, { "kind": "flag", "flag": "xmasKnitwear" } ] },
+            { "id": "haggle", "effects": [ { "kind": "chance", "chance": 0.5, "then": [ { "kind": "cash", "amount": 900 }, { "kind": "moodAll", "amount": -2 } ], "otherwise": [ { "kind": "hype", "amount": -2 }, { "kind": "moodAll", "amount": -1 } ] }, { "kind": "flag", "flag": "xmasKnitwear" } ] }
+          ]
+        }
+      ]
+    },
+    "levelGossip": [
+      { "id": "xmas-gossip-01", "kind": "ego", "delta": 5, "weight": 1 },
+      { "id": "xmas-gossip-02", "kind": "mood", "delta": -5, "weight": 1 },
+      { "id": "xmas-gossip-03", "kind": "chemistry", "delta": -0.03, "weight": 1 },
+      { "id": "xmas-gossip-04", "kind": "mood", "delta": 6, "weight": 1 },
+      { "id": "xmas-gossip-05", "kind": "ego", "delta": 6, "weight": 1 },
+      { "id": "xmas-gossip-06", "kind": "chemistry", "delta": 0.03, "weight": 1 },
+      { "id": "xmas-gossip-07", "kind": "mood", "delta": -4, "weight": 1 },
+      { "id": "xmas-gossip-08", "kind": "ego", "delta": 4, "weight": 1 },
+      { "id": "xmas-gossip-09", "kind": "mood", "delta": 5, "weight": 1 },
+      { "id": "xmas-gossip-10", "kind": "chemistry", "delta": -0.04, "weight": 1 },
+      { "id": "xmas-gossip-11", "kind": "ego", "delta": 5, "weight": 1 },
+      { "id": "xmas-gossip-12", "kind": "mood", "delta": -6, "weight": 1 }
+    ]
+  },
+  "objectives": [
+    { "id": "christmas-number-one", "kind": "CHART_NUMBER_ONE_BY_WEEK", "week": 20 }
+  ],
+  "secondaryObjectives": [
+    { "id": "stay-solvent", "kind": "CASH_TARGET", "target": 0 }
+  ]
+}

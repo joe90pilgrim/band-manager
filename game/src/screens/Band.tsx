@@ -58,7 +58,7 @@ export function startingGame(seed: number = DEV_SEED, options: { name?: string; 
   });
   const levelText = scenarioTextById(scenario.id) ?? {};
   const word = (key: string): string => key.split('.').reduce<unknown>((o, k) => (o && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined), levelText) as string;
-  const fixedMembers = scenario.startingRoster.fixedMembers?.map((f) => ({ id: f.id, name: word(f.nameKey), traits: f.traits, skill: f.skill, bio: f.bio, quirk: f.quirk, quote: f.quote }));
+  const fixedMembers = scenario.startingRoster.fixedMembers?.map((f) => ({ id: f.id, name: word(f.nameKey), traits: f.traits, skill: f.skill, ...(f.ego !== undefined ? { ego: f.ego } : {}), ...(f.starQuality !== undefined ? { starQuality: f.starQuality } : {}), bio: f.bio, quirk: f.quirk, quote: f.quote }));
   const roster = {
     roles: scenario.startingRoster.roles, skillRange: scenario.startingRoster.skillRange as [number, number], lockedMembers: scenario.startingRoster.lockedMembers,
     ...(fixedMembers ? { fixedMembers } : {}),

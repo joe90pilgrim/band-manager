@@ -107,7 +107,7 @@ function chartRulesWithRival(
   };
   const name = word(scenario.rival.nameKey) ?? scenario.rival.actId;
   const leftName = scenario.feud ? word(scenario.feud.newBandKey) : undefined;
-  return { ...chart, rivalAct: { id: scenario.rival.actId, name, ...(leftName ? { leftName } : {}), ...act } };
+  return { ...chart, rivalAct: { id: scenario.rival.actId, name, ...(leftName ? { leftName } : {}), ...act, ...(scenario.rival.christmasSingle ? { christmasSingle: scenario.rival.christmasSingle } : {}) } };
 }
 
 const LEVEL_RULES = new Map<string, LevelRules>();

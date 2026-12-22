@@ -68,3 +68,17 @@ describe('a test level with its own venues, an override and an extra unlock', ()
     expect(tuning.week.overheadsPerWeek).toBe(30);
   });
 });
+
+// g52: calendars, seasonal venues, the Christmas single and the new fixed-member fields must leave the earlier levels alone.
+// The hashes were taken from the code as it stood before g52 (same seed, no player choices).
+describe('the earlier levels, fixed seed, no player choices (g52)', () => {
+  const runLevel = (levelId: string): { weeks: number; hash: number } => {
+    let s: GameState = startingGame(4242, { name: 'X', levelId });
+    let weeks = 0;
+    while (!s.outcome && weeks < 30) { s = advanceWeek(s, ctxFor(s)).state; weeks++; }
+    return { weeks, hash: hash(JSON.stringify(withoutScore(s))) };
+  };
+  it('First Steps ends in the same state', () => expect(runLevel('first-steps')).toEqual({ weeks: 16, hash: 3570660748 }));
+  it('Talent Show Winners ends in the same state', () => expect(runLevel('talent-show-winners')).toEqual({ weeks: 22, hash: 326233934 }));
+  it('Sibling Squabbles ends in the same state', () => expect(runLevel('level-3')).toEqual({ weeks: 6, hash: 2719362015 }));
+});

@@ -18,10 +18,11 @@ import { VenueCard } from '../components/VenueCard';
 import { GigReport } from '../components/GigReport';
 import { fmt, money, styleName } from '../components/MemberCard';
 import {
-  bookGig, bookRefusal, forecast, leadSong, openVenues, playedGigs, upcomingGigs, venueById,
+  bookGig, bookRefusal, forecast, leadSong, listedVenues, playedGigs, upcomingGigs, venueById,
   type GigRefusal, type GigVenue,
 } from '../sim/gigs';
 import { rulesForState } from '../sim/difficulty';
+import { dateForWeek, formatDate } from '../sim/calendar';
 import {
   FESTIVAL_RULES, SLOT_IDS, anyChance, applicationFor, applyRefusal, chanceWord, festivalBooking, festivalDefs, festivalOn, festivalScore,
   festivalStatus, festivalWords, festivalsIn, lookParts, seasonWeeks, slotChance,
@@ -33,7 +34,14 @@ import './studio.css';
 import './release.css';
 import './gigs.css';
 
-const refusalText = (e: GigRefusal): string => (en.gigs.refusal as Record<string, string>)[e] ?? e;
+const refusalText = (e: GigRefusal, when = ''): string => fmt((en.gigs.refusal as Record<string, string>)[e] ?? e, { when });
+
+/** g52: when a seasonal venue opens: its date on a level with a calendar ("Opens 16 Nov"), otherwise its week. */
+function opensText(state: GameState, v: GigVenue): string {
+  const calendar = scenarioById(state.scenarioId)?.calendar;
+  const week = v.fromWeek ?? state.week;
+  return calendar ? fmt(en.gigs.opens, { when: formatDate(dateForWeek(calendar, week), en.status.months) }) : fmt(en.gigs.opensWeek, { week });
+}
 const REPORTS_SHOWN = 3;
 const mt = en.merch;
 type RangeText = { tier: string; item: string; line: string };
@@ -323,7 +331,7 @@ export function Gigs({ store = defaultStore }: { store?: Store } = {}) {
 
       <h2 class="section spaced">{en.gigs.venuesHeading}</h2>
       <div class="venue-list">
-        {openVenues(rules).map((v) => {
+        {listedVenues(state.week, rules).map((v) => {
           const price = priceOf(v);
           const dry = bookRefusal(state, { venueId: v.id, week, price }, rules);
           // said on the card itself: the note at the top is usually scrolled out of sight by now
@@ -338,7 +346,7 @@ export function Gigs({ store = defaultStore }: { store?: Store } = {}) {
                     aria-label={fmt(en.gigs.bookLabel, { venue: v.name, week })} onClick={() => book(v)}>
                     {en.gigs.book}
                   </button>
-                  {dry && <span class="why">{refusalText(dry)}</span>}
+                  {dry && <span class="why">{refusalText(dry, dry === 'notOpenYet' ? opensText(state, v) : '')}</span>}
                   {bookedHere.map((b) => (
                     <p class="booked-here" key={b.id}>{fmt(en.gigs.done.booked, { venue: v.name, week: b.week })}</p>
                   ))}

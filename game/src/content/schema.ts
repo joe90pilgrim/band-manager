@@ -27,7 +27,7 @@ export interface ScenarioDefinition {
   startingRoster: {
     size: number; roles: string[]; skillRange: [number, number]; lockedMembers: string[];
     /** g33: starting members whose name, traits and skill the level fixes (the rest are generated as usual) */
-    fixedMembers?: { id: string; nameKey: string; traits: string[]; skill: number; bio?: string; quirk?: string; quote?: string }[];
+    fixedMembers?: { id: string; nameKey: string; traits: string[]; skill: number; /** g52: leave out and the member's ego or star quality is rolled as usual */ ego?: number; starQuality?: number; bio?: string; quirk?: string; quote?: string }[];
   };
   unlockedSystems: string[];
   /** Venues this level uses: an id from tuning.json, or a full venue of its own (words in the level's text file). */
@@ -42,7 +42,11 @@ export interface ScenarioDefinition {
   /** g34: switches on the sibling feud for these two starting members; newBandKey names the band the one who leaves starts */
   feud?: { members: string[]; newBandKey: string };
   /** g35: names one of the chart's rival acts as this level's rival band; the keys point at the level's text file */
-  rival?: { actId: string; nameKey: string; blurbKey: string; singerKey: string; singleKey: string };
+  rival?: { actId: string; nameKey: string; blurbKey: string; singerKey: string; singleKey: string;
+    /** g52: a single that always comes out in `week` with this popularity and quality (as for any rival single: popularity 0 to 100, quality about 0.7 to 1.3) */
+    christmasSingle?: { week: number; popularity: number; quality: number } };
+  /** g52: a level on a real calendar: week 1 starts on this day (a Monday). Dates are plain arithmetic; no year is ever shown. */
+  calendar?: { startDay: number; startMonth: number };
   /** g36: the festivals this level lists (when, what they look for, the bar for each slot); the keys point at the level's text file */
   festivals?: FestivalDef[];
 }
@@ -185,6 +189,7 @@ export function validateScenario(x: unknown): Problems {
       const w = `startingRoster.fixedMembers[${i}]`;
       if (!isObj(m)) return void p.push(`${w}: not an object`);
       str(p, `${w}.id`, m.id); str(p, `${w}.nameKey`, m.nameKey); strList(p, `${w}.traits`, m.traits, 0); num(p, `${w}.skill`, m.skill, 0, 100);
+      for (const k of ['ego', 'starQuality']) if (m[k] !== undefined) num(p, `${w}.${k}`, m[k], 0, 100);
       if (isStr(m.id) && !/^start-\d+$/.test(m.id)) p.push(`${w}.id: expected start-0, start-1 and so on`);
     });
   } else p.push('startingRoster: missing');
@@ -196,6 +201,8 @@ export function validateScenario(x: unknown): Problems {
     if (!isObj(v)) return void p.push(`venues[${i}]: expected an id or a venue`);
     str(p, `venues[${i}].id`, v.id);
     for (const k of ['capacity', 'baseFee']) num(p, `venues[${i}].${k}`, v[k], 0);
+    for (const k of ['fromWeek', 'toWeek']) if (v[k] !== undefined) num(p, `venues[${i}].${k}`, v[k], 1, 104);
+    if (isNum(v.fromWeek) && isNum(v.toWeek) && v.fromWeek > v.toWeek) p.push(`venues[${i}]: fromWeek is after toWeek`);
   });
   if (arr(p, 'objectives', x.objectives)) x.objectives.forEach((o, i) => objective(p, `objectives[${i}]`, o));
   if (arr(p, 'secondaryObjectives', x.secondaryObjectives, 0)) x.secondaryObjectives.forEach((o, i) => objective(p, `secondaryObjectives[${i}]`, o));
@@ -232,7 +239,18 @@ export function validateScenario(x: unknown): Problems {
   });
   if (x.rival !== undefined) {
     if (!isObj(x.rival)) p.push('rival: expected an object');
-    else for (const k of ['actId', 'nameKey', 'blurbKey', 'singerKey', 'singleKey']) str(p, `rival.${k}`, x.rival[k]);
+    else {
+      for (const k of ['actId', 'nameKey', 'blurbKey', 'singerKey', 'singleKey']) str(p, `rival.${k}`, x.rival[k]);
+      const c = x.rival.christmasSingle;
+      if (c !== undefined) {
+        if (!isObj(c)) p.push('rival.christmasSingle: expected an object');
+        else { num(p, 'rival.christmasSingle.week', c.week, 1, 104); num(p, 'rival.christmasSingle.popularity', c.popularity, 0, 100); num(p, 'rival.christmasSingle.quality', c.quality, 0.1, 3); }
+      }
+    }
+  }
+  if (x.calendar !== undefined) {
+    if (!isObj(x.calendar)) p.push('calendar: expected an object');
+    else { num(p, 'calendar.startMonth', x.calendar.startMonth, 1, 12); num(p, 'calendar.startDay', x.calendar.startDay, 1, 31); }
   }
   return p;
 }

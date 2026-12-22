@@ -7,8 +7,8 @@ import { levelPitch, levelTitle, newTagsFor } from '../src/screens/LevelSelect';
 const slots = en.frame.levelSelect.levels;
 
 describe('level select cards', () => {
-  it('has five cards, and every level with files has a card in the same order', () => {
-    expect(slots).toHaveLength(5);
+  it('has six cards, and every level with files has a card in the same order', () => {
+    expect(slots).toHaveLength(6);
     expect(LEVELS.map((l) => l.scenario.id)).toEqual(slots.slice(0, LEVELS.length).map((s) => s.id));
   });
 
@@ -32,10 +32,16 @@ describe('level select cards', () => {
     expect(newTagsFor('level-3')).toEqual(['Events', 'Feud', 'Rival', 'Festivals']);
   });
 
+  it('names level 4 Christmas Number One, with its own pitch', () => {
+    expect(levelTitle('level-4')).toBe('Christmas Number One');
+    expect(levelPitch('level-4')).toContain('Christmas number one');
+    expect(en.frame.levelSelect.intro).toContain('Six jobs');
+  });
+
   it('shows the real names and "NEW: ???" for the levels that are coming soon', () => {
-    expect(levelTitle('level-4')).toBe('Christmas Number 1');
     expect(levelTitle('level-5')).toBe('Final World Tour');
-    for (const id of ['level-4', 'level-5']) {
+    expect(levelTitle('level-6')).toBe('Rags to Riches');
+    for (const id of ['level-5', 'level-6']) {
       expect(levelPitch(id)).toBe('Coming soon');
       expect(newTagsFor(id)).toEqual(['???']);
     }

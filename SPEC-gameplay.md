@@ -39,7 +39,7 @@ Every scenario defines:
   - `SURVIVAL_FLAG`: Complete a special narrative event (e.g., out-chart a rival label's act, survive a scandal without the band breaking up).
 - `failureConditions`: Bankruptcy (`cash < 0` at week end without a loan), `turnLimitWeeks` exceeded, or mandatory band member quitting/imploding.
 
-### 2.2 Campaign: Five Levels (agreed 19 Dec 2026)
+### 2.2 Campaign: Six Levels (agreed 19 Dec 2026, revised 22 Dec 2026)
 Levels unlock one after another: finishing a level unlocks the next. Campaign progress (which levels are unlocked and won) is stored separately from save slots. One band per level.
 
 **Debug mode:** a URL parameter (e.g. `?debug=1`) unlocks every level on the level select screen, for testing. It never changes saved campaign progress.
@@ -49,8 +49,9 @@ Each level adds two or three new systems, each with an obvious reason to exist i
 1. **First Steps (built):** Form a band on a tight budget, license a song, record cheaply, sign a modest label deal and break into the Top 20. *Systems:* hiring, studio, label, local gigs, chart.
 2. **Talent Show Winners:** A TV talent show act with loads of hype and almost no skill. Hype starts high and drains fast; the winner is a locked member who can't be fired. Studio tricks fake the talent; cash in before the hype collapses. *New:* the Press tab (interviews, small scandals), merch, locked members.
 3. **Siblings:** A talented band built around two siblings who don't get on. Keep them together long enough to land a hit and a festival slot. The sibling who storms off may start the rival band. *New:* the decision inbox (§4.8), the sibling feud meter, the rival band, festivals.
-4. **Christmas Number 1:** A short run to Christmas week, against a talent show favourite. The song in the big Christmas TV advert is the classic route. *New:* calendar dates, licensing songs to TV, adverts and games, seasonal venues; the Fixer's chart rigging may arrive here.
-5. **Final World Tour:** Ageing rockers chasing one last successful world tour. *New:* multi-week tours, crew, back-catalogue earnings, albums.
+4. **Christmas Number One:** Si Cawl, a TV mogul, has bought five of the most difficult people in music and called them a band. They have the talent, the money and the hype, and he wants the Christmas number one without any of them in the newspaper. Twenty weeks on a real calendar (week 1 is Monday 10 August, week 20 is Christmas week), and only week 20's chart counts. The favourite is this year's *Britain's Got Mediocre* winner, whose Christmas single comes out in a fixed week. Nobody can be sacked and nobody can leave; they sulk instead. *New:* calendar dates, seasonal venues, scandals that hurt, rehab. Licensing songs to TV and adverts is dropped.
+5. **Final World Tour:** Ageing rockers chasing one last successful world tour. *New:* lessons, multi-week tours, crew, back-catalogue royalties. No albums.
+6. **Rags to Riches:** *New:* adverts and applicants, outfits and Image, music videos and HmmTv.
 
 No new audio is needed for these levels. Novelty and festive sounds wait until the planned sound remake.
 
@@ -176,13 +177,17 @@ Time advances in **1-week turns**. Each week, the player allocates budget and ac
   - Income: Gig ticket/merch splits, label advances, single/album royalties, scenario milestone bonuses.
   - Expenses: Weekly band salaries, studio bookings, song licenses, cover art, ad spend, media gifts, tour transport.
 
-### 4.7 Levels 2–5 Systems (summary; tickets hold the detail)
+### 4.7 Levels 2–6 Systems (summary; tickets hold the detail)
 - **Merch (level 2):** One decision per release or tour: pick a range and an order size. Leftover stock is the risk. Sales show up as the existing merch line on gig reports.
 - **Sibling feud meter (level 3):** One number for how the two siblings feel about each other, moved by events, gigs and choices. Not a full relationship web.
 - **Rival band (level 3 on):** A named rival act in the chart that reacts to the player (stunts, taunts, release clashes), delivered through the decision inbox.
 - **Festivals (level 3):** A one-week gig at a special venue, with an application deadline and a billing slot.
-- **Licensing to TV, adverts and games (level 4):** Offers arrive for recordings already made; accept or turn down. Fees stay modest so they don't replace the chart game, and `purist` members dislike accepting.
-- **Calendar (level 4):** Weeks map to dates; Christmas week has a big sales jump.
+- **Calendar (level 4):** A level can carry `calendar: { startDay, startMonth }`, the Monday week 1 starts on. Dates come from plain arithmetic, never the device clock, and no year is ever shown. The status bar shows the date, and Christmas week is the week that holds 25 December.
+- **Seasonal venues (level 4):** A venue can have `fromWeek` and `toWeek`. Before its season it's listed with when it opens; once it's over it's hidden. It can't be booked outside its season.
+- **The favourite's Christmas single (level 4):** A level's rival can carry `christmasSingle: { week, popularity, quality }`: a single that always comes out that week, as strong as the level says.
+- **Scandals that hurt, tasks and rehab (level 4):** Harsher press scandals, tasks to keep a member busy, and a clinic. These arrive in later tickets.
+- **Lessons, tours and crew (level 5):** Lessons, multi-week tours, crew and back-catalogue royalties. No albums. See Tours and Crew below.
+- **Adverts, outfits and music videos (level 6):** Adverts and applicants, outfits and Image, music videos and HmmTv.
 - **Tours (level 5):** Commitments that run across several weeks: travel costs, tiredness building up through `stamina`, no studio time while away, shown on a calendar.
 - **Crew (level 5):** Two or three hires, each with an effect you can feel on tour (e.g. sound engineer: fewer technical disasters at big venues; tour manager: less tiredness; security: calms scandals).
 
@@ -311,8 +316,8 @@ Designed for **one-handed portrait mobile use** (`375px–430px` viewport) with 
 - Navigation regroup (§6), the "something new" unlock card, and the decision inbox (§4.8).
 - Design pass (Claude Design) for the regrouped tabs, decision card, level select, unlock card and tour planner.
 
-### Phase 3 — Levels 2 to 5, one at a time
+### Phase 3 — Levels 2 to 6, one at a time
 - Build each level as its own slice: its new systems, its content, then a balance-bot run and playtest before the next level starts.
-- Order: Talent Show Winners → Siblings → Christmas Number 1 → Final World Tour (§2.2).
-- Cover Art customiser and albums fit where a level needs them (albums by level 5).
+- Order: Talent Show Winners → Siblings → Christmas Number One → Final World Tour → Rags to Riches (§2.2).
+- Cover Art customiser fits where a level needs it. There are no albums in level 5.
 - Polish PWA manifest, service worker offline asset caching, and mobile haptics/audio unlock handling.

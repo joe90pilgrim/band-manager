@@ -12,6 +12,8 @@ import { Inbox } from '../components/Inbox';
 import { unreadLetterCount } from '../components/LetterCard';
 import { unansweredCount } from '../sim/decisions';
 import { openOffers } from '../sim/labels';
+import { scenarioById } from '../content/scenarios';
+import { dateForWeek, formatDate } from '../sim/calendar';
 
 function Stat({ label, value, cash }: { label: string; value: string; cash?: boolean }) {
   return (
@@ -31,15 +33,20 @@ export function StatusBar({ state, turnLimit, onMenu, onEndWeek, onJump, store =
   onEndWeek: () => void;
 }) {
   const [inbox, setInbox] = useState(false);
+  // g52: a level on a real calendar shows the date big and the week small (design/g51-notes.md section 5); no year, and no "/20"
+  const calendar = scenarioById(state.scenarioId)?.calendar;
+  const date = calendar ? formatDate(dateForWeek(calendar, state.week), en.status.months) : null;
   const waiting = unansweredCount(state) + unreadLetterCount(state.letters) + openOffers(state).length;   // g48: offers wait in the inbox too
   return (
-    <header class="status-bar">
+    <header class={`status-bar${date ? ' status-bar--dated' : ''}`}>
       <button type="button" class="menu-icon" aria-label={en.status.menu} onClick={onMenu}>
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square">
           <path d="M3 6h18M3 12h18M3 18h18" />
         </svg>
       </button>
-      <Stat label={en.status.week} value={state.freePlay ? String(state.week) : `${state.week}/${turnLimit}`} />
+      {date
+        ? <Stat label={fmt(en.status.weekShort, { week: state.week })} value={date} />
+        : <Stat label={en.status.week} value={state.freePlay ? String(state.week) : `${state.week}/${turnLimit}`} />}
       <Stat label={en.status.cash} value={money(state.cash)} cash />
       <Stat label={en.status.hype} value={String(state.band.hype)} />
       <button type="button" class="inbox-btn" aria-label={fmt(en.decisions.inboxLabel, { n: waiting })} onClick={() => setInbox(true)}>
@@ -48,7 +55,7 @@ export function StatusBar({ state, turnLimit, onMenu, onEndWeek, onJump, store =
         </svg>
         {waiting > 0 && <span class="inbox-badge" aria-hidden="true">{waiting}</span>}
       </button>
-      <button type="button" class="end-week" onClick={onEndWeek}>{en.status.endWeek} ›</button>
+      <button type="button" class="end-week" onClick={onEndWeek}>{en.status.endWeek}</button>
       {inbox && <Inbox store={store} onClose={() => setInbox(false)} onJump={onJump} />}
     </header>
   );

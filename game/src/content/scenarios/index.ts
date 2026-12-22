@@ -7,6 +7,8 @@ import talentShow from './talent-show.json';
 import talentShowText from './talent-show.en.json';
 import siblings from './siblings.json';
 import siblingsText from './siblings.en.json';
+import christmas from './christmas.json';
+import christmasText from './christmas.en.json';
 import type { ScenarioDefinition } from '../schema';
 
 export interface Level {
@@ -19,6 +21,7 @@ export const LEVELS: readonly Level[] = [
   { scenario: firstSteps as unknown as ScenarioDefinition, text: firstStepsText },
   { scenario: talentShow as unknown as ScenarioDefinition, text: talentShowText },
   { scenario: siblings as unknown as ScenarioDefinition, text: siblingsText },
+  { scenario: christmas as unknown as ScenarioDefinition, text: christmasText },
 ];
 
 export const SCENARIOS: readonly ScenarioDefinition[] = LEVELS.map((l) => l.scenario);

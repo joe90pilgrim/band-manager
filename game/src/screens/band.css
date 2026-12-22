@@ -232,3 +232,53 @@
 }
 .busy-foot { flex: 1; min-width: 0; font-size: var(--fs-small); line-height: 1.35; color: var(--ink-soft); }
 .rm-sheet__main { min-height: var(--action-btn); }
+
+/* g54: rehab (design/g51 screens 05 to 09). The clinic card with its two beds, the confirm step, and the away card. */
+.rm-risk__top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.rehab-note { margin: 0; font-size: var(--fs-note); line-height: 1.35; color: var(--ink-soft); overflow-wrap: anywhere; }
+.rehab-note b, .rehab-facts b, .rehab-exit b { font-weight: 600; color: var(--ink); }
+.rehab-head { display: grid; gap: var(--space-1); }
+.rehab-head .rm-label { margin: 0; }
+.rehab-name { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-section); line-height: 1; text-transform: uppercase; }
+.beds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.bed { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: var(--space-2); border: var(--border-thin) dashed var(--ink-soft); background: var(--paper); }
+.bed--taken { border: var(--border-thin) solid var(--ink); background: var(--paper-dark); }
+.bed .rm-label { margin: 0; }
+.bed-who { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-title); line-height: 1.1; text-transform: uppercase; overflow-wrap: anywhere; }
+.bed .rehab-note b { color: var(--ink); }
+.bed-art { display: block; width: 100%; height: auto; }
+.bed-line { stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; stroke-linecap: square; }
+.bed-card { fill: var(--card); }
+.bed-ink { fill: var(--ink); }
+.bed-tape { fill: var(--tape); }
+.bed-zzz { stroke: var(--ink); stroke-width: 2.2; }
+.rehab-send { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.rehab-send .btn { flex: none; white-space: nowrap; }
+.rehab-send .rehab-note { flex: 1; min-width: 0; }
+
+.rm-card--away .role-stamp { border-color: var(--ink); color: var(--ink); }
+
+.rehab-who { display: grid; gap: var(--space-2); }
+.rehab-who .rm-label { margin: 0; }
+.rehab-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.rehab-chip {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px;
+  min-width: 0; min-height: 52px; padding: 6px 10px; text-align: left;
+  border: var(--border-thin) solid var(--ink); border-radius: 0; background: var(--card); color: var(--ink);
+  font-family: var(--font-display); font-weight: 700; font-size: var(--fs-tab); line-height: 1; text-transform: uppercase;
+}
+.rehab-chip small { font-family: var(--font-body); font-weight: 400; font-size: var(--fs-label); line-height: 1.2; letter-spacing: 0.06em; color: var(--ink-soft); }
+.rehab-chip[aria-checked='true'] { background: var(--ink); color: var(--paper); }
+.rehab-chip[aria-checked='true'] small { color: var(--on-ink-muted); }
+.rehab-chip:disabled { background: var(--paper-dark); border-style: dashed; border-color: var(--ink-soft); color: var(--ink-soft); cursor: not-allowed; }
+.rm-card.rehab-while { gap: var(--space-1); box-shadow: none; }
+.rehab-while__title { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-title); line-height: 1.1; text-transform: uppercase; }
+.rehab-facts { display: grid; margin: var(--space-1) 0 0; padding: 0; list-style: none; }
+.rehab-facts li { padding: var(--space-2) 0; border-top: var(--border-thin) dashed var(--ink-soft); font-size: var(--fs-small); line-height: 1.4; }
+.rehab-facts li:first-child { border-top: 0; }
+.rehab-exit { margin: 0; font-size: var(--fs-small); line-height: 1.4; }
+.rehab-foot .btn { flex: none; min-height: var(--action-btn); white-space: nowrap; }
+.rehab-foot .btn:first-child { min-width: 112px; }
+.rehab-foot .rm-sheet__main { flex: 1; }
+.rm-risk__top .rm-tape { flex: none; white-space: nowrap; }
+.rm-risk__top .rm-label { flex: 1; min-width: 0; }

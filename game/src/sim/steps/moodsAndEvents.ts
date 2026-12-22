@@ -4,7 +4,8 @@
 // reviews, overwork and ego clashes, and it drifts back towards its starting level. A member below the
 // low-mood line may miss a rehearsal or quit. Then chemistry is worked out, a bit of gossip may happen
 // (g17: usually about a member's traits, if they have any), and every fourth week the hire market gets a
-// fresh set of faces. A party animal tires faster and is now and then buzzing for next week's gig.
+// fresh set of faces. A party animal tires faster and is now and then buzzing for next week's gig. g54: someone in a
+// rehab bed rests like a rest week but gets no rest-week mood; coming back costs a little mood (rehab.ts).
 //
 // Every random draw comes from streamFor(state, purpose, id).
 
@@ -14,6 +15,7 @@ import type { BandMember } from '../../state/types';
 import { intIn, streamFor } from '../../state/rng';
 import { deckFor, drawEvent } from '../eventsDeck';
 import { feudWeek } from '../feud';
+import { comingBack, isAway, rehabWeek } from '../rehab';
 import { bluesFor, signedTier } from '../labels';
 import { BAND_RULES, chemistryOf, clashPairs, generateHirePool, type BandRules, type GossipTuning } from '../band';
 
@@ -74,7 +76,9 @@ export function makeMoodsAndEvents(rules: BandRules): WeekStep {
       const resting = !!m.resting;
       const parts: Part[] = [];
       // g34: a sibling who has stormed off sits out like a rest week, but it does her mood no good
-      if (resting && state.feud?.away?.memberId !== m.id) parts.push({ key: 'rest', delta: mt.restWeekGain });
+      const inRehab = isAway(state, m.id);   // g54: in a bed this week
+      if (resting && state.feud?.away?.memberId !== m.id && !inRehab) parts.push({ key: 'rest', delta: mt.restWeekGain });
+      if (inRehab && comingBack(state, m.id) && ctx.rules?.rehab) parts.push({ key: 'rehabBack', delta: ctx.rules.rehab.returnMood });
       parts.push(unpaid ? { key: 'wagesMissed', delta: -mt.unpaidWagePenalty } : { key: 'wagesPaid', delta: w.wagesPaidBonus });
       if (!resting && goodReviews > 0) parts.push({ key: 'goodReview', delta: goodReviews * mt.goodReviewBonus });
       if (!resting && badReviews > 0) {
@@ -172,9 +176,14 @@ export function makeMoodsAndEvents(rules: BandRules): WeekStep {
     const band = feud ? feud.members : staying;
     if (feud) events.push(...feud.events);
 
+    // 4b. g54: rehab: whoever's last week this was comes back, and everyone still in a bed sits out next week too
+    const rehab = ctx.rules?.rehab ? rehabWeek(state, band, ctx.rules.rehab) : null;
+    const seated = rehab ? rehab.members : band;
+    if (rehab) events.push(...rehab.events);
+
     // 5. Chemistry (less a feud's penalty), and a fresh hire market every few weeks (for next week)
-    const chemistry = feud ? Math.max(0, chemistryOf(band, rules, chemistryNudge) - feud.chemistryPenalty) : chemistryOf(staying, rules, chemistryNudge);
-    const next = { ...state, band: { ...state.band, members: band, chemistry }, ...(feud ? { feud: feud.feud } : {}) };
+    const chemistry = feud ? Math.max(0, chemistryOf(seated, rules, chemistryNudge) - feud.chemistryPenalty) : chemistryOf(seated, rules, chemistryNudge);
+    const next = { ...state, band: { ...state.band, members: seated, chemistry }, ...(feud ? { feud: feud.feud } : {}), ...(rehab ? { rehab: rehab.rehab } : {}) };
     const refresh = bt.hire.refreshWeeks > 0 && state.week % bt.hire.refreshWeeks === 0;
     // 6. g32: a backstage event, on the levels that have switched the deck on
     const deck = deckFor(state);

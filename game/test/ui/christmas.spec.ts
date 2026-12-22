@@ -70,3 +70,56 @@ test('the earlier levels show the week, not a date', async ({ page }) => {
   await expect(bar).toContainText('1/24');
   await expect(bar).not.toContainText('Aug');
 });
+
+// g54: the clinic. Two beds, a confirm step, the away card, and nothing spills sideways at 375 or 430 px.
+for (const width of [375, 430]) {
+  test(`rehab: send someone, see the bed and the away card, and it fits at ${width} px`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.setViewportSize({ width, height: 844 });
+    await startChristmas(page);
+    const noSideways = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+    await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('button')).toHaveText(['Lineup', 'Rehab']);
+    await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Rehab' }).click();
+    const clinic = page.getByRole('article', { name: 'Serenity Paddock' });
+    await expect(clinic).toBeVisible();
+    await expect(clinic).toContainText('Twelve acres, two beds and a very large gift shop.');
+    await expect(clinic).toContainText('£1,500');
+    await expect(page.locator('#section-rehab')).toContainText('2 beds free');
+    await noSideways();
+
+    // the confirm step
+    await clinic.getByRole('button', { name: 'Send someone' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Send to rehab' });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole('radio')).toHaveCount(5);
+    await expect(sheet).toContainText('While');
+    await expect(sheet).toContainText('No early exit.');
+    await expect(sheet).toContainText('Wages still due');
+    await noSideways();
+    for (const b of await sheet.getByRole('button').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const chosen = sheet.getByRole('radio', { checked: true });
+    await expect(chosen).toHaveCount(1);
+    const name = ((await chosen.locator('span').first().textContent()) ?? '').trim();
+    await sheet.getByRole('button', { name: `Send ${name}` }).click();
+
+    // checked in: the slip, a taken bed, and the member's card turns into the away card
+    await expect(page.locator('.result-slip')).toContainText('Checked in');
+    await expect(page.locator('.result-slip')).toContainText('Serenity Paddock');
+    await expect(page.locator('#section-rehab')).toContainText('1 bed free');
+    await expect(clinic.locator('.bed--taken')).toHaveCount(1);
+    await expect(page.getByText('Band actions left').locator('xpath=..').locator('strong')).toHaveText('1');
+    await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Lineup' }).click();
+    await expect(page.locator('.rm-card--away')).toHaveCount(1);
+    await expect(page.locator('.rm-card--away')).toContainText('Away');
+    await expect(page.locator('.lineup article.member-card')).toHaveCount(4);
+    await expect(page.locator('#section-lineup')).toContainText('1 away');
+    await noSideways();
+
+    // no early exit: the away member has no buttons, and the week runs
+    await advanceWeek(page);
+    await expect(page.locator('.rm-card--away')).toHaveCount(1);
+    expect(errors).toEqual([]);
+  });
+}

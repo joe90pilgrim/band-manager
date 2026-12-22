@@ -16,6 +16,7 @@ import { orderMerch as orderMerchRules } from '../sim/merch';
 import { peaceTalks as peaceTalksRules } from '../sim/feud';
 import { applyToFestival as applyToFestivalRules, withdrawFestival as withdrawFestivalRules } from '../sim/festivals';
 import { keepBusy as keepBusyRules } from '../sim/trouble';
+import { sendToRehab as sendToRehabRules } from '../sim/rehab';
 import { rulesForState } from '../sim/difficulty';
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
@@ -136,6 +137,11 @@ export function keepBusy(s: GameState, a: { memberId: string; taskId: string }):
   return keepBusyRules(s, a, rules.trouble, rules.band.mood).state;
 }
 
+/** g54: sends a member to rehab on a level with it: a Band action and the fee up front, and a bed. Unchanged if it can't be done. */
+export function sendToRehab(s: GameState, a: { memberId: string }): GameState {
+  return sendToRehabRules(s, a, rulesForState(s).rehab).state;
+}
+
 /** g45: true when the level ended in a win or by running out of time. Going bust or the band splitting leaves nothing to play with. */
 export const canKeepPlaying = (s: GameState): boolean =>
   !s.freePlay && !!s.outcome && (s.outcome.result === 'won' || s.outcome.cause === 'timeout');
@@ -195,6 +201,7 @@ export const ACTIONS = {
   applyToFestival,
   withdrawFestival,
   keepBusy,
+  sendToRehab,
   keepPlaying,
   advanceWeek,
 } as const;

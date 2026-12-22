@@ -29,7 +29,7 @@
     "actId": "rival-09", "nameKey": "scenarios.christmas.rivalName", "blurbKey": "scenarios.christmas.rivalBlurb", "singerKey": "scenarios.christmas.rivalSinger", "singleKey": "scenarios.christmas.rivalSingle",
     "christmasSingle": { "week": 19, "popularity": 80, "quality": 1 }
   },
-  "unlockedSystems": ["hiring", "studio", "label", "localGigs", "chart", "prFixer", "scandals", "interviews", "merch", "events", "rival"],
+  "unlockedSystems": ["hiring", "studio", "label", "localGigs", "chart", "prFixer", "scandals", "interviews", "merch", "events", "rival", "rehab"],
   "winMoment": "christmas",
   "startingHype": 85,
   "venues": [
@@ -46,6 +46,7 @@
     "band": { "lockedSulkLines": ["band.event.xmasSulk1", "band.event.xmasSulk2", "band.event.xmasSulk3"], "weekly": { "chemistryClashPenalty": 0.02 } },
     "mood": { "egoClashMoodPenalty": 1 },
     "week": { "scandalsFromWeek": 3 },
+    "rehab": { "on": true },
     "trouble": { "on": true, "scandals": ["swan", "buggy", "fountain", "weatherman", "panto", "hamper", "reindeer", "tree"] },
     "eventsDeck": {
       "extra": [

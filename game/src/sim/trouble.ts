@@ -20,6 +20,7 @@ import enJson from '../content/en.json';
 import { scenarioById } from '../content/scenarios';
 import type { BandMember, Decision, DecisionChoice, GameState, TroubleState } from '../state/types';
 import { intIn, streamFor } from '../state/rng';
+import { freshFactorOf, freshUntil, isAway } from './rehab';
 
 // ---- Rules ----
 
@@ -105,10 +106,11 @@ export function markBusy(s: GameState, memberId: string, what: string): GameStat
 
 export type Doing =
   | { kind: 'busy'; what: string }
-  | { kind: 'gig' | 'studio' | 'rest' | 'idle' };
+  | { kind: 'gig' | 'studio' | 'rest' | 'idle' | 'away' };
 
-/** What a member is up to this week, as the roll sees it. Busy beats everything; a rest week is idle hands. */
+/** What a member is up to this week, as the roll sees it. In a rehab bed beats everything, then busy; a rest week is idle hands. */
 export function doingOf(s: GameState, m: Pick<BandMember, 'id' | 'resting'>): Doing {
+  if (isAway(s, m.id)) return { kind: 'away' };
   const what = busyWith(s, m.id);
   if (what !== null) return { kind: 'busy', what };
   if (m.resting) return { kind: 'rest' };
@@ -123,15 +125,18 @@ export function baseRisk(m: Pick<BandMember, 'ego' | 'traits'>, rules: TroubleRu
   return clamp(rules.baseChance + Math.max(0, m.ego - rules.egoFrom) * rules.perEgoPoint + traits, 0, rules.maxChance);
 }
 
-/** The chance the roll uses for this member at the end of this week. */
+/**
+ * The chance the roll uses for this member at the end of this week. Nothing while they are busy or in a rehab bed (g54);
+ * fresh out of rehab it is a share of normal that climbs back week by week.
+ */
 export function riskOf(s: GameState, m: BandMember, rules: TroubleRules): number {
   if (s.week < rules.fromWeek) return 0;
   const d = doingOf(s, m);
-  if (d.kind === 'busy') return 0;
-  return baseRisk(m, rules) * (d.kind === 'gig' || d.kind === 'studio' ? rules.halfFactor : 1);
+  if (d.kind === 'busy' || d.kind === 'away') return 0;
+  return baseRisk(m, rules) * (d.kind === 'gig' || d.kind === 'studio' ? rules.halfFactor : 1) * freshFactorOf(s, m.id);
 }
 
-export type RiskLevel = 'busy' | 'behaving' | 'restless' | 'trouble';
+export type RiskLevel = 'away' | 'busy' | 'behaving' | 'restless' | 'trouble';
 
 export interface RiskView {
   level: RiskLevel;
@@ -139,15 +144,19 @@ export interface RiskView {
   blocks: number;
   chance: number;
   doing: Doing;
+  /** g54: the week they are back to normal, for someone fresh out of rehab (otherwise null) */
+  freshUntil: number | null;
 }
 
 /** The risk marker, from the same number the roll uses. */
 export function riskView(s: GameState, m: BandMember, rules: TroubleRules): RiskView {
   const doing = doingOf(s, m);
   const chance = riskOf(s, m, rules);
-  if (doing.kind === 'busy') return { level: 'busy', blocks: 0, chance, doing };
+  const fresh = freshUntil(s, m.id);
+  if (doing.kind === 'away') return { level: 'away', blocks: 0, chance, doing, freshUntil: null };
+  if (doing.kind === 'busy') return { level: 'busy', blocks: 0, chance, doing, freshUntil: fresh };
   const level: RiskLevel = chance >= rules.troubleFrom ? 'trouble' : chance >= rules.restlessFrom ? 'restless' : 'behaving';
-  return { level, blocks: level === 'trouble' ? 3 : level === 'restless' ? 2 : 1, chance, doing };
+  return { level, blocks: level === 'trouble' ? 3 : level === 'restless' ? 2 : 1, chance, doing, freshUntil: fresh };
 }
 
 // ---- Tasks ----

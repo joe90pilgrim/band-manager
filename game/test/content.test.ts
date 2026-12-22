@@ -397,7 +397,7 @@ describe('welcome letters (g46)', () => {
   const TABS = ['band', 'studio', 'release', 'gigs', 'prFixer'];
   // each section a letter can point at, and the system a level must unlock for that section to show
   const SECTION_SYSTEM: Record<string, string> = {
-    gigs: 'localGigs', merch: 'merch', festivals: 'festivals', scandals: 'scandals', interviews: 'interviews', rival: 'rival',
+    gigs: 'localGigs', merch: 'merch', festivals: 'festivals', scandals: 'scandals', interviews: 'interviews', rival: 'rival', rehab: 'rehab',
   };
 
   it('every level has a valid letter, and the letter text is found for it', () => {
@@ -451,7 +451,7 @@ describe('scenario 4: Christmas Number One (g52)', () => {
     expect(christmas.startingCash).toBe(40000);
     expect(christmas.startingHype).toBe(85);
     expect(christmas.objectives).toEqual([{ id: 'christmas-number-one', kind: 'CHART_NUMBER_ONE_BY_WEEK', week: 20 }]);
-    expect(christmas.unlockedSystems).toEqual(siblings.unlockedSystems.filter((x) => x !== 'festivals'));
+    expect(christmas.unlockedSystems).toEqual([...siblings.unlockedSystems.filter((x) => x !== 'festivals'), 'rehab']);   // g54: and rehab
     expect((christmas as { feud?: unknown }).feud).toBeUndefined();
     expect((christmas as { festivals?: unknown }).festivals).toBeUndefined();
   });

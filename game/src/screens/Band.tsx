@@ -10,6 +10,7 @@ import { toast } from '../components/Toast';
 import tuning from '../content/tuning.json';
 import { scenarioById, scenarioTextById, FIRST_SCENARIO } from '../content/scenarios';
 import { Sheet } from '../components/Sheet';
+import { Sections, type SectionDef } from '../components/Section';
 import { MemberCard, Meter, bioText, fmt, money, quirkText, roleName } from '../components/MemberCard';
 import { createStore, newGame, type Store } from '../state/store';
 import { gameStream, intIn } from '../state/rng';
@@ -22,6 +23,11 @@ import {
 import { feudOf, feudSetupFor, noteGift, peaceTalks, stateIndex, type FeudSetup, type TalksRefusal } from '../sim/feud';
 import type { BandMember, FeudState } from '../state/types';
 import { keepBusyRefusal, riskView, taskById, type KeepBusyRefusal, type RiskView, type TroubleRules } from '../sim/trouble';
+import {
+  bedsFree, isAway, nextBedWeek, occupied, overallRefusal, sendRefusal, stayCount, stayWeeks, backWeekIf, type RehabRules, type SendRefusal,
+} from '../sim/rehab';
+import { venueById } from '../sim/gigs';
+import { dateForWeek, formatDate } from '../sim/calendar';
 import './band.css';
 
 /** g34: a gift to a feuding sibling is remembered, so a gift to both in one week calms the feud. */
@@ -83,7 +89,8 @@ type SheetState =
   | { kind: 'member'; id: string }
   | { kind: 'gift'; id: string }
   | { kind: 'fire'; id: string }
-  | { kind: 'busy'; id: string };
+  | { kind: 'busy'; id: string }
+  | { kind: 'rehab'; id: string };
 
 /** A button that is switched off when the action wouldn't work, and says why. */
 function ActionButton(props: { label: string; hint?: string; error: Refusal | null; onClick: () => void; danger?: boolean }) {
@@ -194,13 +201,16 @@ function AwayCard({ m, untilWeek, week }: { m: BandMember; untilWeek: number; we
 // ---- g53: scandal risk and keeping egos busy (design/g51 screens 01 to 04) ----
 
 const tt = en.trouble;
+const rt = en.rehab;
 const riskWord = (v: RiskView): string => tt.risk.states[v.level];
 const busyRefusal = (e: KeepBusyRefusal): string => tt.keepBusy.refusal[e];
 
 /** Why the marker says what it does, from only what the roll uses: ego, traits and what they're doing this week. */
 export function riskWhy(m: BandMember, v: RiskView, rules: TroubleRules): string {
   const r = tt.risk;
+  if (v.doing.kind === 'away') return '';
   if (v.doing.kind === 'busy') return fmt(r.why.busy, { doing: (r.doing as Record<string, string>)[v.doing.what] ?? v.doing.what });
+  if (v.freshUntil !== null) return fmt(rt.fresh.why, { week: v.freshUntil });   // g54: the effect is wearing off
   const words = m.traits.filter((t) => (rules.traits[t] ?? 0) > 0).map((t) => (r.traitWords as Record<string, string>)[t] ?? t);
   const lead = words.length === 0 ? fmt(r.lead, { ego: m.ego })
     : words.length === 1 ? fmt(r.leadOne, { ego: m.ego, a: words[0] })
@@ -218,7 +228,10 @@ export function RiskBox({ m, v, rules }: { m: BandMember; v: RiskView; rules: Tr
   const word = riskWord(v);
   return (
     <div class={`rm-risk rm-risk--${v.level}`}>
-      <span class="rm-label">{tt.risk.label}</span>
+      <div class="rm-risk__top">
+        <span class="rm-label">{tt.risk.label}</span>
+        {v.freshUntil !== null && <span class="rm-tape rm-tape--outline">{rt.fresh.tape}</span>}
+      </div>
       <div class="rm-risk__row">
         <p class="rm-risk__word">{word}</p>
         <div class="rm-risk__segs" role="meter" aria-label={tt.risk.meterLabel} aria-valuemin={0} aria-valuemax={3} aria-valuenow={v.blocks} aria-valuetext={word}>
@@ -232,6 +245,8 @@ export function RiskBox({ m, v, rules }: { m: BandMember; v: RiskView; rules: Tr
 
 /** The Lineup's summary on a level with trouble: the worst news first. */
 export function lineupSummary(views: readonly RiskView[]): string {
+  const away = views.filter((v) => v.level === 'away').length;
+  if (away > 0) return fmt(rt.summaryAway, { n: away });   // g54: someone in a bed is the news
   const trouble = views.filter((v) => v.level === 'trouble').length;
   if (trouble > 0) return fmt(tt.risk.summaryTrouble, { n: trouble });
   const restless = views.filter((v) => v.level === 'restless').length;
@@ -282,6 +297,219 @@ function BusySheet({ state, store, m, rules, onClose }: { state: GameState; stor
   );
 }
 
+// ---- g54: rehab (design/g51 screens 05 to 09) ----
+
+interface RehabText { clinic?: string; blurb?: string; short?: Record<string, string>; in?: Record<string, string> }
+const rehabText = (s: GameState): RehabText => (scenarioTextById(s.scenarioId)?.rehab as RehabText | undefined) ?? {};
+const shortName = (s: GameState, m: BandMember): string => rehabText(s).short?.[m.id] ?? m.name;
+const clinicName = (s: GameState): string => rehabText(s).clinic ?? rt.clinic;
+const numberWord = (n: number): string => (rt.numbers as string[])[n] ?? String(n);
+/** "23 Nov" for a week on a level with a calendar, otherwise nothing. */
+const dateOfWeek = (s: GameState, week: number): string | null => {
+  const calendar = scenarioById(s.scenarioId)?.calendar;
+  return calendar ? formatDate(dateForWeek(calendar, week), en.status.months) : null;
+};
+const roleNoun = (m: BandMember): string => ((tt.who as Record<string, string>)[m.role] ?? roleName(m.role)).toLowerCase();
+
+/** Why someone can't go, in the words the confirm step and the Manage sheet share. */
+function rehabWords(s: GameState, e: SendRefusal, m: BandMember, rules: RehabRules): string {
+  const r = rt.refusal as Record<string, string>;
+  const cant = fmt(rt.sheet.cantGo, { names: shortName(s, m) });
+  if (e === 'busy') return `${cant} ${fmt(rt.sheet.busyUntil, { week: s.week + 1 })}`;
+  if (e === 'resting') return `${cant} ${rt.sheet.restingNow}`;
+  if (e === 'bedsFull') return fmt(r.bedsFull, { week: nextBedWeek(s, rules) ?? 0 });
+  return r[e] ?? e;
+}
+
+/** The bed, drawn with the colours from the theme: empty, or someone asleep in an eye mask. */
+function BedArt({ taken }: { taken: boolean }) {
+  return (
+    <svg class="bed-art" viewBox="0 0 140 62" aria-hidden="true">
+      <g class="bed-line">
+        <path d="M8 8v48M132 26v30" fill="none" />
+        {taken ? (
+          <>
+            <path class="bed-ink" d="M8 38h124v10H8z" />
+            <path class="bed-tape" d="M36 38c4-16 22-15 34-13 16 2 26-6 38 0 10 4 14 8 16 13z" />
+            <rect class="bed-card" x="13" y="25" width="24" height="13" />
+            <circle class="bed-card" cx="29" cy="20" r="9" />
+            <path class="bed-ink" d="M21 18h16v6H21z" />
+          </>
+        ) : (
+          <>
+            <path class="bed-card" d="M8 38h124v10H8z" />
+            <rect class="bed-card" x="13" y="25" width="28" height="13" />
+            <path class="bed-card" d="M52 32h72v6H52z" />
+          </>
+        )}
+      </g>
+      {taken && <path class="bed-zzz" d="M50 12h8l-8 9h8M66 4h6l-6 7h6" fill="none" />}
+    </svg>
+  );
+}
+
+/** The Rehab section: the clinic, its beds, and Send someone. */
+function RehabSection({ state, rules, onSend }: { state: GameState; rules: RehabRules; onSend: () => void }) {
+  const stays = occupied(state);
+  const text = rehabText(state);
+  const overall = overallRefusal(state, rules);
+  const anyone = state.band.members.some((m) => sendRefusal(state, { memberId: m.id }, rules) === null);
+  const off = overall !== null || !anyone;
+  const reason = overall === 'bedsFull' ? fmt(rt.refusal.bedsFull, { week: nextBedWeek(state, rules) ?? 0 })
+    : overall !== null ? (rt.refusal as Record<string, string>)[overall] : rt.refusal.nobody;
+  return (
+    <>
+      <article class="rm-card rehab-clinic" aria-label={clinicName(state)}>
+        <div class="rehab-head">
+          <p class="rm-label">{rt.clinicLabel}</p>
+          <h3 class="rehab-name">{clinicName(state)}</h3>
+          <p class="rehab-note">{text.blurb ?? rt.blurb}</p>
+        </div>
+        <div class="beds">
+          {Array.from({ length: rules.beds }, (_, i) => {
+            const stay = stays[i];
+            const who = stay ? state.band.members.find((m) => m.id === stay.memberId) : undefined;
+            const back = stay ? stay.untilWeek + 1 : 0;
+            const date = stay ? dateOfWeek(state, back) : null;
+            return (
+              <div key={i} class={`bed${stay ? ' bed--taken' : ''}`}>
+                <span class="rm-label">{fmt(rt.bed, { n: i + 1 })}</span>
+                <BedArt taken={!!stay} />
+                <p class="bed-who">{stay ? who?.name ?? '' : rt.free}</p>
+                <p class="rehab-note">
+                  {stay
+                    ? <>{rt.backLine} <b>{fmt(rt.backWeek, { week: back })}</b>{date ? fmt(rt.backDate, { date }) : ''}</>
+                    : rt.freeLine}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+        <div class="rehab-send">
+          {off
+            ? <p class="rehab-note">{reason}</p>
+            : <p class="rehab-note">{fmt(rules.actions === 1 ? rt.cost : rt.costMany, { actions: rules.actions, fee: money(rules.fee) })}<br />{fmt(rt.awayFor, { weeks: rules.weeks })}</p>}
+          <button type="button" class="btn primary" disabled={off} onClick={onSend}>{rt.send}</button>
+        </div>
+      </article>
+      <p class="rehab-note">{fmt(rt.foot, { weeks: numberWord(rules.freshWeeks) })}</p>
+    </>
+  );
+}
+
+/** A member in a bed: the away card, with their own line about the clinic, when they're back and what the band is missing. */
+function RehabAwayCard({ state, m, untilWeek }: { state: GameState; m: BandMember; untilWeek: number }) {
+  const left = untilWeek - state.week + 1;
+  const a = rt.away;
+  const story = rehabText(state).in?.[m.id] ?? fmt(a.story, { clinic: clinicName(state) });
+  return (
+    <article class="rm-card--away" aria-label={m.name}>
+      <header class="member-head">
+        <span class="role-stamp">{roleName(m.role)}</span>
+        <h3 class="member-name">{m.name}</h3>
+        <span class="feud-tag">{a.tag}</span>
+      </header>
+      <p class="away-story">{story}</p>
+      <div class="away-boxes">
+        <div class="away-box"><span>{a.dueBack}</span><strong>{fmt(a.dueWeek, { week: untilWeek + 1 })}</strong></div>
+        <div class="away-box"><span>{a.awayFor}</span><strong>{left === 1 ? a.week1 : fmt(a.weeks, { n: left })}</strong></div>
+      </div>
+      <p class="away-meaning">{fmt(a.meaning, { role: roleNoun(m) })}</p>
+    </article>
+  );
+}
+
+/** The confirm step: who's going, what it costs, what the band will miss, and no early exit. */
+function RehabSheet({ state, store, rules, trouble, start, onClose }: {
+  state: GameState; store: Store; rules: RehabRules; trouble: TroubleRules | undefined; start: string; onClose: () => void;
+}) {
+  const members = state.band.members;
+  const sh = rt.sheet;
+  const refusal = (m: BandMember): SendRefusal | null => sendRefusal(state, { memberId: m.id }, rules);
+  const personOff = (m: BandMember): boolean => { const e = refusal(m); return e === 'away' || e === 'resting' || e === 'busy'; };
+  const eligible = members.filter((m) => !personOff(m));
+  const riskChance = (m: BandMember): number => (trouble ? riskView(state, m, trouble).chance : 0);
+  const best = [...eligible].sort((a, b) => riskChance(b) - riskChance(a))[0];
+  const [pick, setPick] = useState<string>(eligible.find((m) => m.id === start)?.id ?? best?.id ?? '');
+  const who = eligible.find((m) => m.id === pick);
+  const overall = overallRefusal(state, rules);
+  const name = who ? shortName(state, who) : '';
+  const back = who ? backWeekIf(state, who.id, rules) : 0;
+  const away = who ? stayWeeks(state, who.id, rules) : rules.weeks;
+  const cannot = members.filter(personOff);
+  const reasonOf = (e: SendRefusal | null): string => (e === 'busy' ? fmt(sh.busyUntil, { week: state.week + 1 }) : sh.restingNow);
+  const groups = (['busy', 'resting'] as const).map((e) => ({ e, list: cannot.filter((m) => refusal(m) === e) })).filter((g) => g.list.length > 0);
+  const gigs = rulesForState(state).gigs;
+  const booked = who
+    ? state.bookings.filter((b) => !b.result && b.week >= state.week && b.week < back).sort((a, b) => a.week - b.week).map((b) => (b.kind === 'gig'
+      ? fmt(b.festival ? sh.bookedFestival : sh.bookedGig, { venue: venueById(gigs, b.venueId ?? '')?.name ?? b.venueId ?? '', week: b.week })
+      : fmt(sh.bookedStudio, { week: b.week })))
+    : [];
+  const smallOf = (m: BandMember): string => {
+    const e = refusal(m);
+    if (e === 'busy') return sh.busy;
+    if (e === 'resting') return sh.resting;
+    const n = stayCount(state, m.id);
+    if (n > 0) return n === 1 ? sh.beenOnce : fmt(sh.beenMany, { n });
+    return trouble ? tt.risk.states[riskView(state, m, trouble).level] : '';
+  };
+
+  function send() {
+    if (!who || overall !== null) return;
+    const before = store.get();
+    const after = store.dispatch({ type: 'sendToRehab', args: { memberId: who.id } });
+    if (after === before) return;
+    onClose();
+    toast(store, rt.slipVerb, fmt(rt.slipDetail, { name, clinic: clinicName(state), week: back }));
+  }
+
+  return (
+    <Sheet title={sh.title} onClose={onClose}>
+      <div class="rehab-who">
+        <p class="rm-label">{sh.who}</p>
+        <div class="rehab-chips" role="radiogroup" aria-label={sh.whoLabel}>
+          {members.map((m) => {
+            const off = personOff(m);
+            const small = smallOf(m);
+            return (
+              <button type="button" key={m.id} class="rehab-chip" role="radio" aria-checked={m.id === who?.id} disabled={off}
+                aria-label={off ? rehabWords(state, refusal(m)!, m, rules) : undefined}
+                onClick={() => setPick(m.id)}>
+                <span>{shortName(state, m)}</span>
+                {small && <small>{small}</small>}
+              </button>
+            );
+          })}
+        </div>
+        {groups.map((g) => (
+          <p class="rehab-note" key={g.e}><b>{fmt(sh.cantGo, { names: g.list.map((m) => shortName(state, m)).join(sh.and) })}</b> {reasonOf(g.e)}</p>
+        ))}
+      </div>
+      <div class="rm-boxes">
+        <div class="rm-box"><span class="rm-label">{sh.fee}</span><b>{money(rules.fee)}</b></div>
+        <div class="rm-box"><span class="rm-label">{sh.away}</span><b>{fmt(sh.weeks, { n: away })}</b></div>
+        <div class="rm-box"><span class="rm-label">{sh.back}</span><b>{who ? fmt(sh.wk, { week: back }) : '–'}</b></div>
+      </div>
+      {who && (
+        <div class="rm-card rehab-while">
+          <p class="rehab-while__title">{fmt(sh.while, { name })}</p>
+          <ul class="rehab-facts">
+            <li><b>{fmt(sh.missing, { role: roleNoun(who) })}</b> {sh.missingGo}</li>
+            {booked.length > 0 && <li><b>{sh.booked}</b> {booked.join(sh.bookedJoin)}.</li>}
+            <li>{fmt(sh.cant, { wage: money(who.weeklyWage) })}</li>
+          </ul>
+        </div>
+      )}
+      {who && <p class="rehab-exit"><b>{sh.noExit}</b> {fmt(sh.noExitLine, { name, week: back })}</p>}
+      {overall !== null && <p class="why">{overall === 'bedsFull' ? fmt(rt.refusal.bedsFull, { week: nextBedWeek(state, rules) ?? 0 }) : (rt.refusal as Record<string, string>)[overall]}</p>}
+      <div class="rm-sheet__foot rehab-foot">
+        <button type="button" class="btn" onClick={onClose}>{sh.notNow}</button>
+        <button type="button" class="btn primary rm-sheet__main" disabled={!who || overall !== null} onClick={send}>{who ? fmt(sh.confirm, { name }) : fmt(sh.confirm, { name: '' }).trim()}</button>
+      </div>
+    </Sheet>
+  );
+}
+
 // ---- The screen ----
 
 export function Band({ store = defaultStore }: { store?: Store } = {}) {
@@ -290,6 +518,7 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
   const levelRules = rulesForState(state);
   const rules = levelRules.band;
   const trouble = levelRules.trouble;   // g53: scandal risk and tasks, on levels with trouble
+  const rehab = levelRules.rehab;   // g54: the clinic, on levels with rehab
   const [sheet, setSheet] = useState<SheetState | null>(null);
   const [note, setNote] = useState('');
 
@@ -336,7 +565,9 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
       </>
     );
   };
-  const card = (m: BandMember, sibling: boolean) => (
+  const card = (m: BandMember, sibling: boolean) => rehab && isAway(state, m.id) ? (
+    <RehabAwayCard key={m.id} state={state} m={m} untilWeek={state.rehab!.stays.find((x) => x.memberId === m.id)!.untilWeek} />
+  ) : (
     <MemberCard
       key={m.id}
       member={m}
@@ -353,29 +584,8 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
     />
   );
 
-  return (
-    <section class="band-screen">
-      <h1 class="stamp">{en.screens.band.title}</h1>
-
-      <div class="band-summary">
-        <div class="stat-line"><span>{en.band.cash}</span><strong>{money(state.cash)}</strong></div>
-        <div class="stat-line"><span>{en.band.actionsLeft}</span><strong>{state.actionsLeft.band}</strong></div>
-        <Meter label={en.band.chemistry} value={state.band.chemistry * 100} />
-      </div>
-
-      <div class="row">
-        <h2 class="section">{en.band.lineupHeading}</h2>
-        {views
-          ? <span class="lineup-aside">{lineupSummary([...views.values()])}</span>
-          : (
-            <button type="button" class="btn primary" onClick={() => { setNote(''); setSheet({ kind: 'market' }); }}>
-              {en.band.openMarket}
-            </button>
-          )}
-      </div>
-
-      {!sheet && noteLine}
-
+  const lineup = (
+    <>
       {members.length === 0 && <p class="blurb">{en.band.empty}</p>}
       <div class="lineup">
         {feud && <FeudCard state={state} store={store} />}
@@ -388,6 +598,51 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
         ))}
         {others.map((m) => card(m, false))}
       </div>
+    </>
+  );
+  // g54: with rehab the tab has two sections, Lineup and Rehab, with a jump row
+  const sections: SectionDef[] = rehab && views ? [
+    { id: 'lineup', system: 'band', title: en.band.lineupHeading, summary: lineupSummary([...views.values()]), body: lineup },
+    {
+      id: 'rehab', system: 'band', title: rt.title,
+      summary: bedsFree(state, rehab) === 0 ? rt.summaryFull : bedsFree(state, rehab) === 1 ? rt.summaryBed : fmt(rt.summaryBeds, { n: bedsFree(state, rehab) }),
+      body: <RehabSection state={state} rules={rehab} onSend={() => { setNote(''); setSheet({ kind: 'rehab', id: '' }); }} />,
+    },
+  ] : [];
+
+  return (
+    <section class="band-screen">
+      <h1 class="stamp">{en.screens.band.title}</h1>
+
+      <div class="band-summary">
+        <div class="stat-line"><span>{en.band.cash}</span><strong>{money(state.cash)}</strong></div>
+        <div class="stat-line"><span>{en.band.actionsLeft}</span><strong>{state.actionsLeft.band}</strong></div>
+        <Meter label={en.band.chemistry} value={state.band.chemistry * 100} />
+      </div>
+
+      {rehab ? (
+        <>
+          {!sheet && noteLine}
+          <Sections defs={sections} unlocked={['band']} />
+        </>
+      ) : (
+        <>
+          <div class="row">
+            <h2 class="section">{en.band.lineupHeading}</h2>
+            {views
+              ? <span class="lineup-aside">{lineupSummary([...views.values()])}</span>
+              : (
+                <button type="button" class="btn primary" onClick={() => { setNote(''); setSheet({ kind: 'market' }); }}>
+                  {en.band.openMarket}
+                </button>
+              )}
+          </div>
+
+          {!sheet && noteLine}
+
+          {lineup}
+        </>
+      )}
 
       {sheet?.kind === 'market' && (
         <Sheet title={en.band.marketTitle} onClose={close}>
@@ -439,6 +694,15 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
             error={trainMember(state, { memberId: open.id }, rules).error}
             onClick={() => run(trainMember(state, { memberId: open.id }, rules), (r) => fmt(en.band.done.trained, { name: open.name, gain: r.gain ?? 0 }), undefined, en.slip.verbs.trained)}
           />
+          {rehab && (() => {
+            const err = sendRefusal(state, { memberId: open.id }, rehab);
+            return (
+              <div class="action-row">
+                <button type="button" class="btn big" disabled={err !== null} onClick={() => { setNote(''); setSheet({ kind: 'rehab', id: open.id }); }}>{rt.sheet.manage}</button>
+                <span class="why">{err ? rehabWords(state, err, open, rehab) : rt.sheet.manageHint}</span>
+              </div>
+            );
+          })()}
           <ActionButton
             label={en.band.gift} hint={en.band.giftBlurb}
             error={state.actionsLeft.band < rules.band.actionCost.gift ? 'noActions' : null}
@@ -458,6 +722,10 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
 
       {sheet?.kind === 'busy' && open && trouble && (
         <BusySheet key={open.id} state={state} store={store} m={open} rules={trouble} onClose={close} />
+      )}
+
+      {sheet?.kind === 'rehab' && rehab && (
+        <RehabSheet key={sheet.id} state={state} store={store} rules={rehab} trouble={trouble} start={sheet.id} onClose={close} />
       )}
 
       {sheet?.kind === 'gift' && open && (

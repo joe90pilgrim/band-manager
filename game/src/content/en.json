@@ -118,7 +118,8 @@
       "festivals": { "name": "Festivals", "text": "Big fields, big crowds and a very small tent for you. Invites come and go, so answer them.", "tab": "gigs", "section": "festivals" },
       "tours": { "name": "Tours", "text": "Plan a run of dates. The van is cheap, the miles are long and the band gets tired.", "tab": "gigs", "section": "tours" },
       "rival": { "name": "Rival band", "text": "Another act in the chart has got you in its sights. Beat them to the better place, and watch what they get up to.", "tab": "prFixer", "section": "rival" },
-      "prFixer": { "name": "Press", "text": "Scandals to put out and interviews to survive. Say the wrong thing and it's in the paper.", "tab": "prFixer", "section": "scandals" }
+      "prFixer": { "name": "Press", "text": "Scandals to put out and interviews to survive. Say the wrong thing and it's in the paper.", "tab": "prFixer", "section": "scandals" },
+      "rehab": { "name": "Rehab", "text": "The strongest way to keep someone out of the paper. Two beds, a fee up front, and the effect wears off, so choose who goes.", "tab": "band", "section": "rehab" }
     }
   },
   "names": {
@@ -1484,7 +1485,8 @@
       "studioIndie": "A decent day in a proper studio",
       "studioPro": "Treated like proper stars",
       "studioPerfectionist": "Couldn’t stand the garage sound",
-      "studioPurist": "Thought the palace was far too slick"
+      "studioPurist": "Thought the palace was far too slick",
+      "rehabBack": "Back from the clinic"
     },
     "event": {
       "quitLowMood": "Had enough and walked out.",
@@ -2477,7 +2479,8 @@
         { "id": "events", "name": "Events", "systems": ["events"] },
         { "id": "feud", "name": "Feud", "systems": [] },
         { "id": "rival", "name": "Rival", "systems": ["rival"] },
-        { "id": "festivals", "name": "Festivals", "systems": ["festivals"] }
+        { "id": "festivals", "name": "Festivals", "systems": ["festivals"] },
+        { "id": "rehab", "name": "Rehab", "systems": ["rehab"] }
       ],
       "newUnknown": "???",
       "levels": [
@@ -2808,6 +2811,7 @@
       "noMember": "Pick who goes.",
       "noActions": "No Press actions left this week.",
       "memberBusy": "They already have an interview booked this week.",
+      "memberAway": "They're away at the clinic this week.",
       "outletResting": "Available again in week {week}."
     },
     "outlets": {
@@ -3377,7 +3381,7 @@
     "risk": {
       "label": "Next week's paper",
       "meterLabel": "Scandal risk",
-      "states": { "busy": "Busy this week", "behaving": "Behaving", "restless": "Restless", "trouble": "Trouble" },
+      "states": { "away": "Away", "busy": "Busy this week", "behaving": "Behaving", "restless": "Restless", "trouble": "Trouble" },
       "lead": "Ego {ego}",
       "leadOne": "Ego {ego} and {a}",
       "leadTwo": "Ego {ego}, {a} and {b}",
@@ -3455,5 +3459,89 @@
       "worth": "Worth so far",
       "worthPoints": "{points} points"
     }
+  },
+  "rehab": {
+    "title": "Rehab",
+    "clinicLabel": "The clinic",
+    "clinic": "the clinic",
+    "blurb": "A quiet place with a very large gift shop.",
+    "bed": "Bed {n}",
+    "free": "Free",
+    "freeLine": "Turned down, with a mint.",
+    "backLine": "Back",
+    "backWeek": "week {week}",
+    "backDate": ", {date}",
+    "numbers": ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"],
+    "summaryBeds": "{n} beds free",
+    "summaryBed": "1 bed free",
+    "summaryFull": "Full",
+    "send": "Send someone",
+    "cost": "{actions} Band action · {fee}",
+    "costMany": "{actions} Band actions · {fee}",
+    "awayFor": "Away for {weeks} weeks.",
+    "foot": "Nobody makes the paper from in there. Risk stays low when they come out, then climbs back over {weeks} weeks.",
+    "refusal": {
+      "gameOver": "The game is over.",
+      "notRehab": "Not on this level.",
+      "noMember": "They're not in the band.",
+      "away": "Already away.",
+      "resting": "On a rest week this week.",
+      "busy": "Busy this week.",
+      "nobody": "Everyone is busy or away this week.",
+      "bedsFull": "Both beds taken. Next one: week {week}.",
+      "noActions": "No Band actions left this week. The bed will keep.",
+      "noCash": "Not enough cash for the fee."
+    },
+    "sheet": {
+      "title": "Send to rehab",
+      "who": "Who's going?",
+      "whoLabel": "Who's going?",
+      "beenOnce": "Been once",
+      "beenMany": "Been {n} times",
+      "busy": "Busy",
+      "resting": "Resting",
+      "cantGo": "{names} can't go:",
+      "busyUntil": "busy until week {week}.",
+      "restingNow": "on a rest week.",
+      "and": " and ",
+      "fee": "Fee",
+      "away": "Away",
+      "back": "Back",
+      "weeks": "{n} weeks",
+      "wk": "Wk {week}",
+      "while": "While {name}'s away",
+      "missing": "No {role}.",
+      "missingGo": "Gigs and recording go ahead without one.",
+      "booked": "Already booked:",
+      "bookedGig": "{venue}, week {week}",
+      "bookedStudio": "Studio session, week {week}",
+      "bookedFestival": "{venue}, week {week}",
+      "bookedJoin": "; ",
+      "cant": "No interviews, tasks or training. Wages still due: {wage} a week.",
+      "noExit": "No early exit.",
+      "noExitLine": "Once {name}'s in, {name}'s in until week {week}.",
+      "notNow": "Not now",
+      "confirm": "Send {name}",
+      "manage": "Send to rehab",
+      "manageHint": "Away this week and next. No early exit."
+    },
+    "slipVerb": "Checked in",
+    "slipDetail": "{name} is at {clinic}. Back in week {week}.",
+    "away": {
+      "tag": "Away",
+      "story": "At {clinic}. The press release says “exhaustion”.",
+      "dueBack": "Due back",
+      "dueWeek": "Week {week}",
+      "awayFor": "Away for",
+      "weeks": "{n} more wks",
+      "week1": "1 more wk",
+      "meaning": "Can't make the paper from there. Gigs and recording go ahead without a {role}. Wages still due."
+    },
+    "outPlain": "{name} is back from the clinic. The mint was lovely.",
+    "fresh": {
+      "tape": "Fresh out of rehab",
+      "why": "Wearing off. Back to normal by week {week}."
+    },
+    "summaryAway": "{n} away"
   }
 }

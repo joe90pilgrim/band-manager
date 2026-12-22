@@ -1,8 +1,9 @@
 // balance.ts -- runs every bot over many seeds, on every difficulty, and writes the balance report (tickets g11, g18, g24).
 //
 //   npx vite-node tools/balance.ts                 300 seeds per bot and difficulty, writes reports/balance-first-steps.md
-//   npx vite-node tools/balance.ts --level ID      any level (a campaign level or test-level), writes reports/balance-ID.md (level-3: balance-siblings.md, level-4: balance-christmas.md)
+//   npx vite-node tools/balance.ts --level ID      any level (a campaign level or test-level), writes reports/balance-ID.md (level-3: balance-siblings.md, level-4: balance-christmas.md, level-5: balance-world-tour.md)
 //   npx vite-node tools/balance.ts --seeds 50      a quick look
+//   npx vite-node tools/balance.ts --from 1001     start at another seed (g62: to check numbers on seeds they weren't tuned on)
 //   npx vite-node tools/balance.ts --no-write      print the tables only
 //   npx vite-node tools/balance.ts --levels normal only some difficulties (comma-separated)
 //   npx vite-node tools/balance.ts --baseline REF  compare tuning.json against another commit
@@ -19,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import tuning from '../src/content/tuning.json';
 import type { Difficulty } from '../src/state/types';
 import type { ObjectiveDef } from '../src/sim/advanceWeek';
-import { BOT_IDS, levelById, playRun, type BotId, type RunResult } from './bots';
+import { BOT_IDS, TOUR_BOT_IDS, levelById, playRun, type BotId, type RunResult } from './bots';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const GAME = resolve(HERE, '..');
@@ -32,21 +33,24 @@ const arg = (name: string): string | undefined => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 const SEEDS = Number(arg('--seeds') ?? 300);
+const FROM = Number(arg('--from') ?? 1);
 const BASELINE = arg('--baseline') ?? '1497f4e';
 const LEVEL_ID = arg('--level') ?? 'first-steps';
 const LEVEL = levelById(LEVEL_ID);
 const FIRST_STEPS = LEVEL_ID === 'first-steps';
 /** g55: report file names for levels whose id isn't their name */
-const REPORT_NAME: Record<string, string> = { 'level-3': 'siblings', 'level-4': 'christmas' };
+const REPORT_NAME: Record<string, string> = { 'level-3': 'siblings', 'level-4': 'christmas', 'level-5': 'world-tour' };
 const OUT = resolve(GAME, arg('--out') ?? `reports/balance-${REPORT_NAME[LEVEL_ID] ?? LEVEL_ID}.md`);
 const WRITE = !args.includes('--no-write');
 /** g55: a level with scandals (trouble) and rehab */
-const overrides = (LEVEL.scenario.tuningOverrides ?? {}) as { trouble?: { on?: boolean }; rehab?: { on?: boolean } };
+const overrides = (LEVEL.scenario.tuningOverrides ?? {}) as { trouble?: { on?: boolean }; rehab?: { on?: boolean }; tour?: { on?: boolean } };
 const TROUBLE = overrides.trouble?.on === true;
 const REHAB = overrides.rehab?.on === true;
-// g37: a feud level also runs the always-peace-talks bot; g55: a rehab level runs the all-rehab and tasks-only bots
+/** g62: a level with a tour */
+const TOUR = overrides.tour?.on === true;
+// g37: a feud level also runs the always-peace-talks bot; g55: a rehab level runs the all-rehab and tasks-only bots; g62: a tour level runs Balanced with one thing changed at a time
 const ONLY = (arg('--bots')?.split(',') as BotId[] | undefined)
-  ?? ((LEVEL.scenario as { feud?: unknown }).feud ? [...BOT_IDS, 'peacemaker'] : REHAB ? [...BOT_IDS, 'allRehab', 'tasksOnly'] : BOT_IDS);
+  ?? ((LEVEL.scenario as { feud?: unknown }).feud ? [...BOT_IDS, 'peacemaker'] : REHAB ? [...BOT_IDS, 'allRehab', 'tasksOnly'] : TOUR ? [...BOT_IDS, ...TOUR_BOT_IDS] : BOT_IDS);
 const ALL_LEVELS: Difficulty[] = ['easy', 'normal', 'hard'];
 const LEVELS = (arg('--levels')?.split(',') as Difficulty[] | undefined) ?? ALL_LEVELS;
 
@@ -107,6 +111,17 @@ const LEVEL_TARGETS: Record<string, Record<Difficulty, Partial<Record<BotId, Tar
       idle: { winMin: 0, winMax: 0 },
     },
     hard: { balanced: { winMin: 0.2, winMax: 0.35 }, idle: { winMin: 0, winMax: 0 } },
+  },
+  // g62: Final World Tour, a step harder than Christmas Number One. Reckless has a target here ("under 25%").
+  'level-5': {
+    easy: { balanced: { winMin: 0.55, winMax: 0.7 }, idle: { winMin: 0, winMax: 0 } },
+    normal: {
+      balanced: { winMin: 0.4, winMax: 0.55 },
+      cautious: { winMin: 0.2, winMax: 0.35 },
+      reckless: { winMin: 0, winMax: 0.249 },
+      idle: { winMin: 0, winMax: 0 },
+    },
+    hard: { balanced: { winMin: 0.15, winMax: 0.3 }, idle: { winMin: 0, winMax: 0 } },
   },
 };
 
@@ -257,6 +272,60 @@ function feelChecks(all: Record<string, RunResult[]>): FeelCheck[] {
   return checks;
 }
 
+/** g62: a level with a tour: when they left, how far they got, how it was lost and what the tour made. */
+function tourTable(level: Difficulty, all: Record<string, RunResult[]>): string {
+  const head = '| Bot | Win | Sets off (median week) | Sets off in weeks 6–10 | Legs finished (mean) | Legs straight on (mean) | Shows: small / mid-sized / big (mean) | Shows pulled (mean) | Bad backs (mean) | Lessons (median) | Losses: tour lost money | Losses: a founder left | Losses: out of time | Losses: bankrupt | Bankrupt before the first leg (of all runs) | Tour profit, all four legs played (median) | Old hits\' share of money in |';
+  const line = `|${'---|'.repeat(17)}`;
+  const body = ONLY.map((bot) => {
+    const runs = all[key(level, bot)];
+    const lost = runs.filter((r) => !r.won);
+    const mean = (f: (r: RunResult) => number): string => num(runs.reduce((t, r) => t + f(r), 0) / runs.length);
+    const cause = (c: string): string => pctOrDash(shareOf(lost, (r) => r.cause === c));
+    return `| ${bot} | ${pct(runs.filter((r) => r.won).length / runs.length)} | ${num(median(setOffWeeks(runs)))} | ${pct(inWindow(runs))} | ${mean((r) => r.tour!.legs)} | ${mean((r) => r.tour!.straightOn)} | ${mean((r) => r.tour!.shows.club)} / ${mean((r) => r.tour!.shows.theatre)} / ${mean((r) => r.tour!.shows.arena)} | ${mean((r) => r.tour!.pulled)} | ${mean((r) => r.tour!.backs)} | ${num(median(runs.map((r) => r.tour!.lessons)))} | ${cause('tourLoss')} | ${cause('founderLeft')} | ${cause('timeout')} | ${cause('bankrupt')} | ${pct(brokeEarly(runs))} | ${cash(median(runs.filter((r) => r.tour!.legs === LEGS).map((r) => r.tour!.profit)))} | ${pct(hitsShare(runs))} |`;
+  });
+  return [head, line, ...body].join('\n');
+}
+
+const LEGS = LEVEL.scenario.tour?.legs.length ?? 0;
+const setOffWeeks = (runs: RunResult[]): number[] => runs.map((r) => r.tour!.firstLeg).filter((x): x is number => x !== null);
+const inWindow = (runs: RunResult[]): number => setOffWeeks(runs).filter((w) => w >= 6 && w <= 10).length / Math.max(1, runs.length);
+/** went bankrupt without ever setting off */
+const brokeEarly = (runs: RunResult[]): number => shareOf(runs, (r) => r.cause === 'bankrupt' && r.tour!.firstLeg === null) ?? 0;
+/** the old hits' share of all the money that came in, over all runs: gig fees and ticket money (less refunds), merch, singles and the hits */
+const hitsShare = (runs: RunResult[]): number => runs.reduce((t, r) => t + r.tour!.royalties, 0) / Math.max(1, runs.reduce((t, r) => t + r.tour!.income, 0));
+
+/** g62: the ticket's feel targets for Final World Tour, checked on Normal. */
+function tourFeelChecks(all: Record<string, RunResult[]>): FeelCheck[] {
+  if (LEVEL_ID !== 'level-5' || !LEVELS.includes('normal')) return [];
+  const runs = (bot: BotId): RunResult[] => all[key('normal', bot)] ?? [];
+  const win = (bot: BotId): number => shareOf(runs(bot), (r) => r.won) ?? 0;
+  const bal = runs('balanced');
+  if (bal.length === 0) return [];
+  const lost = bal.filter((r) => !r.won);
+  const cause = (c: string): number => shareOf(lost, (r) => r.cause === c) ?? 0;
+  const leave = median(setOffWeeks(bal));
+  const causes = { tour: cause('tourLoss'), founder: cause('founderLeft'), time: cause('timeout'), broke: cause('bankrupt') };
+  const checks: FeelCheck[] = [
+    { what: 'Balanced sets off on the first leg between weeks 6 and 10', value: `median week ${num(leave)}; ${pct(inWindow(bal))} of runs inside`, ok: leave !== null && leave >= 6 && leave <= 10 },
+    { what: 'Balanced\'s losses are a mix: a tour that lost money, a founder leaving and running out of time are at least 15% each', value: `${pct(causes.tour)}, ${pct(causes.founder)}, ${pct(causes.time)} (and ${pct(causes.broke)} bankrupt)`, ok: Math.min(causes.tour, causes.founder, causes.time) >= 0.15 },
+    { what: 'No one cause is more than 60% of Balanced\'s losses', value: `the most is ${pct(Math.max(...Object.values(causes)))}`, ok: Math.max(...Object.values(causes)) <= 0.6 },
+  ];
+  const against = (bot: BotId): string => `${pct(win(bot))} against ${pct(win('balanced'))}`;
+  if (ONLY.includes('noLessons')) checks.push({ what: 'No lessons, no win: under 5%', value: pct(win('noLessons')), ok: win('noLessons') < 0.05 });
+  for (const [bot, who] of [['managerOnly', 'Only a tour manager'], ['soundOnly', 'Only a sound engineer'], ['roadieOnly', 'Only a roadie'], ['fullCrew', 'Always all three crew']] as [BotId, string][]) {
+    // rounded to a tenth of a point, so an exact 15 or 5 isn't lost to floating point
+    const gap = Math.round((win(bot) - win('balanced')) * 1000) / 10;
+    if (ONLY.includes(bot)) checks.push({ what: `${who}: within 15 points of Balanced, and not more than 5 above`, value: `${against(bot)} (${gap > 0 ? '+' : ''}${gap})`, ok: gap >= -15 && gap <= 5 });
+  }
+  if (ONLY.includes('straightRound')) checks.push({ what: 'Straight round the world without a week at home wins less often than Balanced', value: against('straightRound'), ok: win('straightRound') < win('balanced') });
+  const early = ONLY.filter((b) => b !== 'idle' && brokeEarly(runs(b)) > 0);
+  checks.push(
+    { what: 'The old hits are under a third of the money coming in', value: pct(hitsShare(bal)), ok: hitsShare(bal) < 1 / 3 },
+    { what: 'Nobody but Idle goes bankrupt before the first leg', value: early.length === 0 ? 'nobody' : early.map((b) => `${b} ${pct(brokeEarly(runs(b)))}`).join(', '), ok: early.length === 0 },
+  );
+  return checks;
+}
+
 function feelCheckTable(checks: FeelCheck[]): string {
   return ['| Feel target (Normal) | Result | Met? |', '|---|---|---|', ...checks.map((c) => `| ${c.what} | ${c.value} | ${c.ok === null ? '–' : c.ok ? 'yes' : '**no**'} |`)].join('\n');
 }
@@ -308,6 +377,7 @@ function describe(o: ObjectiveDef): string {
     case 'CHART_PEAK': return `a single reaches number ${o.target}${by}`;
     case 'CHART_HITS': return `${o.count} singles reach number ${o.target}${by}`;
     case 'CHART_NUMBER_ONE_BY_WEEK': return `number 1 in week ${o.week}`;
+    case 'TOUR_PROFIT': return `all four legs played, and the tour makes more than ${cash(o.target)}${by}`;
     case 'BAND_INTACT': return `band kept together${by}`;
     case 'ALL_OF': return `all of: ${o.objectives.map((c) => c.id).join(', ')}${by}`;
   }
@@ -492,6 +562,62 @@ Joe (22 Dec 2026): the favourite should be the act that beats you. Only these nu
 - Do scandals at -15 / -20 hype feel fair, or too brutal for one bad night out?
 - Is $8,000 a rehab stay right, given $20,000 to start? It is what stops "everyone in rehab all the time".
 `,
+  'level-5': `## Changes to world-tour.json (g62)
+
+Only the level's own numbers moved; tuning.json, the sim and the other levels are untouched. "Shared" means the number came from tuning.json before.
+
+| Number | Before | After |
+|---|---|---|
+| startingCash | £15,000 | £22,000 |
+| turnLimitWeeks | 26 | 23 |
+| Travel money: Britain / Europe / North America / Japan and Australia | £1,800 / £4,800 / £9,500 / £12,000 | £2,000 / £4,000 / £7,000 / £8,000 |
+| Extra tiredness a week, same order | 4 / 8 / 10 / 13 | 2 / 3 / 5 / 6 |
+| tour.rooms.club (small room): fee, skill it needs | £900, 35 (shared) | £2,200, 36 |
+| tour.rooms.theatre (mid-sized): fee, skill it needs | £1,500, 45 (shared) | £100, 47 |
+| tour.rooms.arena (big): the band's share of the tickets, skill it needs | 0.25, 70 (shared) | 0.12, 72 |
+| gigRules.tiers.theatre.costs (a night) | £1,200 | £9,650 |
+| gigRules.tiers.arena.costs (a night) | £6,000 | £20,000 |
+| tour.refund: no refunds from / all of it at | 5 / 1 (shared) | 7.5 / 2 |
+| gigRules.attendance.minFill / fillPerRatio (how much hype fills a room) | 0.1 / 0.45 (shared) | 0.4 / 0.2 |
+| gigRules.hype.max (the most hype one show can add) | 8 (shared) | 3 |
+| week.hypeDecayPerWeek (hype lost every week) | 0 (shared) | 2 |
+| lessons.teachers: share of the gap a lesson closes, local / session player / kid | 0.15 / 0.25 / 0.25 (shared) | 0.09 / 0.16 / 0.16 |
+| lessons.showShare (what a show gives back) | 0.03 (shared) | 0.01 |
+| crew.manager: wage, tiredness saved | £500, 0.4 (shared) | £200, 0.2 |
+| crew.sound: wage, skill added | £600, 8 (shared) | £300, 6 |
+| crew.roadie: wage, travel money saved | £350, 0.3333 (shared) | £300, 0.35 |
+| mood.egoClashMoodPenalty (Duke and Gordon, every week) | 4 | 7 |
+| mood.walkoutChanceBelowLow (chance a miserable member leaves, each week) | 0.25 (shared) | 0.4 |
+| difficulty.easy.wages / difficulty.hard.wages | 0.75 / 1.25 (shared) | 1 / 1.1 |
+
+The roster, starting hype (40), old hits, wages, home venues, lesson prices, bad backs, pulled shows, and every other room number are unchanged.
+
+One word of the briefing changed to match: \`game/src/content/scenarios/world-tour.en.json\` said "twenty-six weeks" and now says "twenty-three weeks". That file isn't in the ticket's Target Files; the small addition was accepted.
+
+## How it was tuned and checked
+
+- The numbers were tuned on seeds 2001 to 2300. This report's seeds (1 to 300) were looked at once on the way: the first set of numbers missed one target there (running out of time was 12.3% of Balanced's losses), so the level was retuned on the tuning seeds. Seeds 1001 to 1300 were only run at the very end, on the final numbers.
+- On seeds 1001 to 1300 every target is met too: Balanced 68.3% on Easy, 50% on Normal and 27% on Hard; Cautious 29.3%, Reckless 0%, Idle 0%. Balanced's losses there: 34.7% the tour lost money, 26.7% a founder left, 19.3% out of time, 19.3% bankrupt. No lessons 0%; manager only 40.3%, sound only 43.7%, roadie only 41%, all three 53.3%; straight round 0.3%.
+- The tightest one is "always all three crew": on Normal it may be at most 5 points above Balanced, and it's 4.7 above here and 3.3 above on the second set. With 300 seeds a win rate is good to about 3 points either way.
+- **That one doesn't hold on every set of seeds.** On fresh seeds 5001 to 5300, always hiring all three won 57.7% against Balanced's 49.3%. That's 8.3 points more, so the target was missed there. Four other sets of 300 gave gaps of 0 to 2.7: three fresh ones (from 7001, 9001 and 11001) and the tuning seeds (from 2001). So the typical gap is inside the limit, but whether the target is met depends on the seeds.
+- Before this pass (300 seeds, the new bots on the old numbers), Balanced won 100% on every difficulty, even with no lessons and even going straight round; Cautious and Reckless won 0%.
+
+## Rule problems (not changed here)
+
+- **Small rooms twice a week win nearly every time.** Balanced playing small rooms twice a week, tried outside this report on seeds 1 to 300, wins 97% on Normal and 97% on Hard and makes about £45,000. No set bot plays that way, so the targets don't see it. It follows from the rules and the targets together: Cautious has to win about a quarter of its games on nine small shows, so eighteen of the same shows earn far more than the tour costs, and nothing makes the second show of a week worth less. The booking screen gives it away: when the band first leaves (hype about 45), a small room's forecast is about £4,150 a night and a mid-sized one's about £900. A rule is needed, such as a smaller crowd or fee for a small room's second show in a week.
+- **What "a third of the money coming in" counts.** The old hits' share is out of everything that comes in before costs: fees and ticket money less refunds, merch, singles and the old hits. Take off what each night costs to put on, and they're about half for Balanced, because a mid-sized room now costs £9,650 a night.
+- **A missing member costs nothing on stage.** Somebody out with a bad back doesn't lower the reviews, so tiredness only bites through mood. If all four backs go, the shows left are skipped for free.
+- **Merch flatters the tour.** Sales on tour count in its accounts, but the stock is paid for from cash and never charged to it.
+- **Easy and Hard can't change what the promoters pay on this level.** Tour fees use the shared gig pay (1.3 and 0.9), whatever the level's file says. The starting cash is the same: the bots would follow a level's own multiplier, but the game reads the shared one. So Easy and Hard were set with wages only.
+- **The sound engineer opens doors.** His skill points count when deciding whether the band is good enough for a room, so a band with him leaves about two weeks sooner.
+
+## Decisions needed from Joe
+
+- Play it on Normal and say whether deciding when to leave feels like the heart of the level.
+- Is there enough to do in the weeks away, and enough of a finish on the last night?
+- Try small rooms twice a week. If it's as easy as the bots say, it needs a rule change in a new ticket.
+- Is it fair that a show under 7.5 out of 10 gives some ticket money back? It was 5.
+`,
 };
 
 // ---- Run ----
@@ -507,7 +633,7 @@ function playSeeds(k: number, n: number): Record<string, RunResult[]> {
   for (const level of LEVELS) {
     for (const bot of ONLY) {
       const runs: RunResult[] = [];
-      for (let seed = 1; seed <= SEEDS; seed++) if (seed % n === k) runs.push(playRun(bot, seed, level, LEVEL_ID));
+      for (let seed = FROM; seed < FROM + SEEDS; seed++) if (seed % n === k) runs.push(playRun(bot, seed, level, LEVEL_ID));
       out[key(level, bot)] = runs;
     }
   }
@@ -519,7 +645,7 @@ function playAll(): Promise<Record<string, RunResult[]>> {
   if (n === 1) return Promise.resolve(playSeeds(0, 1));
   const cli = resolve(GAME, 'node_modules/vite-node/vite-node.mjs');
   const jobs = Array.from({ length: n }, (_, k) => new Promise<Record<string, RunResult[]>>((done, fail) => {
-    const child = spawn(process.execPath, [cli, 'tools/balance.ts', '--seeds', String(SEEDS), '--bots', ONLY.join(','), '--levels', LEVELS.join(','), '--level', LEVEL_ID, '--worker', `${k}/${n}`], { cwd: GAME });
+    const child = spawn(process.execPath, [cli, 'tools/balance.ts', '--seeds', String(SEEDS), '--from', String(FROM), '--bots', ONLY.join(','), '--levels', LEVELS.join(','), '--level', LEVEL_ID, '--worker', `${k}/${n}`], { cwd: GAME });
     let text = '';
     let err = '';
     child.stdout.on('data', (d) => { text += d; });
@@ -549,12 +675,12 @@ const total = (performance.now() - t0) / 1000;
 const results: Summary[] = LEVELS.flatMap((level) => ONLY.map((bot) => summarise(level, bot, all[key(level, bot)])));
 
 const { changes, error } = tuningChanges();
-const checks = feelChecks(all);
+const checks = [...feelChecks(all), ...tourFeelChecks(all)];
 const allMet = results.every((s) => verdict(s)?.ok ?? true) && checks.every((c) => c.ok !== false);
-const sections = LEVELS.map((level) => `### ${LEVEL_NAME[level]}\n\n${table(results.filter((s) => s.level === level))}\n\nEach objective: the share of runs that met it.\n\n${objectiveTable(level, all)}${FIRST_STEPS ? '' : `\n\nHow the level feels (g30).\n\n${feelTable(level, all)}`}${all[key(level, ONLY[0])].some((r) => r.feudMax !== null) ? `\n\nThe sibling feud (g37).\n\n${feudTable(level, all)}` : ''}${TROUBLE ? `\n\nScandals, hype and rehab (g55). "Hype in week N" is the hype as week N starts, so week 1 is the starting hype.\n\n${troubleTable(level, all)}` : ''}${level === 'normal' && checks.length > 0 ? `\n\nThe feel targets (g55).\n\n${feelCheckTable(checks)}` : ''}`).join('\n\n');
+const sections = LEVELS.map((level) => `### ${LEVEL_NAME[level]}\n\n${table(results.filter((s) => s.level === level))}\n\nEach objective: the share of runs that met it.\n\n${objectiveTable(level, all)}${FIRST_STEPS ? '' : `\n\nHow the level feels (g30).\n\n${feelTable(level, all)}`}${all[key(level, ONLY[0])].some((r) => r.feudMax !== null) ? `\n\nThe sibling feud (g37).\n\n${feudTable(level, all)}` : ''}${TROUBLE ? `\n\nScandals, hype and rehab (g55). "Hype in week N" is the hype as week N starts, so week 1 is the starting hype.\n\n${troubleTable(level, all)}` : ''}${TOUR ? `\n\nThe tour (g62).\n\n${tourTable(level, all)}` : ''}${level === 'normal' && checks.length > 0 ? `\n\nThe feel targets (${TOUR ? 'g62' : 'g55'}).\n\n${feelCheckTable(checks)}` : ''}`).join('\n\n');
 
 console.log(sections);
-console.log(`\n${LEVEL_ID}: ${ONLY.length} bots x ${LEVELS.length} levels x ${SEEDS} seeds in ${total.toFixed(1)} s. Targets ${allMet ? 'all met' : 'NOT all met'}. ${changes.length} tuning changes.`);
+console.log(`\n${LEVEL_ID}: ${ONLY.length} bots x ${LEVELS.length} levels x ${SEEDS} seeds (from ${FROM}) in ${total.toFixed(1)} s. Targets ${allMet ? 'all met' : 'NOT all met'}. ${changes.length} tuning changes.`);
 if (error) console.log(error);
 
 if (WRITE) {
@@ -577,9 +703,9 @@ This level has no targets yet, so every "Met?" is a dash. Set them in the level'
 
 Generated by \`game/tools/balance.ts\` (tickets g11, g18 and g24). Don't edit by hand: run \`${rerun}\` from \`game/\` again.
 
-- **Seeds:** 1 to ${SEEDS} for every bot on every difficulty (${SEEDS * ONLY.length * LEVELS.length} runs).
+- **Seeds:** ${FROM} to ${FROM + SEEDS - 1} for every bot on every difficulty (${SEEDS * ONLY.length * LEVELS.length} runs).
 - **Time:** ${total.toFixed(1)} seconds in Node.
-- **All targets met:** ${allMet ? 'yes' : 'no'}.
+- **All targets met:** ${allMet ? 'yes' : 'no'}${LEVEL_ID === 'level-5' && allMet ? ', on these seeds. One is tight and was missed on another set: see "How it was tuned and checked"' : ''}.
 
 ## The bots
 
@@ -589,6 +715,13 @@ Generated by \`game/tools/balance.ts\` (tickets g11, g18 and g24). Don't edit by
 - **Idle:** presses Advance Week and nothing else.
 ${REHAB ? `- **allRehab** (g55): Balanced, but it keeps both rehab beds full whoever is riskiest, whenever the cash allows, and hands out no tasks.
 - **tasksOnly** (g55): Balanced, but it keeps egos busy with tasks only and never uses rehab.
+` : ''}${TOUR ? `- **noLessons, managerOnly, soundOnly, roadieOnly, fullCrew, straightRound** (g62): Balanced with one thing changed: never books a lesson; hires only the tour manager, only the sound engineer, only the roadie, or always all three; or never goes home once the first leg has started.
+
+On a level with a tour (g62) the bots play differently from the lines above:
+- **Balanced** books lessons with its Band actions until the band is good enough for a mid-sized room, then hires a tour manager and a sound engineer and leaves. It plays the biggest room the band is good enough for, two shows a week. Between legs it goes home and rests whoever would finish the next leg close to worn out, and sets off again once they're fit and it has the travel money and the leg's bills in the bank. It never waits past the last week it can go; if two shows a week would wear somebody out by then, it plays one. It pulls a show only when somebody is about to put their back out.
+- **Cautious** waits until a small room is easy for the band, hires only a tour manager and plays small rooms once a week.
+- **Reckless** hires a roadie, leaves in week 2 and plays the biggest rooms twice a week.
+- Balanced and Cautious leave the studio and labels alone (a single earns nothing in the tour's accounts, and a session tires the band), play a home gig only when nobody would be left tired and the room isn't too tough, and rest people with spare Band actions. They count the old hits' weekly money against the wages when they work out what they can afford. Every bot starts with the four founders and the six old hits, as the game does.
 ` : ''}${TROUBLE ? `
 On a level with scandals (g53, g54), every bot but Idle sends whoever is in Trouble to rehab when a bed and the cash are free, and spends spare Band actions on the cheapest task for whoever is Restless or worse. On a level won by a number one in one week (g55), Balanced, Cautious and Reckless keep their best recording back and put it out the week before (on sale in week 19), pitching it to the labels first if they have no deal; the others go out as usual.
 ` : ''}
@@ -606,8 +739,8 @@ How to read the money columns:
 - **Longest losing run:** the most weeks in a row in the red in one game: the median game, and the worst one.
 - **Week 4 money card:** what the money card said in week 4. Cautious plays two pub gigs a week, so on Normal this is the "does a pub band break even by week 4?" check.
 
-Reckless has no target this time; it is there to show what wild play does.
-
+${TOUR ? '' : `Reckless has no target this time; it is there to show what wild play does.
+`}
 ${tuningSection}`;
   mkdirSync(dirname(OUT), { recursive: true });
   writeFileSync(OUT, doc);

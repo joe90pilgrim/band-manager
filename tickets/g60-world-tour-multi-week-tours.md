@@ -1,7 +1,7 @@
 # Ticket: Final World Tour: multi-week tours
 
 ## Summary
-- **Status:** Ready once g59 is done
+- **Status:** Done, 22 Dec 2026. Waiting on Joe's edit pass on the legs, venues and lines (`tour` in `game/src/content/scenarios/world-tour.en.json`, and `tour` in `game/src/content/en.json`), and on him playing a full leg on his phone: is there enough to do while they're away? For g61: `travelCost` and the travel tiredness in `game/src/sim/tour.ts` are where the tour manager plugs in, and `legAccounts` is where crew wages go. For g62: every number in the `tour` block of `tuning.json` is a placeholder.
 - **Ceiling:** Opus · High
 - **Worker:** Claude Code (Claude drafts the writing, Joe edits)
 - **Depends on:** g57 (approved), g58, g59

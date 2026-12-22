@@ -75,7 +75,7 @@ Win by finishing the tour in profit with every original member still in the band
 | g57 | [**Claude Design:** Final World Tour screens](g57-claude-design-world-tour-screens.md) | Claude Design | – | Done. Approved by Joe 22 Dec 2026; see `design/g57-notes.md` |
 | g58 | [Final World Tour: the level, its words and the back catalogue](g58-world-tour-scenario-words-and-back-catalogue.md) | Opus · High | g56 | Done 22 Dec 2026; the draft words are waiting for Joe's edit pass |
 | g59 | [Final World Tour: lessons](g59-world-tour-lessons.md) | Sonnet · High | g57 approved, g58 | Done 22 Dec 2026; the draft words are waiting for Joe's edit pass |
-| g60 | [Final World Tour: multi-week tours](g60-world-tour-multi-week-tours.md) | Opus · High | g57 approved, g59 | The big one |
+| g60 | [Final World Tour: multi-week tours](g60-world-tour-multi-week-tours.md) | Opus · High | g57 approved, g59 | Done 22 Dec 2026; the draft words are waiting for Joe's edit pass |
 | g61 | [Final World Tour: hiring the crew](g61-world-tour-hiring-the-crew.md) | Sonnet · High | g57 approved, g60 | |
 | g62 | [Final World Tour: balance and playtest](g62-world-tour-balance-and-playtest.md) | Opus · High | g58–g61 | Joe playtests |
 

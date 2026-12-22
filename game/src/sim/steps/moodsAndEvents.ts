@@ -17,8 +17,9 @@ import { deckFor, drawEvent } from '../eventsDeck';
 import { feudWeek } from '../feud';
 import { comingBack, isAway, rehabWeek } from '../rehab';
 import { finishLessons, lessonMood, lessonsThisWeek } from '../lessons';
+import { awayLeg, backIsOut, legDefById, tourWeek, travelTired } from '../tour';
 import { bluesFor, signedTier } from '../labels';
-import { BAND_RULES, chemistryOf, clashPairs, generateHirePool, type BandRules, type GossipTuning } from '../band';
+import { BAND_RULES, chemistryOf, clashPairs, generateHirePool, staminaAfterWeek, type BandRules, type GossipTuning } from '../band';
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
 
@@ -72,13 +73,20 @@ export function makeMoodsAndEvents(rules: BandRules): WeekStep {
     if (bluesStart) events.push({ type: 'gossip', textKey: 'band.event.labelBluesStart' });
     const bluesUnhappy: string[] = [];
 
+    // g60: a week on the road tires everyone a bit more
+    const tour = ctx.rules?.tour;
+    const legNow = tour ? awayLeg(state) : undefined;
+    const legDef = legNow && legDefById(tour!, legNow.id);
+    const extra = legDef ? travelTired(legDef) : 0;
+
     // 1. Mood and stamina, one member at a time
     let members = state.band.members.map((m): BandMember => {
       const resting = !!m.resting;
       const parts: Part[] = [];
       // g34: a sibling who has stormed off sits out like a rest week, but it does her mood no good
       const inRehab = isAway(state, m.id);   // g54: in a bed this week
-      if (resting && state.feud?.away?.memberId !== m.id && !inRehab) parts.push({ key: 'rest', delta: mt.restWeekGain });
+      const backOut = backIsOut(state, m.id);   // g60: lying down on a tour bus isn't a rest
+      if (resting && state.feud?.away?.memberId !== m.id && !inRehab && !backOut) parts.push({ key: 'rest', delta: mt.restWeekGain });
       if (inRehab && comingBack(state, m.id) && ctx.rules?.rehab) parts.push({ key: 'rehabBack', delta: ctx.rules.rehab.returnMood });
       const taught = ctx.rules?.lessons ? lessonMood(state, m.id, ctx.rules.lessons) : 0;   // g59: some teachers sting
       if (taught !== 0) parts.push({ key: 'lesson', delta: taught });
@@ -91,11 +99,7 @@ export function makeMoodsAndEvents(rules: BandRules): WeekStep {
       if (climbed) parts.push({ key: 'chartClimb', delta: mt.chartClimbBonus });
 
       const party = m.traits.includes(PARTY);
-      const stamina = clamp(
-        resting ? m.stamina + bt.rest.staminaGain
-          : m.stamina + w.staminaRecoverPerWeek - w.staminaPerSession * sessions - (party ? bt.partyAnimal.staminaPerWeek : 0),
-        0, 100,
-      );
+      const stamina = backOut ? m.stamina : staminaAfterWeek(m, { resting, sessions, extra }, rules);
       if (!resting && stamina < w.overworkStaminaBelow) parts.push({ key: 'overwork', delta: -w.overworkPenalty });
       if (clashing.has(m.id)) parts.push({ key: 'egoClash', delta: -mt.egoClashMoodPenalty });
       const blues = tier ? bluesFor(tier, m.traits) : 0;
@@ -189,12 +193,17 @@ export function makeMoodsAndEvents(rules: BandRules): WeekStep {
 
     // 4b. g54: rehab: whoever's last week this was comes back, and everyone still in a bed sits out next week too
     const rehab = ctx.rules?.rehab ? rehabWeek(state, band, ctx.rules.rehab) : null;
-    const seated = rehab ? rehab.members : band;
+    const inBeds = rehab ? rehab.members : band;
     if (rehab) events.push(...rehab.events);
+
+    // 4c. g60: on tour, anyone worn out may put their back out, and whoever has misses next week too
+    const onRoad = tour ? tourWeek(state, inBeds, tour) : null;
+    const seated = onRoad ? onRoad.members : inBeds;
+    if (onRoad) events.push(...onRoad.events);
 
     // 5. Chemistry (less a feud's penalty), and a fresh hire market every few weeks (for next week)
     const chemistry = feud ? Math.max(0, chemistryOf(seated, rules, chemistryNudge) - feud.chemistryPenalty) : chemistryOf(seated, rules, chemistryNudge);
-    const next = { ...state, band: { ...state.band, members: seated, chemistry }, ...(feud ? { feud: feud.feud } : {}), ...(rehab ? { rehab: rehab.rehab } : {}) };
+    const next = { ...(onRoad ? onRoad.state : state), band: { ...state.band, members: seated, chemistry }, ...(feud ? { feud: feud.feud } : {}), ...(rehab ? { rehab: rehab.rehab } : {}) };
     const refresh = bt.hire.refreshWeeks > 0 && state.week % bt.hire.refreshWeeks === 0;
     // 6. g32: a backstage event, on the levels that have switched the deck on
     const deck = deckFor(state);

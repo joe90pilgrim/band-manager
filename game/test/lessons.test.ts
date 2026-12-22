@@ -55,6 +55,15 @@ describe('closing the gap', () => {
 });
 
 describe('booking a lesson', () => {
+  it('and a week off don\'t mix, whichever comes first (g60)', () => {
+    const s = start();
+    const id = first(s).id;
+    const booked = book(s, 'plain').state;
+    const rest = restMember(booked, { memberId: id }, ctx.rules!.band!);
+    expect([rest.error, rest.state === booked]).toEqual(['lesson', true]);
+    expect(restMember(booked, { memberId: s.band.members[1].id }, ctx.rules!.band!).error).toBeNull();
+    expect(book(restMember(s, { memberId: id }, ctx.rules!.band!).state, 'plain').error).not.toBeNull();
+  });
   it('takes the price, a Band action and a little stamina now, and gives the skill when the week ends', () => {
     const s = start();
     const before = first(s);

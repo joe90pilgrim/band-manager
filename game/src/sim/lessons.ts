@@ -13,6 +13,7 @@
 import type { BandMember, GameState, LessonsState } from '../state/types';
 import { rustStage, type RustTuning } from './band';
 import type { WeekEvent } from './events';
+import { isOnTour } from './tour';
 
 export interface Teacher {
   id: string;
@@ -56,7 +57,7 @@ export const lessonsThisWeek = (s: Pick<GameState, 'lessons' | 'week'>) => (s.le
 
 // ---- Booking ----
 
-export type LessonRefusal = 'gameOver' | 'notLessons' | 'noMember' | 'noTeacher' | 'atBest' | 'booked' | 'resting' | 'noActions' | 'noCash';
+export type LessonRefusal = 'gameOver' | 'notLessons' | 'noMember' | 'noTeacher' | 'onTour' | 'atBest' | 'booked' | 'resting' | 'noActions' | 'noCash';
 
 /** Why this member can't have any lesson this week, whoever the teacher is; null if they can. */
 export function memberLessonRefusal(s: GameState, memberId: string, rules: LessonRules | undefined): Exclude<LessonRefusal, 'noTeacher' | 'noCash'> | null {
@@ -64,6 +65,7 @@ export function memberLessonRefusal(s: GameState, memberId: string, rules: Lesso
   if (!rules?.on) return 'notLessons';
   const m = s.band.members.find((x) => x.id === memberId);
   if (!m) return 'noMember';
+  if (isOnTour(s)) return 'onTour';   // g60: no teachers on the road
   if (m.peakSkill === undefined || m.skill >= m.peakSkill) return 'atBest';
   if (lessonOf(s, m.id)) return 'booked';
   if (m.resting) return 'resting';

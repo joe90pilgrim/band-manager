@@ -11,7 +11,7 @@ import { advanceWeek, type WeekContext } from '../src/sim/advanceWeek';
 import { BAND_RULES, chemistryOf } from '../src/sim/band';
 import { STUDIO_RULES, licenseSong } from '../src/sim/studio';
 import {
-  GIG_RULES as R, attendanceFor, bookGig, bookRefusal, forecast, leadSong, listedVenues, moneyFor, openVenues, pickHeadline, playGig,
+  GIG_RULES as R, attendanceFor, bookGig, bookRefusal, cancelGig, forecast, leadSong, listedVenues, moneyFor, openVenues, pickHeadline, playGig,
   playedGigs, styleBadge, toMusicVenue, upcomingGigs, venueById, type GigRules, type GigVenue,
 } from '../src/sim/gigs';
 import { makeRunGigs } from '../src/sim/steps/runGigs';
@@ -160,6 +160,18 @@ describe('booking', () => {
     expect(leadSong(s)!.recordingId).toBeUndefined();
     expect(leadSong(s)!.song.style).toBe('rock');
     expect(leadSong({ ...s, songs: [], songInfo: {} })).toBeNull();
+  });
+});
+
+describe('cancelling a gig (g60)', () => {
+  it('takes it off the diary for nothing, and only before it is played', () => {
+    const s = bookGig(game(), { venueId: PUB, week: 1, price: 5 }).state;
+    const b = s.bookings[0];
+    const off = cancelGig(s, { bookingId: b.id });
+    expect(off).toEqual({ ...s, bookings: [] });
+    const played = { ...s, bookings: [{ ...b, result: { finalReviewOutOf10: 5 } as never }] };
+    expect(cancelGig(played, { bookingId: b.id })).toBe(played);
+    expect(cancelGig(s, { bookingId: 'nothing' })).toBe(s);
   });
 });
 

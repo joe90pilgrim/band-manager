@@ -6,13 +6,16 @@
 //   - bandCollapse: below minBandMembers for bandCollapseWeeks weeks running, once the band had formed
 //   - siblingLeft (g34): one of the feuding siblings left for good
 //   - founderLeft (g58): one of the founders walked out; the level can't be finished without them
-//   - timeout: the last week (turnLimitWeeks) was resolved without a win
+//   - tourLoss (g60): the last leg of the tour is over and its accounts aren't above the target
+//   - timeout: the last week (turnLimitWeeks) was resolved without a win,
+//     or (g60) there aren't enough weeks left for the legs still to go
 
 import type { GameOutcome, GameState, ObjectiveProgress } from '../../state/types';
 import type { ObjectiveDef, WeekStep } from '../advanceWeek';
 import type { MemberQuitEvent, ObjectiveEvent } from '../events';
 import { siblingLeft } from '../feud';
 import { computeScore } from '../score';
+import { canStillFinish, tourOver, tourTotal, type TourRules } from '../tour';
 import { bestSlotPlayed, festivalSlotReached, slotRank } from '../festivals';
 
 /** Releases that peaked at position `target` or better. Each release counts once. */
@@ -45,7 +48,17 @@ export function isMissed(o: ObjectiveDef, done: (id: string) => boolean, week: n
   return o.kind === 'ALL_OF' && o.objectives.some((c) => isMissed(c, done, week));
 }
 
-interface MeasureEnv { state: GameState; week: number; turnLimit: number; locked: readonly string[]; stored: Record<string, ObjectiveProgress>; out: Record<string, ObjectiveProgress> }
+/** The objective about the tour's money, if there is one. */
+export const tourGoal = (os: readonly ObjectiveDef[]): Extract<ObjectiveDef, { kind: 'TOUR_PROFIT' }> | undefined => {
+  for (const o of os) {
+    if (o.kind === 'TOUR_PROFIT') return o;
+    const inside = o.kind === 'ALL_OF' ? tourGoal(o.objectives) : undefined;
+    if (inside) return inside;
+  }
+  return undefined;
+};
+
+interface MeasureEnv { state: GameState; week: number; turnLimit: number; locked: readonly string[]; stored: Record<string, ObjectiveProgress>; out: Record<string, ObjectiveProgress>; tour?: TourRules }
 
 /**
  * Where the run stands on one objective. CHART_PEAK progress is the best position reached, 0 for none.
@@ -79,6 +92,11 @@ function measure(env: MeasureEnv, o: ObjectiveDef, inAll = false): ObjectiveProg
       const best = bestSlotPlayed(state, o.festivalId);
       return sticky({ progress: best === null ? 0 : best + 1, done: festivalSlotReached(state, o.minSlot, o.festivalId) });
     }
+    case 'TOUR_PROFIT': {
+      // progress is the tour money so far, which can be below zero; it only counts once every leg has been played
+      const total = tourTotal(state);
+      return sticky({ progress: total, done: env.tour !== undefined && tourOver(state, env.tour) && total > o.target });
+    }
     case 'BAND_INTACT': {
       const ids = o.memberIds ?? env.locked;
       const here = ids.filter((id) => state.band.members.some((m) => m.id === id)).length;
@@ -103,12 +121,13 @@ export const checkObjectives: WeekStep = (state, ctx) => {
   const { tuning, scenario } = ctx;
   const week = ctx.start.week;
   const locked = scenario.lockedMemberIds ?? [];
+  const tour = ctx.rules?.tour;
 
   const objectives: Record<string, ObjectiveProgress> = { ...state.objectives };
   const events: ObjectiveEvent[] = [];
   const free = state.freePlay === true;   // g45: free play checks no objectives and has no week limit
   for (const o of free ? [] : scenario.objectives) {
-    const env: MeasureEnv = { state, week, turnLimit: scenario.turnLimitWeeks, locked, stored: state.objectives, out: {} };
+    const env: MeasureEnv = { state, week, turnLimit: scenario.turnLimitWeeks, locked, stored: state.objectives, out: {}, ...(tour ? { tour } : {}) };
     const now = measure(env, o);
     Object.assign(objectives, env.out);
     objectives[o.id] = now;
@@ -126,13 +145,18 @@ export const checkObjectives: WeekStep = (state, ctx) => {
   // g58: a founder who was in the band when the week began and isn't now
   const founder = ctx.start.band.members.find((m) => m.founder && !state.band.members.some((x) => x.id === m.id));
   const founderQuit = founder && ctx.events.find((e): e is MemberQuitEvent => e.type === 'memberQuit' && e.memberId === founder.id);
+  // g60: a tour that has to end in profit: judged when its last leg ends, and lost on time once the legs left can't fit
+  const profit = tour && !free ? tourGoal(scenario.objectives) : undefined;
+  const tourLost = profit !== undefined && tourOver(state, tour!) && !isDone(profit.id);
+  const tourTooLate = profit !== undefined && !canStillFinish(state, tour!, week + 1);
   let outcome: GameOutcome | null = null;
   if (won) outcome = { result: 'won', cause: 'objective', week, objectiveId: won.id };
   else if (state.cash < 0) outcome = { result: 'lost', cause: 'bankrupt', week };
   else if (siblingLeft(state)) outcome = { result: 'lost', cause: 'siblingLeft', week };   // g34
   else if (founder) outcome = { result: 'lost', cause: 'founderLeft', week, left: { memberId: founder.id, name: founder.name, mood: founderQuit?.mood ?? founder.mood } };
   else if (weeksShort >= tuning.bandCollapseWeeks) outcome = { result: 'lost', cause: 'bandCollapse', week };
-  else if (!free && (week >= scenario.turnLimitWeeks || noRoute)) outcome = { result: 'lost', cause: 'timeout', week };
+  else if (tourLost) outcome = { result: 'lost', cause: 'tourLoss', week };
+  else if (!free && (week >= scenario.turnLimitWeeks || noRoute || tourTooLate)) outcome = { result: 'lost', cause: 'timeout', week };
 
   // g44: the score is worked out here, the moment the level ends, and stored on the outcome so nothing later changes it
   // (in free play the score from the first ending is kept as it is)

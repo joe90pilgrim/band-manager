@@ -6,6 +6,7 @@
 import { useState } from 'preact/hooks';
 import en from '../content/en.json';
 import { Sections, type SectionDef } from '../components/Section';
+import { TabTitle } from '../components/Tour';
 import { Inbox } from '../components/Inbox';
 import { decisionText } from '../components/DecisionCard';
 import { fmt } from '../components/MemberCard';
@@ -225,7 +226,7 @@ export function PrFixer({ store = defaultStore }: { store?: Store } = {}) {
   return (
     <section class="band-screen press-screen">
       <div class="press-head">
-        <h1 class="stamp">{en.screens.prFixer.title}</h1>
+        <TabTitle title={en.screens.prFixer.title} state={state} />
         <span class="press-actions">{fmt(left === 1 ? t.actionsLeft : t.actionsLeftMany, { n: left })}</span>
       </div>
       <Sections defs={defs} unlocked={unlocked} />

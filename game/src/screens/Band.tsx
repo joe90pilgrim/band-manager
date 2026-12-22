@@ -10,6 +10,8 @@ import { toast } from '../components/Toast';
 import tuning from '../content/tuning.json';
 import { scenarioById, scenarioTextById, FIRST_SCENARIO } from '../content/scenarios';
 import { Sheet } from '../components/Sheet';
+import { TabTitle, backWords } from '../components/Tour';
+import { awayLeg, backIsOut, homeWeek, legEnd } from '../sim/tour';
 import { Sections, type SectionDef } from '../components/Section';
 import { MemberCard, Meter, RustBar, bioText, fmt, money, quirkText, roleName } from '../components/MemberCard';
 import { createStore, newGame, type Store } from '../state/store';
@@ -533,14 +535,40 @@ const memberWords = (s: GameState, m: BandMember) =>
 /** Why the Lesson button is off, as the bold lead and the rest of the line. */
 function lessonWhy(s: GameState, m: BandMember, rules: LessonRules): { lead: string; text: string } | null {
   const e = memberLessonRefusal(s, m.id, rules);
-  if (e !== 'atBest' && e !== 'booked' && e !== 'resting' && e !== 'noActions') return null;
+  if (e !== 'atBest' && e !== 'booked' && e !== 'resting' && e !== 'noActions' && e !== 'onTour') return null;
   const w = memberWords(s, m);
   const booked = lessonOf(s, m.id);
   const line = lt.why[e];
   return {
     lead: line.lead,
-    text: fmt(line.text, { ...w, teacher: booked ? teacherWords(s, booked.teacherId).with : '' }),
+    text: fmt(line.text, { ...w, teacher: booked ? teacherWords(s, booked.teacherId).with : '', week: homeWeek(s) ?? s.week }),
   };
+}
+
+/** g60 (design/g57 screen 21): a member who has put their back out: how, how many shows they miss, and when they're fine. */
+function BackOutCard({ state, m }: { state: GameState; m: BandMember }) {
+  const b = en.tour.band;
+  const w = memberWords(state, m);
+  const words = backWords(state, m.id);
+  const leg = awayLeg(state)!;
+  const left = state.bookings.filter((x) => x.tour?.leg === leg.id && !x.result).length;
+  const subject = w.subject.charAt(0).toUpperCase() + w.subject.slice(1);
+  return (
+    <article class="rm-card--away" aria-label={m.name}>
+      <header class="member-head">
+        <span class="role-stamp">{roleName(m.role)}</span>
+        <h3 class="member-name">{m.name}</h3>
+        <span class="rm-tag">{b.tag}</span>
+      </header>
+      <p class="back-out">{fmt(b.back, w)}</p>
+      <p class="away-story">{fmt(b.line, { how: words?.card ?? '', subject })}</p>
+      <div class="away-boxes">
+        <div class="away-box"><span>{b.misses}</span><strong>{left === 1 ? b.showOne : fmt(b.shows, { n: left })}</strong></div>
+        <div class="away-box"><span>{b.backBox}</span><strong>{fmt(en.status.weekShort, { week: legEnd(leg) + 1 })}</strong></div>
+      </div>
+      {words && <p class="away-story">{words.plays}</p>}
+    </article>
+  );
 }
 
 /** "Book a lesson": who, how rusty, the three teachers as radio rows, and Book it in a footer that stays put. */
@@ -622,6 +650,7 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
   const rust = rules.band.rust;   // g58: rust bars, on a level about getting back to their best
   const lessons = levelRules.lessons;   // g59: lessons take the place of training
   const booked = lessons ? lessonsThisWeek(state).length : 0;
+  const outNow = state.band.members.filter((m) => backIsOut(state, m.id)).length;   // g60: bad backs on tour
   const canHire = (scenarioById(state.scenarioId) ?? FIRST_SCENARIO).unlockedSystems.includes('hiring');
   const [sheet, setSheet] = useState<SheetState | null>(null);
   const [note, setNote] = useState('');
@@ -683,7 +712,7 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
       </>
     );
   };
-  const card = (m: BandMember, sibling: boolean) => rehab && isAway(state, m.id) ? (
+  const card = (m: BandMember, sibling: boolean) => backIsOut(state, m.id) ? <BackOutCard key={m.id} state={state} m={m} /> : rehab && isAway(state, m.id) ? (
     <RehabAwayCard key={m.id} state={state} m={m} untilWeek={state.rehab!.stays.find((x) => x.memberId === m.id)!.untilWeek} />
   ) : (
     <MemberCard
@@ -732,7 +761,7 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
 
   return (
     <section class="band-screen">
-      <h1 class="stamp">{en.screens.band.title}</h1>
+      <TabTitle title={en.screens.band.title} state={state} />
 
       <div class="band-summary">
         <div class="stat-line"><span>{en.band.cash}</span><strong>{money(state.cash)}</strong></div>
@@ -753,7 +782,7 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
               ? <span class="lineup-aside">{lineupSummary([...views.values()])}</span>
               : rust && members.length > 0 ? (
                 <span class="lineup-aside">
-                  {booked > 0 ? fmt(booked === 1 ? lt.summaryOne : lt.summaryMany, { n: booked }) : rustSummary(members, rust.halfwayFrom)}
+                  {outNow > 0 ? fmt(en.tour.band.out, { n: outNow }) : booked > 0 ? fmt(booked === 1 ? lt.summaryOne : lt.summaryMany, { n: booked }) : rustSummary(members, rust.halfwayFrom)}
                 </span>
               )
               : canHire && (

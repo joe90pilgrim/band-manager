@@ -13,6 +13,7 @@ import { defaultStore } from './Band';
 import type { Store } from '../state/store';
 import type { GameState, RecordingInfo } from '../state/types';
 import { ChartTable } from '../components/ChartTable';
+import { TabTitle } from '../components/Tour';
 import { percent } from '../components/OfferCard';
 import { SalesGraph, ChartMove } from '../components/SalesGraph';
 import { toast } from '../components/Toast';
@@ -500,7 +501,7 @@ export function Release({ store = defaultStore, onJump }: { store?: Store; onJum
 
   return (
     <section class="release-screen band-screen" onPointerDown={() => { if (!unlocked.current) { unlocked.current = true; unlock(); } }}>
-      <h1 class="stamp">{en.screens.release.title}</h1>
+      <TabTitle title={en.screens.release.title} state={state} />
 
       <div class="band-summary">
         <div class="stat-line"><span>{en.release.cash}</span><strong>{money(state.cash)}</strong></div>

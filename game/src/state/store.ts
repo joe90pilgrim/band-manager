@@ -6,7 +6,7 @@
 
 import { signal, type ReadonlySignal } from '@preact/signals';
 import { HUBS, SAVE_SCHEMA } from './types';
-import type { BandMember, FestivalSlotId, GameState, Hub, PromoKind, RecordingRecord, SongRecord, GenreStyle } from './types';
+import type { BandMember, FestivalSlotId, GameState, Hub, PromoKind, RecordingRecord, SongRecord, GenreStyle, TourRoomId } from './types';
 import { intIn, streamFor } from './rng';
 import { bookPromo as bookPromoRules } from '../sim/promo';
 import { answerDecision as answerDecisionRules } from '../sim/decisions';
@@ -18,6 +18,8 @@ import { applyToFestival as applyToFestivalRules, withdrawFestival as withdrawFe
 import { keepBusy as keepBusyRules } from '../sim/trouble';
 import { sendToRehab as sendToRehabRules } from '../sim/rehab';
 import { bookLesson as bookLessonRules } from '../sim/lessons';
+import { cancelGig as cancelGigRules } from '../sim/gigs';
+import { bookLeg as bookLegRules, pullShow as pullShowRules } from '../sim/tour';
 import { rulesForState } from '../sim/difficulty';
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
@@ -148,6 +150,21 @@ export function bookLesson(s: GameState, a: { memberId: string; teacherId: strin
   return bookLessonRules(s, a, rulesForState(s).lessons).state;
 }
 
+/** g60: books the tour's next leg: a Live action and the travel money. Unchanged if it can't be done. */
+export function bookLeg(s: GameState, a: { start: number; room: TourRoomId; pace: number }): GameState {
+  return bookLegRules(s, a, rulesForState(s)).state;
+}
+
+/** g60: pulls a tour show that hasn't been played: a fee and some hype, and everybody gets a night off. Unchanged if it can't be done. */
+export function pullShow(s: GameState, a: { bookingId: string }): GameState {
+  return pullShowRules(s, a, rulesForState(s).tour).state;
+}
+
+/** g60: cancels a home gig that hasn't been played. Free. Unchanged if it can't be done. */
+export function cancelGig(s: GameState, a: { bookingId: string }): GameState {
+  return cancelGigRules(s, a);
+}
+
 /** g45: true when the level ended in a win or by running out of time. Going bust or the band splitting leaves nothing to play with. */
 export const canKeepPlaying = (s: GameState): boolean =>
   !s.freePlay && !!s.outcome && (s.outcome.result === 'won' || s.outcome.cause === 'timeout');
@@ -209,6 +226,9 @@ export const ACTIONS = {
   keepBusy,
   sendToRehab,
   bookLesson,
+  bookLeg,
+  pullShow,
+  cancelGig,
   keepPlaying,
   advanceWeek,
 } as const;

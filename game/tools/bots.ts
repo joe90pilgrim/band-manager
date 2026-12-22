@@ -32,6 +32,7 @@ import { canReleaseThroughLabel, openOffers, pitchRecording, signOffer, type Lab
 import { isSelfRelease, releasePhase, scheduleRelease, weekOnSale, type ReleaseResult } from '../src/sim/release';
 import { isTroubleScandal, keepBusy, riskOf, type KeepBusyResult } from '../src/sim/trouble';
 import { bookLesson } from '../src/sim/lessons';
+import { bandSkill, bookLeg, isOnTour, latestStart, legClosed, nextLeg, pullShow, roomFit, tiredForecast } from '../src/sim/tour';
 import { bedsFree, sendRefusal, sendToRehab, type SendResult } from '../src/sim/rehab';
 import { bookPromo, promoCost, type PromoResult } from '../src/sim/promo';
 import { bookInterview, qualityOf, type InterviewResult } from '../src/sim/press';
@@ -190,13 +191,15 @@ export interface Policy {
   rehab?: 'trouble' | 'always' | 'never';
   /** g55: on a level with trouble, hand out tasks to keep egos busy (the default) */
   tasks?: boolean;
+  /** g60: on a level with a tour: the biggest room the band is good enough for (the default), clubs once a week, or arenas twice a week from the start */
+  tour?: 'fits' | 'small' | 'big';
 }
 
 export const POLICIES: Record<BotId, Policy> = {
   cautious: {
     bandSize: 3, hirePick: 'cheapest', maxWage: 140, maxEgo: 100, studio: 'garage', licence: 'never', label: 'never',
     gigTiers: ['pub'], clubsFromHype: Infinity, venuePick: 'bestFit', priceFactor: 1, gigsPerWeek: 2, reserveWeeks: 6, care: true, trainAbove: Infinity,
-    promo: 'radio', decisions: 'safest', interviews: 'safe', merch: 'tat',
+    promo: 'radio', decisions: 'safest', interviews: 'safe', merch: 'tat', tour: 'small',
   },
   balanced: {
     bandSize: 4, hirePick: 'bestValue', maxWage: 180, maxEgo: 60, studio: 'indie', licence: 'whenBetter', label: 'preferMid',
@@ -206,7 +209,7 @@ export const POLICIES: Record<BotId, Policy> = {
   reckless: {
     bandSize: 5, hirePick: 'bigEgo', maxWage: Infinity, maxEgo: 100, studio: 'pro', licence: 'priciest', label: 'biggestAdvance',
     gigTiers: ['club'], clubsFromHype: 0, venuePick: 'biggest', priceFactor: 1.6, gigsPerWeek: 2, reserveWeeks: 0, care: false, trainAbove: Infinity,
-    promo: 'video', decisions: 'riskiest', interviews: 'big', merch: 'boxset',
+    promo: 'video', decisions: 'riskiest', interviews: 'big', merch: 'boxset', tour: 'big',
   },
   // g37: Balanced, but it holds peace talks every week (only for levels with a feud; not in BOT_IDS)
   peacemaker: {
@@ -238,7 +241,7 @@ export const BOT_IDS: BotId[] = ['balanced', 'cautious', 'reckless', 'idle'];
 
 // ---- Small helpers ----
 
-type Result = ActionResult | StudioResult | LabelResult | GigResult | PromoResult | InterviewResult | MerchResult | ReleaseResult | KeepBusyResult | SendResult;
+type Result = ActionResult | StudioResult | LabelResult | GigResult | PromoResult | InterviewResult | MerchResult | ReleaseResult | KeepBusyResult | SendResult | ReturnType<typeof bookLeg> | ReturnType<typeof pullShow>;
 /** Keep the new state if the action worked; a refused action changes nothing. */
 const take = (s: GameState, r: Result): GameState => (r.error ? s : r.state);
 
@@ -710,6 +713,34 @@ function busy(s: GameState, p: Policy, e: Env): GameState {
   return state;
 }
 
+// ---- g60: the tour ----
+
+/**
+ * On a level with a tour: pull a show when somebody is heading for a bad back, and book the next leg. A careful bot waits
+ * until the band is good enough for its rooms and fit enough to finish the leg, but never past the last week it can go.
+ */
+function tour(s: GameState, p: Policy, e: Env): GameState {
+  const rules = e.rules.tour;
+  if (!rules) return s;
+  const plan = p.tour ?? 'fits';
+  const wornOut = (x: GameState, a?: { start: number; pace: number }): boolean =>
+    tiredForecast(x, { tour: rules, band: e.rules.band }, a).some((r) => !r.out && r.to < rules.back.below);
+  let state = s;
+  if (p.care && isOnTour(state) && wornOut(state)) {
+    const show = state.bookings.find((b) => b.tour && !b.result && b.week >= state.week);
+    if (show) state = take(state, pullShow(state, { bookingId: show.id }, rules));
+  }
+  if (legClosed(state, rules) !== null || !nextLeg(state, rules)) return state;
+  const skill = bandSkill(state);
+  const good = rules.rooms.filter((r) => roomFit(skill, r, rules) !== 'no');
+  const room = plan === 'big' ? rules.rooms[rules.rooms.length - 1] : plan === 'small' ? rules.rooms[0] : good[good.length - 1] ?? rules.rooms[0];
+  const pace = plan === 'small' ? 1 : 2;
+  const start = state.week + 1;
+  const ready = plan === 'big' || (good.length >= (plan === 'small' ? 1 : 2) && !wornOut(state, { start, pace }));
+  if (!ready && start < latestStart(state, rules)) return state;
+  return take(state, bookLeg(state, { start, room: room.id, pace }, { tour: rules, gigs: e.rules.gigs }));
+}
+
 // ---- One week, and one whole run ----
 
 /** Everything a bot does in one week, before it presses Advance Week. */
@@ -726,6 +757,7 @@ export function botWeek(s: GameState, p: Policy, e: Env): GameState {
   state = promo(state, p, e);
   state = interview(state, p, e);
   state = merch(state, p, e);   // first, so it keeps its Live action
+  state = tour(state, p, e);   // g60: and so does booking a leg
   state = festivals(state, p, e);   // a festival slot is worth a Live action; the rest go on gigs
   state = gigs(state, p, e);
   state = rehab(state, p, e);   // g54: the worst of them goes to the clinic, if there's a bed

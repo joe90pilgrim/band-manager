@@ -12,6 +12,7 @@ import type { GameState } from '../state/types';
 import { FeudBlocks, feudView } from '../screens/Band';
 import { countdownFor, levelWord, raceFor } from './race';
 import { RELEASE_RULES } from '../sim/release';
+import { rulesForState } from '../sim/difficulty';
 
 function Objective({ state, o, main }: { state: GameState; o: ObjectiveShape; main: boolean }) {
   const t = en.frame.objectives;
@@ -62,7 +63,10 @@ export function BriefStrip(props: {
   // g56: a level on a calendar shows a countdown instead of the progress (design/g51-notes.md section 5): "Christmas No. 1",
   // then "· now #4" once the race is on and a single is charting
   const count = state.freePlay === true ? null : countdownFor(state);
-  if (first && count) {
+  // g60: so does a level with a tour: its goal in its own words, "Farewell tour · in profit, all four"
+  const tourGoal = state.freePlay !== true && rulesForState(state).tour ? levelWord(state, 'briefGoal') : null;
+  if (tourGoal) parts.push(tourGoal);
+  else if (first && count) {
     const pos = raceFor(state, RELEASE_RULES.lead.min)?.mine?.pos ?? null;
     parts.push(levelWord(state, 'briefGoal') ?? objectiveLabel(first));
     if (pos !== null) parts.push(fmt(en.brief.now, { n: pos }));
@@ -79,12 +83,13 @@ export function BriefStrip(props: {
   // g34: on a level with a feud the strip carries the compact meter, and the actions count gets shorter to make room
   const feud = feudView(state);
   const feudName = feud ? (en.feud.states as Record<string, string>)[feud.id] ?? feud.id : '';
-  const left = feud ? fmt(en.feud.briefLeft, { n: actionsLeft }) : count ? fmt(en.brief.left, { n: actionsLeft }) : actionsLeft === 0 ? en.brief.actionsNone : actionsLeft === 1 ? en.brief.actionOne : fmt(en.brief.actionsLeft, { n: actionsLeft });
+  const left = feud ? fmt(en.feud.briefLeft, { n: actionsLeft }) : count || tourGoal ? fmt(en.brief.left, { n: actionsLeft }) : actionsLeft === 0 ? en.brief.actionsNone : actionsLeft === 1 ? en.brief.actionOne : fmt(en.brief.actionsLeft, { n: actionsLeft });
   const t = en.frame.objectives;
   const free = state.freePlay === true;   // g45: the level is over; the strip says so
   const longLeft = actionsLeft === 0 ? en.brief.actionsNone : actionsLeft === 1 ? en.brief.actionOne : fmt(en.brief.actionsLeft, { n: actionsLeft });
   const aria = feud ? `${en.status.objectivesLabel} ${fmt(en.feud.compactAria, { state: feudName })}`
     : count && first ? fmt(en.brief.datedAria, { goal: objectiveLabel(first), count: count.text, left: longLeft, open: en.status.objectivesLabel })
+    : tourGoal ? fmt(en.brief.goalAria, { goal: tourGoal, left: longLeft, open: en.status.objectivesLabel })
     : en.status.objectivesLabel;
   return (
     <>

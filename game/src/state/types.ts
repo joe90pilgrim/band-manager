@@ -150,8 +150,10 @@ export interface GigReviewResult {
   ticketIncome?: number;
   merch?: number;
   costs?: number;
-  /** the line from en.json's reviewHeadlines */
+  /** the line from en.json's reviewHeadlines (or a tour's own reports, in the level's text file) */
   headlineId?: string;
+  /** g60: ticket money given back after a bad tour show; already taken off netProfit */
+  refund?: number;
 }
 
 // ---- Extras beyond section 5 ----
@@ -294,7 +296,37 @@ export interface Booking {
   result?: GigReviewResult;
   /** g36: a festival slot played as a gig: which festival, the slot, and whether it was a last-minute fill-in */
   festival?: { id: string; slot: FestivalSlotId; fillIn?: boolean };
+  /** g60: a tour show: which leg, and which of its stops */
+  tour?: { leg: string; stop: number };
 }
+
+/** g60: the three sizes of room a leg can be booked into (each is also its venue tier). */
+export type TourRoomId = 'club' | 'theatre' | 'arena';
+
+/** g60: one leg of a tour, from the week it was booked. Its shows are gig bookings marked `tour`. */
+export interface TourLeg {
+  /** the leg's id in the level's file */
+  id: string;
+  /** the first week away, and how many */
+  start: number;
+  weeks: number;
+  room: TourRoomId;
+  /** shows a week */
+  pace: number;
+  /** the travel money paid up front */
+  travel: number;
+  /** the band's wages in the weeks away so far */
+  wages: number;
+  /** shows cancelled, and the fee paid for each */
+  pulled?: { stop: number; fee: number }[];
+  /** members who have put their back out: they miss the rest of the leg */
+  out?: string[];
+  /** set at the end of its last week */
+  done?: true;
+}
+
+/** g60: the legs booked so far, in order. Only written once one has been, on levels with a tour. */
+export interface TourState { legs: TourLeg[] }
 
 /** g36: the three slots a festival can offer, lowest first. */
 export type FestivalSlotId = 'opening' | 'afternoon' | 'headliner';
@@ -348,7 +380,7 @@ export interface WeekLogEntry {
 /** How a run ended. Set by the week resolver (g03); a game with an outcome takes no more weeks. */
 export interface GameOutcome {
   result: 'won' | 'lost';
-  cause: 'objective' | 'bankrupt' | 'timeout' | 'bandCollapse' | 'siblingLeft' | 'founderLeft';
+  cause: 'objective' | 'bankrupt' | 'timeout' | 'bandCollapse' | 'siblingLeft' | 'founderLeft' | 'tourLoss';
   /** the week that was being resolved when it ended */
   week: number;
   /** for a win: which objective did it */
@@ -621,4 +653,6 @@ export interface GameState {
   catalogue?: CatalogueState;
   // Added by g59, optional for the same reason: lessons booked, on levels with lessons.
   lessons?: LessonsState;
+  // Added by g60, optional for the same reason: the tour's legs, on levels with one.
+  tour?: TourState;
 }

@@ -3,6 +3,7 @@ import { newGame } from '../src/state/store';
 import type { Difficulty, GameState, Release } from '../src/state/types';
 import { advanceWeek, runSteps, type ObjectiveDef, type WeekContext } from '../src/sim/advanceWeek';
 import { checkObjectives } from '../src/sim/steps/checkObjectives';
+import { rulesFor } from '../src/sim/difficulty';
 import { computeScore, scoreTuning, type ScoreTuning } from '../src/sim/score';
 import { validateTuning } from '../src/content/schema';
 import tuning from '../src/content/tuning.json';
@@ -47,6 +48,20 @@ describe('score parts', () => {
   it('adds the parts up', () => {
     const s = game({ cash: 1000, releases: [rel('a', 17)] });
     expect(score(s, 'won', 22).total).toBe(200 + (240 + 100 + 150));
+  });
+});
+
+describe('the tour (g60)', () => {
+  const tour = rulesFor('level-5', 'normal').tour!;
+  const legs = (n: number, travel: number) => tour.legs.slice(0, n).map((l, i) => ({ id: l.id, start: i + 1, weeks: 1, room: 'club' as const, pace: 1, travel, wages: 0, done: true as const }));
+  const goal: ObjectiveDef[] = [{ id: 'both', kind: 'ALL_OF', objectives: [{ id: 'p', kind: 'TOUR_PROFIT', target: 0 }] }];
+  const margin = (n: number, travel: number) => score(game({ scenarioId: 'level-5', tour: { legs: legs(n, travel) } }), 'won', 24, goal).breakdown.margin;
+  it('gives points for profit above the target, once every leg is played, and none for a loss', () => {
+    const per = tour.poundsPerPoint;
+    expect(margin(4, -per * 5)).toBe(20);
+    expect(margin(4, -per * 1000)).toBe(400);   // capped like any other margin
+    expect(margin(4, per)).toBe(0);
+    expect(margin(3, -per * 5)).toBe(0);
   });
 });
 

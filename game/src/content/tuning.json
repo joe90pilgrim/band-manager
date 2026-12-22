@@ -1530,6 +1530,23 @@
       { "id": "kid", "price": 50, "share": 0.25, "mood": -8 }
     ]
   },
+  "tour": {
+    "on": false,
+    "actions": 1,
+    "aheadWeeks": 4,
+    "paces": [1, 2],
+    "rooms": [
+      { "id": "club", "capacity": 400, "demand": 0.3, "fee": 900, "split": 0.8, "needs": 35 },
+      { "id": "theatre", "capacity": 2000, "demand": 0.5, "fee": 1500, "split": 0.5, "needs": 45 },
+      { "id": "arena", "capacity": 12000, "demand": 0.85, "fee": 2000, "split": 0.25, "needs": 70 }
+    ],
+    "easyFrom": 10,
+    "refund": { "from": 5, "all": 1 },
+    "back": { "below": 15, "chance": 0.5 },
+    "pull": { "fee": 1500, "hype": 3, "stamina": 4 },
+    "tiredFrom": { "fine": 35, "tired": 20 },
+    "poundsPerPoint": 1000
+  },
   "rehab": {
     "on": false,
     "beds": 2,

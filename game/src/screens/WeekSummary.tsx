@@ -21,6 +21,10 @@ import type { GameState } from '../state/types';
 import { FeudBlocks } from './Band';
 import { ignoreCost, isTroubleScandal } from '../sim/trouble';
 import { rustStage } from '../sim/band';
+import { legDefById, legsDone, tourTotal } from '../sim/tour';
+import { tourGoal } from '../sim/steps/checkObjectives';
+import type { ObjectiveDef } from '../sim/advanceWeek';
+import { backWords, memberWords, signedMoney, tourText } from '../components/Tour';
 
 const t = en.frame.summary;
 const t2 = en.decisions;
@@ -91,6 +95,68 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
         ),
       });
     }
+  }
+
+  // g60 (design/g57 screen 23): a leg has ended: its money line by line, and who asked for theirs back
+  const tour = rulesForState(after).tour;
+  const legMoney = of('tourMoney')[0];
+  if (legMoney && tour) {
+    const r = en.tour.review;
+    const a = legMoney.accounts;
+    const def = legDefById(tour, legMoney.legId)!;
+    const city = (stop: number): string => def.stops[stop]?.city ?? '';
+    const list = (xs: string[]): string => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${en.tour.and} ${xs[xs.length - 1]}`);
+    const row = (name: string, n: number, note?: string, loss = false) => (
+      <div class="receipt-row"><p>{name}{note && <span class="tour-note">{note}</span>}</p><b class={loss ? 'loss' : undefined}>{signedMoney(n)}</b></div>
+    );
+    const target = tourGoal((scenarioById(after.scenarioId)?.objectives ?? []) as ObjectiveDef[])?.target ?? 0;
+    const worst = [...legMoney.refunds].sort((x, y) => y.amount - x.amount)[0];
+    const quotes = tourText(after)?.refundQuotes ?? [];
+    cards.push({
+      id: 'tour', title: r.tag,
+      body: (
+        <div class="tour-review">
+          <article class="receipt">
+            <div class="tour-row"><span class="rm-tag" aria-hidden="true">{r.tag}</span><p class="rm-label">{fmt(en.tour.legOf, { leg: def.name, n: tour.legs.indexOf(def) + 1, of: tour.legs.length })}</p></div>
+            {row(r.tickets, a.tickets, a.shows === 1 ? r.showOne : fmt(r.shows, { n: a.shows }))}
+            {row(r.merch, a.merch)}
+            {a.refunds > 0 && row(r.refunds, -a.refunds, fmt(r.refundNote, { list: list(legMoney.refunds.map((x) => fmt(r.refundItem, { city: city(x.stop), score: x.score.toFixed(1) }))) }), true)}
+            {row(r.travel, -a.travel, r.travelNote)}
+            {row(r.bandWages, -a.wages, legMoney.weeks === 1 ? r.weekOne : fmt(r.weeks, { n: legMoney.weeks }))}
+            {a.pulled > 0 && row(legMoney.pulled.length === 1 ? r.pulledOne : r.pulled, -a.pulled, list(legMoney.pulled.map(city)))}
+            <div class="receipt-total"><span>{r.thisLeg}</span><b class={a.total < 0 ? 'loss' : undefined}>{signedMoney(a.total)}</b></div>
+            <div class="receipt-row receipt-after"><p>{r.soFar}<span class="tour-note">{fmt(r.must, { target: money(target) })}</span></p><b class={legMoney.tourTotal < 0 ? 'loss' : undefined}>{signedMoney(legMoney.tourTotal)}</b></div>
+          </article>
+          {worst && (
+            <article class="rm-card refund-card">
+              <div class="tour-row"><span class="refund-stamp">{r.refundStamp}</span><b class="refund-sum loss">{signedMoney(-a.refunds)}</b></div>
+              {quotes.length > 0 && <p class="rm-read">{fmt(en.members.quoteFormat, { quote: quotes[(tour.legs.indexOf(def) + legMoney.refunds.length) % quotes.length] })}</p>}
+              <p class="tour-note">{fmt(r.holder, { city: city(worst.stop), from: tour.refund.from, all: tour.refund.all })}</p>
+            </article>
+          )}
+        </div>
+      ),
+    });
+  }
+
+  // g60: somebody has put their back out on tour
+  const backs = of('backOut');
+  if (backs.length > 0) {
+    const r = en.tour.review;
+    cards.push({
+      id: 'backs', title: r.backTitle,
+      body: backs.map((e) => {
+        const who = after.band.members.find((x) => x.id === e.memberId) ?? { id: e.memberId, name: nameOf(e.memberId) };
+        const w = memberWords(after, who);
+        const shows = e.misses === 1 ? en.tour.band.showOne : fmt(en.tour.band.shows, { n: e.misses });
+        return (
+          <div class="back-row" key={e.memberId}>
+            <p class="rm-read">{backWords(after, e.memberId)?.review ?? fmt(en.tour.band.back, w)}</p>
+            <p class="tour-note">{fmt(r.backLine, { subject: w.subject.charAt(0).toUpperCase() + w.subject.slice(1), shows, week: e.homeWeek })}</p>
+          </div>
+        );
+      }),
+    });
   }
 
   const gigs = of('gigReview');
@@ -339,6 +405,22 @@ const XMAS_SNOW = "<g class=\"fall\"><g transform=\"translate(19 428) rotate(11)
 const PaperHats = ({ label }: { label: string }) =>
   <svg class="moment-hats" viewBox="0 0 320 226" role="img" aria-label={label} dangerouslySetInnerHTML={{ __html: XMAS_PICTURE }} />;
 
+/** g60 (design/g57 screen 25): all four on a big stage under the lights, drawn for this level only. Colours come from the theme. */
+const FAREWELL_PICTURE = `<rect width="300" height="200" class="f-ink"/>`
+  + '<g class="f-tape" opacity=".35"><polygon points="40,0 80,0 120,170 20,170"/><polygon points="130,0 170,0 200,170 100,170"/><polygon points="220,0 260,0 280,170 180,170"/></g>'
+  + `<rect x="60" y="12" width="180" height="24" class="f-accent"/><text x="150" y="30" text-anchor="middle" class="x-text f-ink">${m.tour.banner}</text>`
+  + '<rect x="128" y="92" width="44" height="30" class="f-card"/><circle cx="150" cy="128" r="22" class="f-ink s-card" stroke-width="4"/>'
+  + '<g fill="none" class="s-card" stroke-width="3"><circle cx="114" cy="118" r="10"/><circle cx="186" cy="118" r="10"/></g>'
+  + '<g class="f-card"><circle cx="150" cy="70" r="8.8"/><path d="M138.8 122.8 L141.2 81.2 Q150 77.2 158.8 81.2 L161.2 122.8 Z"/>'
+  + '<circle cx="70" cy="100" r="11"/><path d="M56 166 L59 114 Q70 109 81 114 L84 166 Z"/>'
+  + '<circle cx="230" cy="100" r="11"/><path d="M216 166 L219 114 Q230 109 241 114 L244 166 Z"/>'
+  + '<circle cx="150" cy="104" r="11"/><path d="M136 170 L139 118 Q150 113 161 118 L164 170 Z"/><rect x="163" y="98" width="10" height="8"/></g>'
+  + '<line x1="168" y1="104" x2="168" y2="172" class="s-card" stroke-width="3"/>'
+  + '<g class="f-accent"><path d="M52 140 L96 118 L102 124 L60 150 Z"/><circle cx="60" cy="146" r="10"/><path d="M248 140 L200 116 L196 122 L240 150 Z"/><circle cx="241" cy="146" r="10"/><rect y="170" width="300" height="30"/></g>'
+  + `<g class="f-ink">${[8, 44, 80, 116, 152, 188, 224, 260, 296].map((x) => `<rect x="${x}" y="176" width="14" height="6"/>`).join('')}</g>`;
+const LastNight = ({ label }: { label: string }) =>
+  <svg class="moment-stage" viewBox="0 0 300 200" role="img" aria-label={label} dangerouslySetInnerHTML={{ __html: FAREWELL_PICTURE }} />;
+
 /** Zine snow behind the page: torn paper, crosses and asterisks. It falls once and stays put; with reduced motion it's simply there. */
 const ZineSnow = () =>
   <svg class="moment-snow" viewBox="0 0 430 844" preserveAspectRatio="xMidYMin slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: XMAS_SNOW }} />;
@@ -376,22 +458,25 @@ export function Moment({ state, onDone }: { state: GameState; onDone: () => void
     const words: LevelWords = (m.levels as Record<string, LevelWords>)[state.scenarioId] ?? m.fallback;
     const top = [...state.releases].filter((r) => r.peakChartPos !== null).sort((a, b) => (a.peakChartPos ?? 99) - (b.peakChartPos ?? 99))[0];
     const xmas = scenario.winMoment === 'christmas';   // g53: this level's own front page
+    const farewell = scenario.winMoment === 'farewell';   // g60: and this one's
     return (
-      <section class={`frame-screen moment moment--won${xmas ? ' moment--xmas' : ''}`} aria-labelledby="moment-head">
+      <section class={`frame-screen moment moment--won${xmas ? ' moment--xmas' : farewell ? ' moment--farewell' : ''}`} aria-labelledby="moment-head">
         {xmas && <ZineSnow />}
         <article class="splash" role="alert">
           <header class="splash-mast"><h2>{m.paper}</h2><span class="rm-label">{m.price}</span></header>
-          <div class="splash-sub"><span class="rm-label">{fmt(m.edition, { week: out.week })}</span><span class="rm-label">{xmas && words.edition ? words.edition : m.late}</span></div>
+          <div class="splash-sub"><span class="rm-label">{fmt(m.edition, { week: out.week })}</span><span class="rm-label">{words.edition ?? m.late}</span></div>
           <span class="rm-tape splash-tape">{m.exclusive}</span>
           <h1 id="moment-head" class="splash-head">{words.headline}</h1>
+          {farewell && <p class="splash-line">{words.line}</p>}
           <figure class="splash-photo">
-            {xmas ? <PaperHats label={words.pictureAria ?? words.caption} /> : <GoldDisc disc={words.disc} />}
+            {xmas ? <PaperHats label={words.pictureAria ?? words.caption} /> : farewell ? <LastNight label={words.pictureAria ?? words.caption} /> : <GoldDisc disc={words.disc} />}
             <figcaption>{words.caption}</figcaption>
+            {farewell && <p class="splash-stamp splash-stamp--photo" aria-hidden="true">{m.won}</p>}
           </figure>
-          <p class="splash-line">{top ? fmt(xmas && words.line ? words.line : m.bandLine, { title: top.title, peak: top.peakChartPos ?? 0 }) : m.bandLineNone}</p>
-          <p class={`splash-stamp${xmas ? ' splash-stamp--corner' : ''}`} aria-hidden="true">{m.won}</p>
+          {!farewell && <p class="splash-line">{top ? fmt(xmas && words.line ? words.line : m.bandLine, { title: top.title, peak: top.peakChartPos ?? 0 }) : m.bandLineNone}</p>}
+          {!farewell && <p class={`splash-stamp${xmas ? ' splash-stamp--corner' : ''}`} aria-hidden="true">{m.won}</p>}
         </article>
-        <p class="moment-line">{m.won}<span>{when}</span></p>
+        <p class="moment-line">{m.won}<span>{farewell ? fmt(m.tour.profit, { money: signedMoney(tourTotal(state)), word: (en.tour.numbers as string[])[state.band.members.length] }) : when}</span></p>
         {action}
       </section>
     );
@@ -420,6 +505,30 @@ export function Moment({ state, onDone }: { state: GameState; onDone: () => void
     );
   }
 
+  // g60 (design/g57 screen 27): the tour came home at a loss: how short, and what it needed
+  const goal = tourGoal(scenario.objectives as ObjectiveDef[]);
+  if (out.cause === 'tourLoss' && goal) {
+    const c = m.tour;
+    const total = tourTotal(state);
+    const under = goal.target - total;
+    return (
+      <section class="frame-screen moment moment--lost" aria-labelledby="moment-head">
+        <p class="lost-stamp" aria-hidden="true">{m.lost}</p>
+        <article class="clipping clipping--flat">
+          <header class="clipping-mast"><span class="rm-label">{m.paper}</span><span class="rm-label">{c.page}</span></header>
+          <h1 id="moment-head" class="clipping-head">{under > 0 ? fmt(c.short, { money: money(under) }) : c.even}</h1>
+          <p class="rm-read">{textAt((scenario.loseKeys as Record<string, string>).tourLoss)}</p>
+        </article>
+        <dl class="rm-boxes rm-boxes--two">
+          <div class="rm-box"><dt class="rm-label">{c.money}</dt><dd class={total < 0 ? 'loss' : undefined}>{signedMoney(total)}</dd></div>
+          <div class="rm-box"><dt class="rm-label">{c.needed}</dt><dd>{fmt(c.above, { target: money(goal.target) })}</dd></div>
+        </dl>
+        <p class="clipping-note">{c.note}</p>
+        {action}
+      </section>
+    );
+  }
+
   const main = scenario.objectives[0];
   const key = (scenario.loseKeys as Record<string, string>)[out.cause];
   return (
@@ -433,7 +542,9 @@ export function Moment({ state, onDone }: { state: GameState; onDone: () => void
       <p class="moment-when">{m.lost} · {when}</p>
       <dl class="rm-boxes rm-boxes--two">
         <div class="rm-box"><dt class="rm-label">{m.needed}</dt><dd>{main ? objectiveLabel(main) : ''}</dd></div>
-        <div class="rm-box"><dt class="rm-label">{m.bestPlace}</dt><dd>{best === null ? m.nonePlace : `#${best}`}</dd></div>
+        {goal
+          ? <div class="rm-box"><dt class="rm-label">{m.tour.legs}</dt><dd>{fmt(m.tour.legsOf, { n: legsDone(state), of: rulesForState(state).tour?.legs.length ?? 0 })}</dd></div>
+          : <div class="rm-box"><dt class="rm-label">{m.bestPlace}</dt><dd>{best === null ? m.nonePlace : `#${best}`}</dd></div>}
       </dl>
       {canKeepPlaying(state) && <p class="note">{m.keepNote}</p>}
       {action}

@@ -133,15 +133,14 @@ describe('the founders', () => {
     expect(state.outcome!.left!.mood).toBeLessThan(rules.band.mood.lowMood);
     expect(canKeepPlaying(state)).toBe(false);
   });
-  it('are all still there at the end: the level is won in its last week, and not before', () => {
-    let s = start();
-    let weeks = 0;
-    while (!s.outcome && weeks < 40) {
-      // kept happy and in the black, so only the clock decides
-      s = advanceWeek({ ...s, cash: 50000, band: { ...s.band, members: s.band.members.map((m) => ({ ...m, mood: 80 })) } }, ctx).state;
-      weeks++;
-    }
-    expect(s.outcome).toMatchObject({ result: 'won', week: worldTour.turnLimitWeeks });
+  it('all have to be there when the tour ends in profit', () => {   // g60: the tour itself is in tour.test.ts
+    const done = (s: GameState): GameState => ({
+      ...s, week: 20,
+      tour: { legs: rules.tour!.legs.map((l, i) => ({ id: l.id, start: 10 + i, weeks: 1, room: 'club', pace: 1, travel: 0, wages: 0, done: true })) },
+      bookings: [{ id: 'x', week: 10, kind: 'gig', venueId: 'x', tour: { leg: rules.tour!.legs[0].id, stop: 0 }, result: { ticketIncome: 5000 } as never }],
+    });
+    expect(advanceWeek(done(start()), ctx).state.outcome).toMatchObject({ result: 'won', week: 20 });
+    expect(advanceWeek(upset(done(start()), 'start-1'), sureCtx).state.outcome).toMatchObject({ result: 'lost', cause: 'founderLeft' });
   });
   it('are counted by how many are still rusty', () => {
     const m = start().band.members;

@@ -13,6 +13,10 @@ export interface SectionDef {
   /** the system that must be unlocked for this section to show */
   system: string;
   title: string;
+  /** g60: a shorter name for the jump row, when the header's is too long for a chip */
+  chip?: string;
+  /** g60: something to show above the header while the section is open */
+  above?: ComponentChildren;
   /** the one-line summary on the right of the header */
   summary?: string;
   /** something here is waiting for an answer, so it goes first */
@@ -68,7 +72,7 @@ export function Sections({ defs, unlocked }: { defs: readonly SectionDef[]; unlo
       <nav class="jump-row" aria-label={en.sections.jumpLabel}>
         {shown.map((d) => (
           <button key={d.id} type="button" class="jump-chip" aria-pressed={d.id === current.id} onClick={() => open(d.id)}>
-            {d.title}
+            {d.chip ?? d.title}
           </button>
         ))}
       </nav>
@@ -76,6 +80,7 @@ export function Sections({ defs, unlocked }: { defs: readonly SectionDef[]; unlo
         const isOpen = d.id === current.id;
         return (
           <div key={d.id} class="section-block">
+            {isOpen && d.above}
             <button type="button" class="section-head" id={`section-${d.id}`} aria-expanded={isOpen}
               aria-controls={`section-body-${d.id}`} onClick={() => (isOpen ? setOpenId('') : open(d.id))}>
               <h2 class="section-title">{d.title}</h2>

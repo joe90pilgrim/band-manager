@@ -4,6 +4,7 @@
 // content/en.json (CLAUDE.md rule 8), never here.
 
 import type { GameOutcome, GigReviewResult, PromoKind } from '../state/types';
+import type { TourAccounts } from './tour';
 
 /** Step 1: wages, loan interest and overheads, all as positive amounts paid out. */
 export interface WageEvent {
@@ -281,6 +282,31 @@ export interface ShowPracticeEvent {
   gains: { memberId: string; from: number; to: number }[];
 }
 
+/** Step 3 (g60): a leg of the tour is over: its money line by line, and the whole tour's so far. */
+export interface TourMoneyEvent {
+  type: 'tourMoney';
+  legId: string;
+  start: number;
+  weeks: number;
+  accounts: TourAccounts;
+  tourTotal: number;
+  /** the shows that gave money back, by stop */
+  refunds: { stop: number; score: number; amount: number }[];
+  /** the stops that were pulled */
+  pulled: number[];
+}
+
+/** Step 6 (g60): somebody put their back out on tour, and misses the rest of the leg. */
+export interface BackOutEvent {
+  type: 'backOut';
+  memberId: string;
+  legId: string;
+  /** the week they're home, and fine again */
+  homeWeek: number;
+  /** how many shows they'll miss */
+  misses: number;
+}
+
 export type WeekEvent =
   | WageEvent
   | SongWrittenEvent
@@ -288,6 +314,8 @@ export type WeekEvent =
   | GigReviewEvent
   | LessonEvent
   | ShowPracticeEvent
+  | TourMoneyEvent
+  | BackOutEvent
   | LabelOfferEvent
   | LabelRejectEvent
   | ReleaseLiveEvent

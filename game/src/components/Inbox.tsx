@@ -16,6 +16,7 @@ import { percent } from './OfferCard';
 import { songById } from '../sim/studio';
 import { fmt, money } from './MemberCard';
 import { Sheet } from './Sheet';
+import { hypeCostOf, ignoreCost, isTroubleScandal } from '../sim/trouble';
 
 const t = en.decisions;
 const SWIPE_PX = 40;
@@ -70,6 +71,28 @@ export function OfferInboxCard({ state, offer, onSign, onTurnDown }: {
   );
 }
 
+const clampHype = (n: number): number => Math.max(0, Math.min(100, n));
+
+/**
+ * g56 (design/g51 screen 11): the hype each scandal's front page starts from. It starts from the band's hype, less
+ * whatever the scandals already answered this week will cost, and each card after the first starts where ignoring
+ * the ones before it would leave you. Also the hype if every unanswered scandal is ignored.
+ */
+export function scandalHype(s: ReturnType<Store['get']>, cards: readonly Card[]): { from: Map<string, number>; start: number; ignoreAll: number; count: number } {
+  const scandals = waitingDecisions(s).filter(isTroubleScandal);
+  const spent = scandals.filter((d) => d.answer !== undefined)
+    .reduce((t, d) => t + hypeCostOf(d.choices.find((c) => c.id === d.answer) ?? d.choices[0]), 0);
+  const start = clampHype(s.band.hype + spent);
+  const from = new Map<string, number>();
+  let at = start;
+  for (const c of cards) {
+    if (c.kind !== 'decision' || !isTroubleScandal(c.d)) continue;
+    from.set(c.d.id, at);
+    at = clampHype(at + ignoreCost([c.d]));
+  }
+  return { from, start, ignoreAll: at, count: from.size };
+}
+
 /** g46: unread letters first, then decisions waiting for an answer, then letters already read (kept to look things up). */
 export function inboxCards(s: ReturnType<Store['get']>): Card[] {
   const letters = knownLetters(s.letters);
@@ -115,10 +138,18 @@ export function Inbox({ store, onClose, onJump }: { store: Store; onClose: () =>
     if (needAttention <= 1) onClose();
   };
   const readLetter = (id: string) => store.dispatch({ type: 'readLetter', args: { id } });
+  const hype = scandalHype(store.state.value, cards);
+  const sameKind = (a: Card | undefined, b: Card | undefined): boolean =>
+    a?.kind === 'decision' && b?.kind === 'decision' && isTroubleScandal(a.d) && isTroubleScandal(b.d);
 
   return (
     <Sheet title={fmt(t.inboxTitle, { n: needAttention })} onClose={onClose}>
       {!card && <p class="blurb">{t.empty}</p>}
+      {hype.count > 1 && (
+        <p class="inbox-total">
+          {hype.count === 2 ? t.scandalsTwo : fmt(t.scandalsMany, { n: hype.count })} <b>{hype.start} → {hype.ignoreAll}</b>.
+        </p>
+      )}
       {card && (
         <div class="inbox-stack"
           onTouchStart={(e) => { touchX.current = e.touches[0]?.clientX ?? null; }}
@@ -130,7 +161,7 @@ export function Inbox({ store, onClose, onJump }: { store: Store; onClose: () =>
           }}>
           {next && <button type="button" class="inbox-edge" aria-label={t.next} onClick={() => go(i + 1)} />}
           {card.kind === 'decision'
-            ? <DecisionCard key={card.d.id} decision={card.d} onAnswer={answer} />
+            ? <DecisionCard key={card.d.id} decision={card.d} onAnswer={answer} hype={hype.from.get(card.d.id)} />
             : card.kind === 'offer'
             ? <OfferInboxCard key={card.o.id} state={store.state.value} offer={card.o} onSign={() => settle(card.o, true)} onTurnDown={() => settle(card.o, false)} />
             : <LetterCard key={card.letter.id} letter={card.letter}
@@ -143,7 +174,7 @@ export function Inbox({ store, onClose, onJump }: { store: Store; onClose: () =>
           <button type="button" class="btn" aria-label={t.prev} disabled={i === 0} onClick={() => go(i - 1)}>‹</button>
           <p class="inbox-position">
             {fmt(t.position, { n: i + 1, total: cards.length })}
-            {next && ` · ${fmt(t.swipeFor, { kind: kindOf(next) })}`}
+            {next && ` · ${fmt(sameKind(card, next) ? t.swipeForOther : t.swipeFor, { kind: kindOf(next) })}`}
           </p>
           <button type="button" class="btn" aria-label={t.next} disabled={!next} onClick={() => go(i + 1)}>›</button>
         </div>

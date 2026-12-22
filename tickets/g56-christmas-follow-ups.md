@@ -1,7 +1,7 @@
 # Ticket: Christmas Number One: follow-ups
 
 ## Summary
-- **Status:** Ready. Open questions are marked "Decision needed".
+- **Status:** Parts 1–3, 5 and 6 done (22 Dec 2026). Part 4 waits on Joe's decision (move the marker steps, or change how fresh-out risk is drawn).
 - **Ceiling:** Opus · High (part 6 is balance tuning, which g55 found hard)
 - **Worker:** Claude Code
 - **Depends on:** g52–g55 (merged)

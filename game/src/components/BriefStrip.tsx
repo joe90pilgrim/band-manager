@@ -10,6 +10,8 @@ import {
 } from './objectives';
 import type { GameState } from '../state/types';
 import { FeudBlocks, feudView } from '../screens/Band';
+import { countdownFor, levelWord, raceFor } from './race';
+import { RELEASE_RULES } from '../sim/release';
 
 function Objective({ state, o, main }: { state: GameState; o: ObjectiveShape; main: boolean }) {
   const t = en.frame.objectives;
@@ -57,7 +59,14 @@ export function BriefStrip(props: {
   const first = objectives[0];
   const best = bestChartPosition(state);
   const parts: string[] = [];
-  if (first) {
+  // g56: a level on a calendar shows a countdown instead of the progress (design/g51-notes.md section 5): "Christmas No. 1",
+  // then "· now #4" once the race is on and a single is charting
+  const count = state.freePlay === true ? null : countdownFor(state);
+  if (first && count) {
+    const pos = raceFor(state, RELEASE_RULES.lead.min)?.mine?.pos ?? null;
+    parts.push(levelWord(state, 'briefGoal') ?? objectiveLabel(first));
+    if (pos !== null) parts.push(fmt(en.brief.now, { n: pos }));
+  } else if (first) {
     // a long brief shows only its first unfinished part, then "+N more", so the strip never cuts a word
     const list = first.kind === 'ALL_OF' && first.objectives?.length ? first.objectives : objectives;
     const todo = list.filter((k) => !isDone(state, k, []));
@@ -70,13 +79,17 @@ export function BriefStrip(props: {
   // g34: on a level with a feud the strip carries the compact meter, and the actions count gets shorter to make room
   const feud = feudView(state);
   const feudName = feud ? (en.feud.states as Record<string, string>)[feud.id] ?? feud.id : '';
-  const left = feud ? fmt(en.feud.briefLeft, { n: actionsLeft }) : actionsLeft === 0 ? en.brief.actionsNone : actionsLeft === 1 ? en.brief.actionOne : fmt(en.brief.actionsLeft, { n: actionsLeft });
+  const left = feud ? fmt(en.feud.briefLeft, { n: actionsLeft }) : count ? fmt(en.brief.left, { n: actionsLeft }) : actionsLeft === 0 ? en.brief.actionsNone : actionsLeft === 1 ? en.brief.actionOne : fmt(en.brief.actionsLeft, { n: actionsLeft });
   const t = en.frame.objectives;
   const free = state.freePlay === true;   // g45: the level is over; the strip says so
+  const longLeft = actionsLeft === 0 ? en.brief.actionsNone : actionsLeft === 1 ? en.brief.actionOne : fmt(en.brief.actionsLeft, { n: actionsLeft });
+  const aria = feud ? `${en.status.objectivesLabel} ${fmt(en.feud.compactAria, { state: feudName })}`
+    : count && first ? fmt(en.brief.datedAria, { goal: objectiveLabel(first), count: count.text, left: longLeft, open: en.status.objectivesLabel })
+    : en.status.objectivesLabel;
   return (
     <>
-      <button type="button" class={free ? 'brief-strip brief-strip--free' : 'brief-strip'} onClick={() => setOpen(true)}
-        aria-label={feud ? `${en.status.objectivesLabel} ${fmt(en.feud.compactAria, { state: feudName })}` : en.status.objectivesLabel}>
+      <button type="button" class={free ? 'brief-strip brief-strip--free' : count ? 'brief-strip brief-strip--dated' : 'brief-strip'} onClick={() => setOpen(true)}
+        aria-label={aria}>
         {free && <span class="brief-free-tag">{en.brief.freePlay}</span>}
         <span class="brief-main">{free ? en.brief.freePlayLine : parts.map((p, i) => <span key={i}>{i > 0 && ' · '}<span class={i > 0 ? 'brief-part' : undefined}>{p}</span></span>)}</span>
         {feud && (
@@ -86,6 +99,7 @@ export function BriefStrip(props: {
             <FeudBlocks state={feud.idx} />
           </span>
         )}
+        {count && <span class={count.final ? 'rm-tag rm-count rm-count--final' : 'rm-tag rm-count'} aria-hidden="true">{count.text}</span>}
         <span class="brief-actions">{left} ›</span>
       </button>
       {open && free && (

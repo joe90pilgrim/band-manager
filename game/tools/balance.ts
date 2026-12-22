@@ -241,6 +241,7 @@ function feelChecks(all: Record<string, RunResult[]>): FeelCheck[] {
   const broke = shareOf(lost, (r) => r.cause === 'bankrupt') ?? 0;
   const goodRunLost = bal.filter((r) => !r.won && r.endWeek >= 20 && hypeAt(r, 20) >= 70).length / Math.max(1, bal.length);
   const goodRuns = bal.filter((r) => r.endWeek >= 20 && hypeAt(r, 20) >= 70);
+  const favourite = shareOf(lost, (r) => r.topAtEnd === 'favourite') ?? 0;   // g56: Joe wants the favourite to be the act that beats you
   const checks: FeelCheck[] = [
     { what: 'An idle band has a scandal in at least nine weeks out of ten', value: `${pct(idleWeeks)} of weeks`, ok: idleWeeks >= 0.9 },
     { what: 'Balanced gets four to eight scandals a game (median)', value: `${num(scandals)} (mean ${num(bal.reduce((t, r) => t + r.scandals, 0) / Math.max(1, bal.length))})`, ok: scandals >= 4 && scandals <= 8 },
@@ -250,6 +251,7 @@ function feelChecks(all: Record<string, RunResult[]>): FeelCheck[] {
   if (ONLY.includes('tasksOnly')) checks.push({ what: 'The tasks-only bot wins less often than Balanced', value: `${pct(win('tasksOnly'))} against ${pct(win('balanced'))}`, ok: win('tasksOnly') < win('balanced') });
   checks.push(
     { what: 'Money never decides it: under 5% of Balanced\'s losses are bankruptcies', value: `${pct(broke)} of losses`, ok: broke < 0.05 },
+    { what: 'The favourite is number one in at least 60% of Balanced\'s losses', value: `${pct(favourite)} of losses`, ok: favourite >= 0.6 },
     { what: 'Balanced reaches week 20 with hype 70 or more and still loses (report only)', value: `${pct(goodRunLost)} of all runs (${goodRuns.length === 0 ? '–' : pct(goodRuns.filter((r) => !r.won).length / goodRuns.length)} of the runs that got there)`, ok: null },
   );
   return checks;
@@ -449,6 +451,17 @@ Only the level's own numbers moved; tuning.json, the sim and the other levels ar
 
 Burying a scandal ($6,000, 30% chance it leaks for -12 hype), the tasks, two beds, two-week stays, the roster, venues, length (20 weeks) and starting hype (85) are unchanged.
 
+## Changes to christmas.json (g56)
+
+Joe (22 Dec 2026): the favourite should be the act that beats you. Only these numbers moved; the win rates stay inside their targets.
+
+| Number | Before (g55) | After |
+|---|---|---|
+| rival.christmasSingle.popularity (the favourite's Christmas single) | 59 | 67 |
+| chart.rivalQualityMax (how good other acts' best singles are) | 0.95 | 0.65 |
+| chart.rivalWobble (week-to-week luck in other acts' sales) | 0.1 | 0.4 |
+| chart.curveChoice.rivalBigLaunchFrom (how popular a single must be to launch big) | 60 (shared) | 70 |
+
 ## Changes to the bots (g55)
 
 - **The date.** On a level won by a number one in one given week, Balanced, Cautious and Reckless keep their best recording back. Lesser recordings go out as usual; from week 16 the best one is pitched to the labels (if there's no deal) and scheduled to go on sale in week 19, so it has two weeks in the chart.
@@ -464,7 +477,11 @@ Burying a scandal ($6,000, 30% chance it leaks for -12 hype), the tasks, two bed
 - The feel targets are for Normal only. On Easy and Hard the all-rehab bot wins more often than Balanced (see their tables).
 - The idle band now runs out of money before week 20 on Normal and Hard, so its losses count as bankruptcies. It still never wins.
 - Reckless (no target) wins about half the time on Normal, but most of its losses are bankruptcies: Pro studio, biggest clubs and box sets on $20,000.
-- Worth a look (story, not numbers): the briefing sets up the favourite as the one to beat, but another act is number one in most losses. One try at that (other acts' top quality 0.8, favourite 62; 150 seeds) gave Balanced 39% and Cautious 10% on Normal, both under target. Nothing else in that direction was tried.
+- g56: the favourite is now number one in most losses (see "The favourite is number one" in the Normal feel targets). Before g56 it was 28.6% of Balanced's Normal losses, with another act number one in the rest.
+- How (g56): other acts' singles are weaker (best quality 0.65, not 0.95), so they rarely beat a strong band at Christmas, and the favourite's single is stronger (67, not 59). On its own that makes the week 20 bar almost fixed, which is why the win rates jumped in g55: a band either clears it or it doesn't. More week-to-week luck (0.4, not 0.1) spreads the favourite's Christmas week, so some years a modest band can beat him and some years only a great one can. That is what keeps Cautious above 25% on Normal while Balanced stays under 75% on Easy.
+- Why rivalBigLaunchFrom moved (g56): a single with popularity 60 or more launches big, which sells about a fifth more in week 20 than a growing single. That cliff was g55's "the favourite at 60 instead of 59" jump. At 70 nothing on this level launches big (other acts now top out at 70 x 0.65, about 45), so the favourite's single grows as before and can be tuned a point at a time.
+- Side effect (g56): with other acts weaker all run, the band climbs the chart more easily before Christmas, and the extra luck makes the chart jumpier from week to week. Worth a look in a playtest.
+- How g56 was searched: for each seed, the band's week 20 sales (from a bot run) were set against the favourite's and the best other act's, which don't depend on what the band does. That predicted the real runs to within about 1.5 points, so most settings were tried that way and only the last few were played in full.
 - Rule worth a look (not changed): a human with spare cash can bury every scandal ($6,000 for an expected -3.6 hype) rather than apologise (-15). No bot buries, so the bots don't measure that route; Joe's playtest should.
 - Rule worth a look (not changed): the difficulty sales multiplier is rounded to whole copies per hype point (8 on Normal), so Easy 1.1 and Hard 0.9 give 9 and 7. Nothing between 1.07 and 1.18 makes a difference.
 

@@ -27,7 +27,7 @@
   },
   "rival": {
     "actId": "rival-09", "nameKey": "scenarios.christmas.rivalName", "blurbKey": "scenarios.christmas.rivalBlurb", "singerKey": "scenarios.christmas.rivalSinger", "singleKey": "scenarios.christmas.rivalSingle",
-    "christmasSingle": { "week": 19, "popularity": 59, "quality": 1 }
+    "christmasSingle": { "week": 19, "popularity": 67, "quality": 1 }
   },
   "unlockedSystems": ["hiring", "studio", "label", "localGigs", "chart", "prFixer", "scandals", "interviews", "merch", "events", "rival", "rehab"],
   "winMoment": "christmas",
@@ -46,7 +46,7 @@
     "band": { "lockedSulkLines": ["band.event.xmasSulk1", "band.event.xmasSulk2", "band.event.xmasSulk3"], "weekly": { "chemistryClashPenalty": 0.02 } },
     "mood": { "egoClashMoodPenalty": 1 },
     "week": { "scandalsFromWeek": 3, "hypeDecayPerWeek": 2 },
-    "chart": { "rivalQualityMin": 0.6, "rivalQualityMax": 0.95, "rivalWobble": 0.1, "playerWobble": 0.1, "labelMarketingPerPoint": 0 },
+    "chart": { "rivalQualityMin": 0.6, "rivalQualityMax": 0.65, "rivalWobble": 0.4, "playerWobble": 0.1, "labelMarketingPerPoint": 0, "curveChoice": { "rivalBigLaunchFrom": 70 } },
     "difficulty": { "easy": { "salesUnits": 1.1 }, "hard": { "salesUnits": 0.9 } },
     "rehab": { "on": true, "fee": 8000 },
     "trouble": {

@@ -109,3 +109,28 @@
 .rm-graph__weeks { display: flex; justify-content: space-between; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-note); text-transform: uppercase; color: var(--ink-soft); }
 .rm-graph__bars > .rm-graph__bar:last-child:not(:first-child) .rm-graph__peak { left: auto; right: 0; transform: rotate(-3deg); }
 .rm-graph { overflow: hidden; }
+
+/* g56 (design/g51 section 5): the countdown tag, shared by the brief strip and the race card. Christmas week turns it red. */
+.rm-count { flex: none; white-space: nowrap; }
+.rm-tag.rm-count--final { background: var(--accent-text); color: var(--card); }
+.brief-strip .rm-count { font-size: inherit; }
+.brief-strip--dated .brief-main { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* g56 (design/g51 section 6): the Christmas race card. Yours on card, his on paper-dark, a red "v" on the join. */
+.race-top { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+.race-top p { margin: 0; }
+.race { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: var(--border-thin); }
+.race__side { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; padding: var(--space-2); }
+.race__side + .race__side { background: var(--paper-dark); border-left: var(--border-thin); }
+.race__side + .race__side .race__place { padding-left: var(--space-4); }
+.race__side p { margin: 0; }
+.race__side h4 { margin: 0; min-height: 2.2em; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-title); line-height: 1.1; text-transform: uppercase; overflow-wrap: anywhere; }
+.race__place { min-height: var(--tap); display: flex; align-items: center; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-stamp-xl); line-height: 1; text-transform: uppercase; }
+.race__place--words { font-size: var(--fs-headline); }
+.race__place--none { color: var(--ink-soft); }
+.race__note { font-size: var(--fs-note); line-height: 1.35; color: var(--ink-soft); }
+.race__move { font-weight: 600; color: var(--ink); }
+.race__none { font-weight: 600; color: var(--accent-text); }
+.race__v { position: absolute; left: 50%; top: 50%; width: 38px; height: 38px; margin: -19px 0 0 -19px; display: flex; align-items: center; justify-content: center; border: var(--border); border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-family: var(--font-display); font-weight: 800; font-size: var(--fs-section); line-height: 1; text-transform: uppercase; transform: rotate(-8deg); }
+.race-line { margin: 0; font-size: var(--fs-small); line-height: 1.4; }
+.race-go { width: 100%; min-height: var(--action-btn); }

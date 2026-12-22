@@ -14,6 +14,8 @@ import { STYLES } from '../content/schema';
 import tuningJson from '../content/tuning.json';
 import enJson from '../content/en.json';
 import { markBusy } from './trouble';
+import { lessonOf } from './lessons';
+import { isOnTour } from './tour';
 
 // ---- The numbers ----
 
@@ -362,7 +364,7 @@ export function startBand(
 
 export type Refusal =
   | 'noSuchMember' | 'noCandidate' | 'bandFull' | 'roleTaken' | 'tooFewMembers'
-  | 'noCash' | 'noActions' | 'resting' | 'noSuchGift' | 'locked' | 'founder';
+  | 'noCash' | 'noActions' | 'resting' | 'noSuchGift' | 'locked' | 'founder' | 'lesson' | 'onTour';
 
 export interface ActionResult {
   state: GameState;
@@ -421,7 +423,9 @@ export function fireMember(s: GameState, a: { memberId: string }, rules: BandRul
 export function restMember(s: GameState, a: { memberId: string }, rules: BandRules): ActionResult {
   const m = s.band.members.find((x) => x.id === a.memberId);
   if (!m) return refuse(s, 'noSuchMember');
+  if (isOnTour(s)) return refuse(s, 'onTour');   // g60: no rest weeks on the road
   if (m.resting) return refuse(s, 'resting');
+  if (lessonOf(s, m.id)) return refuse(s, 'lesson');   // g59: they've a lesson booked this week
   const paid = pay(s, rules.band.actionCost.rest, 0);
   if (typeof paid === 'string') return refuse(s, paid);
   return { state: replaceMember(paid, { ...m, resting: true }, rules), error: null, member: m };
@@ -431,6 +435,7 @@ export function restMember(s: GameState, a: { memberId: string }, rules: BandRul
 export function trainMember(s: GameState, a: { memberId: string }, rules: BandRules): ActionResult {
   const m = s.band.members.find((x) => x.id === a.memberId);
   if (!m) return refuse(s, 'noSuchMember');
+  if (isOnTour(s)) return refuse(s, 'onTour');
   if (m.resting) return refuse(s, 'resting');
   const t = rules.band.training;
   const paid = pay(s, rules.band.actionCost.train, t.cost);
@@ -466,6 +471,19 @@ export function giftMember(s: GameState, a: { memberId: string; giftId: string }
 }
 
 // ---- Reading the band from other tickets ----
+
+/**
+ * A member's stamina at the end of a week: a rest week brings it back; otherwise they recover a little, and each gig or
+ * session takes some off, a party animal loses a bit more, and so does `extra` (g60: a week of touring).
+ */
+export function staminaAfterWeek(m: Pick<BandMember, 'stamina' | 'traits'>, w: { resting: boolean; sessions: number; extra?: number }, rules: BandRules): number {
+  const bt = rules.band;
+  return clamp(
+    w.resting ? m.stamina + bt.rest.staminaGain
+      : m.stamina + bt.weekly.staminaRecoverPerWeek - bt.weekly.staminaPerSession * w.sessions - (m.traits.includes('party_animal') ? bt.partyAnimal.staminaPerWeek : 0) - (w.extra ?? 0),
+    0, 100,
+  );
+}
 
 /** Members who can play a gig or a studio session this week. */
 export const availableMembers = (s: GameState): BandMember[] => s.band.members.filter((m) => !m.resting);

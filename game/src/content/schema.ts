@@ -5,6 +5,7 @@ import type { GenreStyle, Hub } from '../state/types';
 import { HUBS } from '../state/types';
 import type { ObjectiveDef } from '../sim/advanceWeek';
 import type { FestivalDef } from '../sim/festivals';
+import type { TourLegNumbers } from '../sim/tour';
 
 export const STYLES: readonly GenreStyle[] = ['rock', 'metal', 'punk', 'pop', 'indie'];
 export const FLAGS = ['tight', 'sloppy', 'style_clash', 'capped', 'greatNight'] as const;
@@ -21,7 +22,7 @@ export interface ScenarioDefinition {
   patronKey: string;
   briefingKey: string;
   winKey: string;
-  loseKeys: { bankrupt: string; timeout: string; bandCollapse: string; siblingLeft?: string; /** g58: needed on a level with founders */ founderLeft?: string };
+  loseKeys: { bankrupt: string; timeout: string; bandCollapse: string; siblingLeft?: string; /** g58: needed on a level with founders */ founderLeft?: string; /** g60: needed on a level with a tour that has to make money */ tourLoss?: string };
   startingCash: number;
   turnLimitWeeks: number;
   startingRoster: {
@@ -51,6 +52,8 @@ export interface ScenarioDefinition {
   calendar?: { startDay: number; startMonth: number };
   /** g53: this level has its own win moment (the Christmas edition) instead of the shared one */
   winMoment?: 'christmas';
+  /** g60: the legs of this level's tour, in order (its words are `tour` in the level's text file). Switched on with tuningOverrides.tour.on. */
+  tour?: { legs: TourLegNumbers[] };
   /** g36: the festivals this level lists (when, what they look for, the bar for each slot); the keys point at the level's text file */
   festivals?: FestivalDef[];
 }
@@ -141,7 +144,7 @@ function style(p: Problems, where: string, x: unknown) {
 
 // ---- validators ----
 
-const OBJECTIVE_KINDS = ['CASH_TARGET', 'SALES_TARGET', 'CHART_PEAK', 'CHART_HITS', 'CHART_NUMBER_ONE_BY_WEEK', 'BAND_INTACT', 'ALL_OF', 'FESTIVAL_SLOT'];
+const OBJECTIVE_KINDS = ['CASH_TARGET', 'SALES_TARGET', 'CHART_PEAK', 'CHART_HITS', 'CHART_NUMBER_ONE_BY_WEEK', 'BAND_INTACT', 'ALL_OF', 'FESTIVAL_SLOT', 'TOUR_PROFIT'];
 
 const SLOT_NAMES = ['opening', 'afternoon', 'headliner'];
 
@@ -235,6 +238,21 @@ export function validateScenario(x: unknown): Problems {
       if (isObj(x.loseKeys)) str(p, 'loseKeys.siblingLeft', x.loseKeys.siblingLeft);
     }
   }
+  if (x.tour !== undefined) {
+    if (!isObj(x.tour)) p.push('tour: expected an object');
+    else if (arr(p, 'tour.legs', x.tour.legs, 1)) x.tour.legs.forEach((l, i) => {
+      const w = `tour.legs[${i}]`;
+      if (!isObj(l)) return void p.push(`${w}: not an object`);
+      str(p, `${w}.id`, l.id); num(p, `${w}.weeks`, l.weeks, 1, 20); num(p, `${w}.cost`, l.cost, 0); num(p, `${w}.tired`, l.tired, 0, 100); num(p, `${w}.openness`, l.openness, 0, 1);
+      if (!['low', 'medium', 'high', 'highest'].includes(l.travel as string)) p.push(`${w}.travel: expected low, medium, high or highest`);
+      if (!isObj(l.crowdStyleWeights)) p.push(`${w}.crowdStyleWeights: missing`);
+      if (arr(p, `${w}.days`, l.days, 1)) {
+        l.days.forEach((d, j) => num(p, `${w}.days[${j}]`, d, 0, 6));
+        if (isNum(l.weeks) && l.days.length !== l.weeks * 2) p.push(`${w}.days: expected two nights for each week`);
+      }
+    });
+    if (isObj(x.loseKeys)) str(p, 'loseKeys.tourLoss', x.loseKeys.tourLoss);
+  }
   if (x.festivals !== undefined && arr(p, 'festivals', x.festivals, 1)) x.festivals.forEach((f, i) => {
     const w = `festivals[${i}]`;
     if (!isObj(f)) return void p.push(`${w}: not an object`);
@@ -285,7 +303,34 @@ export function validateScenarioText(x: unknown): Problems {
     else for (const [k, v] of Object.entries(s)) str(p, `scenarios.${sid}.${k}`, v);
   }
   if (x.letter !== undefined) p.push(...validateLetter(x.letter));
+  if (x.tour !== undefined) p.push(...validateTourText(x.tour));
   if (x.venues !== undefined && arr(p, 'venues', x.venues, 0)) x.venues.forEach((v, i) => { if (!isObj(v)) p.push(`venues[${i}]: not an object`); else for (const f of ['id', 'name', 'blurb']) str(p, `venues[${i}].${f}`, v[f]); });
+  return p;
+}
+
+/** g60: a tour's words: each leg's name and stops, the show reports, a line per member for a bad back, and what ticket holders say. */
+export function validateTourText(x: unknown): Problems {
+  const p: Problems = [];
+  if (!isObj(x) || !isObj(x.legs)) return ['tour text: legs missing'];
+  for (const [id, l] of Object.entries(x.legs)) {
+    const w = `tour.legs.${id}`;
+    if (!isObj(l)) { p.push(`${w}: not an object`); continue; }
+    str(p, `${w}.name`, l.name);
+    // the travel line: from the stop before, and (for one show a week, which plays every other stop) from the one before that
+    if (arr(p, `${w}.stops`, l.stops, 1)) l.stops.forEach((s, i) => {
+      if (!isObj(s)) return void p.push(`${w}.stops[${i}]: not an object`);
+      str(p, `${w}.stops[${i}].city`, s.city); str(p, `${w}.stops[${i}].venue`, s.venue);
+      if (i > 0) str(p, `${w}.stops[${i}].hop`, s.hop);
+      if (i > 0 && i % 2 === 0) str(p, `${w}.stops[${i}].skip`, s.skip);
+    });
+  }
+  if (arr(p, 'tour.reports', x.reports, 1)) {
+    x.reports.forEach((r, i) => { if (!isObj(r)) p.push(`tour.reports[${i}]: not an object`); else { str(p, `tour.reports[${i}].id`, r.id); str(p, `tour.reports[${i}].text`, r.text); } });
+    for (const b of SCORE_BANDS) if (!x.reports.some((r) => isObj(r) && r.band === b)) p.push(`tour.reports: none for a "${b}" night`);
+  }
+  if (!isObj(x.backs)) p.push('tour.backs: missing');
+  else for (const [id, b] of Object.entries(x.backs)) { if (!isObj(b)) p.push(`tour.backs.${id}: not an object`); else for (const k of ['review', 'card']) str(p, `tour.backs.${id}.${k}`, b[k]); }
+  strList(p, 'tour.refundQuotes', x.refundQuotes, 1);
   return p;
 }
 
@@ -503,6 +548,34 @@ export function validateTuning(x: unknown): Problems {
   p.push(...validateTrouble((x as Record<string, unknown>).trouble));
   p.push(...validateRehab((x as Record<string, unknown>).rehab));
   p.push(...validateLessons((x as Record<string, unknown>).lessons));
+  p.push(...validateTour((x as Record<string, unknown>).tour));
+  return p;
+}
+
+/** tuning.json "tour" (g60): what a leg can be, what a bad show gives back, tiredness, bad backs and pulled shows. */
+export function validateTour(x: unknown): Problems {
+  const p: Problems = [];
+  if (!isObj(x)) return ['tour: missing'];
+  if (typeof x.on !== 'boolean') p.push('tour.on: expected true or false');
+  num(p, 'tour.actions', x.actions, 0, 5); num(p, 'tour.aheadWeeks', x.aheadWeeks, 1, 10);
+  num(p, 'tour.easyFrom', x.easyFrom, 0, 100); num(p, 'tour.poundsPerPoint', x.poundsPerPoint, 1);
+  if (arr(p, 'tour.paces', x.paces, 1)) x.paces.forEach((n, i) => num(p, `tour.paces[${i}]`, n, 1, 2));
+  if (arr(p, 'tour.rooms', x.rooms, 1)) x.rooms.forEach((r, i) => {
+    const w = `tour.rooms[${i}]`;
+    if (!isObj(r)) return void p.push(`${w}: not an object`);
+    if (!['club', 'theatre', 'arena'].includes(r.id as string)) p.push(`${w}.id: expected club, theatre or arena`);
+    num(p, `${w}.capacity`, r.capacity, 1); num(p, `${w}.demand`, r.demand, 0, 1); num(p, `${w}.fee`, r.fee, 0); num(p, `${w}.split`, r.split, 0, 1); num(p, `${w}.needs`, r.needs, 0, 100);
+  });
+  const part = (k: string, fields: Record<string, [number, number]>) => {
+    const o = x[k];
+    if (!isObj(o)) return void p.push(`tour.${k}: missing`);
+    for (const [f, [lo, hi]] of Object.entries(fields)) num(p, `tour.${k}.${f}`, o[f], lo, hi);
+  };
+  part('refund', { from: [0, 10], all: [0, 10] });
+  if (isObj(x.refund) && isNum(x.refund.from) && isNum(x.refund.all) && x.refund.all >= x.refund.from) p.push('tour.refund: all has to be below from');
+  part('back', { below: [0, 100], chance: [0, 1] });
+  part('pull', { fee: [0, 1e6], hype: [0, 100], stamina: [0, 100] });
+  part('tiredFrom', { fine: [0, 100], tired: [0, 100] });
   return p;
 }
 

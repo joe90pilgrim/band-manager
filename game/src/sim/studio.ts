@@ -19,6 +19,7 @@ import {
 } from '../state/types';
 import { gameStream, intIn } from '../state/rng';
 import { BAND_RULES, studioActionsLost, toMusicBand, type BandRules } from './band';
+import { isOnTour } from './tour';
 
 export const STUDIO_TIERS: readonly StudioTier[] = ['garage', 'indie', 'pro'];
 
@@ -90,7 +91,9 @@ const r1 = (x: number): number => Math.round(x * 10) / 10;
 
 export type StudioRefusal =
   | 'noActions' | 'noCash' | 'noSong' | 'owned' | 'unknownSong' | 'noBand'
-  | 'sessionOpen' | 'noSession' | 'noTake' | 'alreadyMastered' | 'alreadyWriting';
+  | 'sessionOpen' | 'noSession' | 'noTake' | 'alreadyMastered' | 'alreadyWriting'
+  /** g60: they're away on tour, so the studio is shut */
+  | 'onTour';
 
 export interface StudioResult {
   state: GameState;
@@ -107,6 +110,7 @@ export function studioActionsAvailable(s: GameState): number {
 }
 
 function spend(s: GameState, actions: number, cash: number): Refusal | GameState {
+  if (isOnTour(s)) return 'onTour';
   if (studioActionsAvailable(s) < actions) return 'noActions';
   if (s.cash < cash) return 'noCash';
   return { ...s, cash: s.cash - cash, actionsLeft: { ...s.actionsLeft, studio: s.actionsLeft.studio - actions } };

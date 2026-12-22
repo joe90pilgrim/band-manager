@@ -400,6 +400,7 @@ describe('welcome letters (g46)', () => {
   // each section a letter can point at, and the system a level must unlock for that section to show
   const SECTION_SYSTEM: Record<string, string> = {
     gigs: 'localGigs', merch: 'merch', festivals: 'festivals', scandals: 'scandals', interviews: 'interviews', rival: 'rival', rehab: 'rehab',
+    tours: 'tours',
     hits: 'label',   // g58: on the Release tab, which the level 5 letter points at
   };
 
@@ -619,7 +620,7 @@ describe('scenario 5: Final World Tour (g58)', () => {
     for (const g of worldTourText.gossip) expect(g.text).toContain('{name}');
     const deck = deckForScenario(scenarioById('level-5'))!;
     const mine = allEvents(deck).filter((e) => deck.extra.some((x) => x.id === e.id));
-    expect(mine.length).toBe(4);
+    expect(mine.length).toBe(8);   // g58's four, and g60's four that only happen on tour
     const templates = Object.fromEntries(mine.map((e) => [eventKind(e.id), { choices: e.choices }]));
     expect(validateDecisionText(worldTourText.decisions.kinds, templates)).toEqual([]);
     for (const e of mine) expect(e.choices.some((c) => c.id === e.default), e.id).toBe(true);

@@ -21,6 +21,7 @@ import { gigSales } from './merch';
 import { BAND_RULES, availableMembers, toMusicBand, type BandRules } from './band';
 import { festivalVenueById, venueForBooking } from './festivals';
 import { seasonIn } from './calendar';
+import { isOnTour, refundShare, type TourGigRules } from './tour';
 
 export type VenueTier = Venue['tier'];
 
@@ -55,6 +56,8 @@ export interface GigRules {
   headlines: Headline[];
   scoreBands: { id: string; max: number }[];
   flagChance: number;
+  /** g60: on a level with a tour: the venues its legs play, and what a bad show gives back. The gig list never offers them. */
+  tour?: TourGigRules;
 }
 
 interface TuningShape {
@@ -87,7 +90,7 @@ export function toMusicVenue(v: Pick<Venue, 'id' | 'name' | 'crowdStyleWeights' 
 }
 
 /** A venue by id. A festival (id "festival:<id>", g36) is found by its name only; its slot is on the booking. */
-export const venueById = (rules: GigRules, id: string): GigVenue | undefined => rules.venues.find((v) => v.id === id) ?? festivalVenueById(id);
+export const venueById = (rules: GigRules, id: string): GigVenue | undefined => rules.venues.find((v) => v.id === id) ?? rules.tour?.venues.find((v) => v.id === id) ?? festivalVenueById(id);
 
 /** g52: the venues to list in `week`: all of them, less any seasonal venue that has closed for good. One that hasn't opened yet stays listed (it says when). */
 export const listedVenues = (week: number, rules: GigRules = GIG_RULES): GigVenue[] => openVenues(rules).filter((v) => !(v.toWeek !== undefined && v.toWeek < week));
@@ -192,7 +195,9 @@ export function forecast(s: GameState, venue: GigVenue, price: number, rules: Gi
 export type GigRefusal =
   | 'noActions' | 'unknownVenue' | 'closedVenue' | 'noSong' | 'noBand' | 'badDate' | 'weekFull' | 'badPrice'
   /** g52: a seasonal venue, before its first week or after its last */
-  | 'notOpenYet' | 'seasonOver';
+  | 'notOpenYet' | 'seasonOver'
+  /** g60: they're away on tour now, or will be that week */
+  | 'onTour';
 
 export interface GigResult {
   state: GameState;
@@ -204,10 +209,11 @@ const gigsOn = (s: GameState, week: number): Booking[] => s.bookings.filter((b) 
 /** Why booking wouldn't work, or null. Cheap: nothing is played. */
 export function bookRefusal(s: GameState, a: { venueId: string; week?: number; price: number }, rules: GigRules = GIG_RULES): GigRefusal | null {
   const venue = venueById(rules, a.venueId);
-  if (!venue) return 'unknownVenue';
+  if (!venue || rules.tour?.venues.includes(venue)) return 'unknownVenue';
   if (!rules.openTiers.includes(venue.tier)) return 'closedVenue';
   const week = a.week ?? s.week;
   if (!Number.isInteger(week) || week < s.week || week > s.week + rules.bookAheadWeeks) return 'badDate';
+  if (isOnTour(s) || isOnTour(s, week)) return 'onTour';
   const season = seasonIn(venue, week);
   if (season === 'early') return 'notOpenYet';
   if (season === 'over') return 'seasonOver';
@@ -231,6 +237,13 @@ export function bookGig(s: GameState, a: { venueId: string; week?: number; price
     state: { ...s, bookings: [...s.bookings, booking], actionsLeft: { ...s.actionsLeft, gigs: s.actionsLeft.gigs - rules.actionCost } },
     error: null,
   };
+}
+
+/** g60: cancels a home gig that hasn't been played: free, and the Live action isn't given back. Festival slots and tour shows can't be cancelled here. */
+export function cancelGig(s: GameState, a: { bookingId: string }): GameState {
+  const b = s.bookings.find((x) => x.id === a.bookingId);
+  if (s.outcome || !b || b.kind !== 'gig' || b.result || b.festival || b.tour) return s;
+  return { ...s, bookings: s.bookings.filter((x) => x !== b) };
 }
 
 /** Gigs booked for a week that haven't been played yet, in the order they were booked. */
@@ -283,7 +296,9 @@ export function playGig(
   const flat = moneyFor(attendance, price, review.finalReviewOutOf10, venue, rules);
   // g29: on a merch level the night sells out of the stock: no stock, no merch money
   const sold = rules.merch.stock ? gigSales(s, attendance, review.finalReviewOutOf10) : { units: 0, revenue: flat.merch };
-  const m = { ...flat, merch: sold.revenue, net: flat.net + sold.revenue - flat.merch };
+  // g60: a bad tour show gives some of its ticket money back
+  const refund = booking.tour && rules.tour ? Math.round(flat.ticketIncome * refundShare(review.finalReviewOutOf10, rules.tour.refund)) : 0;
+  const m = { ...flat, merch: sold.revenue, net: flat.net + sold.revenue - flat.merch - refund };
 
   const h = rules.hype;
   const soldOut = venue.capacity > 0 && attendance >= venue.capacity * h.soldOutFrom;
@@ -291,13 +306,14 @@ export function playGig(
   const hypeDelta = Math.round(clamp(swing, h.min, h.max));
   const hypeAfter = clamp(s.band.hype + hypeDelta, 0, 100);
 
-  const headlineId = pickHeadline(rules, review.finalReviewOutOf10, review.flags, gameStream(s.seed, booking.week, 'gig-headline', booking.id));
+  const headlineId = pickHeadline(booking.tour && rules.tour ? { ...rules, headlines: rules.tour.headlines } : rules, review.finalReviewOutOf10, review.flags, gameStream(s.seed, booking.week, 'gig-headline', booking.id));
   const result: GigReviewResult = {
     technicalScore: review.technicalScore, styleFitScore: review.styleFitScore, crowdScore: review.crowdScore,
     reviewCap: review.reviewCap, finalReviewOutOf10: review.finalReviewOutOf10,
     attendance, netProfit: m.net, hypeDelta: hypeAfter - s.band.hype, flags: [...review.flags],
     standoutMemberId: review.standout ?? '', weakLinkMemberId: review.weakLink ?? '',
     songId: lead.song.id, price, fee: m.fee, ticketIncome: m.ticketIncome, merch: m.merch, costs: m.costs, headlineId,
+    ...(refund > 0 ? { refund } : {}),
   };
   return { result, net: m.net, hypeAfter, merchUnits: sold.units };
 }

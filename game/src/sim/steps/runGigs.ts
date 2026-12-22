@@ -12,8 +12,9 @@ import { showPractice, type LessonRules } from '../lessons';
 import { recordSale } from '../merch';
 import { GIG_RULES, playGig, type GigRules } from '../gigs';
 import { gigStateWithFeud } from '../feud';
+import { cityOf, finishLeg, type TourRules } from '../tour';
 
-export function makeRunGigs(rules: GigRules = GIG_RULES, bandRules: BandRules = BAND_RULES, lessons?: LessonRules): WeekStep {
+export function makeRunGigs(rules: GigRules = GIG_RULES, bandRules: BandRules = BAND_RULES, lessons?: LessonRules, tour?: TourRules): WeekStep {
   return (start) => {
     let state = start;
     const events: WeekEvent[] = [];
@@ -32,7 +33,7 @@ export function makeRunGigs(rules: GigRules = GIG_RULES, bandRules: BandRules = 
         band: { ...state.band, hype: played.hypeAfter },
         bookings: state.bookings.map((b) => (b.id === booking.id ? { ...b, result: played.result } : b)),
       };
-      events.push({ type: 'gigReview', bookingId: booking.id, venueId: booking.venueId ?? '', review: played.result });
+      events.push({ type: 'gigReview', bookingId: booking.id, venueId: booking.venueId ?? '', review: played.result, ...(booking.tour && tour ? { tourPlace: cityOf(tour, booking) } : {}) });
       if (played.hypeAfter !== hypeFrom) events.push({ type: 'hypeChange', from: hypeFrom, to: played.hypeAfter, reason: 'gig' });
       // g59: playing helps too: everyone on stage gets a little back
       if (lessons) {
@@ -42,6 +43,12 @@ export function makeRunGigs(rules: GigRules = GIG_RULES, bandRules: BandRules = 
         if (practised.gains.length > 0) events.push({ type: 'showPractice', bookingId: booking.id, venueId: booking.venueId ?? '', gains: practised.gains });
       }
     }
+    // g60: the last week of a leg: its money is added up
+    if (tour) {
+      const home = finishLeg(state, tour);
+      state = home.state;
+      events.push(...home.events);
+    }
     return { state, events };
   };
 }
@@ -50,4 +57,4 @@ const normalRunGigs = makeRunGigs();
 
 /** g13a: venue fees come from the level's gig rules when the week context carries them. */
 export const runGigs: WeekStep = (state, ctx) =>
-  (ctx.rules?.gigs || ctx.rules?.band ? makeRunGigs(ctx.rules.gigs ?? GIG_RULES, ctx.rules.band ?? BAND_RULES, ctx.rules.lessons) : normalRunGigs)(state, ctx);
+  (ctx.rules?.gigs || ctx.rules?.band ? makeRunGigs(ctx.rules.gigs ?? GIG_RULES, ctx.rules.band ?? BAND_RULES, ctx.rules.lessons, ctx.rules.tour) : normalRunGigs)(state, ctx);

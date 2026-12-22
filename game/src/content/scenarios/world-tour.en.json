@@ -2,6 +2,7 @@
   "scenarios": {
     "worldTour": {
       "title": "Final World Tour",
+      "briefGoal": "Farewell tour · in profit, all four",
       "pitch": "They wrote the songs. They just can't play them any more. Get four old rockers round the world, in profit and still speaking.",
       "patron": "Morrie Glass, of Glass Half Full Touring",
       "nameDuke": "Duke Merriweather",
@@ -11,7 +12,7 @@
       "briefing": "Forty years ago this band filled arenas on four continents. Then they stopped, for reasons all four of them remember differently. The songs never stopped. They're on the radio, they're in lifts, and one of them sells a stairlift. Morrie Glass, of Glass Half Full Touring, has booked a farewell tour on the strength of a very old photograph. There's one problem. Nobody has touched an instrument since the last farewell tour. You have twenty-six weeks to teach a band its own songs, get them round the world, and come home with more money than you left with. Bring all four back. The posters have already been printed.",
       "win": "All four of them are home, and all four of them are still in the band. Morrie Glass calls it the final farewell, and has already booked the next one. Duke is telling a taxi driver it was his idea. Barry has carried nothing, and is very proud of how well he did it.",
       "loseBankrupt": "The money has run out before the farewells did. Morrie Glass says the glass is still half full, but he's sold the glass. The band are waiting on the pavement for a car that nobody has booked, because somebody always books the car.",
-      "loseTimeout": "Twenty-six weeks, and the world has not been toured. Morrie Glass has two thousand posters with the wrong year on them. The band say they were ready the whole time, and that nobody told them which door to use.",
+      "loseTimeout": "There aren't enough weeks left to get round what's left of the world. Morrie Glass has two thousand posters with the wrong year on them. The band say they were ready the whole time, and that nobody told them which door to use.",
       "loseBandCollapse": "There aren't enough of you left to call a band. Morrie Glass has offered to book the photograph instead. It's cheaper, it's on time, and it has never once asked for a bigger dressing room.",
       "loseFounderLeft": "One of the four has walked out, and there is no band without all four. Morrie Glass has rung round for a replacement, but the posters have already been printed, and so have the tea towels.",
       "loseTourLoss": "They went all the way round the world and came home owing it money. Every crowd sang every word, which is lucky, because somebody had to. Morrie Glass has described the tour as 'a triumph, apart from the numbers'.",
@@ -26,6 +27,79 @@
       "rivalSinger": "Kyle",
       "rivalSingle": "Motorway Woman (But Faster)"
     }
+  },
+  "tour": {
+    "legs": {
+      "britain": {
+        "name": "Britain and Ireland",
+        "stops": [
+          { "city": "Cardiff", "venue": "The Tidal Rooms", "hop": "" },
+          { "city": "Glasgow", "venue": "Rivet Hall", "hop": "Coach · 390 miles" },
+          { "city": "Belfast", "venue": "The Long Ropeworks", "hop": "Ferry · 140 miles", "skip": "Coach and ferry · 330 miles" },
+          { "city": "Dublin", "venue": "The Barrel Loft", "hop": "Train · 105 miles" }
+        ]
+      },
+      "europe": {
+        "name": "Europe",
+        "stops": [
+          { "city": "Rotterdam", "venue": "The Old Gasworks", "hop": "" },
+          { "city": "Lyon", "venue": "Le Grand Hangar", "hop": "Overnight coach · 380 miles" },
+          { "city": "Düsseldorf", "venue": "Halle Nord", "hop": "Train · 470 miles", "skip": "Train · 140 miles" },
+          { "city": "Copenhagen", "venue": "The Harbour Shed", "hop": "Ferry · 520 miles" }
+        ]
+      },
+      "north-america": {
+        "name": "North America",
+        "stops": [
+          { "city": "Toronto", "venue": "The Lantern Works", "hop": "" },
+          { "city": "Chicago", "venue": "The Cold Store", "hop": "Overnight coach · 520 miles" },
+          { "city": "Cleveland", "venue": "Ore Dock Hall", "hop": "Coach · 345 miles", "skip": "Coach · 290 miles" },
+          { "city": "Nashville", "venue": "The Boot Warehouse", "hop": "Overnight coach · 530 miles" },
+          { "city": "Austin", "venue": "Dry Goods Hall", "hop": "Overnight coach · 860 miles", "skip": "Flight · 1,180 miles" },
+          { "city": "Los Angeles", "venue": "The Orange Crate", "hop": "Flight · 1,240 miles" }
+        ]
+      },
+      "japan-australia": {
+        "name": "Japan and Australia",
+        "stops": [
+          { "city": "Tokyo", "venue": "Kumo Hall", "hop": "" },
+          { "city": "Osaka", "venue": "Umbrella Hall", "hop": "Bullet train · 320 miles" },
+          { "city": "Sydney", "venue": "The Ferry Shed", "hop": "Overnight flight · 4,850 miles", "skip": "Overnight flight · 4,860 miles" },
+          { "city": "Melbourne", "venue": "The Tram Barn", "hop": "Coach · 545 miles" }
+        ]
+      }
+    },
+    "reports": [
+      { "id": "tour-report-01", "band": "bomb", "text": "The crowd sang every word. Somebody had to." },
+      { "id": "tour-report-02", "band": "bomb", "text": "Four members, four songs, all at the same time." },
+      { "id": "tour-report-03", "band": "bomb", "text": "The loudest cheer was for the man who found the light switch." },
+      { "id": "tour-report-04", "band": "poor", "text": "The first song was a mess. So was the first song again." },
+      { "id": "tour-report-05", "band": "poor", "text": "The old hits are still great. The band stood near several of them." },
+      { "id": "tour-report-06", "band": "poor", "text": "They came to see legends, and they saw the coats." },
+      { "id": "tour-report-07", "band": "decent", "text": "They got to the end of every song, and mostly together." },
+      { "id": "tour-report-08", "band": "decent", "text": "A solid night out. Everyone was in bed by eleven, including the band." },
+      { "id": "tour-report-09", "band": "decent", "text": "The choruses held up well. So did the trousers." },
+      { "id": "tour-report-10", "band": "great", "text": "For ninety minutes it was 1981 again, with better parking." },
+      { "id": "tour-report-11", "band": "great", "text": "The solo went on for four minutes, and nobody looked at their watch." },
+      { "id": "tour-report-12", "band": "great", "text": "Grown adults wept into souvenir tea towels." },
+      { "id": "tour-report-13", "band": "legend", "text": "If this is goodbye, they should say it more often." },
+      { "id": "tour-report-14", "band": "legend", "text": "They were better than the photograph on the poster." },
+      { "id": "tour-report-15", "band": "legend", "text": "The roof stayed on, but it had been asked to." }
+    ],
+    "backs": {
+      "start-0": { "review": "Duke's put his back out. Taking a bow, against advice.", "card": "Taking a bow, against advice." },
+      "start-1": { "review": "Gordon's put his back out. Leaning into the solo, against advice.", "card": "Leaning into the solo, against advice." },
+      "start-2": { "review": "Barry's put his back out. Lifting his own amp, against advice.", "card": "Lifting his own amp, against advice." },
+      "start-3": { "review": "Mona's put her back out. Moving her own stool, against advice.", "card": "Moving her own stool, against advice." }
+    },
+    "refundQuotes": [
+      "They played Motorway Woman twice. Neither time was Motorway Woman.",
+      "I shouted for Dynamite Caravan. They said they had just played it.",
+      "My wife asked which one was the support act. It was all of them.",
+      "The programme was very good. I've kept the programme.",
+      "I have waited since 1983 for this, and I could have waited longer.",
+      "The interval was tight. The rest of it could learn from the interval."
+    ]
   },
   "lessons": {
     "teachers": {
@@ -177,6 +251,46 @@
           "apologise": { "title": "Send a signed apology", "hint": "A little buzz. The band all have to sign it, and it takes a day." },
           "argue": { "title": "Tell him they were on time", "hint": "The band enjoy it. Everybody else sides with Brian." }
         }
+      },
+      "event_tourSmallRoom": {
+        "tag": "Hotel",
+        "headline": "{name} has got the small room",
+        "story": "There are three rooms with a sea view and one with a view of the bins. {name} has the bins. {name} has also found out what the other three have.",
+        "choices": {
+          "upgrade": { "title": "Pay for a better room", "hint": "It costs £400. {name} is very happy, and there's a fruit bowl." },
+          "draw": { "title": "Make all four draw straws", "hint": "Even odds. {name} wins, or {name} gets the bins fair and square." },
+          "leave": { "title": "Leave it as it is", "hint": "Free. {name} sulks, and describes the bins to everybody." }
+        }
+      },
+      "event_tourOneTape": {
+        "tag": "On the coach",
+        "headline": "The driver has only got one tape",
+        "story": "It's Practically Them, live. It has been round eleven times since breakfast. They're note perfect, and that's what hurts.",
+        "choices": {
+          "buyTapes": { "title": "Buy a bag of tapes", "hint": "It costs £120 at the next services. The mood on the coach lifts." },
+          "endure": { "title": "Put up with it", "hint": "Free. Nobody's speaking, but they're humming." },
+          "singAlong": { "title": "Film the band singing along", "hint": "A bit of buzz. The tribute act will hear about it." }
+        }
+      },
+      "event_tourTeabags": {
+        "tag": "Backstage",
+        "headline": "There's no proper tea",
+        "story": "The list said forty teabags. The venue has put out one, on a doily. None of the band has ever had to find a teabag before, and they're looking at you.",
+        "choices": {
+          "courier": { "title": "Have a box flown out", "hint": "It costs £250. All four cheer up as one." },
+          "coffee": { "title": "Offer them coffee", "hint": "Free. They'll drink it, and they'll mention it." },
+          "askCrowd": { "title": "Ask the crowd to bring some", "hint": "Better than even. A lovely story, or four hundred camomiles." }
+        }
+      },
+      "event_tourBreakfastTv": {
+        "tag": "Telly",
+        "headline": "Breakfast telly wants them at six",
+        "story": "It's a sofa, a weatherman and three minutes between the traffic and a dog that can skateboard. The band have asked if there are two sixes.",
+        "choices": {
+          "allFour": { "title": "Get all four of them up", "hint": "Lots of buzz. All four are up before noon, and it shows." },
+          "sendOne": { "title": "Just send {name}", "hint": "Some buzz. {name} would like it known that the dog was paid more." },
+          "decline": { "title": "Let them sleep", "hint": "No buzz. They'll be grateful at about eleven." }
+        }
       }
     }
   },
@@ -193,6 +307,12 @@
         "title": "They're rusty",
         "text": "Each card on the Band tab shows how good they are now, and how good they used to be. The stripes in between are the rust.",
         "tab": "band"
+      },
+      {
+        "title": "Four legs, round the world",
+        "text": "Britain, Europe, America, then Japan and Australia. Book each leg on the Live tab. Go too soon and people want their money back. Leave it too late and there's no time to finish. It has to end in profit.",
+        "tab": "gigs",
+        "section": "tours"
       },
       {
         "title": "All four, or nothing",

@@ -9,6 +9,7 @@ import {
 import { objectiveLines, type ObjectiveShape } from '../src/components/objectives';
 import { checkObjectives } from '../src/sim/steps/checkObjectives';
 import { validateScenario } from '../src/content/schema';
+import { levelById, weekContextFor } from '../tools/bots';
 import firstSteps from '../src/content/scenarios/first-steps.json';
 
 // Test numbers only. The real ones come from content/tuning.json and the scenario (g04, tuned in g11).
@@ -272,6 +273,23 @@ describe('FESTIVAL_SLOT (g36)', () => {
 
 // the full week re-works the chart from sales, so these test the objectives step on its own
 const checkOnly = (s: GameState, c: WeekContext) => runSteps(s, c, [{ run: checkObjectives }]);
+
+describe('TOUR_PROFIT (g60)', () => {
+  const tourCtx = weekContextFor('normal', levelById('level-5'));
+  const legs = (travel: number) => tourCtx.rules!.tour!.legs.map((l, i) => ({ id: l.id, start: i + 1, weeks: 1, room: 'club' as const, pace: 1, travel, wages: 0, done: true as const }));
+  const judge = (travel: number, target: number) => {
+    const s = { ...newGame({ seed: 1, scenarioId: 'level-5', bandName: 'X', style: 'rock', cash: 1000, actionsPerHub: 0 }), week: 10, tour: { legs: legs(travel) } };
+    const scenario = { ...tourCtx.scenario, lockedMemberIds: [], objectives: [{ id: 'tp', kind: 'TOUR_PROFIT', target }] as ObjectiveDef[] };
+    return checkObjectives(s, { ...tourCtx, scenario, start: s, events: [] }).state;
+  };
+  it('has to end above the target: right on it is not enough', () => {
+    expect(judge(-1, 0).outcome).toMatchObject({ result: 'won' });
+    expect(judge(0, 0).outcome).toMatchObject({ result: 'lost', cause: 'tourLoss' });
+    expect(judge(-100, 400).outcome).toMatchObject({ cause: 'tourLoss' });
+    expect(judge(-101, 400).outcome).toMatchObject({ result: 'won' });
+    expect(judge(-101, 400).objectives.tp).toEqual({ progress: 404, done: true });
+  });
+});
 
 describe('CHART_NUMBER_ONE_BY_WEEK', () => {
   const ctx = withObjectives([{ id: 'xmas', kind: 'CHART_NUMBER_ONE_BY_WEEK', week: 12 }]);

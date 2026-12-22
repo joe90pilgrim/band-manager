@@ -13,6 +13,7 @@ import tuningJson from '../content/tuning.json';
 import type { Difficulty, GameScore, GameState } from '../state/types';
 import type { ObjectiveDef } from './advanceWeek';
 import { rulesForState } from './difficulty';
+import { tourOver, tourTotal } from './tour';
 
 export interface ScoreTuning {
   /** points for each week left when the level was won */
@@ -57,6 +58,11 @@ function marginOf(o: ObjectiveDef, s: GameState, t: ScoreTuning): number {
     case 'SALES_TARGET': {
       const best = s.releases.reduce((m, r) => Math.max(m, r.totalSales), 0);
       return best > o.target ? Math.floor(((best - o.target) * 10) / o.target) * t.marginPerTenPercentSales : 0;
+    }
+    case 'TOUR_PROFIT': {
+      // g60: a point for every so many pounds the finished tour made above the target
+      const tour = rulesForState(s).tour;
+      return tour && tourOver(s, tour) ? Math.floor(Math.max(0, tourTotal(s) - o.target) / tour.poundsPerPoint) : 0;
     }
     case 'ALL_OF':
       return o.objectives.reduce((n, c) => n + marginOf(c, s, t), 0);

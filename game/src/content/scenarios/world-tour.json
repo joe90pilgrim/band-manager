@@ -8,7 +8,8 @@
     "bankrupt": "scenarios.worldTour.loseBankrupt",
     "timeout": "scenarios.worldTour.loseTimeout",
     "bandCollapse": "scenarios.worldTour.loseBandCollapse",
-    "founderLeft": "scenarios.worldTour.loseFounderLeft"
+    "founderLeft": "scenarios.worldTour.loseFounderLeft",
+    "tourLoss": "scenarios.worldTour.loseTourLoss"
   },
   "startingCash": 15000,
   "turnLimitWeeks": 26,
@@ -32,8 +33,16 @@
     { "id": "hit-party-1989", "titleKey": "scenarios.worldTour.hitParty1989", "seed": 198805, "style": "pop", "hook": 68, "year": 1988, "royalty": 150 },
     { "id": "hit-thermostat", "titleKey": "scenarios.worldTour.hitThermostat", "seed": 198706, "style": "rock", "hook": 62, "year": 1987, "royalty": 110 }
   ],
+  "tour": {
+    "legs": [
+      { "id": "britain", "weeks": 2, "travel": "low", "cost": 1800, "tired": 4, "days": [1, 5, 2, 5], "openness": 0.8, "crowdStyleWeights": { "rock": 0.6, "pop": 0.25, "metal": 0.05, "indie": 0.05, "punk": 0.05 } },
+      { "id": "europe", "weeks": 2, "travel": "medium", "cost": 4800, "tired": 8, "days": [1, 5, 2, 5], "openness": 0.75, "crowdStyleWeights": { "rock": 0.6, "pop": 0.2, "metal": 0.15, "indie": 0.05 } },
+      { "id": "north-america", "weeks": 3, "travel": "high", "cost": 9500, "tired": 10, "days": [1, 5, 2, 5, 3, 6], "openness": 0.75, "crowdStyleWeights": { "rock": 0.65, "pop": 0.2, "metal": 0.1, "punk": 0.05 } },
+      { "id": "japan-australia", "weeks": 2, "travel": "highest", "cost": 12000, "tired": 13, "days": [2, 5, 3, 6], "openness": 0.85, "crowdStyleWeights": { "rock": 0.6, "pop": 0.2, "metal": 0.15, "punk": 0.05 } }
+    ]
+  },
   "rival": { "actId": "rival-21", "nameKey": "scenarios.worldTour.rivalName", "blurbKey": "scenarios.worldTour.rivalBlurb", "singerKey": "scenarios.worldTour.rivalSinger", "singleKey": "scenarios.worldTour.rivalSingle" },
-  "unlockedSystems": ["studio", "label", "localGigs", "chart", "prFixer", "interviews", "merch", "events", "rival", "lessons"],
+  "unlockedSystems": ["studio", "label", "localGigs", "chart", "prFixer", "interviews", "merch", "events", "rival", "lessons", "tours"],
   "startingHype": 40,
   "venues": [
     { "id": "tour-village-hall", "tier": "pub", "capacity": 90, "demand": 0.2, "baseFee": 80, "ticketSplit": 0.6, "openness": 0.9, "crowdStyleWeights": { "rock": 0.45, "pop": 0.3, "metal": 0.1, "indie": 0.1, "punk": 0.05 } },
@@ -42,8 +51,9 @@
     { "id": "tour-assembly-rooms", "tier": "club", "capacity": 450, "demand": 0.5, "baseFee": 320, "ticketSplit": 0.55, "openness": 0.6, "crowdStyleWeights": { "rock": 0.55, "pop": 0.2, "metal": 0.15, "indie": 0.05, "punk": 0.05 } }
   ],
   "tuningOverrides": {
-    "gigRules": { "merch": { "stock": true } },
+    "gigRules": { "merch": { "stock": true }, "tiers": { "theatre": { "costs": 1200 }, "arena": { "costs": 6000 } } },
     "lessons": { "on": true },
+    "tour": { "on": true },
     "band": { "maxMembers": 4, "rust": { "halfwayFrom": 0.5 } },
     "wages": { "bySkill": [ { "upToSkill": 100, "weekly": 340 } ], "egoSurchargePerPoint": 0.7 },
     "mood": { "egoClashMoodPenalty": 4 },
@@ -84,6 +94,42 @@
             { "id": "apologise", "effects": [ { "kind": "hype", "amount": 1 }, { "kind": "moodAll", "amount": -1 }, { "kind": "flag", "flag": "tourComplaint" } ] },
             { "id": "argue", "effects": [ { "kind": "hype", "amount": -3 }, { "kind": "moodAll", "amount": 3 }, { "kind": "flag", "flag": "tourComplaint" } ] }
           ]
+        },
+        {
+          "id": "tourSmallRoom", "weight": 9, "member": true, "when": [ { "kind": "flagSet", "flag": "onTour" } ],
+          "answerWeeks": 0, "default": "leave",
+          "choices": [
+            { "id": "upgrade", "effects": [ { "kind": "cash", "amount": -400 }, { "kind": "mood", "amount": 8 } ] },
+            { "id": "draw", "effects": [ { "kind": "chance", "chance": 0.5, "then": [ { "kind": "mood", "amount": 6 }, { "kind": "moodAll", "amount": -1 } ], "otherwise": [ { "kind": "mood", "amount": -5 }, { "kind": "moodAll", "amount": 2 } ] } ] },
+            { "id": "leave", "effects": [ { "kind": "mood", "amount": -6 } ] }
+          ]
+        },
+        {
+          "id": "tourOneTape", "weight": 9, "member": false, "when": [ { "kind": "flagSet", "flag": "onTour" } ],
+          "answerWeeks": 0, "default": "endure",
+          "choices": [
+            { "id": "buyTapes", "effects": [ { "kind": "cash", "amount": -120 }, { "kind": "moodAll", "amount": 3 } ] },
+            { "id": "endure", "effects": [ { "kind": "moodAll", "amount": -4 } ] },
+            { "id": "singAlong", "effects": [ { "kind": "moodAll", "amount": -1 }, { "kind": "hype", "amount": 3 }, { "kind": "rivalry", "amount": 5 } ] }
+          ]
+        },
+        {
+          "id": "tourTeabags", "weight": 9, "member": false, "when": [ { "kind": "flagSet", "flag": "onTour" } ],
+          "answerWeeks": 0, "default": "coffee",
+          "choices": [
+            { "id": "courier", "effects": [ { "kind": "cash", "amount": -250 }, { "kind": "moodAll", "amount": 5 } ] },
+            { "id": "coffee", "effects": [ { "kind": "moodAll", "amount": -3 } ] },
+            { "id": "askCrowd", "effects": [ { "kind": "chance", "chance": 0.6, "then": [ { "kind": "hype", "amount": 4 }, { "kind": "moodAll", "amount": 3 } ], "otherwise": [ { "kind": "hype", "amount": 1 }, { "kind": "moodAll", "amount": -3 } ] } ] }
+          ]
+        },
+        {
+          "id": "tourBreakfastTv", "weight": 9, "member": true, "when": [ { "kind": "flagSet", "flag": "onTour" } ],
+          "answerWeeks": 0, "default": "decline",
+          "choices": [
+            { "id": "allFour", "effects": [ { "kind": "hype", "amount": 6 }, { "kind": "moodAll", "amount": -4 } ] },
+            { "id": "sendOne", "effects": [ { "kind": "hype", "amount": 3 }, { "kind": "mood", "amount": -5 } ] },
+            { "id": "decline", "effects": [ { "kind": "moodAll", "amount": 1 } ] }
+          ]
         }
       ]
     },
@@ -103,7 +149,10 @@
     ]
   },
   "objectives": [
-    { "id": "all-four", "kind": "BAND_INTACT", "memberIds": ["start-0", "start-1", "start-2", "start-3"] }
+    { "id": "farewell-tour", "kind": "ALL_OF", "objectives": [
+      { "id": "tour-profit", "kind": "TOUR_PROFIT", "target": 0 },
+      { "id": "all-four", "kind": "BAND_INTACT", "memberIds": ["start-0", "start-1", "start-2", "start-3"] }
+    ] }
   ],
   "secondaryObjectives": [
     { "id": "stay-solvent", "kind": "CASH_TARGET", "target": 0 }

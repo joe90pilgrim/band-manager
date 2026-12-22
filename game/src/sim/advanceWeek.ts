@@ -44,7 +44,7 @@ export interface WeekTuning {
 /** Any objective may carry byWeek: if that week passes with it not done, it can no longer be won. */
 interface ObjectiveBase { id: string; byWeek?: number }
 
-/** One measurable win condition (SPEC-gameplay.md section 2.1). Festival and tour kinds arrive with those features. */
+/** One measurable win condition (SPEC-gameplay.md section 2.1). Each kind arrives with its feature. */
 export type ObjectiveDef =
   | (ObjectiveBase & { kind: 'CASH_TARGET'; target: number })    // cash at week end, at least target
   | (ObjectiveBase & { kind: 'SALES_TARGET'; target: number })   // one release's total sales, at least target
@@ -52,6 +52,7 @@ export type ObjectiveDef =
   | (ObjectiveBase & { kind: 'CHART_HITS'; count: number; target: number })   // count different releases each peak at target or better
   | (ObjectiveBase & { kind: 'CHART_NUMBER_ONE_BY_WEEK'; week: number })      // a release is number 1 in week `week`, and only then
   | (ObjectiveBase & { kind: 'FESTIVAL_SLOT'; minSlot: FestivalSlotId; festivalId?: string })   // g36: play a festival at this slot or better (at one festival, if named)
+  | (ObjectiveBase & { kind: 'TOUR_PROFIT'; target: number })   // g60: every leg of the tour played, and its accounts above target at the end
   | (ObjectiveBase & { kind: 'BAND_INTACT'; memberIds?: string[] })           // these members (default: the locked ones) are all still in the band at the end
   | (ObjectiveBase & { kind: 'ALL_OF'; objectives: ObjectiveDef[] });         // every one of these is done
 

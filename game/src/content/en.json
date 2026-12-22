@@ -6,6 +6,8 @@
   },
   "status": {
     "week": "Wk",
+    "weekShort": "Wk {week}",
+    "months": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
     "cash": "Cash",
     "hype": "Hype",
     "chart": "Chart",
@@ -2178,6 +2180,8 @@
     "dateHeading": "Date",
     "dateThis": "This week (wk {week})",
     "dateLater": "Week {week}",
+    "opens": "Opens {when}",
+    "opensWeek": "Opens week {week}",
     "priceHeading": "Ticket price",
     "priceLabel": "Ticket price",
     "priceLower": "Lower the ticket price",
@@ -2225,6 +2229,8 @@
       "noSong": "You need a song to play. Try the Studio.",
       "noBand": "There’s nobody free to play. Everyone is resting.",
       "badDate": "You can only book this week and the next couple.",
+      "notOpenYet": "Not open for that week. {when}.",
+      "seasonOver": "That venue has closed for the season.",
       "weekFull": "That week is already full.",
       "badPrice": "That ticket price isn’t allowed."
     },
@@ -2447,7 +2453,7 @@
     "actionBar": "Actions",
     "levelSelect": {
       "title": "Pick a level",
-      "intro": "Five jobs, each worse than the last. Win one to unlock the next.",
+      "intro": "Six jobs, each worse than the last. Win one to unlock the next.",
       "debugStamp": "Debug",
       "debugLine": "Debug: every level with files is playable. Wins here aren't saved.",
       "won": "Won",
@@ -2489,12 +2495,16 @@
         },
         {
           "id": "level-4",
-          "title": "Christmas Number 1",
-          "pitch": "Coming soon"
+          "pitch": ""
         },
         {
           "id": "level-5",
           "title": "Final World Tour",
+          "pitch": "Coming soon"
+        },
+        {
+          "id": "level-6",
+          "title": "Rags to Riches",
           "pitch": "Coming soon"
         }
       ]

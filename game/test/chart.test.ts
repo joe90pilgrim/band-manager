@@ -478,3 +478,41 @@ describe('g42: life curves', () => {
     expect(decayCurve(C, 2)).toBeCloseTo(0.85 * 0.85, 12);
   });
 });
+
+// ---- g52: the favourite's Christmas single ----
+
+describe('g52: the favourite\'s Christmas single', () => {
+  const XR = rulesFor('level-4', 'normal').chart;
+  const act = XR.rivalAct!;
+  const xmas = act.christmasSingle!;
+  const favourite = (seed: number, week: number) => rivalSingles(seed, week, XR).filter((r) => r.rivalId === act.id && r.releaseWeek === xmas.week);
+
+  it('is set on the level\'s rival, and only there', () => {
+    expect(xmas).toEqual({ week: 19, popularity: 80, quality: 1 });
+    expect(rulesFor('level-3', 'normal').chart.rivalAct?.christmasSingle).toBeUndefined();
+  });
+  it('comes out in the right week, at the strength set, for 50 seeds', () => {
+    for (let seed = 1; seed <= 50; seed++) {
+      expect(favourite(seed, xmas.week - 1), `seed ${seed} before`).toEqual([]);
+      const out = favourite(seed, xmas.week);
+      expect(out.length, `seed ${seed}`).toBe(1);
+      expect([out[0].releaseWeek, out[0].quality, out[0].popularity]).toEqual([xmas.week, xmas.quality, xmas.popularity]);
+      expect(favourite(seed, 20).length, `seed ${seed} week 20`).toBe(1);   // still on sale in Christmas week
+    }
+  });
+  it('sells at the strength set, not the act\'s everyday one', () => {
+    for (let seed = 1; seed <= 50; seed++) {
+      const single = favourite(seed, 19)[0];
+      const units = rivalUnits(seed, 19, single, XR);
+      const steady = xmas.popularity * XR.rivalUnitsPerPopularity * xmas.quality * curveFactor(XR, single.curve, 0);
+      expect(units).toBeGreaterThanOrEqual(Math.round(steady * (1 - XR.rivalWobble)));
+      expect(units).toBeLessThanOrEqual(Math.round(steady * (1 + XR.rivalWobble)));
+    }
+  });
+  it('leaves every other level\'s rival singles exactly as they were', () => {
+    const plain = rulesFor('level-3', 'normal').chart;
+    for (let seed = 1; seed <= 20; seed++) for (let w = 1; w <= 24; w++) {
+      for (const r of rivalSingles(seed, w, plain)) expect(r.popularity).toBeUndefined();
+    }
+  });
+});

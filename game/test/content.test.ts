@@ -11,6 +11,8 @@ import talent from '../src/content/scenarios/talent-show.json';
 import talentText from '../src/content/scenarios/talent-show.en.json';
 import siblings from '../src/content/scenarios/siblings.json';
 import siblingsText from '../src/content/scenarios/siblings.en.json';
+import christmas from '../src/content/scenarios/christmas.json';
+import christmasText from '../src/content/scenarios/christmas.en.json';
 import { SCENARIOS, scenarioById, scenarioTextById } from '../src/content/scenarios';
 import { letterText, unreadLetterCount } from '../src/components/LetterCard';
 import { applyAction } from '../src/state/store';
@@ -20,9 +22,10 @@ import { bioText, quoteText } from '../src/components/MemberCard';
 import { levelGossipText, textAt } from '../src/components/objectives';
 import { validateDecisionText, validateLetter } from '../src/content/schema';
 import { deckForScenario, allEvents, eventKind } from '../src/sim/eventsDeck';
-import { advanceWeek } from '../src/sim/advanceWeek';
+import { advanceWeek, type WeekContext } from '../src/sim/advanceWeek';
+import type { GameState } from '../src/state/types';
 import { ctxFor } from './helpers/ctx';
-import { rulesFor } from '../src/sim/difficulty';
+import { rulesFor, tuningFor, mergeTuning, difficultyOf, type Tunable } from '../src/sim/difficulty';
 import { BAND_RULES, ROLES, allTraitIds } from '../src/sim/band';
 
 // Names from the original 2001 game must never appear in our text. Joe: add any you know of here.
@@ -52,7 +55,7 @@ describe('validators', () => {
   it('accept the scenario', () => expect(validateScenario(scenario)).toEqual([]));
   it('accept the level text file', () => expect(validateScenarioText(scenarioText)).toEqual([]));
   it('lists the levels in order and finds them by id', () => {
-    expect(SCENARIOS.map((s) => s.id)).toEqual(['first-steps', 'talent-show-winners', 'level-3']);
+    expect(SCENARIOS.map((s) => s.id)).toEqual(['first-steps', 'talent-show-winners', 'level-3', 'level-4']);
     expect(scenarioById('first-steps')).toBe(SCENARIOS[0]);
     expect(scenarioById('nope')).toBeUndefined();
   });
@@ -435,5 +438,133 @@ describe('welcome letters (g46)', () => {
 
   it('the validator rejects a letter with no how-to', () => {
     expect(validateLetter({ from: 'a', who: 'b', sign: 'c', opening: ['x'], whatsNew: [] }).length).toBeGreaterThan(0);
+  });
+});
+
+describe('scenario 4: Christmas Number One (g52)', () => {
+  it('is valid and has the agreed setup', () => {
+    expect(validateScenario(christmas)).toEqual([]);
+    expect(validateScenarioText(christmasText)).toEqual([]);
+    expect(scenarioById('level-4')).toBe(SCENARIOS[3]);
+    expect(christmas.turnLimitWeeks).toBe(20);
+    expect(christmas.calendar).toEqual({ startDay: 10, startMonth: 8 });
+    expect(christmas.startingCash).toBe(40000);
+    expect(christmas.startingHype).toBe(85);
+    expect(christmas.objectives).toEqual([{ id: 'christmas-number-one', kind: 'CHART_NUMBER_ONE_BY_WEEK', week: 20 }]);
+    expect(christmas.unlockedSystems).toEqual(siblings.unlockedSystems.filter((x) => x !== 'festivals'));
+    expect((christmas as { feud?: unknown }).feud).toBeUndefined();
+    expect((christmas as { festivals?: unknown }).festivals).toBeUndefined();
+  });
+  it('points only at text keys that exist', () => {
+    const keys = [christmas.titleKey, christmas.patronKey, christmas.briefingKey, christmas.winKey, ...Object.values(christmas.loseKeys),
+      ...christmas.startingRoster.fixedMembers.map((f) => f.nameKey), ...Object.entries(christmas.rival).filter(([k]) => k.endsWith('Key')).map(([, v]) => v as string)];
+    for (const k of keys) expect(typeof lookup(christmasText, k), k).toBe('string');
+    for (const k of (christmas.tuningOverrides.band as { lockedSulkLines: string[] }).lockedSulkLines) expect(typeof lookup(christmasText, k), k).toBe('string');
+    expect(christmasText.scenarios.christmas.pitch.length).toBeGreaterThan(0);
+  });
+  it('has five fixed, locked members: skill 70 to 85, ego 80 to 95, high star quality, one per role', () => {
+    const r = christmas.startingRoster;
+    expect(r.lockedMembers).toEqual(['start-0', 'start-1', 'start-2', 'start-3', 'start-4']);
+    expect(r.roles).toEqual(['vocals', 'guitar', 'bass', 'drums', 'keys']);
+    for (const f of r.fixedMembers) {
+      expect(f.skill, f.id).toBeGreaterThanOrEqual(70); expect(f.skill, f.id).toBeLessThanOrEqual(85);
+      expect(f.ego, f.id).toBeGreaterThanOrEqual(80); expect(f.ego, f.id).toBeLessThanOrEqual(95);
+      expect(f.starQuality, f.id).toBeGreaterThanOrEqual(80);
+    }
+    const g = startingGame(7, { levelId: 'level-4' });
+    expect(g.cash).toBe(40000);
+    expect(g.band.hype).toBe(85);
+    expect(g.band.members.map((m) => [m.name, m.role])).toEqual([
+      ['Dane Valour', 'vocals'], ['Crispin Vole', 'guitar'], ['Big Tony Marl', 'bass'], ['Roxanne Thunder', 'drums'], ['Lady Jessamy Pike', 'keys'],
+    ]);
+    for (const m of g.band.members) { expect(m.locked, m.name).toBe(true); expect(m.ego, m.name).toBeGreaterThanOrEqual(80); expect(m.starQuality, m.name).toBeGreaterThanOrEqual(80); }
+    expect(bioText(g.band.members[0])).toContain('biggest song');
+  });
+  it('eases the ego clash numbers for this level only', () => {
+    const rules = rulesFor('level-4', 'normal');
+    expect(rules.band.band.weekly.chemistryClashPenalty).toBe(0.02);
+    expect(rules.band.mood.egoClashMoodPenalty).toBe(1);
+    expect(rulesFor('level-3', 'normal').band.band.weekly.chemistryClashPenalty).toBe(0.08);
+    expect(rulesFor('level-3', 'normal').band.mood.egoClashMoodPenalty).toBe(6);
+  });
+  it('has a word for every own venue, a season only on the seasonal ones, and room to play every week', () => {
+    const own = christmas.venues as { id: string; fromWeek?: number; toWeek?: number }[];
+    for (const v of own) expect(christmasText.venues.some((w) => w.id === v.id), v.id).toBe(true);
+    const rules = rulesFor('level-4', 'normal');
+    expect(rules.gigs.venues.length).toBe(7);
+    for (const v of rules.gigs.venues) expect(v.blurb.length, v.id).toBeGreaterThan(0);
+    const season = (id: string) => [own.find((v) => v.id === id)!.fromWeek, own.find((v) => v.id === id)!.toWeek];
+    expect(season('bonfire-night')).toEqual([13, 13]);
+    expect(season('lights-switch-on')).toEqual([15, 16]);
+    expect(season('shopping-grotto')).toEqual([17, 19]);
+    expect(season('office-party-circuit')).toEqual([17, 19]);
+    expect(own.filter((v) => v.fromWeek === undefined).length).toBe(3);
+  });
+  it('has 12 gossip lines matched to the tuning rows, and short member lines', () => {
+    expect(christmasText.gossip.length).toBe(12);
+    const ids = (christmas.tuningOverrides as unknown as { levelGossip: { id: string }[] }).levelGossip.map((g) => g.id);
+    expect(christmasText.gossip.map((g) => g.id)).toEqual(ids);
+    for (const g of christmasText.gossip) expect(g.text).toContain('{name}');
+    for (const b of christmasText.members.bios) expect(b.text.length, b.id).toBeLessThanOrEqual(110);
+    for (const q of christmasText.members.quotes) for (const v of [q.happy, q.neutral, q.fedUp]) expect(v.length, q.id).toBeLessThanOrEqual(70);
+    for (const f of christmas.startingRoster.fixedMembers) {
+      expect(christmasText.members.bios.some((b) => b.id === f.bio), f.bio).toBe(true);
+      expect(christmasText.members.quirks.some((b) => b.id === f.quirk), f.quirk).toBe(true);
+      expect(christmasText.members.quotes.some((b) => b.id === f.quote), f.quote).toBe(true);
+    }
+  });
+  it('has four level-only events, each with words for every choice', () => {
+    const deck = deckForScenario(scenarioById('level-4'))!;
+    expect(deck.extra.length).toBe(4);
+    const mine = allEvents(deck).filter((e) => deck.extra.some((x) => x.id === e.id));
+    expect(mine.length).toBe(4);
+    const templates = Object.fromEntries(mine.map((e) => [eventKind(e.id), { choices: e.choices }]));
+    expect(validateDecisionText((christmasText as unknown as { decisions: { kinds: unknown } }).decisions.kinds, templates)).toEqual([]);
+    for (const e of mine) expect(e.choices.some((c) => c.id === e.default), e.id).toBe(true);
+  });
+  it('has a welcome letter that validates', () => {
+    expect(validateLetter(christmasText.letter)).toEqual([]);
+    expect(christmasText.letter.whatsNew.length).toBeGreaterThanOrEqual(3);
+  });
+  it('keeps the banned words out', () => {
+    const text = strings(christmasText).join('\n').toLowerCase();
+    for (const w of BANNED) expect(text.includes(w), w).toBe(false);
+  });
+
+  // The level, played as the app plays it: the level's own objectives, rules and week numbers.
+  const levelCtx = (s: GameState): WeekContext => {
+    const sc = scenarioById(s.scenarioId)!;
+    return {
+      tuning: tuningFor(mergeTuning(tuning as Tunable & typeof tuning, sc.tuningOverrides), difficultyOf(s)).week as WeekContext['tuning'],
+      scenario: { turnLimitWeeks: sc.turnLimitWeeks, objectives: sc.objectives as never },
+      rules: rulesFor(sc.id, difficultyOf(s)),
+    };
+  };
+  const playOut = (s0: GameState): GameState => {
+    let s = s0, w = 0;
+    while (!s.outcome && w < 30) { s = advanceWeek(s, levelCtx(s)).state; w++; }
+    return s;
+  };
+
+  it('can be played to a loss, and the loss has its own words', () => {
+    for (const seed of [12345, 777]) {
+      const s = playOut(startingGame(seed, { name: 'X', levelId: 'level-4' }));
+      expect(s.outcome?.result, String(seed)).toBe('lost');
+      expect(s.outcome!.week, String(seed)).toBeLessThanOrEqual(20);
+      expect(typeof lookup(christmasText, christmas.loseKeys[s.outcome!.cause as 'bankrupt' | 'timeout' | 'bandCollapse']), String(seed)).toBe('string');
+    }
+  });
+  it('can be played to a win: the band is number one in Christmas week', () => {
+    // Nothing the favourite could sell beats a single that sells like this one, so only week 20's chart decides it.
+    const g = startingGame(12345, { name: 'X', levelId: 'level-4' });
+    const rec = { id: 'rec-1', songId: 'song-1' };
+    const info = { recordingId: 'rec-1', songId: 'song-1', bookingId: 'b1', studioTier: 'pro', week: 1, takeId: 't1', technicalScore: 10, productionScore: 10, hitPotential: 100, styleTag: 'rock', mixLevels: {} };
+    const release = { id: 'release-1', recordingIds: ['rec-1'], type: 'single', title: 'Bells on the Bypass', labelId: 'self', coverAppeal: 100, releaseWeek: 19, totalSales: 0, weeklySales: 0, peakChartPos: null, currentChartPos: null, hype: 100, royaltyRate: 1, marketingSupport: 1000, curve: 'bigLaunch' };
+    let s = { ...g, week: 19, band: { ...g.band, hype: 100 }, recordings: [rec], recordingInfo: { 'rec-1': info }, releases: [release] } as unknown as GameState;
+    s = playOut(s);
+    expect(s.outcome?.result).toBe('won');
+    expect(s.outcome?.week).toBe(20);
+    expect(s.outcome?.objectiveId).toBe('christmas-number-one');
+    expect(s.releases[0].currentChartPos).toBe(1);
   });
 });

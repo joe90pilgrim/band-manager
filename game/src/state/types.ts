@@ -117,6 +117,10 @@ export interface Venue {
   ticketSplit: number;   // 0-1
   crowdStyleWeights: Partial<Record<GenreStyle, number>>;
   openness: number;      // 0-1
+  /** g52: a seasonal venue is only open from this week (leave out for open from the start) */
+  fromWeek?: number;
+  /** g52: ...and until the end of this week (leave out for open to the end) */
+  toWeek?: number;
 }
 
 export interface GigReviewResult {

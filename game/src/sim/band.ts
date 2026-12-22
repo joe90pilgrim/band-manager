@@ -310,7 +310,7 @@ export function startBand(
   s: GameState,
   a: { roles: readonly string[]; skillRange: [number, number]; /** g27: ids of starting members who can't be fired */ lockedMembers?: readonly string[];
     /** g33: members a level fixes by id: their name, traits and skill replace the rolled ones. Everyone else is rolled as before. */
-    fixedMembers?: readonly { id: string; name: string; traits: readonly string[]; skill: number; bio?: string; quirk?: string; quote?: string }[] },
+    fixedMembers?: readonly { id: string; name: string; traits: readonly string[]; skill: number; /** g52: optional; left out, the rolled ego and star quality stay */ ego?: number; starQuality?: number; bio?: string; quirk?: string; quote?: string }[] },
   rules: BandRules,
 ): GameState {
   const taken = new Set<string>();
@@ -326,8 +326,10 @@ export function startBand(
     if (!f) return rolled;
     taken.add(f.name);
     const traits = [...f.traits];
+    const ego = f.ego ?? rolled.ego;
     return {
-      ...rolled, name: f.name, skill: f.skill, traits, weeklyWage: wageFor(f.skill, rolled.ego, rules.wages),
+      ...rolled, name: f.name, skill: f.skill, traits, ego, weeklyWage: wageFor(f.skill, ego, rules.wages),
+      ...(f.starQuality !== undefined ? { starQuality: f.starQuality } : {}),
       ...(rules.personality ? pickPersonality(gameStream(s.seed, s.week, 'personality', id), traits, role, rules.personality) : {}),
       // a level can name the exact lines (ids from its text file) so the two leads always say their own words
       ...(f.bio ? { bio: f.bio } : {}), ...(f.quirk ? { quirk: f.quirk } : {}), ...(f.quote ? { quote: f.quote } : {}),

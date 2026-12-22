@@ -20,6 +20,7 @@ import { gameStream } from '../state/rng';
 import { gigSales } from './merch';
 import { BAND_RULES, availableMembers, toMusicBand, type BandRules } from './band';
 import { festivalVenueById, venueForBooking } from './festivals';
+import { seasonIn } from './calendar';
 
 export type VenueTier = Venue['tier'];
 
@@ -87,6 +88,9 @@ export function toMusicVenue(v: Pick<Venue, 'id' | 'name' | 'crowdStyleWeights' 
 
 /** A venue by id. A festival (id "festival:<id>", g36) is found by its name only; its slot is on the booking. */
 export const venueById = (rules: GigRules, id: string): GigVenue | undefined => rules.venues.find((v) => v.id === id) ?? festivalVenueById(id);
+
+/** g52: the venues to list in `week`: all of them, less any seasonal venue that has closed for good. One that hasn't opened yet stays listed (it says when). */
+export const listedVenues = (week: number, rules: GigRules = GIG_RULES): GigVenue[] => openVenues(rules).filter((v) => !(v.toWeek !== undefined && v.toWeek < week));
 
 /** The venues the player can book right now. */
 export const openVenues = (rules: GigRules = GIG_RULES): GigVenue[] => rules.venues.filter((v) => rules.openTiers.includes(v.tier));
@@ -186,7 +190,9 @@ export function forecast(s: GameState, venue: GigVenue, price: number, rules: Gi
 // ---- Booking ----
 
 export type GigRefusal =
-  | 'noActions' | 'unknownVenue' | 'closedVenue' | 'noSong' | 'noBand' | 'badDate' | 'weekFull' | 'badPrice';
+  | 'noActions' | 'unknownVenue' | 'closedVenue' | 'noSong' | 'noBand' | 'badDate' | 'weekFull' | 'badPrice'
+  /** g52: a seasonal venue, before its first week or after its last */
+  | 'notOpenYet' | 'seasonOver';
 
 export interface GigResult {
   state: GameState;
@@ -202,6 +208,9 @@ export function bookRefusal(s: GameState, a: { venueId: string; week?: number; p
   if (!rules.openTiers.includes(venue.tier)) return 'closedVenue';
   const week = a.week ?? s.week;
   if (!Number.isInteger(week) || week < s.week || week > s.week + rules.bookAheadWeeks) return 'badDate';
+  const season = seasonIn(venue, week);
+  if (season === 'early') return 'notOpenYet';
+  if (season === 'over') return 'seasonOver';
   if (!Number.isFinite(a.price) || a.price < rules.price.min || a.price > rules.price.max) return 'badPrice';
   if (s.actionsLeft.gigs < rules.actionCost) return 'noActions';
   if (!leadSong(s)) return 'noSong';

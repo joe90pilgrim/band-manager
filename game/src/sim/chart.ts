@@ -44,6 +44,8 @@ export interface RivalActRule {
   popularityBonus: number;
   bonusWeeks: number;
   clashChance: number;
+  /** g52: a single that always comes out in `week`, with this popularity and quality, whatever the dice say */
+  christmasSingle?: { week: number; popularity: number; quality: number };
 }
 
 /** g42: a life curve: a multiplier for each of its first weeks on sale, then tailPerWeek multiplied in each week after. */
@@ -231,6 +233,8 @@ export interface RivalSingle {
   quality: number;
   /** g42: its life curve */
   curve: ChartCurve;
+  /** g52: the act's own popularity for this one single (the Christmas single); otherwise its base popularity plus any bonus counts */
+  popularity?: number;
 }
 
 /** g42: a rival single's units before the week's wobble. */
@@ -257,6 +261,14 @@ export function rivalSingles(seed: number, week: number, rules: ChartRules = CHA
   for (let w = week - rules.maxWeeksOnSale + 1; w <= week; w++) {
     for (const rival of rules.rivals) {
       const r = gameStream(seed, w, 'rival-single', rival.id);
+      // g52: the favourite's Christmas single: out in its week without a roll, as strong as the level says
+      const xmas = act && act.id === rival.id && act.christmasSingle?.week === w ? act.christmasSingle : undefined;
+      if (xmas) {
+        const curve = chooseRivalCurve(rules, xmas.popularity, xmas.quality, 1);
+        const life = rivalLife(rules, xmas.popularity, xmas.quality, curve);
+        if (w + life - 1 >= week) out.push({ id: `${rival.id}-w${w}`, rivalId: rival.id, name: act!.name, releaseWeek: w, lastWeek: w + life - 1, quality: xmas.quality, curve, popularity: xmas.popularity });
+        continue;
+      }
       // g35: the level's rival band leans towards putting a single out in a week the band does (the same draw, a higher bar)
       const chance = act && act.id === rival.id && clashWeeks.includes(w) && act.clashChance > rules.rivalReleaseChance ? act.clashChance : rules.rivalReleaseChance;
       if (r() >= chance) continue;
@@ -289,7 +301,7 @@ export function rivalUnits(seed: number, week: number, single: RivalSingle, rule
   const rival = rules.rivals.find((x) => x.id === single.rivalId);
   if (!rival) return 0;
   const wobble = 1 + rules.rivalWobble * (gameStream(seed, week, 'rival-sales', single.id)() * 2 - 1);
-  const units = rivalSteady(rules, rival.basePopularity + rivalBonus(rules, rival.id, week), single.quality, single.curve, week - single.releaseWeek) * wobble;
+  const units = rivalSteady(rules, single.popularity ?? rival.basePopularity + rivalBonus(rules, rival.id, week), single.quality, single.curve, week - single.releaseWeek) * wobble;
   return Math.max(0, Math.round(units));
 }
 

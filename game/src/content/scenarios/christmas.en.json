@@ -1,0 +1,164 @@
+{
+  "scenarios": {
+    "christmas": {
+      "title": "Christmas Number One",
+      "pitch": "Five egos, one band, twenty weeks. Get the Christmas number one, and keep them out of the papers.",
+      "patron": "Si Cawl, owner of Cawl Entertainment",
+      "nameDane": "Dane Valour",
+      "nameCrispin": "Crispin Vole",
+      "nameTony": "Big Tony Marl",
+      "nameRoxanne": "Roxanne Thunder",
+      "nameJessamy": "Lady Jessamy Pike",
+      "briefing": "Si Cawl has formed a supergroup, in the sense that he has bought five people who were famous separately and put them in one minibus. They can all play. They are all rich. Not one of them has ever carried their own bag. Si wants the Christmas number one, and he has told the newspapers he's already got it. You have twenty weeks. Nobody can be sacked, because Si's lawyers wrote the contracts, and nobody will leave, because Si's lawyers wrote the contracts. Just get them to Christmas without anybody ending up in a fountain.",
+      "win": "The Christmas number one. Si Cawl tells every newspaper he never doubted it, and the band is photographed in paper hats, glaring at each other. Nobody ended up in a fountain, although Big Tony has been asked to stay away from the one outside the town hall.",
+      "loseBankrupt": "The money has run out before the mince pies did. Si Cawl's lawyers send a very polite letter in a very large envelope. For once, the band is quiet.",
+      "loseTimeout": "Christmas week came and went, and the favourite got it. Barnaby Sprout is number one with 'Gravy for Two', and Si Cawl has told the newspapers it was always part of the plan.",
+      "loseBandCollapse": "There aren't enough of you left to call a band, which should be impossible with those contracts. Si Cawl's lawyers are looking into it, at a hundred pounds a minute.",
+      "rivalName": "Barnaby Sprout",
+      "rivalBlurb": "Britain's Got Mediocre winner · This year's favourite",
+      "rivalSinger": "Barnaby",
+      "rivalSingle": "Gravy for Two"
+    }
+  },
+  "venues": [
+    { "id": "teatime-telly", "name": "Teatime Telly Studio", "blurb": "A studio audience who have been told when to clap, and by whom. The sandwiches are better than the show." },
+    { "id": "members-club", "name": "The Gilded Pigeon Members' Club", "blurb": "A bar for people who are famous for knowing other famous people. The canapés have names." },
+    { "id": "radio-roadshow", "name": "Local Radio Roadshow Lorry", "blurb": "A flatbed in a retail park, between a pet shop and a tile warehouse. A man called Spud will introduce you." },
+    { "id": "bonfire-night", "name": "Bonfire Night in the Park", "blurb": "Sparklers, soup and a fireworks budget bigger than yours. Wrap up warm, and keep Big Tony away from the bonfire." },
+    { "id": "lights-switch-on", "name": "The Christmas Lights Switch-On", "blurb": "A stage by the market cross and a countdown from ten. A local celebrity presses the button, and you are asked to be nice about it." },
+    { "id": "shopping-grotto", "name": "Shopping Centre Grotto", "blurb": "A plywood cave by the escalators. You play to queues of toddlers and one very tired elf." },
+    { "id": "office-party-circuit", "name": "The Office Party Circuit", "blurb": "Hotel function rooms, a cold buffet and a man from accounts who wants to do a duet." }
+  ],
+  "members": {
+    "bios": [
+      { "id": "xmas-bio-dane", "tag": "party_animal", "text": "Sang the biggest song of a decade, then spent the next one in the papers. Si bought the lot." },
+      { "id": "xmas-bio-crispin", "tag": "perfectionist", "text": "Once had a studio rebuilt because a wall sounded 'too beige'. Has not yet forgiven the wall." },
+      { "id": "xmas-bio-tony", "tag": "reliable", "text": "Played bass for three stadium tours and a wedding. Is paid the same for both. Is cross about it." },
+      { "id": "xmas-bio-roxanne", "tag": "unpredictable", "text": "Drums like a dropped tray of cutlery, in time. Has been banned from two hotels and a canal." },
+      { "id": "xmas-bio-jessamy", "tag": "sellout", "text": "Trained at a conservatory, then found the money was in jingles. Has a title, possibly legal." },
+      { "id": "xmas-bio-01", "tag": "any", "text": "Used to be famous. Mentions it in every sentence, usually before the verb." },
+      { "id": "xmas-bio-02", "tag": "any", "text": "Has a stylist, a driver and a man whose job is to hold the umbrella. Still late." },
+      { "id": "xmas-bio-03", "tag": "vocals", "text": "Has a voice insured for more than your house, and no idea where the house keys are." },
+      { "id": "xmas-bio-04", "tag": "guitar", "text": "Owns forty guitars and plays one. The other thirty-nine are for the photographs." },
+      { "id": "xmas-bio-05", "tag": "bass", "text": "Quiet, huge and very polite. Do not move the bass." },
+      { "id": "xmas-bio-06", "tag": "drums", "text": "Plays with a lot of enthusiasm. Si has asked that she be 'cushioned' in the mix." },
+      { "id": "xmas-bio-07", "tag": "keys", "text": "Plays eleven keyboards at once and has opinions about all of them." }
+    ],
+    "quirks": [
+      { "id": "xmas-quirk-dane", "tag": "party_animal", "text": "Arrives at every soundcheck with a plus-one, and a second plus-one." },
+      { "id": "xmas-quirk-crispin", "tag": "perfectionist", "text": "Re-tunes the guitar between songs, and during them." },
+      { "id": "xmas-quirk-tony", "tag": "reliable", "text": "Is always on time, and sighs about it." },
+      { "id": "xmas-quirk-roxanne", "tag": "unpredictable", "text": "Has never played a song the same way twice, including the ones she wrote." },
+      { "id": "xmas-quirk-jessamy", "tag": "sellout", "text": "Asks what the sponsor is before asking what the song is." },
+      { "id": "xmas-quirk-01", "tag": "any", "text": "Travels with a bath mat. Will not say why." },
+      { "id": "xmas-quirk-02", "tag": "any", "text": "Insists on a green room with a green room inside it." }
+    ],
+    "quotes": [
+      { "id": "xmas-quote-dane", "tag": "party_animal", "happy": "Is it a party? Tell me it's a party.", "neutral": "Is there a rider, or is this just a room?", "fedUp": "I am the band. The rest of you are scenery." },
+      { "id": "xmas-quote-crispin", "tag": "perfectionist", "happy": "Fine. That one I will allow.", "neutral": "The snare is a quarter-tone flat.", "fedUp": "I'd rather play a bin lid. In tune." },
+      { "id": "xmas-quote-tony", "tag": "reliable", "happy": "Good crowd. Good chips. Good night.", "neutral": "Same time tomorrow, then.", "fedUp": "I have carried this band. Mostly the amps." },
+      { "id": "xmas-quote-roxanne", "tag": "unpredictable", "happy": "Brilliant! Do that bit again, but different.", "neutral": "I might play, I might not.", "fedUp": "I'm leaving. No, I'm hungry. Same thing." },
+      { "id": "xmas-quote-jessamy", "tag": "sellout", "happy": "That was almost worth the exposure.", "neutral": "Is there a hashtag for this?", "fedUp": "I was promised a sponsored jet." },
+      { "id": "xmas-quote-01", "tag": "any", "happy": "I'd forgotten how much I like being looked at.", "neutral": "Who is in charge of the umbrella?", "fedUp": "Si's lawyers will hear about this." },
+      { "id": "xmas-quote-02", "tag": "bass", "happy": "Nice and low. Just how I like it.", "neutral": "Is that a fountain out there?", "fedUp": "Somebody has to be the sensible one." },
+      { "id": "xmas-quote-03", "tag": "drums", "happy": "Bang bang bang. Lovely.", "neutral": "I'll count it in. Probably.", "fedUp": "Why am I behind the curtain?" }
+    ]
+  },
+  "band": {
+    "event": {
+      "xmasSulk1": "{name} is sulking in the minibus. Si's lawyers have been informed.",
+      "xmasSulk2": "{name} is refusing to leave the dressing room until the second dressing room is also theirs.",
+      "xmasSulk3": "{name} has asked what the 'no early exit' clause means, and has been shown it, in writing."
+    }
+  },
+  "gossip": [
+    { "id": "xmas-gossip-01", "kind": "ego", "text": "{name} has asked for a larger name on the poster, and a smaller one for everybody else." },
+    { "id": "xmas-gossip-02", "kind": "mood", "text": "{name} has been told the Christmas jumper is 'not optional' and has taken it personally." },
+    { "id": "xmas-gossip-03", "kind": "chemistry", "text": "{name} has stopped sharing the minibus and now follows it in a hired car." },
+    { "id": "xmas-gossip-04", "kind": "mood", "text": "{name} was recognised at a petrol station and has been glowing since." },
+    { "id": "xmas-gossip-05", "kind": "ego", "text": "{name} told a journalist the band was 'a vehicle for my thing'." },
+    { "id": "xmas-gossip-06", "kind": "chemistry", "text": "{name} and another member were seen sharing a flask. Both denied it." },
+    { "id": "xmas-gossip-07", "kind": "mood", "text": "{name} has read the comments under the video, and gone for a lie-down." },
+    { "id": "xmas-gossip-08", "kind": "ego", "text": "{name} wants the band renamed after them, with 'and the others' in small print." },
+    { "id": "xmas-gossip-09", "kind": "mood", "text": "{name} got a handwritten fan letter, and has stuck it on the minibus window." },
+    { "id": "xmas-gossip-10", "kind": "chemistry", "text": "{name} has asked for the group chat to be moved to a group chat without the others." },
+    { "id": "xmas-gossip-11", "kind": "ego", "text": "{name} has hired somebody to walk three paces behind them. Si has noticed." },
+    { "id": "xmas-gossip-12", "kind": "mood", "text": "{name} was told the Christmas number one is 'a bit of a team thing' and is still lying down." }
+  ],
+  "decisions": {
+    "kinds": {
+      "event_xmasPhoto": {
+        "tag": "Photo call",
+        "headline": "Who stands in the middle?",
+        "story": "The photographer has asked the band to stand in a line for the Christmas cover. {name} has already walked to the middle and is not moving.",
+        "choices": {
+          "middle": { "title": "Let {name} stand there", "hint": "{name} is delighted. Everyone else is staring at the back of {name}'s head." },
+          "rotate": { "title": "Take it in turns", "hint": "Fair, and a bit tedious. {name} is sore, but the band is a little closer." },
+          "crop": { "title": "Let the photographer decide", "hint": "Even odds. A cover people love, or a row that lasts until Boxing Day." }
+        }
+      },
+      "event_xmasDressingRoom": {
+        "tag": "Backstage",
+        "headline": "{name} wants a bigger dressing room",
+        "story": "{name}'s dressing room is exactly the same size as everyone else's. They have been measuring it, and have found this unacceptable.",
+        "choices": {
+          "upgrade": { "title": "Find them a bigger one", "hint": "It costs 250. {name} is thrilled. The others will hear about it." },
+          "refuse": { "title": "Say no, politely", "hint": "{name} is annoyed, and the others are quietly pleased." },
+          "swap": { "title": "Swap two of the rooms", "hint": "{name} gets a nicer room. Someone else gets a broom cupboard, and says so." }
+        }
+      },
+      "event_xmasCharity": {
+        "tag": "Charity",
+        "headline": "A charity single, and everyone's invited",
+        "story": "A charity has asked every famous face in the country to sing a line of a Christmas song. They would like the band to sing all of the song. They would like it by Friday.",
+        "choices": {
+          "sing": { "title": "Say yes, and pay for the studio", "hint": "It costs 300. A good bit of buzz, and the band feels useful for once." },
+          "decline": { "title": "Say no, kindly", "hint": "A little buzz drifts away. The band is relieved." },
+          "photoOnly": { "title": "Send a photo and a pun", "hint": "Cheap and cheerful. The band mutters that it's a bit of a cop-out." }
+        }
+      },
+      "event_xmasKnitwear": {
+        "tag": "Sponsor",
+        "headline": "A knitwear company wants the band",
+        "story": "Fernhill Knitwear would like all five of you in matching jumpers for the whole run. The jumpers have reindeer. The reindeer have tiny bells.",
+        "choices": {
+          "wear": { "title": "Sign, and wear the jumpers", "hint": "A cash payment of 600. The band hates it, and a little buzz leaks away." },
+          "decline": { "title": "Turn the jumpers down", "hint": "The band is relieved. Nothing else happens." },
+          "haggle": { "title": "Ask for more money", "hint": "Even odds. A bigger cheque, or a very cold shoulder." }
+        }
+      }
+    }
+  },
+  "letter": {
+    "from": "Si Cawl",
+    "who": "Owner · Cawl Entertainment",
+    "opening": [
+      "You're the one who's going to get my band the Christmas number one. I've told everybody you are, so please don't make me a liar.",
+      "They can be a bit much. Don't worry about it, the contracts are watertight. Here's what to know."
+    ],
+    "sign": "Si. Have my people call your people.",
+    "whatsNew": [
+      {
+        "title": "The calendar",
+        "text": "This run is on a real calendar, and the date is on the top bar. Week 20 is Christmas week, and only that week's chart counts.",
+        "tab": "band"
+      },
+      {
+        "title": "Seasonal venues",
+        "text": "Some places are only open for part of the run, like Bonfire Night and the Christmas lights. They say when they open on the Live tab.",
+        "tab": "gigs"
+      },
+      {
+        "title": "The favourite",
+        "text": "Barnaby Sprout won Britain's Got Mediocre, and he has a Christmas single. It comes out in week 19, and it will be strong.",
+        "tab": "prFixer",
+        "section": "rival"
+      },
+      {
+        "title": "Nobody can leave",
+        "text": "Nobody can be sacked, and nobody can walk out. They can sulk, though. Look after the mood on the Band tab.",
+        "tab": "band"
+      }
+    ]
+  }
+}

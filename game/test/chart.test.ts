@@ -3,6 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import en from '../src/content/en.json';
 import tuning from '../src/content/tuning.json';
+import christmas from '../src/content/scenarios/christmas.json';
 import { newGame } from '../src/state/store';
 import type { BandMember, GameState, GenreStyle, Release, RecordingInfo } from '../src/state/types';
 import { advanceWeek, type WeekContext } from '../src/sim/advanceWeek';
@@ -488,7 +489,8 @@ describe('g52: the favourite\'s Christmas single', () => {
   const favourite = (seed: number, week: number) => rivalSingles(seed, week, XR).filter((r) => r.rivalId === act.id && r.releaseWeek === xmas.week);
 
   it('is set on the level\'s rival, and only there', () => {
-    expect(xmas).toEqual({ week: 19, popularity: 80, quality: 1 });
+    expect(xmas).toEqual(christmas.rival.christmasSingle);   // g55: its strength is the level's tuning
+    expect(xmas.week).toBe(19);
     expect(rulesFor('level-3', 'normal').chart.rivalAct?.christmasSingle).toBeUndefined();
   });
   it('comes out in the right week, at the strength set, for 50 seeds', () => {

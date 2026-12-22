@@ -50,7 +50,10 @@ describe('the rules (g54)', () => {
     expect(validateRehab(tuning.rehab)).toEqual([]);
     expect(validateRehab({ ...tuning.rehab, freshFactor: 2 })).not.toEqual([]);
     for (const id of ['first-steps', 'talent-show-winners', 'level-3']) expect(rulesFor(id, 'normal').rehab, id).toBeUndefined();
-    expect(RR).toMatchObject({ beds: 2, fee: 1500, actions: 1, weeks: 2, extraWeeks: 1, freshFactor: 0.25, freshWeeks: 6 });
+    // g55: the shared numbers, with the level's own overrides (its fee) on top
+    const own = (LEVEL.scenario.tuningOverrides as { rehab: Partial<RehabRules> }).rehab;
+    expect(RR).toMatchObject({ ...tuning.rehab, ...own });
+    expect(RR).toMatchObject({ beds: 2, actions: 1, weeks: 2, extraWeeks: 1, freshFactor: 0.25, freshWeeks: 6 });
   });
 
   it('a level can change the numbers in its tuningOverrides', () => {
@@ -71,7 +74,7 @@ describe('sending someone (g54)', () => {
     const s = xmas();
     const r = sendToRehab(s, { memberId: 'start-0' }, RR);
     expect(r.error).toBeNull();
-    expect(r.state.cash).toBe(s.cash - 1500);
+    expect(r.state.cash).toBe(s.cash - RR.fee);
     expect(r.state.actionsLeft.band).toBe(s.actionsLeft.band - 1);
     expect(dane(r.state).resting).toBe(true);
     expect(r.state.rehab!.stays).toEqual([{ memberId: 'start-0', fromWeek: 5, untilWeek: 6 }]);
@@ -106,8 +109,8 @@ describe('sending someone (g54)', () => {
   });
 
   it('not enough cash, or no Band actions', () => {
-    expect(sendRefusal(xmas(11, { cash: 1499 }), { memberId: 'start-0' }, RR)).toBe('noCash');
-    expect(sendRefusal(xmas(11, { cash: 1500 }), { memberId: 'start-0' }, RR)).toBeNull();
+    expect(sendRefusal(xmas(11, { cash: RR.fee - 1 }), { memberId: 'start-0' }, RR)).toBe('noCash');
+    expect(sendRefusal(xmas(11, { cash: RR.fee }), { memberId: 'start-0' }, RR)).toBeNull();
     const none = xmas(11);
     expect(sendRefusal({ ...none, actionsLeft: { ...none.actionsLeft, band: 0 } }, { memberId: 'start-0' }, RR)).toBe('noActions');
     const poor = xmas(11, { cash: 100 });
@@ -229,8 +232,9 @@ describe('away, then back (g54)', () => {
     for (let k = 1; k <= 6; k++) expect(line[k]).toBeGreaterThan(line[k - 1]);
     expect(line[6]).toBeCloseTo(full, 10);
     expect(line[7]).toBeCloseTo(full, 10);
-    // the marker says so: usually one block, a tape, and the week it is back to normal
-    expect(riskView({ ...s7, bookings: [] }, dane(s7), TR)).toMatchObject({ blocks: 1, freshUntil: 13 });
+    // the marker says so: the blocks for the lowered risk (by the level's own thresholds), a tape, and the week it is back to normal
+    const blocksFor = (chance: number): number => (chance >= TR.troubleFrom ? 3 : chance >= TR.restlessFrom ? 2 : 1);
+    expect(riskView({ ...s7, bookings: [] }, dane(s7), TR)).toMatchObject({ blocks: blocksFor(line[0]), chance: line[0], freshUntil: 13 });
     expect(riskView({ ...s7, week: 13, bookings: [] }, dane(s7), TR).freshUntil).toBeNull();
     expect(freshFactorOf({ ...s7, week: 7 }, 'start-0')).toBe(0.25);
     expect(freshFactorOf({ ...s7, week: 10 }, 'start-0')).toBeCloseTo(0.625, 10);
@@ -341,12 +345,17 @@ describe('saving and loading mid-stay (g54)', () => {
 });
 
 describe('a whole run (g54)', () => {
-  /** Every week, send whoever can go, as fast as the beds allow, and do nothing else: no gigs, no tasks, no songs. */
+  /** Every week, send whoever can go, as fast as the beds allow, and do nothing else: no gigs, no tasks, no songs.
+   *  g55: the fee is now big enough that the level's cash runs out after a couple of stays, so the run is topped up
+   *  each week to pay for every bed with the level's starting cash left over for wages: the beds, not the money, are
+   *  the limit, and scandals still come. */
   function onlyRehab(seed: number): { scandalsLate: number; sent: number; s: GameState } {
     let s = startingGame(seed, { levelId: XMAS });
+    const topUp = RR.fee * RR.beds + s.cash;
     let sent = 0;
     let late = 0;
     while (!s.outcome) {
+      s = { ...s, cash: Math.max(s.cash, topUp) };
       for (const m of s.band.members) {
         const r = sendToRehab(s, { memberId: m.id }, RR);
         if (!r.error) { s = r.state; sent++; }

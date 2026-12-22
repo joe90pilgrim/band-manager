@@ -5,11 +5,12 @@
 //   - bankrupt: cash below 0 at week end (the slice has no loans)
 //   - bandCollapse: below minBandMembers for bandCollapseWeeks weeks running, once the band had formed
 //   - siblingLeft (g34): one of the feuding siblings left for good
+//   - founderLeft (g58): one of the founders walked out; the level can't be finished without them
 //   - timeout: the last week (turnLimitWeeks) was resolved without a win
 
 import type { GameOutcome, GameState, ObjectiveProgress } from '../../state/types';
 import type { ObjectiveDef, WeekStep } from '../advanceWeek';
-import type { ObjectiveEvent } from '../events';
+import type { MemberQuitEvent, ObjectiveEvent } from '../events';
 import { siblingLeft } from '../feud';
 import { computeScore } from '../score';
 import { bestSlotPlayed, festivalSlotReached, slotRank } from '../festivals';
@@ -122,10 +123,14 @@ export const checkObjectives: WeekStep = (state, ctx) => {
   const won = free ? undefined : scenario.objectives.find((o) => objectives[o.id].done);
   // every route to a win has run out of time: the level is lost on time, even before the last week
   const noRoute = !free && scenario.objectives.length > 0 && scenario.objectives.every((o) => isMissed(o, isDone, week));
+  // g58: a founder who was in the band when the week began and isn't now
+  const founder = ctx.start.band.members.find((m) => m.founder && !state.band.members.some((x) => x.id === m.id));
+  const founderQuit = founder && ctx.events.find((e): e is MemberQuitEvent => e.type === 'memberQuit' && e.memberId === founder.id);
   let outcome: GameOutcome | null = null;
   if (won) outcome = { result: 'won', cause: 'objective', week, objectiveId: won.id };
   else if (state.cash < 0) outcome = { result: 'lost', cause: 'bankrupt', week };
   else if (siblingLeft(state)) outcome = { result: 'lost', cause: 'siblingLeft', week };   // g34
+  else if (founder) outcome = { result: 'lost', cause: 'founderLeft', week, left: { memberId: founder.id, name: founder.name, mood: founderQuit?.mood ?? founder.mood } };
   else if (weeksShort >= tuning.bandCollapseWeeks) outcome = { result: 'lost', cause: 'bandCollapse', week };
   else if (!free && (week >= scenario.turnLimitWeeks || noRoute)) outcome = { result: 'lost', cause: 'timeout', week };
 

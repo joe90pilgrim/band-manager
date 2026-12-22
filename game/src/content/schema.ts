@@ -21,14 +21,16 @@ export interface ScenarioDefinition {
   patronKey: string;
   briefingKey: string;
   winKey: string;
-  loseKeys: { bankrupt: string; timeout: string; bandCollapse: string; siblingLeft?: string };
+  loseKeys: { bankrupt: string; timeout: string; bandCollapse: string; siblingLeft?: string; /** g58: needed on a level with founders */ founderLeft?: string };
   startingCash: number;
   turnLimitWeeks: number;
   startingRoster: {
     size: number; roles: string[]; skillRange: [number, number]; lockedMembers: string[];
     /** g33: starting members whose name, traits and skill the level fixes (the rest are generated as usual) */
-    fixedMembers?: { id: string; nameKey: string; traits: string[]; skill: number; /** g52: leave out and the member's ego or star quality is rolled as usual */ ego?: number; starQuality?: number; bio?: string; quirk?: string; quote?: string }[];
+    fixedMembers?: { id: string; nameKey: string; traits: string[]; skill: number; /** g52: leave out and the member's ego or star quality is rolled as usual */ ego?: number; starQuality?: number; /** g58: how good they used to be; how fit they start; and whether they are a founder (can't be fired, but can walk out, which loses the level) */ peakSkill?: number; stamina?: number; founder?: boolean; bio?: string; quirk?: string; quote?: string }[];
   };
+  /** g58: old hits the band starts with: they can be played from week 1, and each pays its royalty every week. titleKey points at the level's text file. */
+  backCatalogue?: { id: string; titleKey: string; seed: number; style: GenreStyle; hook: number; year: number; royalty: number }[];
   unlockedSystems: string[];
   /** Venues this level uses: an id from tuning.json, or a full venue of its own (words in the level's text file). */
   venues: (string | Record<string, unknown>)[];
@@ -92,6 +94,8 @@ export interface TuningContent {
   rivals: { id: string; style: GenreStyle; basePopularity: number }[];
   venues: { id: string; tier: string; capacity: number; demand: number; baseFee: number; ticketSplit: number; openness: number; crowdStyleWeights: Partial<Record<GenreStyle, number>> }[];
   labels: Record<string, unknown>;
+  /** g58: what lifts the old hits' royalties, and how fast the lift slips back */
+  catalogue: { goodReviewFrom: number; liftPerGoodReview: number; maxLift: number; slipPerWeek: number };
   promo: {
     oncePerSingle: boolean;
     youtube: { cost: number; hypeMin: number; hypeMax: number; viralChance: number; viralHype: number; mood: number };
@@ -191,10 +195,24 @@ export function validateScenario(x: unknown): Problems {
       const w = `startingRoster.fixedMembers[${i}]`;
       if (!isObj(m)) return void p.push(`${w}: not an object`);
       str(p, `${w}.id`, m.id); str(p, `${w}.nameKey`, m.nameKey); strList(p, `${w}.traits`, m.traits, 0); num(p, `${w}.skill`, m.skill, 0, 100);
-      for (const k of ['ego', 'starQuality']) if (m[k] !== undefined) num(p, `${w}.${k}`, m[k], 0, 100);
+      for (const k of ['ego', 'starQuality', 'peakSkill', 'stamina']) if (m[k] !== undefined) num(p, `${w}.${k}`, m[k], 0, 100);
+      if (isNum(m.peakSkill) && isNum(m.skill) && m.peakSkill < m.skill) p.push(`${w}: peakSkill is below skill`);
+      if (m.founder !== undefined && typeof m.founder !== 'boolean') p.push(`${w}.founder: expected true or false`);
+      if (m.founder === true && isObj(x.loseKeys) && !isStr(x.loseKeys.founderLeft)) p.push('loseKeys.founderLeft: a level with founders needs words for one leaving');
       if (isStr(m.id) && !/^start-\d+$/.test(m.id)) p.push(`${w}.id: expected start-0, start-1 and so on`);
     });
   } else p.push('startingRoster: missing');
+  if (x.backCatalogue !== undefined && arr(p, 'backCatalogue', x.backCatalogue, 1)) {
+    const seen = new Set<unknown>();
+    x.backCatalogue.forEach((s, i) => {
+      const w = `backCatalogue[${i}]`;
+      if (!isObj(s)) return void p.push(`${w}: not an object`);
+      str(p, `${w}.id`, s.id); str(p, `${w}.titleKey`, s.titleKey); style(p, `${w}.style`, s.style);
+      num(p, `${w}.seed`, s.seed, 0); num(p, `${w}.hook`, s.hook, 1, 100); num(p, `${w}.year`, s.year, 1900, 2100); num(p, `${w}.royalty`, s.royalty, 0);
+      if (seen.has(s.id)) p.push(`${w}.id: "${String(s.id)}" is used twice`);
+      seen.add(s.id);
+    });
+  }
   strList(p, 'unlockedSystems', x.unlockedSystems);
   if (x.winMoment !== undefined && x.winMoment !== 'christmas') p.push(`winMoment: unknown moment ${String(x.winMoment)}`);
   num(p, 'startingHype', x.startingHype, 0, 100);
@@ -412,6 +430,10 @@ export function validateTuning(x: unknown): Problems {
     if (!isObj(bl) || !isObj(bl.perWeek)) p.push('labels.blues: missing');
     else for (const k of ['indie', 'mid', 'major']) num(p, `labels.blues.perWeek.${k}`, (bl.perWeek as Record<string, unknown>)[k], 0, 100);
   } else p.push('labels: missing');
+  if (isObj(t.catalogue)) {
+    num(p, 'catalogue.goodReviewFrom', t.catalogue.goodReviewFrom, 0, 10); num(p, 'catalogue.liftPerGoodReview', t.catalogue.liftPerGoodReview, 0, 5);
+    num(p, 'catalogue.maxLift', t.catalogue.maxLift, 1, 10); num(p, 'catalogue.slipPerWeek', t.catalogue.slipPerWeek, 0, 5);
+  } else p.push('catalogue: missing');
   if (isObj(t.promo)) {
     if (typeof t.promo.oncePerSingle !== 'boolean') p.push('promo.oncePerSingle: must be true or false');
     const y = t.promo.youtube; const r = t.promo.radio;

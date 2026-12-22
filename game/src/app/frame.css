@@ -418,6 +418,10 @@
 .lost-stamp { align-self: flex-start; margin: var(--space-4) 0 0; padding: 0 var(--space-2); border: var(--border); font-family: var(--font-display); font-weight: 800; font-size: var(--fs-stamp); line-height: 1.1; text-transform: uppercase; transform: rotate(-2deg); }
 .clipping { display: grid; gap: var(--space-2); padding: var(--space-3); background: var(--card); border: var(--border-thin); box-shadow: var(--shadow-card); transform: rotate(1deg); }
 .clipping .rm-label, .clipping-head, .clipping .rm-read { margin: 0; }
+/* g58: the founder-left loss (design/g57 screen 26): flat, with the paper's name and page over a rule. */
+.clipping--flat { transform: none; }
+.clipping-note { margin: 0; font-size: var(--fs-note); line-height: 1.35; color: var(--ink-soft); }
+.clipping-mast { display: flex; justify-content: space-between; gap: var(--space-2); padding-bottom: var(--space-1); border-bottom: var(--border-thin); }
 .clipping-head { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-headline); line-height: 1; text-transform: uppercase; }
 .moment-when { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-title); text-transform: uppercase; }
 .moment--lost .note { margin: 0; }

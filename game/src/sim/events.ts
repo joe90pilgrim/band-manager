@@ -39,6 +39,8 @@ export interface GigReviewEvent {
   bookingId: string;
   venueId: string;
   review: GigReviewResult;
+  /** g58: set only on a tour show: where it was, so a good one can lift the old hits (home gigs never do) */
+  tourPlace?: string;
 }
 
 /** Step 4: a label made an offer for a pitched recording. */
@@ -68,6 +70,13 @@ export interface MerchSaleEvent {
   revenue: number;
   /** units left after the sale */
   left: number;
+}
+
+/** Step 5 (g58): what the old hits paid this week, all together, and the lift they paid at. */
+export interface RoyaltiesEvent {
+  type: 'royalties';
+  total: number;
+  lift: number;
 }
 
 /** Step 4: a single went on sale this week. */
@@ -198,6 +207,8 @@ export interface MemberQuitEvent {
   memberId: string;
   name: string;
   reasonKey: string;
+  /** g58: a founder's mood as they left */
+  mood?: number;
 }
 
 /** Step 6: a backstage story. textKey points into en.json. */
@@ -268,6 +279,7 @@ export type WeekEvent =
   | DecisionResolvedEvent
   | SaleEvent
   | MerchSaleEvent
+  | RoyaltiesEvent
   | ChartMoveEvent
   | MagazineReviewEvent
   | MoodChangeEvent

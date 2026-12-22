@@ -114,6 +114,9 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
   for (const e of shop) {
     chartLines.push(fmt(e.left === 0 ? en.merch.summary.onlineOut : en.merch.summary.online, { units: e.units.toLocaleString('en-GB'), item: itemOf(e.rangeId), money: money(e.revenue), left: e.left.toLocaleString('en-GB') }));
   }
+  // g58: the old hits' royalties, all in one line
+  const royalties = of('royalties')[0];
+  if (royalties) chartLines.push(fmt(t.oldHitsLine, { money: money(royalties.total), lift: royalties.lift }));
   if (chartLines.length > 0) cards.push({ id: 'chart', title: t.chart, body: <ul class="line-list">{chartLines.map((l, i) => <li key={i}>{l}</li>)}</ul> });
 
   const postLines: string[] = [];
@@ -136,6 +139,7 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
   if (paid !== 0) rows.push([t.sales, signed(paid)]);
   const shopMoney = shop.reduce((n, e) => n + e.revenue, 0);
   if (shopMoney !== 0) rows.push([en.merch.summary.shopRow, signed(shopMoney)]);
+  if (royalties) rows.push([t.oldHits, signed(royalties.total)]);
   rows.push([t.cashAfter, money(sum.cashAfter)]);
   cards.push({
     id: 'money', title: t.money,
@@ -270,6 +274,7 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
 // ---- g48: the win and loss moments (design 09 and 10) ----
 
 const m = t.moment;
+type FounderWords = { short: string; moodLabel: string; headline: string; story: string };
 type LevelWords = { headline: string; disc: string; caption: string; edition?: string; line?: string; pictureAria?: string };
 
 // g53: the Christmas edition (design/g51 section 7). The picture's words are fixed, so it is drawn for this level only.
@@ -334,6 +339,29 @@ export function Moment({ state, onDone }: { state: GameState; onDone: () => void
           <p class={`splash-stamp${xmas ? ' splash-stamp--corner' : ''}`} aria-hidden="true">{m.won}</p>
         </article>
         <p class="moment-line">{m.won}<span>{when}</span></p>
+        {action}
+      </section>
+    );
+  }
+
+  // g58 (design/g57 screen 26): a founder walked out: the paper names them, and the boxes say who and how they felt
+  if (out.cause === 'founderLeft' && out.left) {
+    const f = (scenarioTextById(state.scenarioId) as { founders?: Record<string, FounderWords> } | undefined)?.founders?.[out.left.memberId];
+    const story = f?.story ?? textAt((scenario.loseKeys as Record<string, string>).founderLeft);
+    const c = m.clipFounder;
+    return (
+      <section class="frame-screen moment moment--lost" aria-labelledby="moment-head">
+        <p class="lost-stamp" aria-hidden="true">{m.lost}</p>
+        <article class="clipping clipping--flat">
+          <header class="clipping-mast"><span class="rm-label">{m.paper}</span><span class="rm-label">{c.page}</span></header>
+          <h1 id="moment-head" class="clipping-head">{f?.headline ?? m.lostHeadlines.founderLeft}</h1>
+          <p class="rm-read">{fmt(story, { name: out.left.name, week: out.week })}</p>
+        </article>
+        <dl class="rm-boxes rm-boxes--two">
+          <div class="rm-box"><dt class="rm-label">{c.who}</dt><dd>{f?.short ?? out.left.name}</dd></div>
+          <div class="rm-box"><dt class="rm-label">{f?.moodLabel ?? c.mood}</dt><dd>{Math.round(out.left.mood)}</dd></div>
+        </dl>
+        <p class="clipping-note">{c.note}</p>
         {action}
       </section>
     );

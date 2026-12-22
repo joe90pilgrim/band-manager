@@ -128,6 +128,16 @@ describe('losing', () => {
     expect(s.outcome).toEqual({ result: 'lost', cause: 'timeout', week: 24 });
   });
 
+  it('g58: a founder who has gone by the end of the week loses the level at once, but running out of money comes first', () => {
+    const s = game();
+    const start = { ...s, band: { ...s.band, members: s.band.members.map((m, i) => (i === 0 ? { ...m, founder: true, mood: 4 } : m)) } };
+    const after = (id: string, cash = 5000) => ({ ...start, cash, band: { ...start.band, members: start.band.members.filter((m) => m.id !== id) } });
+    const outcome = (x: GameState) => checkObjectives(x, { ...CTX, start, events: [] }).state.outcome;
+    expect(outcome(after('m0'))).toEqual({ result: 'lost', cause: 'founderLeft', week: 1, left: { memberId: 'm0', name: 'Member m0', mood: 4 } });
+    expect(outcome(after('m1'))).toBeUndefined();
+    expect(outcome(after('m0', -100000))?.cause).toBe('bankrupt');
+  });
+
   it('collapses after 2 weeks running below 3 members', () => {
     let s = advanceWeek(game(), CTX).state;   // formed with 3
     s = { ...s, band: { ...s.band, members: s.band.members.slice(0, 2) } };

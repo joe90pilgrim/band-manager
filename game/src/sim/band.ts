@@ -48,7 +48,11 @@ export interface BandTuning {
   partyAnimal: { staminaPerWeek: number; gigBoostChance: number; gigBoost: number };
   /** g27: text keys of the lines a sulking locked member is given (from a level's text file). Missing: the shared line. */
   lockedSulkLines?: string[];
+  /** g58: on levels with rust: from what share of their best a member counts as halfway back (0-1) */
+  rust?: RustTuning;
 }
+
+export interface RustTuning { halfwayFrom: number }
 
 export interface MoodTuning {
   min: number; max: number; startMood: number; lowMood: number;
@@ -191,6 +195,16 @@ export function pickPersonality(r: Rng, traits: readonly string[], role: string,
   return out;
 }
 
+// ---- Rust (g58) ----
+
+export type RustStage = 'veryRusty' | 'halfway' | 'best';
+
+/** How far a member is from their best, or null for one who has never been better. */
+export function rustStage(m: Pick<BandMember, 'skill' | 'peakSkill'>, rust: RustTuning): RustStage | null {
+  if (m.peakSkill === undefined) return null;
+  return m.skill >= m.peakSkill ? 'best' : m.skill >= m.peakSkill * rust.halfwayFrom ? 'halfway' : 'veryRusty';
+}
+
 // ---- Chemistry ----
 
 /** How many pairs of members are both above the ego threshold. */
@@ -311,7 +325,7 @@ export function startBand(
   s: GameState,
   a: { roles: readonly string[]; skillRange: [number, number]; /** g27: ids of starting members who can't be fired */ lockedMembers?: readonly string[];
     /** g33: members a level fixes by id: their name, traits and skill replace the rolled ones. Everyone else is rolled as before. */
-    fixedMembers?: readonly { id: string; name: string; traits: readonly string[]; skill: number; /** g52: optional; left out, the rolled ego and star quality stay */ ego?: number; starQuality?: number; bio?: string; quirk?: string; quote?: string }[] },
+    fixedMembers?: readonly { id: string; name: string; traits: readonly string[]; skill: number; /** g52: optional; left out, the rolled ego and star quality stay */ ego?: number; starQuality?: number; /** g58: optional too */ stamina?: number; peakSkill?: number; founder?: boolean; bio?: string; quirk?: string; quote?: string }[] },
   rules: BandRules,
 ): GameState {
   const taken = new Set<string>();
@@ -331,6 +345,9 @@ export function startBand(
     return {
       ...rolled, name: f.name, skill: f.skill, traits, ego, weeklyWage: wageFor(f.skill, ego, rules.wages),
       ...(f.starQuality !== undefined ? { starQuality: f.starQuality } : {}),
+      ...(f.stamina !== undefined ? { stamina: f.stamina } : {}),
+      ...(f.peakSkill !== undefined ? { peakSkill: f.peakSkill } : {}),
+      ...(f.founder ? { founder: true } : {}),
       ...(rules.personality ? pickPersonality(gameStream(s.seed, s.week, 'personality', id), traits, role, rules.personality) : {}),
       // a level can name the exact lines (ids from its text file) so the two leads always say their own words
       ...(f.bio ? { bio: f.bio } : {}), ...(f.quirk ? { quirk: f.quirk } : {}), ...(f.quote ? { quote: f.quote } : {}),
@@ -345,7 +362,7 @@ export function startBand(
 
 export type Refusal =
   | 'noSuchMember' | 'noCandidate' | 'bandFull' | 'roleTaken' | 'tooFewMembers'
-  | 'noCash' | 'noActions' | 'resting' | 'noSuchGift' | 'locked';
+  | 'noCash' | 'noActions' | 'resting' | 'noSuchGift' | 'locked' | 'founder';
 
 export interface ActionResult {
   state: GameState;
@@ -393,6 +410,7 @@ export function fireMember(s: GameState, a: { memberId: string }, rules: BandRul
   const m = s.band.members.find((x) => x.id === a.memberId);
   if (!m) return refuse(s, 'noSuchMember');
   if (m.locked) return refuse(s, 'locked');
+  if (m.founder) return refuse(s, 'founder');
   if (s.band.members.length <= rules.band.minMembers) return refuse(s, 'tooFewMembers');
   const paid = pay(s, rules.band.actionCost.fire, severanceFor(m, rules));
   if (typeof paid === 'string') return refuse(s, paid);

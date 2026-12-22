@@ -13,6 +13,8 @@ import siblings from '../src/content/scenarios/siblings.json';
 import siblingsText from '../src/content/scenarios/siblings.en.json';
 import christmas from '../src/content/scenarios/christmas.json';
 import christmasText from '../src/content/scenarios/christmas.en.json';
+import worldTour from '../src/content/scenarios/world-tour.json';
+import worldTourText from '../src/content/scenarios/world-tour.en.json';
 import { SCENARIOS, scenarioById, scenarioTextById } from '../src/content/scenarios';
 import { letterText, unreadLetterCount } from '../src/components/LetterCard';
 import { applyAction } from '../src/state/store';
@@ -55,7 +57,7 @@ describe('validators', () => {
   it('accept the scenario', () => expect(validateScenario(scenario)).toEqual([]));
   it('accept the level text file', () => expect(validateScenarioText(scenarioText)).toEqual([]));
   it('lists the levels in order and finds them by id', () => {
-    expect(SCENARIOS.map((s) => s.id)).toEqual(['first-steps', 'talent-show-winners', 'level-3', 'level-4']);
+    expect(SCENARIOS.map((s) => s.id)).toEqual(['first-steps', 'talent-show-winners', 'level-3', 'level-4', 'level-5']);
     expect(scenarioById('first-steps')).toBe(SCENARIOS[0]);
     expect(scenarioById('nope')).toBeUndefined();
   });
@@ -398,6 +400,7 @@ describe('welcome letters (g46)', () => {
   // each section a letter can point at, and the system a level must unlock for that section to show
   const SECTION_SYSTEM: Record<string, string> = {
     gigs: 'localGigs', merch: 'merch', festivals: 'festivals', scandals: 'scandals', interviews: 'interviews', rival: 'rival', rehab: 'rehab',
+    hits: 'label',   // g58: on the Release tab, which the level 5 letter points at
   };
 
   it('every level has a valid letter, and the letter text is found for it', () => {
@@ -572,5 +575,65 @@ describe('scenario 4: Christmas Number One (g52)', () => {
     expect(s.outcome?.week).toBe(20);
     expect(s.outcome?.objectiveId).toBe('christmas-number-one');
     expect(s.releases[0].currentChartPos).toBe(1);
+  });
+});
+
+describe('scenario 5: Final World Tour (g58)', () => {
+  const r = worldTour.startingRoster;
+  it('is valid, and points only at text keys that exist', () => {
+    expect(validateScenario(worldTour)).toEqual([]);
+    expect(validateScenarioText(worldTourText)).toEqual([]);
+    expect(scenarioById('level-5')).toBe(SCENARIOS[4]);
+    const keys = [worldTour.titleKey, worldTour.patronKey, worldTour.briefingKey, worldTour.winKey, ...Object.values(worldTour.loseKeys), 'scenarios.worldTour.pitch', 'scenarios.worldTour.loseTourLoss',
+      ...r.fixedMembers.map((f) => f.nameKey), ...worldTour.backCatalogue.map((h) => h.titleKey), ...Object.entries(worldTour.rival).filter(([k]) => k.endsWith('Key')).map(([, v]) => v)];
+    for (const k of keys) expect(typeof lookup(worldTourText, k), k).toBe('string');
+  });
+  it('has four founders, each rusty, one per role, and nobody to hire', () => {
+    expect(r.roles).toEqual(['vocals', 'guitar', 'bass', 'drums']);
+    expect(r.fixedMembers.map((f) => f.id)).toEqual(['start-0', 'start-1', 'start-2', 'start-3']);
+    const g = startingGame(7, { levelId: 'level-5' });
+    expect(g.band.members.map((m) => m.name)).toEqual(['Duke Merriweather', 'Gordon Thrupp', 'Barry Plume', 'Mona Eliza']);
+    for (const m of g.band.members) {
+      expect(m.founder, m.name).toBe(true); expect(m.locked, m.name).toBeUndefined();
+      expect(m.skill, m.name).toBeLessThan(m.peakSkill!);
+    }
+    expect(rulesFor('level-5', 'normal').band.band.maxMembers).toBe(4);
+    expect(worldTour.unlockedSystems).not.toContain('hiring');
+    for (const x of ['scandals', 'rehab', 'festivals']) expect(worldTour.unlockedSystems).not.toContain(x);
+    expect((worldTour as { calendar?: unknown }).calendar).toBeUndefined();
+  });
+  it('has its own words for every founder, venue, gossip line and event', () => {
+    const ids = (list: { id: string }[]) => list.map((x) => x.id);
+    for (const f of r.fixedMembers) {
+      expect(ids(worldTourText.members.bios)).toContain(f.bio);
+      expect(ids(worldTourText.members.quirks)).toContain(f.quirk);
+      expect(ids(worldTourText.members.quotes)).toContain(f.quote);
+      const words = (worldTourText.founders as Record<string, Record<string, string>>)[f.id];
+      for (const k of ['short', 'moodLabel', 'headline', 'story']) expect(words[k], `${f.id}.${k}`).toBeTruthy();
+    }
+    for (const b of worldTourText.members.bios) expect(b.text.length, b.id).toBeLessThanOrEqual(110);
+    for (const q of worldTourText.members.quotes) for (const v of [q.happy, q.neutral, q.fedUp]) expect(v.length, q.id).toBeLessThanOrEqual(70);
+    expect(ids(worldTourText.venues)).toEqual(ids(worldTour.venues));
+    expect(worldTourText.gossip.length).toBe(12);
+    expect(ids(worldTourText.gossip)).toEqual(ids(worldTour.tuningOverrides.levelGossip));
+    for (const g of worldTourText.gossip) expect(g.text).toContain('{name}');
+    const deck = deckForScenario(scenarioById('level-5'))!;
+    const mine = allEvents(deck).filter((e) => deck.extra.some((x) => x.id === e.id));
+    expect(mine.length).toBe(4);
+    const templates = Object.fromEntries(mine.map((e) => [eventKind(e.id), { choices: e.choices }]));
+    expect(validateDecisionText(worldTourText.decisions.kinds, templates)).toEqual([]);
+    for (const e of mine) expect(e.choices.some((c) => c.id === e.default), e.id).toBe(true);
+  });
+  it('has a welcome letter, and keeps the banned words out', () => {
+    expect(validateLetter(worldTourText.letter)).toEqual([]);
+    const text = strings(worldTourText).join('\n').toLowerCase();
+    for (const w of BANNED) expect(text.includes(w), w).toBe(false);
+  });
+  it('the validator catches a bad old hit, a best below the skill now, and founders with no words for leaving', () => {
+    const broken = (over: object) => validateScenario({ ...worldTour, ...over });
+    expect(broken({ backCatalogue: [{ ...worldTour.backCatalogue[0], style: 'polka' }] }).length).toBe(1);
+    expect(broken({ backCatalogue: [worldTour.backCatalogue[0], worldTour.backCatalogue[0]] })).toEqual([expect.stringContaining('used twice')]);
+    expect(broken({ startingRoster: { ...r, fixedMembers: [{ ...r.fixedMembers[0], peakSkill: 1 }] } })).toEqual([expect.stringContaining('peakSkill')]);
+    expect(broken({ loseKeys: { ...worldTour.loseKeys, founderLeft: undefined } })[0]).toContain('founderLeft');
   });
 });

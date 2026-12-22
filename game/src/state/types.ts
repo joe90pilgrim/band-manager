@@ -37,6 +37,11 @@ export interface BandMember {
   // Added by g17. Optional so older saves stay valid: a member without them shows their traits only.
   // Added by g27. A locked member can't be fired and never walks out; a missing key means "no".
   locked?: boolean;
+  // Added by g58. Optional for the same reason, and only on levels about a band getting back to its best.
+  /** how good they used to be, 0-100: shown on the card */
+  peakSkill?: number;
+  /** a founder can't be fired, but unlike a locked member they can walk out, and that ends the level */
+  founder?: boolean;
   /** id of their bio line, from en.members.bios */
   bio?: string;
   /** id of their quirk, from en.members.quirks */
@@ -343,11 +348,13 @@ export interface WeekLogEntry {
 /** How a run ended. Set by the week resolver (g03); a game with an outcome takes no more weeks. */
 export interface GameOutcome {
   result: 'won' | 'lost';
-  cause: 'objective' | 'bankrupt' | 'timeout' | 'bandCollapse' | 'siblingLeft';
+  cause: 'objective' | 'bankrupt' | 'timeout' | 'bandCollapse' | 'siblingLeft' | 'founderLeft';
   /** the week that was being resolved when it ended */
   week: number;
   /** for a win: which objective did it */
   objectiveId?: string;
+  /** g58: for founderLeft: who walked out, and their mood when they did */
+  left?: { memberId: string; name: string; mood: number };
 }
 
 /** g44: a level's score, worked out once when it ended and never changed after. Missing on older saves and while playing. */
@@ -522,6 +529,19 @@ export interface RivalState {
   lastStunt?: number;
 }
 
+/**
+ * g58: the old hits' lift, on levels with a back catalogue: every old hit pays its royalty times `lift`. The songs and
+ * their royalties stay in the level's own file.
+ */
+export interface CatalogueState {
+  /** 1 or more */
+  lift: number;
+  /** the lift the week before, so the screens can say which way it is going */
+  lastLift: number;
+  /** the last tour show that lifted it */
+  liftedBy?: { place: string; score: number; week: number };
+}
+
 /** How forgiving the game is. Picked on the new-game screen; a missing value means normal. */
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
@@ -589,4 +609,6 @@ export interface GameState {
   trouble?: TroubleState;
   // Added by g54, optional for the same reason: rehab, on levels that switch it on.
   rehab?: RehabState;
+  // Added by g58, optional for the same reason: how the old hits are doing, on levels with a back catalogue.
+  catalogue?: CatalogueState;
 }

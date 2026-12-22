@@ -16,6 +16,7 @@ import { ChartTable } from '../components/ChartTable';
 import { percent } from '../components/OfferCard';
 import { SalesGraph, ChartMove } from '../components/SalesGraph';
 import { toast } from '../components/Toast';
+import { sectionRequest } from '../components/Section';
 import { fmt, money } from '../components/MemberCard';
 import {
   LABEL_RULES, canReleaseThroughLabel, dealReleasesAllowed, dealReleasesUsed, isPitched, pitchRecording, pitchRefusal, releaseActionsLeft,
@@ -23,6 +24,8 @@ import {
 import {
   RELEASE_RULES, type ReleaseRoute, isSelfRelease, releasePhase, scheduleRelease, scheduleRefusal, termsFor, weekOnSale,
 } from '../sim/release';
+import { rulesForState } from '../sim/difficulty';
+import { catalogueOf, royaltiesTotal, royaltyFor, type CatalogueRules } from '../sim/catalogue';
 import { bookPromo, promoOptions, PROMO_RULES, type PromoOption } from '../sim/promo';
 import { STUDIO_RULES, songById } from '../sim/studio';
 import { levelWord, raceFor, type RaceSide, type RaceView } from '../components/race';
@@ -119,6 +122,41 @@ function RaceCard({ state, race, ready, onReady, onStudio }: {
   );
 }
 
+const ht = en.release.hits;
+type HitMove = keyof typeof ht.move;
+const moveOf = (now: number, before: number): HitMove => (now > before ? 'up' : now < before ? 'down' : 'same');
+
+/** g58 (design/g57 screen 24): what the old hits pay this week, the lift they pay at and what lifted it. */
+function OldHits({ state, rules }: { state: GameState; rules: CatalogueRules }) {
+  const c = catalogueOf(state);
+  const lift = moveOf(c.lift, c.lastLift);
+  return (
+    <article class="rm-card" aria-label={ht.heading}>
+      <dl class="rm-boxes rm-boxes--two">
+        <div class="rm-box"><dt class="rm-label">{ht.thisWeek}</dt><dd>{money(royaltiesTotal(rules, c.lift))}</dd></div>
+        <div class="rm-box">
+          <dt class="rm-label">{ht.lift}</dt>
+          <dd>{fmt(ht.times, { n: c.lift })}{lift !== 'same' && <span role="img" aria-label={lift === 'up' ? ht.liftUp : ht.liftDown}> {lift === 'up' ? '▲' : '▼'}</span>}</dd>
+        </div>
+      </dl>
+      <p class="hits-blurb">{ht.blurb}</p>
+      {c.liftedBy && <p class="hits-note"><b>{ht.liftedBy}</b> {fmt(ht.liftedLine, { place: c.liftedBy.place, score: c.liftedBy.score })}</p>}
+      <ol class="hits" aria-label={ht.heading}>
+        {rules.hits.map((h) => {
+          const pays = royaltyFor(h, c.lift);
+          const move = moveOf(pays, royaltyFor(h, c.lastLift));
+          return (
+            <li class="hit" key={h.id}>
+              <span class="hit__name"><b>{h.title}</b><span class="hits-note">{h.year}</span></span>
+              <span class="hit__money"><b>{money(pays)}</b><span class={`mv${move === 'down' ? ' mv--down' : ''}`}>{ht.move[move]}</span></span>
+            </li>
+          );
+        })}
+      </ol>
+    </article>
+  );
+}
+
 export function Release({ store = defaultStore, onJump }: { store?: Store; onJump?: (tab: string, section?: string) => void } = {}) {
   const state: GameState = store.state.value;
   const [note, setNote] = useState('');
@@ -193,6 +231,7 @@ export function Release({ store = defaultStore, onJump }: { store?: Store; onJum
   const singles = [...state.releases].reverse();
   const promoChoices = promoOptions(state);
   const inChart = state.releases.filter((r) => r.currentChartPos !== null).length;
+  const oldHits = rulesForState(state).catalogue;   // g58: only on a level with a back catalogue
   const race = raceFor(state, RELEASE_RULES.lead.min);   // g56: only on a level with a Christmas race, from week 17
 
   /** Opens the scheduling panel for a recording, with the route its button picked. */
@@ -281,6 +320,9 @@ export function Release({ store = defaultStore, onJump }: { store?: Store; onJum
     const el = document.getElementById(`section-${id}`);
     if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'start' });
   };
+  // g58: the welcome letter's "Show me" for the old hits lands here
+  const wanted = sectionRequest.value === 'hits' && !!oldHits;
+  useEffect(() => { if (wanted) { jump('hits'); sectionRequest.value = null; } }, [wanted]);
   const head = (id: string, title: string, summary: string) => (
     <div class="section-head" id={`section-${id}`}>
       <h2 class="section-title">{title}</h2>
@@ -469,7 +511,7 @@ export function Release({ store = defaultStore, onJump }: { store?: Store; onJum
       {noteLine}
 
       <nav class="jump-row" aria-label={en.sections.jumpLabel}>
-        {([...(race ? ['race'] as const : []), 'ready', 'deal', 'singles'] as const).map((id) => (
+        {([...(race ? ['race'] as const : []), 'ready', 'deal', 'singles', ...(oldHits ? ['hits'] as const : [])] as const).map((id) => (
           <button key={id} type="button" class="jump-chip" onClick={() => jump(id)}>{en.release.jump[id]}</button>
         ))}
       </nav>
@@ -491,6 +533,9 @@ export function Release({ store = defaultStore, onJump }: { store?: Store; onJum
       {head('singles', en.release.singlesHeading, fmt(en.release.singlesSummary, { n: inChart }))}
       {singles.length === 0 && <p class="blurb">{en.release.noSingles}</p>}
       <div class="release-list">{singles.map(singleCard)}</div>
+
+      {oldHits && head('hits', ht.heading, fmt(ht.summary, { money: money(royaltiesTotal(oldHits, catalogueOf(state).lift)) }))}
+      {oldHits && <OldHits state={state} rules={oldHits} />}
 
       {/* ---- The chart ---- */}
       {state.chart.thisWeek.length > 0 && (

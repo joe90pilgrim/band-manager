@@ -16,6 +16,7 @@ import { gigRulesFrom, type GigRules } from './gigs';
 import { chartRulesFrom, type ChartRules } from './chart';
 import { troubleRulesFrom, type TroubleRules } from './trouble';
 import { rehabRulesFrom, type RehabRules } from './rehab';
+import type { CatalogueRules, LiftTuning } from './catalogue';
 
 export const DIFFICULTIES: readonly Difficulty[] = ['easy', 'normal', 'hard'];
 
@@ -74,6 +75,8 @@ export interface LevelRules {
   trouble?: TroubleRules;
   /** g54: rehab, on a level that switches on `rehab` (its numbers can be changed in tuningOverrides) */
   rehab?: RehabRules;
+  /** g58: the old hits and what lifts them, on a level with a back catalogue */
+  catalogue?: CatalogueRules;
 }
 
 const isPlain = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -138,11 +141,18 @@ export function rulesForLevel(scenario: ScenarioDefinition, text: Record<string,
   // The level's own venue words come first, so a level can add venues that en.json has never heard of.
   const ownWords = Array.isArray(text.venues) ? (text.venues as typeof enJson.venues) : [];
   const words = { ...enJson, venues: [...ownWords, ...enJson.venues] };
+  const titleOf = (key: string) => key.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], text) as string | undefined;
   const built: LevelRules = {
     band: bandRulesFrom({ ...t, gossip: levelGossip(t.gossip as unknown as { trait?: string }[], (merged as unknown as Record<string, unknown>).levelGossip) }, enJson.names.musician, levelMembers(text.members)),
     gigs: gigRulesFrom(t as unknown as Parameters<typeof gigRulesFrom>[0], words as unknown as Parameters<typeof gigRulesFrom>[1]),
     ...((t as unknown as { trouble: { on: boolean } }).trouble.on ? { trouble: troubleRulesFrom(t as unknown as Parameters<typeof troubleRulesFrom>[0]) } : {}),
     ...((t as unknown as { rehab: { on: boolean } }).rehab.on ? { rehab: rehabRulesFrom(t as unknown as Parameters<typeof rehabRulesFrom>[0]) } : {}),
+    ...(scenario.backCatalogue ? {
+      catalogue: {
+        hits: scenario.backCatalogue.map(({ titleKey, ...h }) => ({ ...h, title: titleOf(titleKey) ?? h.id })),
+        lift: (t as unknown as { catalogue: LiftTuning }).catalogue,
+      },
+    } : {}),
     chart: chartRulesWithRival(chartRulesFrom(t as unknown as Parameters<typeof chartRulesFrom>[0], enJson as unknown as Parameters<typeof chartRulesFrom>[1]), scenario, text, (t as unknown as { rival: { act: { popularityBonus: number; bonusWeeks: number; clashChance: number } } }).rival.act),
   };
   LEVEL_RULES.set(key, built);

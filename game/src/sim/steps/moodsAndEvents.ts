@@ -162,7 +162,7 @@ export function makeMoodsAndEvents(rules: BandRules): WeekStep {
         continue;
       }
       if (streamFor(state, 'mood-quit', m.id)() < mt.walkoutChanceBelowLow) {
-        events.push({ type: 'memberQuit', memberId: m.id, name: m.name, reasonKey: 'band.event.quitLowMood' });
+        events.push({ type: 'memberQuit', memberId: m.id, name: m.name, reasonKey: 'band.event.quitLowMood', ...(m.founder ? { mood: m.mood } : {}) });
         continue;
       }
       if (streamFor(state, 'mood-rehearsal', m.id)() < w.missedRehearsalChance) {

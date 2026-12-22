@@ -38,10 +38,15 @@ describe('level select cards', () => {
     expect(en.frame.levelSelect.intro).toContain('Six jobs');
   });
 
-  it('shows the real names and "NEW: ???" for the levels that are coming soon', () => {
+  it('names level 5 Final World Tour, with its own pitch', () => {
     expect(levelTitle('level-5')).toBe('Final World Tour');
+    expect(levelPitch('level-5')).toContain('four old rockers');
+    expect(newTagsFor('level-5')).not.toContain('???');
+  });
+
+  it('shows the real name and "NEW: ???" for the level that is coming soon', () => {
     expect(levelTitle('level-6')).toBe('Rags to Riches');
-    for (const id of ['level-5', 'level-6']) {
+    for (const id of ['level-6']) {
       expect(levelPitch(id)).toBe('Coming soon');
       expect(newTagsFor(id)).toEqual(['???']);
     }

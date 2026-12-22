@@ -1,7 +1,7 @@
 # Ticket: Final World Tour: the level, its words and the back catalogue
 
 ## Summary
-- **Status:** Ready once g56 is done
+- **Status:** Done, 22 Dec 2026. Waiting on Joe's edit pass on the words (`game/src/content/scenarios/world-tour.en.json`) and his OK on the tribute act as the rival. For g60: put `tourPlace` on a tour show's `gigReview` event and its review moves the old hits' lift; the loss text for a tour that lost money is written (`loseTourLoss`) but nothing uses it yet.
 - **Ceiling:** Opus · High
 - **Worker:** Claude Code (Claude drafts the writing, Joe edits)
 - **Depends on:** g56 (both change the Release tab)

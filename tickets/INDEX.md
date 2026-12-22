@@ -64,30 +64,32 @@ g31–g37 are done. Sibling Squabbles playtested 20 Dec 2026.
 | g53 | [Christmas Number One: scandals that hurt, and keeping egos busy](g53-christmas-scandals-and-keeping-egos-busy.md) | Opus · High | g51 approved, g52 | Also the festive win screen |
 | g54 | [Christmas Number One: rehab](g54-christmas-rehab.md) | Sonnet · High | g51 approved, g53 | |
 | g55 | [Christmas Number One: balance and playtest](g55-christmas-balance-and-playtest.md) | Opus · High | g52–g54 | Done 22 Dec 2026; Joe playtested |
-| g56 | [Christmas Number One: follow-ups](g56-christmas-follow-ups.md) | Opus · High | g55 | Countdown, race card, two-scandal inbox, rehab marker, flaky tests, favourite wins more |
+| g56 | [Christmas Number One: follow-ups](g56-christmas-follow-ups.md) | Opus · High | g55 | Done 22 Dec 2026 (PR #34) except part 4, the rehab risk marker: waiting on Joe |
 
-### Level 5: Final World Tour (agreed 22 Dec 2026, tickets not written yet)
+### Level 5: Final World Tour
 
 Win by finishing the tour in profit with every original member still in the band. The old hits pay a small weekly royalty that grows as the tour goes well. No albums.
 
-- g56 Claude Design: Final World Tour screens
-- g57 Final World Tour: the level, its words and the back catalogue
-- g58 Final World Tour: lessons (week-long, and they bring old skill back quickly)
-- g59 Final World Tour: multi-week tours
-- g60 Final World Tour: hiring the crew (tour manager, sound engineer, roadie; at least one is needed to set off, because the band is ancient)
-- g61 Final World Tour: balance and playtest
+| # | Ticket | Model | Depends on | Notes |
+|---|---|---|---|---|
+| g57 | [**Claude Design:** Final World Tour screens](g57-claude-design-world-tour-screens.md) | Claude Design | – | Done. Approved by Joe 22 Dec 2026; see `design/g57-notes.md` |
+| g58 | [Final World Tour: the level, its words and the back catalogue](g58-world-tour-scenario-words-and-back-catalogue.md) | Opus · High | g56 | Level 5 starts |
+| g59 | [Final World Tour: lessons](g59-world-tour-lessons.md) | Sonnet · High | g57 approved, g58 | |
+| g60 | [Final World Tour: multi-week tours](g60-world-tour-multi-week-tours.md) | Opus · High | g57 approved, g59 | The big one |
+| g61 | [Final World Tour: hiring the crew](g61-world-tour-hiring-the-crew.md) | Sonnet · High | g57 approved, g60 | |
+| g62 | [Final World Tour: balance and playtest](g62-world-tour-balance-and-playtest.md) | Opus · High | g58–g61 | Joe playtests |
 
 ### Level 6: Rags to Riches (agreed 22 Dec 2026, tickets not written yet)
 
 Win with a number one single and a video at the top of HmmTv's chart. Starts with no band and next to no money.
 
-- g62 Claude Design: Rags to Riches screens
-- g63 Rags to Riches: the level, its words and starting with no band
-- g64 Rags to Riches: adverts and applicants (replies come to the inbox; turn them down and hope for better next week)
-- g65 Rags to Riches: the 2D figure and wardrobe from Hue-drobe
-- g66 Rags to Riches: outfits, the stylist and Image
-- g67 Rags to Riches: music videos and HmmTv (these replace the YouTube promo on this level)
-- g68 Rags to Riches: balance and playtest
+- g63 Claude Design: Rags to Riches screens
+- g64 Rags to Riches: the level, its words and starting with no band
+- g65 Rags to Riches: adverts and applicants (replies come to the inbox; turn them down and hope for better next week)
+- g66 Rags to Riches: the 2D figure and wardrobe from Hue-drobe
+- g67 Rags to Riches: outfits, the stylist and Image
+- g68 Rags to Riches: music videos and HmmTv (these replace the YouTube promo on this level)
+- g69 Rags to Riches: balance and playtest
 
 Screen work follows `design/` (see CLAUDE.md, hard rule 10).
 
@@ -159,10 +161,11 @@ Order: g13, then g13a; g14 and g16 in any order, then g15, then g18. g17 can run
 - Edit the Talent Show writing (g26–g29) and playtest it (g30).
 
 ## Later (not ticketed yet)
-Levels 5 and 6 (g56 to g68 above), one level at a time. The Fixer and cover designer come in where a level needs them. Licensing songs to TV and adverts, and albums, are dropped.
+Level 6 (g63 to g69 above). The Fixer and cover designer come in where a level needs them. Licensing songs to TV and adverts, and albums, are dropped.
 
 **At the very end (not level dependent):**
 - Shared balance fix: the Pro studio's producer bonus plus the major label make the Reckless route far too strong (about 97% wins on Talent Show, Normal). Fix it in the shared numbers, then re-run every level's balance report and replay First Steps.
+- A gig's fee and ticket money are the same however badly it goes; only merch sales notice the review (checked 22 Dec 2026: a theatre show with no merch paid £5,567 at both 0.3 and 9.3 out of 10). g60 adds refunds on Final World Tour only. Decide whether the other levels should have them too.
 - Chemistry choices do nothing: a decision's `chemistry` effect is applied in step 4, then step 6 works chemistry out again from scratch and overwrites it (checked 22 Dec 2026). The amounts are also in whole points (−8 to +8) while chemistry runs from 0 to 1. Fixing it will move Siblings' balance, so re-run its report.
 - Joe's polish list from the playtests (Joe is keeping track).
 - Balance for human players: Joe won First Steps in week 5 of 24 and Sibling Squabbles in week 11 of 20. Earlier levels being easier is fine (players progress through the game); check the later ones aren't too.

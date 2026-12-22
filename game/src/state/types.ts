@@ -493,6 +493,18 @@ export interface TroubleState {
 }
 
 /**
+ * g54: rehab, on levels that switch it on. Who is in a bed now (they miss every week up to and including untilWeek and
+ * are back the week after), how many stays each member has had (a second stay is a week longer), and who is fresh out:
+ * the week they came back and how the effect wears off, copied from the tuning when they came out so a save never
+ * depends on today's numbers. Only written once someone has been sent.
+ */
+export interface RehabState {
+  stays: { memberId: string; fromWeek: number; untilWeek: number }[];
+  been: Record<string, number>;
+  fresh: Record<string, { week: number; start: number; weeks: number }>;
+}
+
+/**
  * g35: the rival band, on levels that name one. Which chart act it is, how heated things are (rivalry points, four
  * states in tuning.json "rival"), the head-to-head record and when the last stunt was. Only written once the rivalry
  * has something to remember; a missing key means a fresh rivalry.
@@ -575,4 +587,6 @@ export interface GameState {
   letters?: Letter[];
   // Added by g53, optional for the same reason: scandals and tasks, on levels with trouble.
   trouble?: TroubleState;
+  // Added by g54, optional for the same reason: rehab, on levels that switch it on.
+  rehab?: RehabState;
 }

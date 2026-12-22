@@ -20,6 +20,7 @@ import type { InterviewEvent, WeekEvent } from './events';
 import { BAND_RULES } from './band';
 import { DECISION_TEMPLATES, createDecision } from './decisions';
 import { markBusy } from './trouble';
+import { isAway } from './rehab';
 
 // ---- Rules (tuning.json + en.json) ----
 
@@ -110,7 +111,7 @@ export function restingUntil(s: GameState, outletId: string): number | null {
   return until !== undefined && s.week < until ? until : null;
 }
 
-export type InterviewRefusal = 'gameOver' | 'noOutlet' | 'noMember' | 'noActions' | 'memberBusy' | 'outletResting';
+export type InterviewRefusal = 'gameOver' | 'noOutlet' | 'noMember' | 'noActions' | 'memberBusy' | 'memberAway' | 'outletResting';
 
 export interface InterviewResult { state: GameState; error: InterviewRefusal | null }
 
@@ -119,6 +120,7 @@ export function interviewRefusal(s: GameState, a: { outletId: string; memberId: 
   if (!outletById(a.outletId, rules)) return 'noOutlet';
   if (!s.band.members.some((m) => m.id === a.memberId)) return 'noMember';
   if (queuedInterviews(s).some((b) => b.memberId === a.memberId)) return 'memberBusy';
+  if (isAway(s, a.memberId)) return 'memberAway';   // g54: nobody gives interviews from a rehab bed
   if (s.actionsLeft.prFixer < 1) return 'noActions';
   if (restingUntil(s, a.outletId) !== null) return 'outletResting';
   return null;

@@ -147,6 +147,25 @@
     ],
     "suspicious": "Si is suspicious."
   },
+  "rehab": {
+    "clinic": "Serenity Paddock",
+    "blurb": "Twelve acres, two beds and a very large gift shop.",
+    "short": { "start-0": "Dane", "start-1": "Crispin", "start-2": "Big Tony", "start-3": "Roxanne", "start-4": "Jessamy" },
+    "in": {
+      "start-0": "At Serenity Paddock. The press release says “exhaustion”. The gift shop says £340.",
+      "start-1": "At Serenity Paddock. He has asked for a second opinion on the lavender, and then a third.",
+      "start-2": "At Serenity Paddock. He has made friends with the llamas. The llamas have been told it's temporary.",
+      "start-3": "At Serenity Paddock. Her room looks over the paddock. She has asked where the stage is.",
+      "start-4": "At Serenity Paddock, in the suite with the better lighting. She has asked whether the dressing gown is sponsored."
+    },
+    "out": {
+      "start-0": "{name} is back from Serenity Paddock, rested, calm and carrying a bag from the gift shop. The bag is quite large.",
+      "start-1": "{name} is back. The clinic asked for feedback, and he has sent four pages. They say they'll read it.",
+      "start-2": "{name} is back, with a tan and a new best friend called Derek. Derek is a llama, and stayed at the clinic.",
+      "start-3": "{name} is back. She has reviewed Serenity Paddock: four stars, and one off because the gift shop shuts at five.",
+      "start-4": "{name} is back, glowing, and has signed the visitors' book as a brand ambassador. The clinic has not agreed to this."
+    }
+  },
   "letter": {
     "from": "Si Cawl",
     "who": "Owner · Cawl Entertainment",
@@ -156,6 +175,12 @@
     ],
     "sign": "Si. Have my people call your people.",
     "whatsNew": [
+      {
+        "title": "Rehab",
+        "text": "Serenity Paddock has two beds. Send someone and they're out of the paper for two weeks, and a lot quieter for a while after. It costs, and you can't call them back early.",
+        "tab": "band",
+        "section": "rehab"
+      },
       {
         "title": "The calendar",
         "text": "This run is on a real calendar, and the date is on the top bar. Week 20 is Christmas week, and only that week's chart counts.",

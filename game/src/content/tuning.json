@@ -1518,6 +1518,17 @@
     "leaverRivalry": 4,
     "act": { "popularityBonus": 12, "bonusWeeks": 10, "clashChance": 0.7 }
   },
+  "rehab": {
+    "on": false,
+    "beds": 2,
+    "fee": 1500,
+    "actions": 1,
+    "weeks": 2,
+    "extraWeeks": 1,
+    "returnMood": -4,
+    "freshFactor": 0.25,
+    "freshWeeks": 6
+  },
   "trouble": {
     "on": false,
     "fromWeek": 1,

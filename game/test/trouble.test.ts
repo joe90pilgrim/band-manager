@@ -13,9 +13,10 @@ import { bookInterview } from '../src/sim/press';
 import { validateTuning } from '../src/content/schema';
 import tuning from '../src/content/tuning.json';
 import {
-  SAY_NOTHING, baseRisk, busyWith, ignoreCost, isTroubleScandal, keepBusy, keepBusyRefusal, riskOf, riskView, rollTrouble,
+  SAY_NOTHING, baseRisk, busyWith, doingOf, ignoreCost, isTroubleScandal, keepBusy, keepBusyRefusal, riskOf, riskView, rollTrouble,
   type TroubleRules,
 } from '../src/sim/trouble';
+import { sendToRehab } from '../src/sim/rehab';
 import type { BandMember, Booking, GameState } from '../src/state/types';
 
 const XMAS = 'level-4';
@@ -32,6 +33,8 @@ function xmas(seed = 11, over: Partial<GameState> = {}): GameState {
 const gig = (week: number): Booking => ({ id: `gig-${week}`, week, kind: 'gig', venueId: 'teatime-telly', price: 10 }) as Booking;
 const studio = (week: number): Booking => ({ id: `st-${week}`, week, kind: 'studio', songId: 'x' }) as Booking;
 const dane = (s: GameState): BandMember => s.band.members.find((m) => m.id === 'start-0')!;
+const member = (s: GameState, id: string): BandMember => s.band.members.find((m) => m.id === id)!;
+const ctx = () => weekContextFor('normal', levelById(XMAS));
 const scandalsIn = (s: GameState): number => (s.decisions ?? []).filter((d) => isTroubleScandal(d) && d.week === s.week + 1).length;
 
 /** A whole run by a bot, from the game as the bots start it (as the pre-g53 hashes were taken). */
@@ -339,5 +342,25 @@ describe('a whole run (g53)', () => {
     while (!t.outcome) { t = botWeek(t, POLICIES.balanced, e); t = advanceWeek(t, ctx).state; }
     expect(t.outcome.week).toBe(20);
     expect(t.trouble!.cleanWeeks).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('rehab and the marker (g54)', () => {
+  const RR = rulesFor(XMAS, 'normal').rehab!;
+  it('someone in a bed is Away: no risk, no roll, and the marker says so', () => {
+    const s = sendToRehab(xmas(), { memberId: 'start-0' }, RR).state;
+    expect(doingOf(s, dane(s))).toEqual({ kind: 'away' });
+    expect(riskOf(s, dane(s), R)).toBe(0);
+    expect(riskView(s, dane(s), R)).toMatchObject({ level: 'away', blocks: 0, freshUntil: null });
+    expect(riskView(s, member(s, 'start-1'), R).level).not.toBe('away');
+  });
+  it('someone fresh out has a quarter of the chance, the same for a gig or nothing booked, and busy still beats it', () => {
+    const out = advanceWeek(advanceWeek(sendToRehab(xmas(), { memberId: 'start-0' }, RR).state, ctx()).state, ctx()).state;   // back in week 7
+    const full = baseRisk(dane(out), R);
+    expect(riskOf(out, dane(out), R)).toBeCloseTo(full * 0.25, 10);
+    expect(riskOf({ ...out, bookings: [gig(7)] }, dane(out), R)).toBeCloseTo(full * 0.25 * R.halfFactor, 10);
+    const busy = keepBusy(out, { memberId: 'start-0', taskId: 'vegShow' }, R, MOOD).state;
+    expect(riskOf(busy, dane(busy), R)).toBe(0);
+    expect(riskView(busy, dane(busy), R)).toMatchObject({ level: 'busy', freshUntil: 13 });
   });
 });

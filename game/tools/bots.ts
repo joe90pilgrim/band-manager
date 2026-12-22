@@ -31,6 +31,7 @@ import {
 import { canReleaseThroughLabel, openOffers, pitchRecording, signOffer, type LabelResult } from '../src/sim/labels';
 import { isSelfRelease, releasePhase, scheduleRelease, weekOnSale, type ReleaseResult } from '../src/sim/release';
 import { keepBusy, riskOf, type KeepBusyResult } from '../src/sim/trouble';
+import { sendRefusal, sendToRehab, type SendResult } from '../src/sim/rehab';
 import { bookPromo, promoCost, type PromoResult } from '../src/sim/promo';
 import { bookInterview, qualityOf, type InterviewResult } from '../src/sim/press';
 import { SLOT_IDS, anyChance, applyToFestival, festivalDefs, festivalScore, festivalStatus, slotChance } from '../src/sim/festivals';
@@ -202,7 +203,7 @@ export const BOT_IDS: BotId[] = ['balanced', 'cautious', 'reckless', 'idle'];
 
 // ---- Small helpers ----
 
-type Result = ActionResult | StudioResult | LabelResult | GigResult | PromoResult | InterviewResult | MerchResult | ReleaseResult | KeepBusyResult;
+type Result = ActionResult | StudioResult | LabelResult | GigResult | PromoResult | InterviewResult | MerchResult | ReleaseResult | KeepBusyResult | SendResult;
 /** Keep the new state if the action worked; a refused action changes nothing. */
 const take = (s: GameState, r: Result): GameState => (r.error ? s : r.state);
 
@@ -562,6 +563,23 @@ function answer(s: GameState, p: Policy, e: Env): GameState {
   return state;
 }
 
+// ---- g54: rehab ----
+
+/**
+ * On a level with rehab, when someone is still in Trouble after this week's gigs are booked and a bed, a Band action and the
+ * cash (keeping the reserve) are there, the likeliest to hit the paper goes in. One a week, before the tasks are handed out.
+ */
+function rehab(s: GameState, p: Policy, e: Env): GameState {
+  const rules = e.rules.rehab;
+  const trouble = e.rules.trouble;
+  if (!rules || !trouble || !canSpend(s, p, e, rules.fee)) return s;
+  const worst = s.band.members
+    .map((m) => ({ m, risk: riskOf(s, m, trouble) }))
+    .filter((x) => x.risk >= trouble.troubleFrom && sendRefusal(s, { memberId: x.m.id }, rules) === null)
+    .sort((a, b) => b.risk - a.risk)[0];
+  return worst ? take(s, sendToRehab(s, { memberId: worst.m.id }, rules)) : s;
+}
+
 // ---- g53: keeping egos busy ----
 
 /**
@@ -602,6 +620,7 @@ export function botWeek(s: GameState, p: Policy, e: Env): GameState {
   state = merch(state, p, e);   // first, so it keeps its Live action
   state = festivals(state, p, e);   // a festival slot is worth a Live action; the rest go on gigs
   state = gigs(state, p, e);
+  state = rehab(state, p, e);   // g54: the worst of them goes to the clinic, if there's a bed
   state = busy(state, p, e);   // g53: after the gigs, so it knows who a gig already half covers
   return state;
 }

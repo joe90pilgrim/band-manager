@@ -479,6 +479,19 @@ export function validateTuning(x: unknown): Problems {
   p.push(...validateRival((x as Record<string, unknown>).rival));
   p.push(...validateFestivals((x as Record<string, unknown>).festivals));
   p.push(...validateTrouble((x as Record<string, unknown>).trouble));
+  p.push(...validateRehab((x as Record<string, unknown>).rehab));
+  return p;
+}
+
+/** tuning.json "rehab" (g54): the beds, the fee, how long a stay is and how the risk climbs back afterwards. */
+export function validateRehab(x: unknown): Problems {
+  const p: Problems = [];
+  if (!isObj(x)) return ['rehab: missing'];
+  if (typeof x.on !== 'boolean') p.push('rehab.on: expected true or false');
+  num(p, 'rehab.beds', x.beds, 1, 5); num(p, 'rehab.fee', x.fee, 0); num(p, 'rehab.actions', x.actions, 0, 5);
+  num(p, 'rehab.weeks', x.weeks, 1, 10); num(p, 'rehab.extraWeeks', x.extraWeeks, 0, 10);
+  num(p, 'rehab.returnMood', x.returnMood, -100, 100);
+  num(p, 'rehab.freshFactor', x.freshFactor, 0, 1); num(p, 'rehab.freshWeeks', x.freshWeeks, 1, 52);
   return p;
 }
 

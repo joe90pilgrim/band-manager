@@ -68,8 +68,8 @@ for (const width of [375, 430]) {
     await expect(bars).toHaveCount(4);
     await expect(bars.first()).toHaveAttribute('aria-valuetext', /^Skill \d+, at their best \d+\. Very rusty$/);
     await expect(page.getByRole('meter', { name: 'Skill' })).toHaveCount(4);
-    await expect(page.locator('.lineup-aside')).toContainText('All four rusty');
-    await expect(page.getByRole('button', { name: /hire/i })).toHaveCount(0);
+    await expect(page.locator('#section-lineup .section-summary')).toContainText('All four rusty');
+    await expect(page.locator('.lineup').getByRole('button', { name: /hire/i })).toHaveCount(0);
     await noSideways();
     await shot(page, `band-${width}`);
 
@@ -108,7 +108,7 @@ for (const width of [375, 430]) {
     await page.getByRole('button', { name: /^On to week/ }).click();
     await editSave(page, { peak: 3, catalogue: { lift: 1.4, lastLift: 1.3, liftedBy: { place: 'Rotterdam', score: 7.4, week: 1 } } });
     await page.getByRole('tab', { name: 'Band' }).click();
-    await expect(page.locator('.lineup-aside')).toContainText('3 rusty');
+    await expect(page.locator('#section-lineup .section-summary')).toContainText('3 rusty');
     await expect(bars.last()).toContainText('Back to their best');
     await shot(page, `band-later-${width}`);
     await page.getByRole('tab', { name: 'Release' }).click();
@@ -148,7 +148,7 @@ test('a miserable founder walks out, and the paper says who', async ({ page }) =
 const LEGS: { id: string; weeks: number; cost: number }[] = JSON.parse(readFileSync(new URL('../../src/content/scenarios/world-tour.json', import.meta.url), 'utf8')).tour.legs;
 /** a leg as the save keeps it */
 const leg = (i: number, start: number, over: object = {}) =>
-  ({ id: LEGS[i].id, start, weeks: LEGS[i].weeks, room: 'theatre', pace: 2, travel: LEGS[i].cost, wages: 1600, ...over });
+  ({ id: LEGS[i].id, start, weeks: LEGS[i].weeks, room: 'theatre', pace: 2, travel: LEGS[i].cost, paidWeek: start - 1, wages: 1600, ...over });
 /** a tour show, played if it has a score */
 const show = (i: number, stop: number, week: number, score?: number, fee = 0, refund?: number) => ({
   id: `t${i}-${stop}`, week, kind: 'gig', venueId: `tour:${LEGS[i].id}:${stop}:theatre`, tour: { leg: LEGS[i].id, stop },
@@ -198,6 +198,42 @@ for (const width of [375, 430]) {
     await expect(page.locator('.tour-home')).toContainText('Between legs.');
     await shot(page, `13-halfway-${width}`);
     await page.getByRole('button', { name: 'Book Europe' }).click();
+    // g61: no crew, no tour (design 17), and Hire crew goes to Band, Crew (07 to 11)
+    await expect(page.locator('.fc--none')).toContainText("You can't set off without a crew");
+    await expect(page.locator('.book-leg')).not.toContainText('Before you book');
+    await tapsAreBig(page, '.book-leg');
+    await shot(page, `17-no-crew-${width}`);
+    await page.getByRole('button', { name: 'Hire crew' }).click();
+    await expect(page.locator('#section-crew')).toContainText('Nobody hired');
+    await expect(page.locator('.crew--empty')).toHaveCount(3);
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+    await tapsAreBig(page, '.band-screen');
+    await shot(page, `07-crew-${width}`);
+    await page.getByRole('button', { name: 'Hire a tour manager' }).click();
+    const hiring = page.getByRole('dialog');
+    await expect(hiring).toContainText('Pat Kettle');
+    await tapsAreBig(page, '[role=dialog]');
+    await shot(page, `08-confirm-${width}`);
+    await hiring.getByRole('button', { name: 'Hire Pat' }).click();
+    await expect(page.locator('#section-crew')).toContainText('1 of 3');
+    await expect(page.getByText("Pat Kettle starts this week. She's already made a list.")).toBeVisible();
+    await shot(page, `09-one-${width}`);
+    await page.getByRole('button', { name: 'Hire a sound engineer' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Hire Clive' }).click();
+    await editSave(page, { state: { crew: ['manager', 'sound', 'roadie'] } });
+    await page.getByRole('tab', { name: 'Band' }).click();
+    await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Crew' }).click();
+    await expect(page.locator('#section-crew')).toContainText('All three');
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+    await shot(page, `10-all-${width}`);
+    await page.getByRole('button', { name: 'Let Big Dougie go' }).click();
+    await expect(page.getByRole('dialog')).toContainText('Travel goes back to full price.');
+    await tapsAreBig(page, '[role=dialog]');
+    await shot(page, `11-let-go-${width}`);
+    await page.keyboard.press('Escape');
+    await live(page);
+    await page.getByRole('button', { name: 'Book Europe' }).click();
+    await expect(page.locator('.book-leg')).toContainText('With your tour manager');
     await expect(page.getByRole('heading', { name: 'Book Europe' })).toBeInViewport();
     const go = page.getByRole('button', { name: /^Book Europe · £/ });
     await expect(page.locator('.clash')).toContainText('Upper Piddock Village Hall, week 10');
@@ -238,11 +274,16 @@ for (const width of [375, 430]) {
     await shot(page, `18b-home-gigs-${width}`);
     await page.getByRole('tab', { name: 'Band' }).click();
     await expect(page.locator('.rm-card--away')).toContainText('Put his back out');
-    await expect(page.locator('.lineup-aside')).toContainText('1 out');
+    await expect(page.locator('#section-lineup .section-summary')).toContainText('1 out');
     await expect(page.getByRole('button', { name: /^Book .* a lesson$/ }).first()).toBeDisabled();
     await expect(page.locator('.lineup')).toContainText("On tour: lessons and rest are off until you're home in week 12.");
     expect(await sideways(page)).toBeLessThanOrEqual(0);
     await shot(page, `21-band-${width}`);
+    // g61: nobody is let go in the middle of a leg
+    await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Crew' }).click();
+    await expect(page.getByRole('button', { name: 'Let Big Dougie go' })).toBeDisabled();
+    await expect(page.locator('.crew-list')).toContainText("Not in the middle of a leg: he's driving. Let him go when you're home.");
+    await shot(page, `11b-mid-leg-${width}`);
     await page.getByRole('tab', { name: 'Studio' }).click();
     await expect(page.locator('.rm-closed')).toContainText("The studio's shut");
     await expect(page.locator('.listen-row')).toHaveCount(6);
@@ -268,6 +309,8 @@ for (const width of [375, 430]) {
     const receipt = page.locator('.tour-review .receipt');
     await expect(receipt).toBeVisible();
     await expect(receipt).toContainText('Europe · leg 2 of 4');
+    await expect(receipt).toContainText('Crew wages');
+    await expect(receipt).toContainText('Paid up front, week 9');
     await expect(receipt).toContainText('Düsseldorf');
     await expect(page.locator('.refund-card')).toContainText('A ticket holder in Lyon.');
     expect(await sideways(page)).toBeLessThanOrEqual(0);
@@ -286,7 +329,8 @@ for (const width of [375, 430]) {
     await page.setViewportSize({ width, height: 844 });
     await startTour(page);
     await advanceWeek(page);
-    await editSave(page, last(20000));
+    const win = last(20000);
+    await editSave(page, { ...win, state: { ...win.state, crew: ['manager', 'sound', 'roadie'] } });
     await endWeek(page);
     await expect(page.getByRole('heading', { name: 'Last night. Probably.' })).toBeVisible();
     await expect(page.locator('.moment-line')).toContainText('Tour profit +£');
@@ -294,6 +338,11 @@ for (const width of [375, 430]) {
     await shot(page, `25-win-${width}`);
     await page.getByRole('button', { name: 'See the week ›' }).click();
     const next = page.getByRole('button', { name: 'Next card' });
+    const lastNight = page.getByText('Last night of the tour');
+    await expect(page.getByRole('heading', { name: /in review$/ })).toBeVisible();
+    while (!(await lastNight.isVisible()) && await next.isVisible()) await next.click();
+    await expect(lastNight).toBeVisible();
+    await shot(page, `25c-crew-${width}`);
     while (await next.isVisible().catch(() => false)) await next.click();
     await page.getByRole('button', { name: /^See how it ended/ }).click();
     await shot(page, `25b-score-${width}`);

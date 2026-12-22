@@ -18,6 +18,7 @@
 import type { BandMember, Booking, GameState, TourLeg, TourRoomId, Venue } from '../state/types';
 import { streamFor } from '../state/rng';
 import { staminaAfterWeek, type BandRules } from './band';
+import { lessTired, soundSkill, travelOff, type CrewRules } from './crew';
 import { attendanceFor, leadSong, moneyFor, type GigRules, type GigVenue, type Headline } from './gigs';
 import type { TourMoneyEvent, WeekEvent } from './events';
 
@@ -84,6 +85,8 @@ export interface TourRules extends TourTuning {
   legs: TourLegDef[];
   /** the last week of the level: every leg has to be over by the end of it */
   lastWeek: number;
+  /** g61: the crew, on a level that switches them on: nobody sets off without at least one */
+  crew?: CrewRules;
 }
 
 /** What sim/gigs.ts needs to play a tour show. */
@@ -233,17 +236,19 @@ export interface TourAccounts {
   merch: number;
   refunds: number;
   travel: number;
+  /** the band's wages, and the crew's (g61) */
   wages: number;
+  crew: number;
   pulled: number;
   total: number;
   shows: number;
 }
 
-const NO_MONEY: TourAccounts = { tickets: 0, merch: 0, refunds: 0, travel: 0, wages: 0, pulled: 0, total: 0, shows: 0 };
+const NO_MONEY: TourAccounts = { tickets: 0, merch: 0, refunds: 0, travel: 0, wages: 0, crew: 0, pulled: 0, total: 0, shows: 0 };
 
 /** One leg's money, line by line. Costs are positive numbers; `total` takes them off. */
 export function legAccounts(s: Pick<GameState, 'bookings'>, leg: TourLeg): TourAccounts {
-  const a = { ...NO_MONEY, travel: leg.travel, wages: leg.wages, pulled: (leg.pulled ?? []).reduce((n, p) => n + p.fee, 0) };
+  const a = { ...NO_MONEY, travel: leg.travel, wages: leg.wages, crew: leg.crewWages ?? 0, pulled: (leg.pulled ?? []).reduce((n, p) => n + p.fee, 0) };
   for (const b of s.bookings) {
     if (b.tour?.leg !== leg.id || !b.result) continue;
     a.shows++;
@@ -251,7 +256,7 @@ export function legAccounts(s: Pick<GameState, 'bookings'>, leg: TourLeg): TourA
     a.merch += b.result.merch ?? 0;
     a.refunds += b.result.refund ?? 0;
   }
-  a.total = a.tickets + a.merch - a.refunds - a.travel - a.wages - a.pulled;
+  a.total = a.tickets + a.merch - a.refunds - a.travel - a.wages - a.crew - a.pulled;
   return a;
 }
 
@@ -275,6 +280,15 @@ export interface TiredRow { memberId: string; from: number; to: number; out: boo
 /** Extra stamina each member loses in a week away on this leg. */
 export const travelTired = (def: Pick<TourLegDef, 'tired'>): number => def.tired;
 
+/** g61: a week's stamina with a `share` of the week's tiredness saved (the tour manager, in weeks away). Rest is as ever. */
+export function tourStamina(m: Parameters<typeof staminaAfterWeek>[0], w: Parameters<typeof staminaAfterWeek>[1], rules: BandRules, share: number): number {
+  const plain = staminaAfterWeek(m, w, rules);
+  if (share <= 0 || w.resting) return plain;
+  // measured from full, so hitting the floor doesn't hide any of the week's loss
+  const loss = 100 - staminaAfterWeek({ ...m, stamina: 100 }, w, rules);
+  return loss <= 0 ? plain : Math.max(0, m.stamina - Math.round(loss * (1 - share)));
+}
+
 /**
  * Where everyone's stamina ends up after the last week of a leg, playing the weeks through with the same sum the week step
  * uses. Give a leg that isn't booked yet, or leave it out for the one they're on. It counts what's booked now: anything
@@ -292,7 +306,7 @@ export function tiredForecast(s: GameState, rules: { tour: TourRules; band: Band
       const on = planned ? def : away ? legDefById(rules.tour, away.id) : undefined;
       if (away?.out?.includes(m.id)) continue;
       const sessions = s.bookings.filter((b) => b.week === week).length + (planned ? plan.pace : 0);
-      stamina = staminaAfterWeek({ ...m, stamina }, { resting: week === s.week && !!m.resting, sessions, extra: on ? travelTired(on) : 0 }, rules.band);
+      stamina = tourStamina({ ...m, stamina }, { resting: week === s.week && !!m.resting, sessions, extra: on ? travelTired(on) : 0 }, rules.band, on ? lessTired(s, rules.tour.crew) : 0);
     }
     return { memberId: m.id, from: m.stamina, to: stamina, out };
   });
@@ -313,8 +327,15 @@ export const bandSkill = (s: GameState): number =>
 export const roomFit = (skill: number, room: Pick<TourRoom, 'needs'>, t: Pick<TourTuning, 'easyFrom'>): RoomFit =>
   skill < room.needs ? 'no' : skill >= room.needs + t.easyFrom ? 'easy' : 'just';
 
-/** The travel money for a leg. */
-export const travelCost = (def: Pick<TourLegDef, 'cost'>): number => def.cost;
+/** The average skill the rooms will hear on tour: the band's own, plus what a sound engineer adds (g61). */
+export const tourSkill = (s: GameState, rules: Pick<TourRules, 'crew'>): number => {
+  const bonus = soundSkill(s, rules.crew);
+  return s.band.members.length === 0 ? 0 : s.band.members.reduce((n, m) => n + Math.min(100, m.skill + bonus), 0) / s.band.members.length;
+};
+
+/** The travel money for a leg, less what a roadie saves (g61). */
+export const travelCost = (s: Pick<GameState, 'crew'>, def: Pick<TourLegDef, 'cost'>, rules: Pick<TourRules, 'crew'>): number =>
+  def.cost - Math.round(def.cost * travelOff(s, rules.crew));
 
 export interface RoomForecast { room: TourRoom; fit: RoomFit; /** a night's money at today's hype, before merch and refunds: the likeliest, and the worst and best crowds */ night: number; low: number; high: number }
 
@@ -325,7 +346,7 @@ export function roomForecasts(s: GameState, rules: { tour: TourRules; gigs: GigR
     const venue = rules.gigs.tour!.venues.find((v) => v.id === tourVenueId(def.id, 0, room.id))!;
     const price = rules.gigs.tiers[room.id].fairPrice;
     const take = (luck: number): number => moneyFor(attendanceFor(s.band.hype, venue, price, luck, rules.gigs), price, 0, venue, rules.gigs).net;
-    return { room, fit: roomFit(bandSkill(s), room, rules.tour), night: take(0), low: take(-1), high: take(1) };
+    return { room, fit: roomFit(tourSkill(s, rules.tour), room, rules.tour), night: take(0), low: take(-1), high: take(1) };
   });
 }
 
@@ -334,7 +355,7 @@ export function roomForecasts(s: GameState, rules: { tour: TourRules; gigs: GigR
 export interface LegPlan { start: number; room: TourRoomId; pace: number }
 
 export type LegRefusal =
-  | 'gameOver' | 'notTour' | 'allBooked' | 'legBooked' | 'badWeek' | 'tooLate' | 'badRoom' | 'badPace' | 'clash' | 'noSong' | 'noActions' | 'noCash';
+  | 'gameOver' | 'notTour' | 'allBooked' | 'legBooked' | 'noCrew' | 'badWeek' | 'tooLate' | 'badRoom' | 'badPace' | 'clash' | 'noSong' | 'noActions' | 'noCash';
 
 /** Home gigs booked in the weeks the next leg would take. They have to be cancelled first. */
 export function legClashes(s: GameState, start: number, rules: TourRules): Booking[] {
@@ -358,6 +379,7 @@ export function legRefusal(s: GameState, a: LegPlan, rules: TourRules | undefine
   if (closed) return closed;
   const r = rules!;
   const def = nextLeg(s, r)!;
+  if (r.crew && !s.crew?.length) return 'noCrew';   // g61: nobody sets off without one
   if (!startWeeks(s, r).includes(a.start)) return 'badWeek';
   if (a.start > latestStart(s, r)) return 'tooLate';
   if (!r.rooms.some((x) => x.id === a.room)) return 'badRoom';
@@ -365,7 +387,7 @@ export function legRefusal(s: GameState, a: LegPlan, rules: TourRules | undefine
   if (legClashes(s, a.start, r).length > 0) return 'clash';
   if (!leadSong(s)) return 'noSong';
   if (s.actionsLeft.gigs < r.actions) return 'noActions';
-  return s.cash < travelCost(def) ? 'noCash' : null;
+  return s.cash < travelCost(s, def, r) ? 'noCash' : null;
 }
 
 /** Books the next leg: the travel money and the Live action go now, and its shows go in the diary. Unchanged (with the reason) if it can't be done. */
@@ -373,8 +395,8 @@ export function bookLeg(s: GameState, a: LegPlan, rules: { tour?: TourRules; gig
   const error = legRefusal(s, a, rules.tour);
   if (error) return { state: s, error };
   const def = nextLeg(s, rules.tour!)!;
-  const travel = travelCost(def);
-  const leg: TourLeg = { id: def.id, start: a.start, weeks: def.weeks, room: a.room, pace: a.pace, travel, wages: 0 };
+  const travel = travelCost(s, def, rules.tour!);
+  const leg: TourLeg = { id: def.id, start: a.start, weeks: def.weeks, room: a.room, pace: a.pace, travel, paidWeek: s.week, wages: 0 };
   const shows = legStops(def, a.start, a.pace).map(({ stop, week }): Booking => ({
     id: `tour-${def.id}-${stop}`, week, kind: 'gig', venueId: tourVenueId(def.id, stop, a.room),
     price: rules.gigs.tiers[a.room].fairPrice, tour: { leg: def.id, stop },
@@ -402,8 +424,9 @@ export function pullRefusal(s: GameState, a: { bookingId: string }, rules: TourR
   return s.cash < rules.pull.fee ? 'noCash' : null;
 }
 
-/** What a pulled show gives each member back, next to playing it: the night they don't play and a proper rest on top. */
-export const pullStamina = (rules: { tour: TourRules; band: BandRules }): number => rules.band.band.weekly.staminaPerSession + rules.tour.pull.stamina;
+/** What a pulled show gives each member back, next to playing it: the night they don't play (easier with a tour manager) and a proper rest on top. */
+export const pullStamina = (s: Pick<GameState, 'crew'>, rules: { tour: TourRules; band: BandRules }): number =>
+  Math.round(rules.band.band.weekly.staminaPerSession * (1 - lessTired(s, rules.tour.crew))) + rules.tour.pull.stamina;
 
 /** Cancels a show: the fee and some hype go, and everybody still standing gets a night off. */
 export function pullShow(s: GameState, a: { bookingId: string }, rules: TourRules | undefined): { state: GameState; error: PullRefusal | null } {
@@ -424,10 +447,10 @@ export function pullShow(s: GameState, a: { bookingId: string }, rules: TourRule
 const patchLeg = (s: GameState, id: string, over: Partial<TourLeg>): GameState =>
   ({ ...s, tour: { legs: s.tour!.legs.map((l) => (l.id === id ? { ...l, ...over } : l)) } });
 
-/** Step 1: the band's wages in a week away go in the tour's books (the cash has already been paid). */
-export function chargeWages(s: GameState, wages: number): GameState {
+/** Step 1: the wages in a week away, the band's and the crew's, go in the tour's books (the cash has already been paid). */
+export function chargeWages(s: GameState, wages: number, crew = 0): GameState {
   const leg = awayLeg(s);
-  return leg ? patchLeg(s, leg.id, { wages: leg.wages + wages }) : s;
+  return leg ? patchLeg(s, leg.id, { wages: leg.wages + wages, ...(crew > 0 ? { crewWages: (leg.crewWages ?? 0) + crew } : {}) }) : s;
 }
 
 /** Step 3: after the last show of a leg, it's done and its money is added up. */
@@ -438,6 +461,7 @@ export function finishLeg(s: GameState, rules: TourRules): { state: GameState; e
   const dates = legDates(state, leg, rules);
   const event: TourMoneyEvent = {
     type: 'tourMoney', legId: leg.id, accounts: legAccounts(state, leg), tourTotal: tourTotal(state), start: leg.start, weeks: leg.weeks,
+    ...(leg.paidWeek !== undefined ? { paidWeek: leg.paidWeek } : {}),
     refunds: dates.flatMap((d) => (d.booking?.result?.refund ? [{ stop: d.stop, score: d.booking.result.finalReviewOutOf10, amount: d.booking.result.refund }] : [])),
     pulled: dates.filter((d) => d.pulled).map((d) => d.stop),
   };

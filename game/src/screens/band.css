@@ -329,3 +329,24 @@
 .lesson-row__who span { font-size: var(--fs-note); line-height: 1.35; color: var(--ink-soft); }
 .lesson-row__top b { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-section); line-height: 1; white-space: nowrap; }
 .lesson-row__line { font-size: var(--fs-small); line-height: 1.4; font-style: italic; }
+
+/* g61: the tour crew (design/g57 screens 07 to 11) */
+.crew-list { display: grid; gap: var(--space-3); }
+.crew-line { margin: 0; font-size: var(--fs-small); line-height: 1.4; }
+.crew-warn { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; font-size: var(--fs-small); line-height: 1.4; }
+.crew-warn__mark { flex: none; padding: 0 var(--space-1); border: var(--border-thin); border-color: var(--accent-text); color: var(--accent-text); font-family: var(--font-display); font-weight: 800; font-size: var(--fs-tab); line-height: 1.3; text-transform: uppercase; }
+.crew { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.crew--empty { padding: var(--space-3); border: var(--border); border-style: dashed; border-color: var(--ink-soft); background: var(--paper-dark); }
+.crew__job, .crew__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.crew__job h3 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-title); line-height: 1.1; text-transform: uppercase; }
+.crew__job .rm-label, .crew-sheet__job { margin: 0; }
+.crew__name { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-section); line-height: 1.1; text-transform: uppercase; }
+.crew__history { margin: 0; font-size: var(--fs-small); line-height: 1.4; font-style: italic; color: var(--ink-soft); }
+.crew__foot b { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-read); text-transform: uppercase; }
+.crew .why, .crew-rule { margin: 0; }
+.crew .why b, .crew-rule b { font-weight: 600; color: var(--ink); }
+.crew-sheet__name { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-headline); line-height: 1; text-transform: uppercase; }
+.crew-what { display: grid; gap: var(--space-2); padding: var(--space-3); border: var(--border-thin); }
+.crew-what h4 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-tab); line-height: 1.1; text-transform: uppercase; }
+.crew-foot .btn { flex: none; min-height: var(--action-btn); }
+.crew-foot .rm-sheet__main { flex: 1; }

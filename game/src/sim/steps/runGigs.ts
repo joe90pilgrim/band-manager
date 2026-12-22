@@ -13,6 +13,7 @@ import { recordSale } from '../merch';
 import { GIG_RULES, playGig, type GigRules } from '../gigs';
 import { gigStateWithFeud } from '../feud';
 import { cityOf, finishLeg, type TourRules } from '../tour';
+import { withSoundEngineer } from '../crew';
 
 export function makeRunGigs(rules: GigRules = GIG_RULES, bandRules: BandRules = BAND_RULES, lessons?: LessonRules, tour?: TourRules): WeekStep {
   return (start) => {
@@ -22,7 +23,9 @@ export function makeRunGigs(rules: GigRules = GIG_RULES, bandRules: BandRules = 
     for (const booking of start.bookings) {
       if (booking.kind !== 'gig' || booking.week !== start.week || booking.result) continue;
       // g34: at Rows and above the siblings' playing wobbles (only for the performance; nothing is saved)
-      const played = playGig(gigStateWithFeud(state, booking.id), booking, rules, bandRules);
+      // g61: on a tour show a sound engineer makes everyone sound better (again, for the performance only)
+      const heard = gigStateWithFeud(state, booking.id);
+      const played = playGig(booking.tour ? withSoundEngineer(heard, tour?.crew) : heard, booking, rules, bandRules);
       if (!played) continue;
 
       const hypeFrom = state.band.hype;

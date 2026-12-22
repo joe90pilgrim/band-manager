@@ -1,7 +1,7 @@
 # Ticket: Final World Tour: hiring the crew
 
 ## Summary
-- **Status:** Ready once g60 is done
+- **Status:** Done, 22 Dec 2026. Waiting on Joe's edit pass on the crew and their lines (`crew` in `game/src/content/scenarios/world-tour.en.json`, and `crew` in `game/src/content/en.json`). Joe to check: nobody can be let go once a leg is booked (not only mid-leg), and the crew's last-night lines show on an extra week review card that isn't in the g57 designs. For g62: every number in the `crew` block of `tuning.json` is a placeholder.
 - **Ceiling:** Sonnet · High
 - **Worker:** Claude Code (Claude drafts the writing, Joe edits)
 - **Depends on:** g57 (approved), g60

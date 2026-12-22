@@ -212,7 +212,7 @@ function FestivalsBody({ state, store, setNote }: { state: GameState; store: Sto
   );
 }
 
-export function Gigs({ store = defaultStore }: { store?: Store } = {}) {
+export function Gigs({ store = defaultStore, onJump }: { store?: Store; onJump?: (tab: string, section?: string) => void } = {}) {
   const state: GameState = store.state.value;
   // g13a: venue fees as this game's level sets them, so the forecast matches what the gig pays
   const { gigs: rules, tour } = rulesForState(state);
@@ -391,7 +391,7 @@ export function Gigs({ store = defaultStore }: { store?: Store } = {}) {
     }] : []),
   ];
 
-  if (tour && bookingLeg) return <BookLeg state={state} store={store} rules={tour} onClose={() => setBookingLeg(false)} />;
+  if (tour && bookingLeg) return <BookLeg state={state} store={store} rules={tour} onClose={() => setBookingLeg(false)} onHireCrew={() => onJump?.('band', 'crew')} />;
 
   return (
     <section class="gigs-screen band-screen">

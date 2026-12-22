@@ -20,6 +20,7 @@ import { sendToRehab as sendToRehabRules } from '../sim/rehab';
 import { bookLesson as bookLessonRules } from '../sim/lessons';
 import { cancelGig as cancelGigRules } from '../sim/gigs';
 import { bookLeg as bookLegRules, pullShow as pullShowRules } from '../sim/tour';
+import { hireCrew as hireCrewRules, letCrewGo as letCrewGoRules, type CrewJob } from '../sim/crew';
 import { rulesForState } from '../sim/difficulty';
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
@@ -160,6 +161,16 @@ export function pullShow(s: GameState, a: { bookingId: string }): GameState {
   return pullShowRules(s, a, rulesForState(s).tour).state;
 }
 
+/** g61: hires one of the tour crew: a Band action. Unchanged if it can't be done. */
+export function hireCrew(s: GameState, a: { job: CrewJob }): GameState {
+  return hireCrewRules(s, a, rulesForState(s).crew).state;
+}
+
+/** g61: lets one of the crew go: free, but not once a leg is booked. Unchanged if it can't be done. */
+export function letCrewGo(s: GameState, a: { job: CrewJob }): GameState {
+  return letCrewGoRules(s, a, rulesForState(s).crew).state;
+}
+
 /** g60: cancels a home gig that hasn't been played. Free. Unchanged if it can't be done. */
 export function cancelGig(s: GameState, a: { bookingId: string }): GameState {
   return cancelGigRules(s, a);
@@ -228,6 +239,8 @@ export const ACTIONS = {
   bookLesson,
   bookLeg,
   pullShow,
+  hireCrew,
+  letCrewGo,
   cancelGig,
   keepPlaying,
   advanceWeek,

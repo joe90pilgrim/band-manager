@@ -1530,6 +1530,13 @@
       { "id": "kid", "price": 50, "share": 0.25, "mood": -8 }
     ]
   },
+  "crew": {
+    "on": false,
+    "actions": 1,
+    "manager": { "wage": 500, "lessTired": 0.4 },
+    "sound": { "wage": 600, "skill": 8 },
+    "roadie": { "wage": 350, "travelOff": 0.3333 }
+  },
   "tour": {
     "on": false,
     "actions": 1,

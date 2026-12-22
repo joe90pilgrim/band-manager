@@ -12,6 +12,7 @@ import { scenarioById, scenarioTextById, FIRST_SCENARIO } from '../content/scena
 import { Sheet } from '../components/Sheet';
 import { TabTitle, backWords } from '../components/Tour';
 import { awayLeg, backIsOut, homeWeek, legEnd } from '../sim/tour';
+import { CREW_JOBS, crewWages, hasCrew, hireCrewRefusal, letGoRefusal, type CrewJob, type CrewRules } from '../sim/crew';
 import { Sections, type SectionDef } from '../components/Section';
 import { MemberCard, Meter, RustBar, bioText, fmt, money, quirkText, roleName } from '../components/MemberCard';
 import { createStore, newGame, type Store } from '../state/store';
@@ -99,7 +100,9 @@ type SheetState =
   | { kind: 'fire'; id: string }
   | { kind: 'busy'; id: string }
   | { kind: 'rehab'; id: string }
-  | { kind: 'lesson'; id: string };
+  | { kind: 'lesson'; id: string }
+  | { kind: 'crewHire'; job: CrewJob }
+  | { kind: 'crewLetGo'; job: CrewJob };
 
 /** A button that is switched off when the action wouldn't work, and says why. */
 function ActionButton(props: { label: string; hint?: string; error: Refusal | null; onClick: () => void; danger?: boolean }) {
@@ -631,6 +634,132 @@ function LessonSheet({ state, store, m, rules, halfwayFrom, onClose }: {
   );
 }
 
+// ---- g61: the tour crew (design/g57 screens 07 to 11) ----
+
+const ct = en.crew;
+interface CrewMember { name: string; short: string; subject: string; object: string; history: string; extra: string; busy: string; hired: string; letGo: string }
+const crewMember = (s: GameState, job: CrewJob): CrewMember =>
+  (scenarioTextById(s.scenarioId) as { crew?: Record<CrewJob, CrewMember> } | undefined)?.crew?.[job]
+  ?? { name: ct.jobs[job].title, short: ct.jobs[job].title, subject: 'they', object: 'them', history: '', extra: '', busy: '', hired: '', letGo: '' };
+const weekly = (wage: number): string => fmt(ct.perWeek, { wage: money(wage) });
+
+/** What a job does, in words that carry the level's numbers. */
+function crewDoes(job: CrewJob, rules: CrewRules): string {
+  const off = rules.roadie.travelOff;
+  const near = (x: number): boolean => Math.abs(off - x) < 0.005;
+  const f = ct.fractions;
+  const share = near(1 / 4) ? f.quarter : near(1 / 3) ? f.third : near(1 / 2) ? f.half : fmt(f.other, { pct: Math.round(off * 100) });
+  return fmt(ct.jobs[job].does, { pct: Math.round(rules.manager.lessTired * 100), skill: rules.sound.skill, share });
+}
+
+export const crewSummary = (s: Pick<GameState, 'crew'>): string => {
+  const n = s.crew?.length ?? 0;
+  return n === 0 ? ct.summary.none : n === CREW_JOBS.length ? ct.summary.all : fmt(ct.summary.some, { n, of: CREW_JOBS.length });
+};
+
+/** The Crew section: what it costs, then one slot for each job, hired or not. */
+function CrewSection({ state, rules, onHire, onLetGo }: { state: GameState; rules: CrewRules; onHire: (job: CrewJob) => void; onLetGo: (job: CrewJob) => void }) {
+  return (
+    <div class="crew-list">
+      {state.crew?.length
+        ? <p class="crew-line">{ct.wagesBefore} <b>{weekly(crewWages(state, rules))}</b>{ct.wagesAfter}</p>
+        : <p class="crew-warn"><span class="crew-warn__mark">{ct.noCrew}</span><span>{ct.warn}</span></p>}
+      {CREW_JOBS.map((job) => {
+        const on = hasCrew(state, job);
+        const who = crewMember(state, job);
+        const title = ct.jobs[job].title;
+        const no = on ? letGoRefusal(state, { job }, rules) : hireCrewRefusal(state, { job }, rules);
+        const why = no === 'onTour' || no === 'legBooked' || no === 'noActions' ? ct.why[no] : null;
+        const vars = { busy: who.busy, subject: who.subject, object: who.object };
+        return (
+          <article key={job} class={`crew ${on ? 'rm-card' : 'crew--empty'}`} aria-label={title}>
+            <div class="crew__job">
+              <h3>{title}</h3>
+              {on ? <span class="rm-tape">{ct.hired}</span> : <span class="rm-label">{ct.nobody}</span>}
+            </div>
+            {on && <><p class="crew__name">{who.name}</p><p class="crew__history">{who.history}</p></>}
+            <p class="crew-line">{crewDoes(job, rules)}</p>
+            <div class="crew__foot">
+              <b>{weekly(rules[job].wage)}</b>
+              <button type="button" class="btn" disabled={no !== null} aria-label={on ? fmt(ct.letGoLabel, { name: who.name }) : fmt(ct.hireLabel, { job: title.toLowerCase() })}
+                onClick={() => (on ? onLetGo : onHire)(job)}>
+                {on ? ct.letGo : ct.hire}
+              </button>
+            </div>
+            {why && <p class="why"><b>{why.lead}</b> {fmt(why.text, vars)}</p>}
+          </article>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The confirm step: who they are, what they do and what it costs. */
+function CrewHireSheet({ state, store, job, rules, onClose }: { state: GameState; store: Store; job: CrewJob; rules: CrewRules; onClose: () => void }) {
+  const sh = ct.sheet;
+  const who = crewMember(state, job);
+  const why = hireCrewRefusal(state, { job }, rules);
+
+  function hire() {
+    const before = store.get();
+    if (store.dispatch({ type: 'hireCrew', args: { job } }) === before) return;
+    onClose();
+    toast(store, ct.hiredSlip, who.hired);
+  }
+
+  return (
+    <Sheet title={ct.jobs[job].hireTitle} onClose={onClose}>
+      <p class="rm-label crew-sheet__job">{ct.jobs[job].title}</p>
+      <h3 class="crew-sheet__name">{who.name}</h3>
+      <p class="crew__history">{who.history}</p>
+      <div class="rm-boxes">
+        <div class="rm-box"><span class="rm-label">{sh.wage}</span><b>{weekly(rules[job].wage)}</b></div>
+        <div class="rm-box"><span class="rm-label">{sh.starts}</span><b>{fmt(en.status.weekShort, { week: state.week })}</b></div>
+        <div class="rm-box"><span class="rm-label">{sh.costs}</span><b>{fmt(rules.actions === 1 ? sh.action : sh.actions, { n: rules.actions })}</b></div>
+      </div>
+      <div class="crew-what">
+        <h4>{fmt(sh.does, { subject: who.subject })}</h4>
+        <p class="crew-line">{crewDoes(job, rules)} {who.extra}</p>
+        <h4>{sh.costsHead}</h4>
+        <p class="crew-line">{fmt(sh.costsText, { wage: money(rules[job].wage), object: who.object })}</p>
+      </div>
+      <div class="rm-sheet__foot crew-foot">
+        <button type="button" class="btn" onClick={onClose}>{sh.notNow}</button>
+        <button type="button" class="btn primary rm-sheet__main" disabled={why !== null} onClick={hire}>{fmt(sh.hire, { name: who.short })}</button>
+      </div>
+    </Sheet>
+  );
+}
+
+function CrewLetGoSheet({ state, store, job, rules, onClose }: { state: GameState; store: Store; job: CrewJob; rules: CrewRules; onClose: () => void }) {
+  const l = ct.let;
+  const who = crewMember(state, job);
+  const why = fmt(`${ct.why.onTour.lead} ${ct.why.onTour.text}`, { busy: who.busy, object: who.object });
+
+  function letGo() {
+    const before = store.get();
+    if (store.dispatch({ type: 'letCrewGo', args: { job } }) === before) return;
+    onClose();
+    toast(store, l.slip, fmt(l.slipDetail, { name: who.name }));
+  }
+
+  return (
+    <Sheet title={l.title} onClose={onClose}>
+      <h3 class="crew-sheet__name">{fmt(l.ask, { name: who.name })}</h3>
+      <div class="rm-boxes rm-boxes--two">
+        <div class="rm-box"><span class="rm-label">{l.saves}</span><b>{weekly(rules[job].wage)}</b></div>
+        <div class="rm-box"><span class="rm-label">{l.costs}</span><b>{l.nothing}</b></div>
+      </div>
+      <p class="crew-line">{ct.jobs[job].goes} {who.letGo}</p>
+      <p class="why crew-rule"><b>{l.lead}</b> {fmt(l.mid, { why })}</p>
+      <div class="rm-sheet__foot crew-foot">
+        <button type="button" class="btn" onClick={onClose}>{fmt(l.keep, { object: who.object })}</button>
+        <button type="button" class="btn primary rm-sheet__main" onClick={letGo}>{fmt(l.go, { object: who.object })}</button>
+      </div>
+    </Sheet>
+  );
+}
+
 /** g58: the Lineup's summary on a level with rust: how many still aren't at their best. */
 export function rustSummary(members: readonly BandMember[], halfwayFrom: number): string {
   const n = members.filter((m) => { const stage = rustStage(m, { halfwayFrom }); return stage !== null && stage !== 'best'; }).length;
@@ -649,6 +778,7 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
   const rehab = levelRules.rehab;   // g54: the clinic, on levels with rehab
   const rust = rules.band.rust;   // g58: rust bars, on a level about getting back to their best
   const lessons = levelRules.lessons;   // g59: lessons take the place of training
+  const crew = levelRules.crew;   // g61: the tour crew, a section of its own
   const booked = lessons ? lessonsThisWeek(state).length : 0;
   const outNow = state.band.members.filter((m) => backIsOut(state, m.id)).length;   // g60: bad backs on tour
   const canHire = (scenarioById(state.scenarioId) ?? FIRST_SCENARIO).unlockedSystems.includes('hiring');
@@ -750,7 +880,18 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
     </>
   );
   // g54: with rehab the tab has two sections, Lineup and Rehab, with a jump row
-  const sections: SectionDef[] = rehab && views ? [
+  const lineupAside = views ? lineupSummary([...views.values()])
+    : rust && members.length > 0
+      ? (outNow > 0 ? fmt(en.tour.band.out, { n: outNow }) : booked > 0 ? fmt(booked === 1 ? lt.summaryOne : lt.summaryMany, { n: booked }) : rustSummary(members, rust.halfwayFrom))
+      : null;
+  // g61: with a crew the tab has Lineup and Crew, the same way
+  const sections: SectionDef[] = crew ? [
+    { id: 'lineup', system: 'band', title: en.band.lineupHeading, summary: lineupAside ?? undefined, body: lineup },
+    {
+      id: 'crew', system: 'band', title: ct.title, summary: crewSummary(state),
+      body: <CrewSection state={state} rules={crew} onHire={(job) => { setNote(''); setSheet({ kind: 'crewHire', job }); }} onLetGo={(job) => { setNote(''); setSheet({ kind: 'crewLetGo', job }); }} />,
+    },
+  ] : rehab && views ? [
     { id: 'lineup', system: 'band', title: en.band.lineupHeading, summary: lineupSummary([...views.values()]), body: lineup },
     {
       id: 'rehab', system: 'band', title: rt.title,
@@ -769,7 +910,7 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
         <Meter label={en.band.chemistry} value={state.band.chemistry * 100} />
       </div>
 
-      {rehab ? (
+      {sections.length > 0 ? (
         <>
           {!sheet && noteLine}
           <Sections defs={sections} unlocked={['band']} />
@@ -778,13 +919,8 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
         <>
           <div class="row">
             <h2 class="section">{en.band.lineupHeading}</h2>
-            {views
-              ? <span class="lineup-aside">{lineupSummary([...views.values()])}</span>
-              : rust && members.length > 0 ? (
-                <span class="lineup-aside">
-                  {outNow > 0 ? fmt(en.tour.band.out, { n: outNow }) : booked > 0 ? fmt(booked === 1 ? lt.summaryOne : lt.summaryMany, { n: booked }) : rustSummary(members, rust.halfwayFrom)}
-                </span>
-              )
+            {lineupAside !== null
+              ? <span class="lineup-aside">{lineupAside}</span>
               : canHire && (
                 <button type="button" class="btn primary" onClick={() => { setNote(''); setSheet({ kind: 'market' }); }}>
                   {en.band.openMarket}
@@ -894,6 +1030,9 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
       {sheet?.kind === 'rehab' && rehab && (
         <RehabSheet key={sheet.id} state={state} store={store} rules={rehab} trouble={trouble} start={sheet.id} onClose={close} />
       )}
+
+      {sheet?.kind === 'crewHire' && crew && <CrewHireSheet state={state} store={store} job={sheet.job} rules={crew} onClose={close} />}
+      {sheet?.kind === 'crewLetGo' && crew && <CrewLetGoSheet state={state} store={store} job={sheet.job} rules={crew} onClose={close} />}
 
       {sheet?.kind === 'gift' && open && (
         <Sheet title={fmt(en.band.giftTitle, { name: open.name })} onClose={close}>

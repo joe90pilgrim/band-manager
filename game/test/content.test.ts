@@ -400,7 +400,7 @@ describe('welcome letters (g46)', () => {
   // each section a letter can point at, and the system a level must unlock for that section to show
   const SECTION_SYSTEM: Record<string, string> = {
     gigs: 'localGigs', merch: 'merch', festivals: 'festivals', scandals: 'scandals', interviews: 'interviews', rival: 'rival', rehab: 'rehab',
-    tours: 'tours',
+    tours: 'tours', crew: 'crew',
     hits: 'label',   // g58: on the Release tab, which the level 5 letter points at
   };
 

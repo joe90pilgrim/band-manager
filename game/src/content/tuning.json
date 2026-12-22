@@ -1555,5 +1555,11 @@
     },
     "scandals": [],
     "cleanWeekPoints": 40
+  },
+  "catalogue": {
+    "goodReviewFrom": 7,
+    "liftPerGoodReview": 0.1,
+    "maxLift": 1.5,
+    "slipPerWeek": 0.05
   }
 }

@@ -1,0 +1,176 @@
+{
+  "scenarios": {
+    "worldTour": {
+      "title": "Final World Tour",
+      "pitch": "They wrote the songs. They just can't play them any more. Get four old rockers round the world, in profit and still speaking.",
+      "patron": "Morrie Glass, of Glass Half Full Touring",
+      "nameDuke": "Duke Merriweather",
+      "nameGordon": "Gordon Thrupp",
+      "nameBarry": "Barry Plume",
+      "nameMona": "Mona Eliza",
+      "briefing": "Forty years ago this band filled arenas on four continents. Then they stopped, for reasons all four of them remember differently. The songs never stopped. They're on the radio, they're in lifts, and one of them sells a stairlift. Morrie Glass, of Glass Half Full Touring, has booked a farewell tour on the strength of a very old photograph. There's one problem. Nobody has touched an instrument since the last farewell tour. You have twenty-six weeks to teach a band its own songs, get them round the world, and come home with more money than you left with. Bring all four back. The posters have already been printed.",
+      "win": "All four of them are home, and all four of them are still in the band. Morrie Glass calls it the final farewell, and has already booked the next one. Duke is telling a taxi driver it was his idea. Barry has carried nothing, and is very proud of how well he did it.",
+      "loseBankrupt": "The money has run out before the farewells did. Morrie Glass says the glass is still half full, but he's sold the glass. The band are waiting on the pavement for a car that nobody has booked, because somebody always books the car.",
+      "loseTimeout": "Twenty-six weeks, and the world has not been toured. Morrie Glass has two thousand posters with the wrong year on them. The band say they were ready the whole time, and that nobody told them which door to use.",
+      "loseBandCollapse": "There aren't enough of you left to call a band. Morrie Glass has offered to book the photograph instead. It's cheaper, it's on time, and it has never once asked for a bigger dressing room.",
+      "loseFounderLeft": "One of the four has walked out, and there is no band without all four. Morrie Glass has rung round for a replacement, but the posters have already been printed, and so have the tea towels.",
+      "loseTourLoss": "They went all the way round the world and came home owing it money. Every crowd sang every word, which is lucky, because somebody had to. Morrie Glass has described the tour as 'a triumph, apart from the numbers'.",
+      "hitMotorwayWoman": "Motorway Woman",
+      "hitDynamiteCaravan": "Dynamite Caravan",
+      "hitMidnightInKettering": "Midnight in Kettering",
+      "hitSlowTrainToCrewe": "Slow Train to Crewe",
+      "hitParty1989": "Party Like It Is 1989",
+      "hitThermostat": "(Don't Touch) The Thermostat",
+      "rivalName": "Practically Them",
+      "rivalBlurb": "Your own tribute act · Half the age, all the songs",
+      "rivalSinger": "Kyle",
+      "rivalSingle": "Motorway Woman (But Faster)"
+    }
+  },
+  "founders": {
+    "start-0": {
+      "short": "Duke",
+      "moodLabel": "His mood",
+      "headline": "Singer quits farewell tour to start his own farewell tour",
+      "story": "{name} walked out in week {week}, saying he had 'carried those three since 1979'. He has never carried anything. Without him, there's no band to take round the world."
+    },
+    "start-1": {
+      "short": "Gordon",
+      "moodLabel": "His mood",
+      "headline": "Guitarist quits farewell tour to start his own farewell tour",
+      "story": "{name} walked out in week {week}, saying the others 'never once let him finish a solo'. Without him, there's no band to take round the world."
+    },
+    "start-2": {
+      "short": "Barry",
+      "moodLabel": "His mood",
+      "headline": "Bassist quits farewell tour, takes sandwiches",
+      "story": "{name} walked out in week {week}. The others noticed at lunch. Without him, there's no band to take round the world, and nothing to eat on the way."
+    },
+    "start-3": {
+      "short": "Mona",
+      "moodLabel": "Her mood",
+      "headline": "Drummer quits farewell tour to start her own farewell party",
+      "story": "{name} walked out in week {week}, and took the after-party with her. It is said to be going very well. Without her, there's no band to take round the world."
+    }
+  },
+  "venues": [
+    { "id": "tour-village-hall", "name": "Upper Piddock Village Hall", "blurb": "Stacking chairs, a tea urn and a stage last used for a nativity. The band have asked who is stacking the chairs." },
+    { "id": "tour-garden-centre", "name": "The Bluebell & Trowel Garden Centre", "blurb": "Between the bird tables and the café. A crowd that knows every word, and leaves at four to beat the traffic." },
+    { "id": "tour-holiday-park", "name": "Drizzle Sands Holiday Park", "blurb": "A ballroom, a glitterball and bingo at half past nine. You're on before the bingo. The bingo is the headliner." },
+    { "id": "tour-assembly-rooms", "name": "Nettleby Assembly Rooms", "blurb": "A proper stage with proper curtains. They played here in 1978, and the caretaker would like a word about the curtains." }
+  ],
+  "members": {
+    "bios": [
+      { "id": "tour-bio-duke", "tag": "betterLive", "text": "Sang to arenas on four continents. Couldn't tell you which four, because somebody else always did the map." },
+      { "id": "tour-bio-gordon", "tag": "perfectionist", "text": "Has spent forty years telling people how that solo should go. Has not played it in any of them." },
+      { "id": "tour-bio-barry", "tag": "reliable", "text": "Never missed a gig, a train or a meal. Went home after the last tour and built a shed. It's level." },
+      { "id": "tour-bio-mona", "tag": "party_animal", "text": "Has been asked to leave better hotels than you'll ever stay in. Still sends them Christmas cards." },
+      { "id": "tour-bio-01", "tag": "any", "text": "Last carried their own suitcase in 1977. Didn't care for it." }
+    ],
+    "quirks": [
+      { "id": "tour-quirk-duke", "tag": "betterLive", "text": "Waits at every door until somebody opens it. Has waited at some automatic ones." },
+      { "id": "tour-quirk-gordon", "tag": "perfectionist", "text": "Tunes for twenty minutes, then asks who is going to plug him in." },
+      { "id": "tour-quirk-barry", "tag": "reliable", "text": "Brings a packed lunch to every rehearsal, and one for the van." },
+      { "id": "tour-quirk-mona", "tag": "party_animal", "text": "Will only rehearse if there's an after-party. There are three people at it." },
+      { "id": "tour-quirk-01", "tag": "any", "text": "Hasn't planned their own tea since 1983." }
+    ],
+    "quotes": [
+      { "id": "tour-quote-duke", "tag": "betterLive", "happy": "Good evening! We're contractually obliged to be here.", "neutral": "I've still got the trousers. That's half of it.", "fedUp": "I could do this without them. I'd just need a band." },
+      { "id": "tour-quote-gordon", "tag": "perfectionist", "happy": "It's coming back. The solo isn't, yet.", "neutral": "I'm not rusty. I'm vintage.", "fedUp": "Forty years, and not one of them let me finish." },
+      { "id": "tour-quote-barry", "tag": "reliable", "happy": "I brought sandwiches.", "neutral": "Which one's mine? The big one with four strings?", "fedUp": "I've got a shed at home. It never argues." },
+      { "id": "tour-quote-mona", "tag": "party_animal", "happy": "Told you. Like riding a bike, but louder.", "neutral": "Point me at the after-party.", "fedUp": "I've been to livelier car parks." },
+      { "id": "tour-quote-01", "tag": "any", "happy": "They still clap in the right places. Lovely people.", "neutral": "Is somebody bringing the car round?", "fedUp": "The last farewell tour had better biscuits." }
+    ]
+  },
+  "gossip": [
+    { "id": "tour-gossip-01", "kind": "mood", "text": "{name} heard one of the old hits in a supermarket and stood by the yoghurts until it finished." },
+    { "id": "tour-gossip-02", "kind": "chemistry", "text": "{name} has reopened an argument from 1982. It's about a sandwich." },
+    { "id": "tour-gossip-03", "kind": "ego", "text": "{name} signed an autograph for a delivery driver who only wanted a signature." },
+    { "id": "tour-gossip-04", "kind": "mood", "text": "{name} was asked to carry a cymbal, and has written to Morrie Glass about it." },
+    { "id": "tour-gossip-05", "kind": "chemistry", "text": "{name} found an old set list in a coat pocket. All four of them laughed at the same thing." },
+    { "id": "tour-gossip-06", "kind": "mood", "text": "{name} found out rehearsals start before noon, and would like to see that in writing." },
+    { "id": "tour-gossip-07", "kind": "ego", "text": "{name} went to see the tribute act, and was told there were no guest-list places for lookalikes." },
+    { "id": "tour-gossip-08", "kind": "mood", "text": "{name} made a cup of tea without any help, and has told everybody." },
+    { "id": "tour-gossip-09", "kind": "chemistry", "text": "{name} says they wrote the good bit in the big one. So do the other three." },
+    { "id": "tour-gossip-10", "kind": "ego", "text": "{name} is on the back of a cereal box this month, under 'Where Are They Now?'." },
+    { "id": "tour-gossip-11", "kind": "chemistry", "text": "{name} got the others to rehearse for a whole hour. Forty minutes of it was music." },
+    { "id": "tour-gossip-12", "kind": "mood", "text": "{name} still fits the 1981 tour jacket, if nobody mentions the zip." }
+  ],
+  "decisions": {
+    "kinds": {
+      "event_tourBiography": {
+        "tag": "In print",
+        "headline": "{name} has written a biography",
+        "story": "It's four hundred pages long, and in every one of them {name} is right. It also has everyone else's version of events, written by {name}. The publisher wants a yes by Friday.",
+        "choices": {
+          "publish": { "title": "Let them publish it", "hint": "Lots of buzz, and {name} is thrilled. The other three can read." },
+          "correct": { "title": "Let the others correct it", "hint": "A bit of buzz. It's eight hundred pages now, and everyone's cross." },
+          "pulp": { "title": "Buy every copy", "hint": "It costs £500. {name} sulks, and the other three are touched." }
+        }
+      },
+      "event_tourBandName": {
+        "tag": "Legal letter",
+        "headline": "{name} says they own the band's name",
+        "story": "{name} has found a beer mat from 1978 with the band's name on it, in their own handwriting. A solicitor has looked at the beer mat and called it 'interesting', at £200 an hour.",
+        "choices": {
+          "buy": { "title": "Pay {name} for the name", "hint": "It costs £800. {name} is delighted. The others want to see the beer mat." },
+          "share": { "title": "Split it four ways", "hint": "Fair. {name} is put out, and the band is a little closer." },
+          "bluff": { "title": "Say you've got a beer mat too", "hint": "Even odds. Everyone laughs, or {name} rings the papers." }
+        }
+      },
+      "event_tourOutfit": {
+        "tag": "Wardrobe",
+        "headline": "{name}'s stage outfit no longer does up",
+        "story": "It's silver, it's from 1981 and it has shrunk. {name} is certain that it has shrunk. The zip has got as far as it's going.",
+        "choices": {
+          "tailor": { "title": "Hire a tailor", "hint": "It costs £350. {name} is very happy, and can sit down." },
+          "cape": { "title": "Suggest a cape", "hint": "Free, with a little buzz. {name} knows exactly what the cape is for." },
+          "squeeze": { "title": "Breathe in and go for it", "hint": "Even odds. It holds, or it makes the papers." }
+        }
+      },
+      "event_tourComplaint": {
+        "tag": "Fan mail",
+        "headline": "A fan would like a word about 1984",
+        "story": "Brian from Droitwich has written about a show in 1984. You went on forty minutes late and didn't play 'Slow Train to Crewe'. He has kept the ticket, the receipt and the bus fare.",
+        "choices": {
+          "refund": { "title": "Give Brian his money back", "hint": "It costs £100, with interest. The papers love it." },
+          "apologise": { "title": "Send a signed apology", "hint": "A little buzz. The band all have to sign it, and it takes a day." },
+          "argue": { "title": "Tell him they were on time", "hint": "The band enjoy it. Everybody else sides with Brian." }
+        }
+      }
+    }
+  },
+  "letter": {
+    "from": "Morrie Glass",
+    "who": "Promoter · Glass Half Full Touring",
+    "opening": [
+      "Wonderful news. I've booked the farewell tour. It's their third, but this one has the word 'Final' on it, in gold.",
+      "One small thing. I asked them to play me something, and they asked me who usually does that. So there's some work to do. Here's what to know."
+    ],
+    "sign": "Morrie. The glass is half full, and I've sold the other half.",
+    "whatsNew": [
+      {
+        "title": "They're rusty",
+        "text": "Each card on the Band tab shows how good they are now, and how good they used to be. The stripes in between are the rust.",
+        "tab": "band"
+      },
+      {
+        "title": "All four, or nothing",
+        "text": "You can't fire a founder, and you can't replace one. They can walk out, though, if they're miserable for long enough. If one goes, the level's over that week.",
+        "tab": "band"
+      },
+      {
+        "title": "The old hits still pay",
+        "text": "Six songs, and every one of them sends money each week. It roughly covers the wages, and that's all it does. See what each one earns on the Release tab.",
+        "tab": "release",
+        "section": "hits"
+      },
+      {
+        "title": "Your own tribute act",
+        "text": "Practically Them are half the age and they know all the songs. Now they've started putting out singles. Keep an eye on them on the Press tab.",
+        "tab": "prFixer",
+        "section": "rival"
+      }
+    ]
+  }
+}

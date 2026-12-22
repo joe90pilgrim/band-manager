@@ -282,3 +282,20 @@
 .rehab-foot .rm-sheet__main { flex: 1; }
 .rm-risk__top .rm-tape { flex: none; white-space: nowrap; }
 .rm-risk__top .rm-label { flex: 1; min-width: 0; }
+
+/* g58: the rust bar (design/g57 screens 01 and 02). Ink is now, stripes are the rust, the tall line is their best. */
+.rm-rust { display: grid; gap: 6px; margin-top: var(--space-2); padding: 6px var(--space-2) var(--space-2); border: var(--border-thin); background: var(--paper); }
+.rm-rust__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
+.rm-rust__nums { display: flex; align-items: baseline; gap: 6px; }
+.rm-rust__nums b { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-section); line-height: 1; }
+.rm-rust__state { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-title); line-height: 1; text-transform: uppercase; white-space: nowrap; }
+.rm-rust__head .rm-tape { white-space: nowrap; }
+.rm-rust__track { position: relative; height: 16px; border: var(--border-thin); background: var(--card); }
+.rm-rust__now, .rm-rust__gap { position: absolute; left: 0; top: 0; bottom: 0; }
+.rm-rust__now { background: var(--ink); }
+.rm-rust__gap, .rm-rust__key .gap { background: repeating-linear-gradient(135deg, var(--ink) 0 2px, var(--card) 2px 6px); }
+.rm-rust__peak { position: absolute; top: -6px; bottom: -6px; width: 3px; margin-left: -1.5px; background: var(--ink); }
+.rm-rust__key { display: flex; justify-content: space-between; gap: var(--space-2); font-size: var(--fs-label); line-height: 1.3; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+.rm-rust__key i { display: inline-block; width: 14px; height: 10px; margin-right: var(--space-1); border: 1px solid var(--ink); vertical-align: -1px; }
+.rm-rust__key .now { background: var(--ink); }
+@media (prefers-reduced-motion: no-preference) { .rm-rust__now { transition: width 0.3s ease-out; } }

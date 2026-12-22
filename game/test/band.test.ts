@@ -10,7 +10,7 @@ import { advanceWeek, type StepContext, type WeekContext } from '../src/sim/adva
 import type { WeekEvent, GigReviewEvent } from '../src/sim/events';
 import {
   BAND_RULES, ROLES, availableMembers, chemistryOf, fireMember, formOffset, generateHirePool, giftMember,
-  hireMember, musicTraits, quoteMood, restMember, severanceFor, startBand, studioActionsLost, toMusicBand, toMusicMember,
+  hireMember, musicTraits, quoteMood, restMember, rustStage, severanceFor, startBand, studioActionsLost, toMusicBand, toMusicMember,
   trainMember, wageFor, type BandRules,
 } from '../src/sim/band';
 import { makeMoodsAndEvents } from '../src/sim/steps/moodsAndEvents';
@@ -164,6 +164,37 @@ describe('fixed starting members (g33)', () => {
     const s = startBand(game([]), { ...roster, fixedMembers: [{ ...fixed[0], bio: 'b1', quirk: 'q1', quote: 'x1' }] }, R);
     expect([s.band.members[1].bio, s.band.members[1].quirk, s.band.members[1].quote]).toEqual(['b1', 'q1', 'x1']);
     expect(s.band.members[1].locked).toBeUndefined();
+  });
+  it('g58: sets a best, stamina and founder when the level names them, and adds nothing when it does not', () => {
+    const plain = startBand(game([]), { ...roster, fixedMembers: fixed }, R).band.members[1];
+    expect('peakSkill' in plain || 'founder' in plain).toBe(false);
+    const m = startBand(game([]), { ...roster, fixedMembers: [{ ...fixed[0], stamina: 44, peakSkill: 90, founder: true }] }, R).band.members[1];
+    expect(m).toEqual({ ...plain, stamina: 44, peakSkill: 90, founder: true });
+  });
+});
+
+describe('founders and rust (g58)', () => {
+  const sure = rulesWith({ mood: { walkoutChanceBelowLow: 1, weeklyDrift: 0, gossipChancePerWeek: 0 }, weekly: { wagesPaidBonus: 0, missedRehearsalChance: 0 } });
+  const team = (mood: number) => game([
+    { ...member('a', 'vocals', { mood }), founder: true }, member('b', 'guitar'), member('c', 'drums'), member('d', 'bass'),
+  ]);
+  it('a founder can\'t be fired; the others can', () => {
+    const s = team(60);
+    expect(fireMember(s, { memberId: 'a' }, R)).toMatchObject({ error: 'founder', state: s });
+    expect(fireMember(s, { memberId: 'b' }, R).error).toBeNull();
+    expect((en.band.refusal as Record<string, string>).founder).toBeTruthy();
+  });
+  it('but a founder can walk out, and the event carries their mood', () => {
+    const out = runMoods(team(5), sure);
+    expect(out.state.band.members.map((m) => m.id)).toEqual(['b', 'c', 'd']);
+    const quit = out.events.find((e) => e.type === 'memberQuit');
+    expect(quit).toMatchObject({ memberId: 'a' });
+    expect(quit && 'mood' in quit && quit.mood! < sure.mood.lowMood).toBe(true);
+  });
+  it('rust goes from very rusty, to halfway back, to back to their best', () => {
+    const at = (skill: number) => rustStage({ skill, peakSkill: 80 }, { halfwayFrom: 0.5 });
+    expect([at(20), at(39), at(40), at(79), at(80), at(85)]).toEqual(['veryRusty', 'veryRusty', 'halfway', 'halfway', 'best', 'best']);
+    expect(rustStage({ skill: 20 }, { halfwayFrom: 0.5 })).toBeNull();
   });
 });
 

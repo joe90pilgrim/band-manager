@@ -294,7 +294,15 @@
       "major": "Major"
     },
     "recordingsHeading": "Ready to release",
-    "jump": { "race": "Race", "ready": "Ready", "deal": "Deal", "singles": "Singles" },
+    "jump": { "race": "Race", "ready": "Ready", "deal": "Deal", "singles": "Singles", "hits": "Old hits" },
+    "hits": {
+      "heading": "Old hits", "summary": "{money} this week",
+      "thisWeek": "This week", "lift": "Tour lift", "times": "×{n}",
+      "liftUp": "going up", "liftDown": "slipping back",
+      "blurb": "The songs still pay. Good tour reviews lift them; the lift slips back slowly at home. Roughly covers the wages. It won't pay for the tour.",
+      "liftedBy": "Lifted by:", "liftedLine": "{place}, {score} out of 10.",
+      "move": { "up": "▲ Lifting", "same": "= Steady", "down": "▼ Slipping" }
+    },
     "race": {
       "heading": "The Christmas race",
       "decided": "Decided {date}",
@@ -1479,11 +1487,20 @@
       "hungover": "Hungover",
       "missedRehearsal": "Missed rehearsal",
       "buzzing": "Buzzing",
-      "locked": "Can't be fired"
+      "locked": "Can't be fired",
+      "founder": "Founder"
+    },
+    "founderNote": "{name} is a founder. You can't fire them, but they can walk out if they're miserable, and that loses the level.",
+    "rust": {
+      "label": "Skill", "best": "· best {n}", "aria": "Skill {now}, at their best {best}. {stage}",
+      "now": "Now", "gap": "Rust", "peak": "| At their best",
+      "stages": { "veryRusty": "Very rusty", "halfway": "Halfway back", "best": "Back to their best" },
+      "summaryAll": "All {n} rusty", "summarySome": "{n} rusty", "summaryNone": "All back to their best"
     },
     "lockedNote": "{name} is part of the deal. You can't fire them, whatever their mood.",
     "refusal": {
       "locked": "They can't be fired.",
+      "founder": "You can't fire a founder.",
       "noSuchMember": "That person is not in the band.",
       "noCandidate": "That candidate has gone to the pub.",
       "bandFull": "The band is full. The van has five seats.",
@@ -2538,8 +2555,7 @@
         },
         {
           "id": "level-5",
-          "title": "Final World Tour",
-          "pitch": "Coming soon"
+          "pitch": ""
         },
         {
           "id": "level-6",
@@ -2595,6 +2611,7 @@
         "discAria": "A gold disc in a frame, engraved {disc}",
         "bandLine": "\"{title}\" peaked at number {peak}. The neighbours could not be reached for comment.",
         "bandLineNone": "Nobody saw it coming, least of all the band.",
+        "clipFounder": { "page": "Page 41", "who": "Who left", "mood": "Their mood", "note": "All four have to finish. A founder can't be replaced, so the level ends the week one leaves." },
         "clipFrom": "The Daily Grub · page 34",
         "needed": "Needed",
         "bestPlace": "Best place",
@@ -2610,7 +2627,8 @@
             "edition": "Christmas edition",
             "line": "“{title}” is the Christmas number one. “I always said they’d do it,” said Si Cawl, who said the opposite on Tuesday.",
             "pictureAria": "Five people in paper hats round a gold disc engraved No. 1, all looking in different directions"
-          }
+          },
+          "level-5": { "headline": "Last night. Probably.", "disc": "ALL FOUR", "caption": "All four, last night, playing the same song at the same time" }
         },
         "fallback": { "headline": "Local band does well", "disc": "HIT", "caption": "The band, yesterday, unavailable for comment" },
         "lostHeadlines": {
@@ -2618,6 +2636,7 @@
           "timeout": "Band runs out of road",
           "bandCollapse": "Band falls apart in pub car park",
           "siblingLeft": "Sister walks out on sister",
+          "founderLeft": "Founder quits farewell tour",
           "objective": "It's over"
         }
       },
@@ -2636,6 +2655,8 @@
       "overheads": "Overheads and interest",
       "gigNet": "Gigs, after costs",
       "sales": "Record sales (your share)",
+      "oldHits": "Old hits",
+      "oldHitsLine": "Old hits paid {money} this week (lift ×{lift}).",
       "change": "Change",
       "hypeUp": "Buzz up {n} to {to}: {parts}.",
       "hypeDown": "Buzz down {n} to {to}: {parts}.",

@@ -7,11 +7,12 @@
 //    and a chartMove event when it moved in, up, down or out.
 //    g42: each single on sale records its week's copies in salesByWeek; a single on a life curve that has
 //    tailed off (or reached the safety cap) gets this week as its lastWeek and a releaseEnded event.
+//    g58: on a level with a back catalogue, the lift moves with this week's tour shows and the old hits pay.
 // 4. g35: on a level with a rival band, the two acts' best singles are compared and the head-to-head updated.
 // The week's cash is already logged by endWeek for the summary.
 
 import type { WeekStep } from '../advanceWeek';
-import type { WeekEvent } from '../events';
+import type { GigReviewEvent, WeekEvent } from '../events';
 import type { GameState, Release } from '../../state/types';
 import { CHART_RULES, buildChart, playerUnits, positionIn, rivalsOnlyChart, tailedOff, type ChartRules } from '../chart';
 import { MAGAZINE_RULES, publishReviews, type MagazineRules } from '../magazines';
@@ -19,11 +20,12 @@ import { payRoyalty } from '../labels';
 import { releasePhase, weekOnSale } from '../release';
 import { onlineSales, recordSale } from '../merch';
 import { rivalBattle } from '../rival';
+import { catalogueOf, nextCatalogue, royaltiesTotal } from '../catalogue';
 
 const round2 = (x: number): number => Math.round(x * 100) / 100;
 
 export function makeSalesAndChart(rules: ChartRules = CHART_RULES, mags: MagazineRules = MAGAZINE_RULES): WeekStep {
-  return (start) => {
+  return (start, ctx) => {
     const events: WeekEvent[] = [];
 
     const reviewed = publishReviews(start, mags);
@@ -47,6 +49,17 @@ export function makeSalesAndChart(rules: ChartRules = CHART_RULES, mags: Magazin
     if (shop.units > 0) {
       state = recordSale({ ...state, cash: state.cash + shop.revenue }, shop);
       events.push({ type: 'merchSale', rangeId: state.merch?.rangeId ?? '', units: shop.units, revenue: shop.revenue, left: state.merch?.stock ?? 0 });
+    }
+
+    // g58: the old hits: this week's tour shows move the lift, then every song pays at it
+    const old = ctx.rules?.catalogue;
+    if (old) {
+      const shows = ctx.events.filter((e): e is GigReviewEvent => e.type === 'gigReview')
+        .flatMap((e) => (e.tourPlace === undefined ? [] : [{ place: e.tourPlace, score: e.review.finalReviewOutOf10 }]));
+      const catalogue = nextCatalogue(catalogueOf(state), shows, state.week, old.lift);
+      const total = royaltiesTotal(old, catalogue.lift);
+      state = { ...state, cash: state.cash + total, catalogue };
+      events.push({ type: 'royalties', total, lift: catalogue.lift });
     }
 
     // last week's chart: the one the state holds, or on the very first week a rivals-only one

@@ -1,0 +1,110 @@
+{
+  "id": "level-5",
+  "titleKey": "scenarios.worldTour.title",
+  "patronKey": "scenarios.worldTour.patron",
+  "briefingKey": "scenarios.worldTour.briefing",
+  "winKey": "scenarios.worldTour.win",
+  "loseKeys": {
+    "bankrupt": "scenarios.worldTour.loseBankrupt",
+    "timeout": "scenarios.worldTour.loseTimeout",
+    "bandCollapse": "scenarios.worldTour.loseBandCollapse",
+    "founderLeft": "scenarios.worldTour.loseFounderLeft"
+  },
+  "startingCash": 15000,
+  "turnLimitWeeks": 26,
+  "startingRoster": {
+    "size": 4,
+    "roles": ["vocals", "guitar", "bass", "drums"],
+    "skillRange": [15, 25],
+    "lockedMembers": [],
+    "fixedMembers": [
+      { "id": "start-0", "nameKey": "scenarios.worldTour.nameDuke", "founder": true, "traits": ["betterLive", "unpredictable"], "skill": 22, "peakSkill": 88, "stamina": 52, "ego": 81, "starQuality": 92, "bio": "tour-bio-duke", "quirk": "tour-quirk-duke", "quote": "tour-quote-duke" },
+      { "id": "start-1", "nameKey": "scenarios.worldTour.nameGordon", "founder": true, "traits": ["perfectionist", "purist"], "skill": 24, "peakSkill": 85, "stamina": 48, "ego": 74, "starQuality": 70, "bio": "tour-bio-gordon", "quirk": "tour-quirk-gordon", "quote": "tour-quote-gordon" },
+      { "id": "start-2", "nameKey": "scenarios.worldTour.nameBarry", "founder": true, "traits": ["reliable"], "skill": 18, "peakSkill": 78, "stamina": 60, "ego": 22, "starQuality": 44, "bio": "tour-bio-barry", "quirk": "tour-quirk-barry", "quote": "tour-quote-barry" },
+      { "id": "start-3", "nameKey": "scenarios.worldTour.nameMona", "founder": true, "traits": ["party_animal"], "skill": 20, "peakSkill": 90, "stamina": 44, "ego": 58, "starQuality": 66, "bio": "tour-bio-mona", "quirk": "tour-quirk-mona", "quote": "tour-quote-mona" }
+    ]
+  },
+  "backCatalogue": [
+    { "id": "hit-motorway-woman", "titleKey": "scenarios.worldTour.hitMotorwayWoman", "seed": 197901, "style": "rock", "hook": 86, "year": 1979, "royalty": 420 },
+    { "id": "hit-dynamite-caravan", "titleKey": "scenarios.worldTour.hitDynamiteCaravan", "seed": 198102, "style": "rock", "hook": 80, "year": 1981, "royalty": 310 },
+    { "id": "hit-midnight-in-kettering", "titleKey": "scenarios.worldTour.hitMidnightInKettering", "seed": 198003, "style": "rock", "hook": 76, "year": 1980, "royalty": 240 },
+    { "id": "hit-slow-train-to-crewe", "titleKey": "scenarios.worldTour.hitSlowTrainToCrewe", "seed": 198304, "style": "rock", "hook": 70, "year": 1983, "royalty": 180 },
+    { "id": "hit-party-1989", "titleKey": "scenarios.worldTour.hitParty1989", "seed": 198805, "style": "pop", "hook": 68, "year": 1988, "royalty": 150 },
+    { "id": "hit-thermostat", "titleKey": "scenarios.worldTour.hitThermostat", "seed": 198706, "style": "rock", "hook": 62, "year": 1987, "royalty": 110 }
+  ],
+  "rival": { "actId": "rival-21", "nameKey": "scenarios.worldTour.rivalName", "blurbKey": "scenarios.worldTour.rivalBlurb", "singerKey": "scenarios.worldTour.rivalSinger", "singleKey": "scenarios.worldTour.rivalSingle" },
+  "unlockedSystems": ["studio", "label", "localGigs", "chart", "prFixer", "interviews", "merch", "events", "rival"],
+  "startingHype": 40,
+  "venues": [
+    { "id": "tour-village-hall", "tier": "pub", "capacity": 90, "demand": 0.2, "baseFee": 80, "ticketSplit": 0.6, "openness": 0.9, "crowdStyleWeights": { "rock": 0.45, "pop": 0.3, "metal": 0.1, "indie": 0.1, "punk": 0.05 } },
+    { "id": "tour-garden-centre", "tier": "pub", "capacity": 140, "demand": 0.25, "baseFee": 140, "ticketSplit": 0.5, "openness": 0.85, "crowdStyleWeights": { "pop": 0.45, "rock": 0.35, "indie": 0.1, "metal": 0.05, "punk": 0.05 } },
+    { "id": "tour-holiday-park", "tier": "club", "capacity": 300, "demand": 0.4, "baseFee": 250, "ticketSplit": 0.5, "openness": 0.75, "crowdStyleWeights": { "pop": 0.4, "rock": 0.4, "metal": 0.1, "indie": 0.05, "punk": 0.05 } },
+    { "id": "tour-assembly-rooms", "tier": "club", "capacity": 450, "demand": 0.5, "baseFee": 320, "ticketSplit": 0.55, "openness": 0.6, "crowdStyleWeights": { "rock": 0.55, "pop": 0.2, "metal": 0.15, "indie": 0.05, "punk": 0.05 } }
+  ],
+  "tuningOverrides": {
+    "gigRules": { "merch": { "stock": true } },
+    "band": { "maxMembers": 4, "rust": { "halfwayFrom": 0.5 } },
+    "wages": { "bySkill": [ { "upToSkill": 100, "weekly": 340 } ], "egoSurchargePerPoint": 0.7 },
+    "mood": { "egoClashMoodPenalty": 4 },
+    "eventsDeck": {
+      "extra": [
+        {
+          "id": "tourBiography", "weight": 3, "member": true, "when": [ { "kind": "weeks", "from": 3 }, { "kind": "flagNotSet", "flag": "tourBiography" } ],
+          "answerWeeks": 1, "default": "correct",
+          "choices": [
+            { "id": "publish", "effects": [ { "kind": "hype", "amount": 5 }, { "kind": "chemistry", "amount": -5 }, { "kind": "mood", "amount": 5 }, { "kind": "flag", "flag": "tourBiography" } ] },
+            { "id": "correct", "effects": [ { "kind": "hype", "amount": 2 }, { "kind": "moodAll", "amount": -2 }, { "kind": "flag", "flag": "tourBiography" } ] },
+            { "id": "pulp", "effects": [ { "kind": "cash", "amount": -500 }, { "kind": "mood", "amount": -6 }, { "kind": "chemistry", "amount": 3 }, { "kind": "flag", "flag": "tourBiography" } ] }
+          ]
+        },
+        {
+          "id": "tourBandName", "weight": 3, "member": true, "when": [ { "kind": "weeks", "from": 5 }, { "kind": "flagNotSet", "flag": "tourBandName" } ],
+          "answerWeeks": 1, "default": "share",
+          "choices": [
+            { "id": "buy", "effects": [ { "kind": "cash", "amount": -800 }, { "kind": "mood", "amount": 8 }, { "kind": "chemistry", "amount": -2 }, { "kind": "flag", "flag": "tourBandName" } ] },
+            { "id": "share", "effects": [ { "kind": "mood", "amount": -5 }, { "kind": "chemistry", "amount": 3 }, { "kind": "flag", "flag": "tourBandName" } ] },
+            { "id": "bluff", "effects": [ { "kind": "chance", "chance": 0.5, "then": [ { "kind": "moodAll", "amount": 2 } ], "otherwise": [ { "kind": "mood", "amount": -8 }, { "kind": "hype", "amount": -2 } ] }, { "kind": "flag", "flag": "tourBandName" } ] }
+          ]
+        },
+        {
+          "id": "tourOutfit", "weight": 3, "member": true, "when": [ { "kind": "weeks", "from": 2 } ],
+          "answerWeeks": 1, "default": "cape",
+          "choices": [
+            { "id": "tailor", "effects": [ { "kind": "cash", "amount": -350 }, { "kind": "mood", "amount": 7 } ] },
+            { "id": "cape", "effects": [ { "kind": "mood", "amount": -2 }, { "kind": "hype", "amount": 1 } ] },
+            { "id": "squeeze", "effects": [ { "kind": "chance", "chance": 0.5, "then": [ { "kind": "mood", "amount": 6 }, { "kind": "hype", "amount": 2 } ], "otherwise": [ { "kind": "mood", "amount": -7 }, { "kind": "hype", "amount": 3 } ] } ] }
+          ]
+        },
+        {
+          "id": "tourComplaint", "weight": 2, "member": false, "when": [ { "kind": "weeks", "from": 4 }, { "kind": "flagNotSet", "flag": "tourComplaint" } ],
+          "answerWeeks": 1, "default": "apologise",
+          "choices": [
+            { "id": "refund", "effects": [ { "kind": "cash", "amount": -100 }, { "kind": "hype", "amount": 3 }, { "kind": "flag", "flag": "tourComplaint" } ] },
+            { "id": "apologise", "effects": [ { "kind": "hype", "amount": 1 }, { "kind": "moodAll", "amount": -1 }, { "kind": "flag", "flag": "tourComplaint" } ] },
+            { "id": "argue", "effects": [ { "kind": "hype", "amount": -3 }, { "kind": "moodAll", "amount": 3 }, { "kind": "flag", "flag": "tourComplaint" } ] }
+          ]
+        }
+      ]
+    },
+    "levelGossip": [
+      { "id": "tour-gossip-01", "kind": "mood", "delta": 5, "weight": 1 },
+      { "id": "tour-gossip-02", "kind": "chemistry", "delta": -0.03, "weight": 1 },
+      { "id": "tour-gossip-03", "kind": "ego", "delta": 4, "weight": 1 },
+      { "id": "tour-gossip-04", "kind": "mood", "delta": -4, "weight": 1 },
+      { "id": "tour-gossip-05", "kind": "chemistry", "delta": 0.04, "weight": 1 },
+      { "id": "tour-gossip-06", "kind": "mood", "delta": -5, "weight": 1 },
+      { "id": "tour-gossip-07", "kind": "ego", "delta": -3, "weight": 1 },
+      { "id": "tour-gossip-08", "kind": "mood", "delta": 4, "weight": 1 },
+      { "id": "tour-gossip-09", "kind": "chemistry", "delta": -0.03, "weight": 1 },
+      { "id": "tour-gossip-10", "kind": "ego", "delta": 5, "weight": 1 },
+      { "id": "tour-gossip-11", "kind": "chemistry", "delta": 0.03, "weight": 1 },
+      { "id": "tour-gossip-12", "kind": "mood", "delta": 5, "weight": 1 }
+    ]
+  },
+  "objectives": [
+    { "id": "all-four", "kind": "BAND_INTACT", "memberIds": ["start-0", "start-1", "start-2", "start-3"] }
+  ],
+  "secondaryObjectives": [
+    { "id": "stay-solvent", "kind": "CASH_TARGET", "target": 0 }
+  ]
+}

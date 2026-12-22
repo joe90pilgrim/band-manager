@@ -134,3 +134,17 @@
 .race__v { position: absolute; left: 50%; top: 50%; width: 38px; height: 38px; margin: -19px 0 0 -19px; display: flex; align-items: center; justify-content: center; border: var(--border); border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-family: var(--font-display); font-weight: 800; font-size: var(--fs-section); line-height: 1; text-transform: uppercase; transform: rotate(-8deg); }
 .race-line { margin: 0; font-size: var(--fs-small); line-height: 1.4; }
 .race-go { width: 100%; min-height: var(--action-btn); }
+
+/* g58: the old hits (design/g57 screen 24): one row per song, with this week's money and which way it is going. */
+.hits-blurb { margin: 0; font-size: var(--fs-small); line-height: 1.4; }
+.hits-note { margin: 0; font-size: var(--fs-note); line-height: 1.35; color: var(--ink-soft); }
+.hits-note b { font-weight: 600; color: var(--ink); }
+.hits { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.hit { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) 0; border-top: var(--border-thin); border-top-style: dashed; border-top-color: var(--ink-soft); }
+.hit:first-child { border-top: 0; }
+.hit__name { flex: 1; min-width: 0; }
+.hit__name b { display: block; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-read); line-height: 1.1; text-transform: uppercase; overflow-wrap: anywhere; }
+.hit__money { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
+.hit__money b { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-title); line-height: 1; }
+.mv { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-tape); line-height: 1; text-transform: uppercase; white-space: nowrap; }
+.mv--down { color: var(--accent-text); }

@@ -17,7 +17,7 @@ import { gameStream, intIn } from '../state/rng';
 import type { Difficulty, GameState } from '../state/types';
 import { difficultyOf, rulesFor, rulesForState, startingCashFor } from '../sim/difficulty';
 import {
-  fireMember, giftMember, hireMember, restMember, severanceFor, startBand, trainMember,
+  fireMember, giftMember, hireMember, restMember, rustStage, severanceFor, startBand, trainMember,
   type ActionResult, type Refusal,
 } from '../sim/band';
 import { feudOf, feudSetupFor, noteGift, peaceTalks, stateIndex, type FeudSetup, type TalksRefusal } from '../sim/feud';
@@ -27,6 +27,7 @@ import {
   bedsFree, isAway, nextBedWeek, occupied, overallRefusal, sendRefusal, stayCount, stayWeeks, backWeekIf, type RehabRules, type SendRefusal,
 } from '../sim/rehab';
 import { venueById } from '../sim/gigs';
+import { startCatalogue } from '../sim/catalogue';
 import { dateForWeek, formatDate } from '../sim/calendar';
 import './band.css';
 
@@ -65,12 +66,14 @@ export function startingGame(seed: number = DEV_SEED, options: { name?: string; 
   });
   const levelText = scenarioTextById(scenario.id) ?? {};
   const word = (key: string): string => key.split('.').reduce<unknown>((o, k) => (o && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined), levelText) as string;
-  const fixedMembers = scenario.startingRoster.fixedMembers?.map((f) => ({ id: f.id, name: word(f.nameKey), traits: f.traits, skill: f.skill, ...(f.ego !== undefined ? { ego: f.ego } : {}), ...(f.starQuality !== undefined ? { starQuality: f.starQuality } : {}), bio: f.bio, quirk: f.quirk, quote: f.quote }));
+  const fixedMembers = scenario.startingRoster.fixedMembers?.map((f) => ({ id: f.id, name: word(f.nameKey), traits: f.traits, skill: f.skill, ...(f.ego !== undefined ? { ego: f.ego } : {}), ...(f.starQuality !== undefined ? { starQuality: f.starQuality } : {}), ...(f.stamina !== undefined ? { stamina: f.stamina } : {}), ...(f.peakSkill !== undefined ? { peakSkill: f.peakSkill } : {}), ...(f.founder ? { founder: true } : {}), bio: f.bio, quirk: f.quirk, quote: f.quote }));
   const roster = {
     roles: scenario.startingRoster.roles, skillRange: scenario.startingRoster.skillRange as [number, number], lockedMembers: scenario.startingRoster.lockedMembers,
     ...(fixedMembers ? { fixedMembers } : {}),
   };
-  const seeded = startBand({ ...base, actionsLeft: { ...tuning.week.actionsPerHub } }, roster, rulesFor(scenario.id, difficulty).band);
+  const rules = rulesFor(scenario.id, difficulty);
+  const cast = startBand({ ...base, actionsLeft: { ...tuning.week.actionsPerHub } }, roster, rules.band);
+  const seeded = rules.catalogue ? startCatalogue(cast, rules.catalogue) : cast;   // g58: the old hits
   const started = scenario.startingHype > 0 ? { ...seeded, band: { ...seeded.band, hype: scenario.startingHype } } : seeded;
   // Normal is stored as "no difficulty" so a Normal game is byte-for-byte the game it always was.
   return difficulty === 'normal' ? started : { ...started, difficulty };
@@ -510,6 +513,13 @@ function RehabSheet({ state, store, rules, trouble, start, onClose }: {
   );
 }
 
+/** g58: the Lineup's summary on a level with rust: how many still aren't at their best. */
+export function rustSummary(members: readonly BandMember[], halfwayFrom: number): string {
+  const n = members.filter((m) => { const stage = rustStage(m, { halfwayFrom }); return stage !== null && stage !== 'best'; }).length;
+  const r = en.band.rust;
+  return n === 0 ? r.summaryNone : n === members.length ? fmt(r.summaryAll, { n: numberWord(n) }) : fmt(r.summarySome, { n });
+}
+
 // ---- The screen ----
 
 export function Band({ store = defaultStore }: { store?: Store } = {}) {
@@ -519,6 +529,8 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
   const rules = levelRules.band;
   const trouble = levelRules.trouble;   // g53: scandal risk and tasks, on levels with trouble
   const rehab = levelRules.rehab;   // g54: the clinic, on levels with rehab
+  const rust = rules.band.rust;   // g58: rust bars, on a level about getting back to their best
+  const canHire = (scenarioById(state.scenarioId) ?? FIRST_SCENARIO).unlockedSystems.includes('hiring');
   const [sheet, setSheet] = useState<SheetState | null>(null);
   const [note, setNote] = useState('');
 
@@ -573,6 +585,7 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
       member={m}
       lowMood={rules.mood.lowMood}
       footer={<>{money(m.weeklyWage)}{en.band.perWeek}</>}
+      rust={rust}
       risk={trouble && views ? <RiskBox m={m} v={views.get(m.id)!} rules={trouble} /> : undefined}
       wideActions={!!trouble}
       actions={trouble ? busyActions(m, trouble) : (
@@ -631,7 +644,8 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
             <h2 class="section">{en.band.lineupHeading}</h2>
             {views
               ? <span class="lineup-aside">{lineupSummary([...views.values()])}</span>
-              : (
+              : rust && members.length > 0 ? <span class="lineup-aside">{rustSummary(members, rust.halfwayFrom)}</span>
+              : canHire && (
                 <button type="button" class="btn primary" onClick={() => { setNote(''); setSheet({ kind: 'market' }); }}>
                   {en.band.openMarket}
                 </button>
@@ -677,7 +691,7 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
       {sheet?.kind === 'member' && open && (
         <Sheet title={open.name} onClose={close}>
           {noteLine}
-          <MemberCard member={open} lowMood={rules.mood.lowMood} footer={<>{money(open.weeklyWage)}{en.band.perWeek}</>} />
+          <MemberCard member={open} lowMood={rules.mood.lowMood} rust={rust} footer={<>{money(open.weeklyWage)}{en.band.perWeek}</>} />
           {(bioText(open) || quirkText(open)) && (
             <div class="member-bio">
               {bioText(open) && <p>{bioText(open)}</p>}
@@ -708,8 +722,8 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
             error={state.actionsLeft.band < rules.band.actionCost.gift ? 'noActions' : null}
             onClick={() => { setNote(''); setSheet({ kind: 'gift', id: open.id }); }}
           />
-          {open.locked
-            ? <p class="note">{fmt(en.band.lockedNote, { name: open.name })}</p>
+          {open.locked || open.founder
+            ? <p class="note">{fmt(open.locked ? en.band.lockedNote : en.band.founderNote, { name: open.name })}</p>
             : (
               <ActionButton
                 label={`${en.band.fire} (${money(severanceFor(open, rules))})`} danger

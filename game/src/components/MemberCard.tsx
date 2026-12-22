@@ -6,7 +6,7 @@ import { TRAITS } from '@music/gen/traits.mts';
 import en from '../content/en.json';
 import { LEVELS } from '../content/scenarios';
 import type { BandMember } from '../state/types';
-import { BAND_RULES, quoteMood } from '../sim/band';
+import { BAND_RULES, quoteMood, rustStage, type RustTuning } from '../sim/band';
 
 /** Fills {name}-style gaps in a line of text. */
 export const fmt = (text: string, vars: Record<string, string | number>): string =>
@@ -53,6 +53,35 @@ export function Meter({ label, value, low }: { label: string; value: number; low
   );
 }
 
+/**
+ * g58 (design/g57 screens 01 and 02): how rusty they are. Ink up to their skill now, stripes from there to their best,
+ * and a tall line at their best. The stage is always in words. The ink grows when their skill does (CSS).
+ */
+export function RustBar({ member: m, rust }: { member: BandMember; rust: RustTuning }) {
+  const stage = rustStage(m, rust);
+  if (stage === null) return null;
+  const r = en.band.rust;
+  const now = Math.round(m.skill);
+  const best = Math.round(m.peakSkill ?? now);
+  return (
+    <div class="rm-rust" data-stage={stage} role="meter" aria-label={r.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={now}
+      aria-valuetext={fmt(r.aria, { now, best, stage: r.stages[stage] })}>
+      <div class="rm-rust__head">
+        <span class="rm-rust__nums"><span class="rm-label">{r.label}</span><b>{now}</b><span class="rm-label">{fmt(r.best, { n: best })}</span></span>
+        <span class={stage === 'best' ? 'rm-tape' : 'rm-rust__state'}>{r.stages[stage]}</span>
+      </div>
+      <div class="rm-rust__track" aria-hidden="true">
+        {stage !== 'best' && <span class="rm-rust__gap" style={{ width: `${best}%` }} />}
+        <span class="rm-rust__now" style={{ width: `${now}%` }} />
+        <span class="rm-rust__peak" style={{ left: `${best}%` }} />
+      </div>
+      <div class="rm-rust__key" aria-hidden="true">
+        <span><i class="now" />{r.now}</span><span><i class="gap" />{r.gap}</span><span>{r.peak}</span>
+      </div>
+    </div>
+  );
+}
+
 export interface MemberCardProps {
   member: BandMember;
   /** the line under the meters, e.g. the wage */
@@ -63,12 +92,15 @@ export interface MemberCardProps {
   lowMood?: number;
   /** g53: the scandal risk box, under the quote and above the bars (levels with trouble only) */
   risk?: ComponentChildren;
+  /** g58: on a level with rust, the rust bar takes the place of the Skill bar */
+  rust?: RustTuning;
   /** g53: the buttons take a row of their own, under the traits */
   wideActions?: boolean;
 }
 
-export function MemberCard({ member: m, footer, actions, lowMood = 25, risk, wideActions = false }: MemberCardProps) {
+export function MemberCard({ member: m, footer, actions, lowMood = 25, risk, rust, wideActions = false }: MemberCardProps) {
   const quote = quoteText(m);
+  const rusty = rust !== undefined && m.peakSkill !== undefined;
   return (
     <article class="member-card" aria-label={m.name}>
       <header class="member-head">
@@ -78,9 +110,10 @@ export function MemberCard({ member: m, footer, actions, lowMood = 25, risk, wid
       </header>
       {quote && <p class="member-quote">{quote}</p>}
       {risk}
+      {rusty && <RustBar member={m} rust={rust} />}
 
       <div class="meters">
-        {METERS.map((k) => (
+        {METERS.filter((k) => !(rusty && k === 'skill')).map((k) => (
           <Meter key={k} label={lookup(en.band.meter, k)} value={valueOf(m, k)} low={k === 'mood' && m.mood < lowMood} />
         ))}
       </div>
@@ -90,6 +123,7 @@ export function MemberCard({ member: m, footer, actions, lowMood = 25, risk, wid
           <span class="member-style">{styleName(m.primaryStyle)}</span>
           {m.traits.map((t) => <span key={t} class="chip trait">{traitName(t)}</span>)}
           {m.locked && <span class="chip">{en.band.status.locked}</span>}
+          {m.founder && <span class="chip">{en.band.status.founder}</span>}
           {m.resting && <span class="chip status">{en.band.status.resting}</span>}
           {(m.nextGigPenalty ?? 0) > 0 && <span class="chip status">{en.band.status.hungover}</span>}
           {(m.nextGigBoost ?? 0) > 0 && <span class="chip status">{en.band.status.buzzing}</span>}

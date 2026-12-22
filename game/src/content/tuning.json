@@ -1538,7 +1538,7 @@
     "rooms": [
       { "id": "club", "capacity": 400, "demand": 0.3, "fee": 900, "split": 0.8, "needs": 35 },
       { "id": "theatre", "capacity": 2000, "demand": 0.5, "fee": 1500, "split": 0.5, "needs": 45 },
-      { "id": "arena", "capacity": 8000, "demand": 0.85, "fee": 2000, "split": 0.15, "needs": 70 }
+      { "id": "arena", "capacity": 12000, "demand": 0.85, "fee": 2000, "split": 0.25, "needs": 70 }
     ],
     "easyFrom": 10,
     "refund": { "from": 5, "all": 1 },

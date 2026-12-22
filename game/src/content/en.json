@@ -35,7 +35,8 @@
     "countOne": "1 week to go",
     "countFinal": "Christmas week",
     "now": "now #{n}",
-    "datedAria": "Brief: {goal}. {count}. {left}. {open}"
+    "datedAria": "Brief: {goal}. {count}. {left}. {open}",
+    "goalAria": "Brief: {goal}. {left}. {open}"
   },
   "slip": {
     "dismiss": "Dismiss",
@@ -122,7 +123,7 @@
     "systems": {
       "merch": { "name": "Merch", "text": "Sell tat at gigs and online. Order too much and you're stuck with a garage full of lunchboxes.", "tab": "gigs", "section": "merch" },
       "festivals": { "name": "Festivals", "text": "Big fields, big crowds and a very small tent for you. Invites come and go, so answer them.", "tab": "gigs", "section": "festivals" },
-      "tours": { "name": "Tours", "text": "Plan a run of dates. The van is cheap, the miles are long and the band gets tired.", "tab": "gigs", "section": "tours" },
+      "tours": { "name": "Tours", "text": "Book a leg at a time: which week, what size of room, and how hard. Travel is paid up front, and nobody gets a lesson or a lie-in on the road.", "tab": "gigs", "section": "tours" },
       "rival": { "name": "Rival band", "text": "Another act in the chart has got you in its sights. Beat them to the better place, and watch what they get up to.", "tab": "prFixer", "section": "rival" },
       "prFixer": { "name": "Press", "text": "Scandals to put out and interviews to survive. Say the wrong thing and it's in the paper.", "tab": "prFixer", "section": "scandals" },
       "lessons": { "name": "Lessons", "text": "They've forgotten how to play. Book them a teacher on the Band tab: it comes back quickly at first, then slowly.", "tab": "band", "section": "lineup" },
@@ -1510,7 +1511,9 @@
       "noCash": "Not enough cash for that.",
       "noActions": "No band actions left this week.",
       "resting": "They are on a rest week. Leave them alone.",
-      "noSuchGift": "That gift does not exist."
+      "noSuchGift": "That gift does not exist.",
+      "lesson": "They've got a lesson this week, so no rest until next week.",
+      "onTour": "They're on tour. There are no rest weeks on the road."
     },
     "done": {
       "hired": "{name} has joined the band.",
@@ -2289,7 +2292,8 @@
       "notOpenYet": "Not open for that week. {when}.",
       "seasonOver": "That venue has closed for the season.",
       "weekFull": "That week is already full.",
-      "badPrice": "That ticket price isn’t allowed."
+      "badPrice": "That ticket price isn’t allowed.",
+      "onTour": "They’re away on tour that week."
     },
     "done": {
       "booked": "Booked {venue} for week {week}.",
@@ -2435,7 +2439,8 @@
       "noSession": "There’s no session to finish.",
       "noTake": "That take doesn’t exist.",
       "alreadyMastered": "This session is already mastered.",
-      "alreadyWriting": "The band is already writing something."
+      "alreadyWriting": "The band is already writing something.",
+      "onTour": "They’re away on tour. The studio can wait."
     },
     "done": {
       "licensed": "\"{title}\" is yours. The writer has already spent the money.",
@@ -2631,7 +2636,17 @@
             "line": "“{title}” is the Christmas number one. “I always said they’d do it,” said Si Cawl, who said the opposite on Tuesday.",
             "pictureAria": "Five people in paper hats round a gold disc engraved No. 1, all looking in different directions"
           },
-          "level-5": { "headline": "Last night. Probably.", "disc": "ALL FOUR", "caption": "All four, last night, playing the same song at the same time" }
+          "level-5": { "headline": "Last night. Probably.", "disc": "ALL FOUR", "caption": "All four, last night, playing the same song at the same time",
+            "edition": "Farewell tour edition",
+            "line": "Promoter Morrie Glass calls it “the final farewell” and has already booked the next one.",
+            "pictureAria": "Four figures on a big stage under spotlights, a banner reading Farewell Tour above them" }
+        },
+        "tour": {
+          "banner": "FAREWELL TOUR · AGAIN",
+          "profit": "Tour profit {money} · all {word} home",
+          "page": "Page 41", "short": "Farewell tour comes home {money} short", "even": "Farewell tour comes home without a penny",
+          "money": "Tour money", "needed": "Needed", "above": "Above {target}", "legs": "Legs done", "legsOf": "{n} of {of}",
+          "note": "Judged when the last leg ends. Only tour shows count: old hits and home gigs don't."
         },
         "fallback": { "headline": "Local band does well", "disc": "HIT", "caption": "The band, yesterday, unavailable for comment" },
         "lostHeadlines": {
@@ -2640,6 +2655,7 @@
           "bandCollapse": "Band falls apart in pub car park",
           "siblingLeft": "Sister walks out on sister",
           "founderLeft": "Founder quits farewell tour",
+          "tourLoss": "Farewell tour comes home short",
           "objective": "It's over"
         }
       },
@@ -2709,7 +2725,8 @@
         "CHART_NUMBER_ONE_BY_WEEK": "Be number 1 in week {week}",
         "BAND_INTACT": "Keep the band together",
         "ALL_OF": "All of these",
-        "FESTIVAL_SLOT": "Play a festival ({slot} slot or better)"
+        "FESTIVAL_SLOT": "Play a festival ({slot} slot or better)",
+        "TOUR_PROFIT": "Finish the tour in profit"
       },
       "joiner": " and ",
       "separator": ", ",
@@ -2726,7 +2743,8 @@
         "intact": "{n} of {of} still in the band",
         "allOf": "{n} of {of} done",
         "festival": "Not played one yet",
-        "festivalDone": "Played a festival"
+        "festivalDone": "Played a festival",
+        "tour": "{n} of {of} legs done, {money} so far"
       },
       "byId": {
         "stay-solvent": "Don't go bust"
@@ -3523,6 +3541,276 @@
       "worthPoints": "{points} points"
     }
   },
+  "tour": {
+    "title": "The farewell tour",
+    "chip": "Tour",
+    "tag": "On tour",
+    "homeWeek": "Home week {week}",
+    "and": "and",
+    "numbers": [
+      "no",
+      "one",
+      "two",
+      "three",
+      "four",
+      "five",
+      "six",
+      "seven",
+      "eight",
+      "nine",
+      "ten"
+    ],
+    "days": [
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday",
+      "Sunday"
+    ],
+    "weeks": {
+      "one": "{word} week",
+      "many": "{word} weeks"
+    },
+    "tapes": {
+      "home": "Home",
+      "done": "Tour done"
+    },
+    "actionOne": "1 Live action left",
+    "actionsMany": "{n} Live actions left",
+    "summary": {
+      "none": "Not started",
+      "some": "{n} of {of} done",
+      "all": "All {n} done",
+      "week": "Week {n} of {of}"
+    },
+    "strip": "On tour · {leg}",
+    "legOf": "{leg} · leg {n} of {of}",
+    "moneySoFar": "Tour money so far",
+    "note": {
+      "before": "Tour shows only, after refunds, travel and wages. Must end above £0.",
+      "up": "In profit so far.",
+      "down": "Down so far.",
+      "legsLeft": {
+        "one": "{word} leg left",
+        "many": "{word} legs left"
+      },
+      "longNext": ", and the long one's next",
+      "overEarly": "Finished in profit, {weeks} early,",
+      "overLast": "Finished in profit, in the very last week,",
+      "overAll": "all {word} still in the band.",
+      "overLoss": "Finished, and still out of pocket."
+    },
+    "boxes": {
+      "legs": "Legs",
+      "of": "{n} of {of}",
+      "weeksAway": "Weeks away",
+      "weeksLeft": "Weeks left",
+      "finishBy": "Finish by",
+      "week": "Wk {week}",
+      "noLimit": "No limit",
+      "shows": "Shows",
+      "refunds": "Refunds",
+      "takings": "Takings",
+      "tourSoFar": "Tour so far"
+    },
+    "latest": {
+      "lead": "Latest you can set off:",
+      "text": "week {week}, if you go straight round with no breaks. Every week at home before then is a week for lessons."
+    },
+    "between": {
+      "lead": "Between legs.",
+      "text": "Go straight on next week, or stay home a while for lessons and rest. Book when you're ready."
+    },
+    "booked": {
+      "lead": "{leg} is booked.",
+      "text": "They set off in week {week} and are home in week {home}. Until then there's time for lessons and rest."
+    },
+    "straightOn": {
+      "text": "Last week of this leg. Book {leg} now to go straight on, or decide when they're home.",
+      "booked": "{leg} is booked too. They go straight on in week {week}."
+    },
+    "legsLabel": "The {word} legs, in order",
+    "legLine": "{weeks} away · travel: {travel}",
+    "travel": {
+      "low": "low",
+      "medium": "medium",
+      "high": "high",
+      "highest": "highest"
+    },
+    "states": {
+      "done": "Done",
+      "next": "Next",
+      "booked": "Booked",
+      "toCome": "To come",
+      "pulled": "Pulled"
+    },
+    "setOff": {
+      "before": "Set off by",
+      "week": "week {week}",
+      "after": "to fit everything in."
+    },
+    "bookLeg": "Book {leg}",
+    "rooms": {
+      "club": {
+        "many": "Clubs",
+        "one": "a club"
+      },
+      "theatre": {
+        "many": "Theatres",
+        "one": "a theatre"
+      },
+      "arena": {
+        "many": "Arenas",
+        "one": "an arena"
+      }
+    },
+    "hints": {
+      "easyClub": "Easy for them. Small money.",
+      "noClub": "Not ready even for this: {room} wants {needs}. Expect refunds.",
+      "easy": "Easy for them: they average {skill}, {room} wants {needs}.",
+      "just": "Good enough, just: they average {skill}, {room} wants {needs}.",
+      "no": "Too big for them yet: {room} wants {needs}. Expect refunds."
+    },
+    "book": {
+      "leg": "Leg {n} of {of} · {actions} Live action",
+      "legMany": "Leg {n} of {of} · {actions} Live actions",
+      "when": "When do they set off?",
+      "away": "Away weeks",
+      "awayOne": "Away week",
+      "home": "Home in week {week}.",
+      "clash": "Clash",
+      "clashGig": "Home gig at {venue}, week {week}.",
+      "clashText": "You can't be in two places. Cancel it first.",
+      "cancel": "Cancel {venue} gig",
+      "cancelled": "Cancelled",
+      "cancelledDetail": "The gig at {venue} in week {week} is off.",
+      "where": "Where do they play?",
+      "sizeLabel": "Size of venue",
+      "room": "{rooms} · {n} a night",
+      "aNight": "a night",
+      "pace": "How hard?",
+      "paceOne": "{n} show a week",
+      "paceMany": "{n} shows a week",
+      "before": "Before you book",
+      "upFront": "Up front",
+      "travel": "{cost} travel",
+      "shows": "Shows",
+      "showsLine": "{n}, {word} a week",
+      "takings": "Likely takings",
+      "range": "{low} to {high}",
+      "beforeRefunds": "{range} before refunds",
+      "good": "Good enough?",
+      "fit": {
+        "easy": "Yes. Skill {skill} against the room's {needs}.",
+        "just": "Just. Skill {skill} against the room's {needs}. A bad night could mean refunds.",
+        "no": "No. Skill {skill} against the room's {needs}. Shows under {from} out of 10 give money back, and at {all} they give all of it."
+      },
+      "back": "Back",
+      "go": "Book {leg} · {cost}",
+      "done": "{leg}. They set off in week {week}.",
+      "cantYet": "Can't book yet:",
+      "why": {
+        "clash": "cancel the gig at {venue} first.",
+        "noSong": "they need a song to play.",
+        "noActions": "no Live actions left this week.",
+        "noCash": "you have {cash}. Travel is {cost}, up front.",
+        "tooLate": "set off by week {week}, or the rest won't fit.",
+        "badWeek": "pick another week.",
+        "legBooked": "one leg at a time.",
+        "allBooked": "every leg is booked.",
+        "gameOver": "the game is over.",
+        "notTour": "there's no tour on this level."
+      }
+    },
+    "tired": {
+      "title": "Tiredness",
+      "sub": "Now → by the last night",
+      "byLast": "Tiredness by the last night",
+      "label": "{short}'s stamina",
+      "change": "{from} → {to}",
+      "aria": "{name}: stamina {from} now, {to} by the last night. {text}",
+      "fine": "Fine",
+      "tired": "Tired",
+      "veryTired": "Very tired",
+      "doneIn": "Done in. Below {below} {subject} may put {possessive} back out.",
+      "out": "Out: put {possessive} back out. Misses the rest of this leg, fine by week {week}."
+    },
+    "datesLabel": "Dates",
+    "venueLine": "{venue} · {n}",
+    "score": "{score}/10",
+    "refundLine": "Refunds {amount}: they wanted their money back",
+    "without": "Without {name}: {what}",
+    "pull": {
+      "button": "Pull",
+      "label": "Pull the {city} show",
+      "title": "Pull a show",
+      "ask": "Pull {city}?",
+      "where": "{day}, week {week}, {venue}. Ticket holders get their money back and the promoter wants a fee.",
+      "fee": "Fee",
+      "hype": "Hype",
+      "stamina": "Stamina",
+      "each": "+{n} each",
+      "after": "Everybody gets a night off. The fee counts in the tour money. You can't undo it.",
+      "noCash": "You can't afford the {fee} fee.",
+      "keep": "Keep it",
+      "go": "Pull the show",
+      "slip": "Pulled",
+      "slipDetail": "{city} is off. Everybody gets a night in."
+    },
+    "homeGigs": {
+      "title": "Home gigs",
+      "summary": "Off while away",
+      "off": "Home gigs are off",
+      "line": "Back home in week {week}. You can book them again from week {week}."
+    },
+    "studio": {
+      "shut": "The studio's shut",
+      "line": "Back home in week {week}. Interviews, releases, gifts and the inbox still work.",
+      "songs": "Your songs",
+      "oldHits": "{n} old hits",
+      "songsSummary": "{n} songs",
+      "year": "{year} · old hit",
+      "listen": "Listen",
+      "listenLabel": "Listen to {title}"
+    },
+    "band": {
+      "out": "{n} out",
+      "tag": "Out",
+      "back": "Put {possessive} back out",
+      "line": "{how} {subject} misses the rest of this leg and is fine by the time they're home.",
+      "misses": "Misses",
+      "showOne": "1 show",
+      "shows": "{n} shows",
+      "backBox": "Back"
+    },
+    "review": {
+      "tag": "Tour money",
+      "tickets": "Tickets",
+      "showOne": "1 show",
+      "shows": "{n} shows",
+      "merch": "Tour merch",
+      "refunds": "Refunds",
+      "refundNote": "{list} out of 10",
+      "refundItem": "{city} {score}",
+      "travel": "Travel",
+      "travelNote": "Paid up front",
+      "bandWages": "Band wages",
+      "weekOne": "1 week away",
+      "weeks": "{n} weeks away",
+      "pulledOne": "Pulled show",
+      "pulled": "Pulled shows",
+      "thisLeg": "This leg",
+      "soFar": "Tour so far",
+      "must": "Must end above {target}",
+      "refundStamp": "Refund",
+      "holder": "A ticket holder in {city}. A show under {from} out of 10 gives money back; at {all} it gives all of it.",
+      "backTag": "Out",
+      "backTitle": "Bad back",
+      "backLine": "{subject} misses the rest of this leg ({shows}) and is fine by week {week}."
+    }
+  },
   "lessons": {
     "button": "Lesson",
     "buttonLabel": "Book {name} a lesson",
@@ -3545,7 +3833,8 @@
       "atBest": { "lead": "Nothing left to teach:", "text": "{subject}'s back to {possessive} best. Shows keep {object} there." },
       "booked": { "lead": "One lesson a week:", "text": "{subject}'s with {teacher}. Back to it next week." },
       "resting": { "lead": "Resting this week:", "text": "lessons can wait until next week." },
-      "noActions": { "lead": "No Band actions left:", "text": "try again next week." }
+      "noActions": { "lead": "No Band actions left:", "text": "try again next week." },
+      "onTour": { "lead": "On tour:", "text": "lessons and rest are off until you're home in week {week}." }
     },
     "restBooked": "They've got a lesson this week, so no rest until next week.",
     "review": {

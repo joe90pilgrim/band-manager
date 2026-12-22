@@ -414,6 +414,17 @@
 @media (prefers-reduced-motion: reduce) { .moment-snow { animation: moment-fade 0.15s both; } }
 @keyframes snow-fall { from { transform: translateY(-900px); } }
 
+/* g60: the farewell tour edition (design/g57 screen 25): the big stage, with the stamp on the picture's lower right corner. */
+.moment-stage { display: block; width: 100%; height: auto; }
+.moment--farewell .splash-photo { position: relative; }
+.splash-stamp--photo { top: auto; right: calc(-1 * var(--space-2)); bottom: 74px; }
+.moment--farewell .f-ink { fill: var(--ink); }
+.moment--farewell .f-card { fill: var(--card); }
+.moment--farewell .f-tape { fill: var(--tape); }
+.moment--farewell .f-accent { fill: var(--accent); }
+.moment--farewell .s-card { stroke: var(--card); }
+.moment-stage .x-text { font-family: var(--font-display); font-weight: 800; font-size: 17px; }
+
 /* g48: the loss moment (design 10), quieter: normal paper, a plain ink stamp and a small clipping. */
 .lost-stamp { align-self: flex-start; margin: var(--space-4) 0 0; padding: 0 var(--space-2); border: var(--border); font-family: var(--font-display); font-weight: 800; font-size: var(--fs-stamp); line-height: 1.1; text-transform: uppercase; transform: rotate(-2deg); }
 .clipping { display: grid; gap: var(--space-2); padding: var(--space-3); background: var(--card); border: var(--border-thin); box-shadow: var(--shadow-card); transform: rotate(1deg); }

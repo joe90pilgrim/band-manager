@@ -15,6 +15,7 @@ import { Sections, type SectionDef } from '../components/Section';
 import { scenarioById, FIRST_SCENARIO } from '../content/scenarios';
 import { PlanStrip } from '../components/PlanStrip';
 import { VenueCard } from '../components/VenueCard';
+import { BookLeg, ClosedNote, OnTheRoad, OnTourStrip, TabTitle, TourHome, tourHeading, tourSummary, whereTape } from '../components/Tour';
 import { GigReport } from '../components/GigReport';
 import { fmt, money, styleName } from '../components/MemberCard';
 import {
@@ -23,6 +24,7 @@ import {
 } from '../sim/gigs';
 import { rulesForState } from '../sim/difficulty';
 import { dateForWeek, formatDate } from '../sim/calendar';
+import { isOnTour } from '../sim/tour';
 import {
   FESTIVAL_RULES, SLOT_IDS, anyChance, applicationFor, applyRefusal, chanceWord, festivalBooking, festivalDefs, festivalOn, festivalScore,
   festivalStatus, festivalWords, festivalsIn, lookParts, seasonWeeks, slotChance,
@@ -213,7 +215,9 @@ function FestivalsBody({ state, store, setNote }: { state: GameState; store: Sto
 export function Gigs({ store = defaultStore }: { store?: Store } = {}) {
   const state: GameState = store.state.value;
   // g13a: venue fees as this game's level sets them, so the forecast matches what the gig pays
-  const rules = rulesForState(state).gigs;
+  const { gigs: rules, tour } = rulesForState(state);
+  const away = isOnTour(state);   // g60: they're off round the world, so home gigs are shut
+  const [bookingLeg, setBookingLeg] = useState(false);
   const [note, setNote] = useState('');
   const [date, setDate] = useState<number | null>(null);
   const [prices, setPrices] = useState<Record<string, number>>({});
@@ -228,7 +232,7 @@ export function Gigs({ store = defaultStore }: { store?: Store } = {}) {
   const lead = leadSong(state);
   const venueName = (id: string): string => venueById(rules, id)?.name ?? id;
   const members = state.band.members;
-  const upcoming = upcomingGigs(state);
+  const upcoming = upcomingGigs(state).filter((b) => !b.tour);   // g60: tour dates have a list of their own
   const reports = playedGigs(state).slice(0, REPORTS_SHOWN);
 
   function book(v: GigVenue) {
@@ -366,7 +370,15 @@ export function Gigs({ store = defaultStore }: { store?: Store } = {}) {
     </>
   );
   const sections: SectionDef[] = [
-    { id: 'gigs', system: 'localGigs', title: en.sections.gigs.title, summary: en.sections.gigs.summary, body: gigsBody },
+    ...(tour ? [{
+      id: 'tours', system: 'tours', title: tourHeading(state, tour), chip: en.tour.chip, summary: tourSummary(state, tour),
+      above: <OnTourStrip state={state} rules={tour} />,
+      body: away ? <OnTheRoad state={state} store={store} rules={tour} onBook={() => setBookingLeg(true)} />
+        : <TourHome state={state} rules={tour} onBook={() => setBookingLeg(true)} />,
+    }] : []),
+    away
+      ? { id: 'gigs', system: 'localGigs', title: en.tour.homeGigs.title, chip: en.sections.gigs.title, summary: en.tour.homeGigs.summary, body: <ClosedNote state={state} title={en.tour.homeGigs.off} line={en.tour.homeGigs.line} /> }
+      : { id: 'gigs', system: 'localGigs', title: en.sections.gigs.title, summary: en.sections.gigs.summary, body: gigsBody },
     {
       id: 'merch', system: 'merch', title: en.sections.merch.title,
       summary: merch && merch.stock > 0 ? fmt(mt.leftSummary, { n: left.toLocaleString('en-GB') }) : en.sections.merch.summary,
@@ -379,15 +391,19 @@ export function Gigs({ store = defaultStore }: { store?: Store } = {}) {
     }] : []),
   ];
 
+  if (tour && bookingLeg) return <BookLeg state={state} store={store} rules={tour} onClose={() => setBookingLeg(false)} />;
+
   return (
     <section class="gigs-screen band-screen">
-      <h1 class="stamp">{en.screens.gigs.title}</h1>
+      {tour ? <TabTitle title={en.screens.gigs.title} state={state} aside={whereTape(state, tour)} /> : <h1 class="stamp">{en.screens.gigs.title}</h1>}
 
-      <div class="band-summary">
-        <div class="stat-line"><span>{en.gigs.cash}</span><strong>{money(state.cash)}</strong></div>
-        <div class="stat-line"><span>{en.gigs.hype}</span><strong>{Math.round(state.band.hype)}</strong></div>
-        <div class="stat-line"><span>{en.gigs.actionsLeft}</span><strong>{state.actionsLeft.gigs}</strong></div>
-      </div>
+      {!tour && (
+        <div class="band-summary">
+          <div class="stat-line"><span>{en.gigs.cash}</span><strong>{money(state.cash)}</strong></div>
+          <div class="stat-line"><span>{en.gigs.hype}</span><strong>{Math.round(state.band.hype)}</strong></div>
+          <div class="stat-line"><span>{en.gigs.actionsLeft}</span><strong>{state.actionsLeft.gigs}</strong></div>
+        </div>
+      )}
 
       <PlanStrip lines={upcoming.map((b) => (b.festival
         ? fmt(en.plan.festival, { name: venueName(b.venueId ?? ''), week: b.week, slot: slotWord(b.festival.slot) })

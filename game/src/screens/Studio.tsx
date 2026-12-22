@@ -12,6 +12,10 @@ import { PlanStrip } from '../components/PlanStrip';
 import type { Store } from '../state/store';
 import type { Booking, GameState, MixLevels, RecordingInfo, StudioTake, StudioTier } from '../state/types';
 import { SongCard } from '../components/SongCard';
+import { ClosedNote, TabTitle } from '../components/Tour';
+import { isOnTour } from '../sim/tour';
+import { rulesForState } from '../sim/difficulty';
+import { toMusicBand } from '../sim/band';
 import { Mixer } from '../components/Mixer';
 import { fmt, money } from '../components/MemberCard';
 import {
@@ -227,6 +231,36 @@ export function Studio({ store = defaultStore }: { store?: Store } = {}) {
     );
   }
 
+  // g60 (design/g57 screen 22): away on tour the studio is shut, but the songs can still be listened to
+  const away = isOnTour(state);
+  const level = rulesForState(state);
+  const hits = level.catalogue?.hits ?? [];
+  const at = en.tour.studio;
+  const awaySongs = away && (
+    <>
+      <ClosedNote state={state} title={at.shut} line={at.line} />
+      <div class="row studio-songs-head">
+        <h2 class="section">{at.songs}</h2>
+        <span class="lineup-aside">{hits.length > 0 && hits.length === state.songs.length ? fmt(at.oldHits, { n: hits.length }) : fmt(at.songsSummary, { n: state.songs.length })}</span>
+      </div>
+      <div class="song-list">
+        {state.songs.map((s) => {
+          const key = `song:${s.id}`;
+          const hit = hits.find((h) => h.id === s.id);
+          return (
+            <article class="rm-card listen-row" key={s.id} aria-label={s.title}>
+              <div><h3 class="song-title">{s.title}</h3><p class="tour-note">{hit ? fmt(at.year, { year: hit.year }) : bylineFor(state, s.id)}</p></div>
+              <button type="button" class="btn" aria-pressed={playingKey === key} aria-label={fmt(playingKey === key ? en.studio.stopLabel : at.listenLabel, { title: s.title })}
+                onClick={() => play(key, () => playSongPreview(toMusicBand(state, 'studio', level.band), s, { kind: 'studio', studioTier: 'garage', takeId: 'listen' }, { maxSeconds: rules.previewMaxSeconds }))}>
+                {playingKey === key ? en.studio.stop : at.listen}
+              </button>
+            </article>
+          );
+        })}
+      </div>
+    </>
+  );
+
   const writeError = startOriginal(state, rules).error;
   const recordings = state.recordings
     .map((rec) => ({ rec, info: state.recordingInfo?.[rec.id] }))
@@ -234,8 +268,9 @@ export function Studio({ store = defaultStore }: { store?: Store } = {}) {
 
   return (
     <section class="studio-screen band-screen" onPointerDown={() => { if (!unlocked.current) { unlocked.current = true; unlock(); } }}>
-      <h1 class="stamp">{en.screens.studio.title}</h1>
+      <TabTitle title={en.screens.studio.title} state={state} />
 
+      {away ? awaySongs : <>
       <div class="band-summary">
         <div class="stat-line"><span>{en.studio.cash}</span><strong>{money(state.cash)}</strong></div>
         <div class="stat-line"><span>{en.studio.actionsLeft}</span><strong>{actionsLeft}</strong></div>
@@ -281,6 +316,7 @@ export function Studio({ store = defaultStore }: { store?: Store } = {}) {
             } />
         ))}
       </div>
+      </>}
 
       <h2 class="section spaced">{en.studio.recordingsHeading}</h2>
       {recordings.length === 0 && <p class="blurb">{en.studio.noRecordings}</p>}

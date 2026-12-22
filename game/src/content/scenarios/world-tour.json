@@ -33,6 +33,7 @@
     { "id": "hit-party-1989", "titleKey": "scenarios.worldTour.hitParty1989", "seed": 198805, "style": "pop", "hook": 68, "year": 1988, "royalty": 150 },
     { "id": "hit-thermostat", "titleKey": "scenarios.worldTour.hitThermostat", "seed": 198706, "style": "rock", "hook": 62, "year": 1987, "royalty": 110 }
   ],
+  "winMoment": "farewell",
   "tour": {
     "legs": [
       { "id": "britain", "weeks": 2, "travel": "low", "cost": 1800, "tired": 4, "days": [1, 5, 2, 5], "openness": 0.8, "crowdStyleWeights": { "rock": 0.6, "pop": 0.25, "metal": 0.05, "indie": 0.05, "punk": 0.05 } },

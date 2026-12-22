@@ -2,7 +2,9 @@
 // read from the rules, never copied from tuning.json.
 
 import { describe, it, expect } from 'vitest';
+import { objectiveLines } from '../src/components/objectives';
 import { startingGame } from '../src/screens/Band';
+import { buildCards } from '../src/screens/WeekSummary';
 import tuning from '../src/content/tuning.json';
 import level from '../src/content/scenarios/world-tour.json';
 import text from '../src/content/scenarios/world-tour.en.json';
@@ -380,5 +382,29 @@ describe('elsewhere', () => {
     expect(validateScenario({ ...level, loseKeys: { ...level.loseKeys, tourLoss: undefined } })).toEqual([expect.stringContaining('loseKeys.tourLoss')]);
     for (const leg of level.tour.legs) expect((text.tour.legs as Record<string, { stops: unknown[] }>)[leg.id].stops.length, leg.id).toBe(leg.days.length);
     for (const m of start().band.members) expect((text.tour.backs as Record<string, unknown>)[m.id], m.id).toBeTruthy();
+  });
+});
+
+describe('what the player is told', () => {
+  it('opens the week review with the tour money once a leg ends, and only then', () => {
+    const s = away({ pace: 1 });
+    const cards = (before: GameState) => {
+      const r = advanceWeek(before, ctx);
+      return buildCards(r.summary, before, r.state).map((c) => c.id);
+    };
+    expect(cards(s)).not.toContain('tour');
+    expect(cards({ ...s, week: legEnd(s.tour!.legs[0]) })[0]).toBe('tour');
+  });
+  it('has a card for a bad back', () => {
+    const sure = ctxWith({ back: { ...TOUR.back, below: 101, chance: 1 } });
+    const s = away();
+    const r = advanceWeek(s, sure);
+    expect(of(r.summary.events, 'backOut').length).toBeGreaterThan(0);
+    expect(buildCards(r.summary, s, r.state).map((c) => c.id)).toContain('backs');
+  });
+  it('counts legs and tour money on the brief, not the bank balance', () => {
+    const goal = { id: 'tour-profit', kind: 'TOUR_PROFIT', target: 0 } as unknown as Parameters<typeof objectiveLines>[1];
+    const s = start({ tour: { legs: legsPlayed(2, 9) }, bookings: [] });
+    expect(objectiveLines(s, goal)!.long).toBe(`2 of ${TOUR.legs.length} legs done, £0 so far`);
   });
 });

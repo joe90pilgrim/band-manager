@@ -51,7 +51,7 @@ export interface ScenarioDefinition {
   /** g52: a level on a real calendar: week 1 starts on this day (a Monday). Dates are plain arithmetic; no year is ever shown. */
   calendar?: { startDay: number; startMonth: number };
   /** g53: this level has its own win moment (the Christmas edition) instead of the shared one */
-  winMoment?: 'christmas';
+  winMoment?: 'christmas' | 'farewell';
   /** g60: the legs of this level's tour, in order (its words are `tour` in the level's text file). Switched on with tuningOverrides.tour.on. */
   tour?: { legs: TourLegNumbers[] };
   /** g36: the festivals this level lists (when, what they look for, the bar for each slot); the keys point at the level's text file */
@@ -217,7 +217,7 @@ export function validateScenario(x: unknown): Problems {
     });
   }
   strList(p, 'unlockedSystems', x.unlockedSystems);
-  if (x.winMoment !== undefined && x.winMoment !== 'christmas') p.push(`winMoment: unknown moment ${String(x.winMoment)}`);
+  if (x.winMoment !== undefined && x.winMoment !== 'christmas' && x.winMoment !== 'farewell') p.push(`winMoment: unknown moment ${String(x.winMoment)}`);
   num(p, 'startingHype', x.startingHype, 0, 100);
   if (!isObj(x.tuningOverrides)) p.push('tuningOverrides: expected an object');
   if (arr(p, 'venues', x.venues, 1)) x.venues.forEach((v, i) => {
@@ -329,7 +329,7 @@ export function validateTourText(x: unknown): Problems {
     for (const b of SCORE_BANDS) if (!x.reports.some((r) => isObj(r) && r.band === b)) p.push(`tour.reports: none for a "${b}" night`);
   }
   if (!isObj(x.backs)) p.push('tour.backs: missing');
-  else for (const [id, b] of Object.entries(x.backs)) { if (!isObj(b)) p.push(`tour.backs.${id}: not an object`); else for (const k of ['review', 'card']) str(p, `tour.backs.${id}.${k}`, b[k]); }
+  else for (const [id, b] of Object.entries(x.backs)) { if (!isObj(b)) p.push(`tour.backs.${id}: not an object`); else for (const k of ['review', 'card', 'without', 'plays']) str(p, `tour.backs.${id}.${k}`, b[k]); }
   strList(p, 'tour.refundQuotes', x.refundQuotes, 1);
   return p;
 }

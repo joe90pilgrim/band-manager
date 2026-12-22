@@ -4,6 +4,7 @@
 
 import en from '../content/en.json';
 import { fmt, money } from './MemberCard';
+import { LEVELS } from '../content/scenarios';
 import type { GigReviewResult } from '../state/types';
 
 export interface GigReportProps {
@@ -14,7 +15,9 @@ export interface GigReportProps {
   members: readonly { id: string; name: string }[];
 }
 
-const headlineText = (id: string | undefined): string => en.reviewHeadlines.find((h) => h.id === id)?.text ?? '';
+/** g60: a tour show's line comes from its level's text file */
+const tourLines = LEVELS.flatMap((l) => (l.text.tour as { reports?: { id: string; text: string }[] } | undefined)?.reports ?? []);
+const headlineText = (id: string | undefined): string => (en.reviewHeadlines.find((h) => h.id === id) ?? tourLines.find((h) => h.id === id))?.text ?? '';
 const signed = (n: number): string => (n > 0 ? `+${n}` : `${n}`);
 const flagName = (f: string): string => (en.gigs.report.flag as Record<string, string>)[f] ?? f;
 
@@ -52,6 +55,7 @@ export function GigReport({ result: r, venueName, week, members }: GigReportProp
         {r.ticketIncome !== undefined && <div><dt>{en.gigs.report.tickets}</dt><dd>{money(r.ticketIncome)}</dd></div>}
         {r.merch !== undefined && <div><dt>{en.gigs.report.merch}</dt><dd>{money(r.merch)}</dd></div>}
         {r.costs !== undefined && <div><dt>{en.gigs.report.costs}</dt><dd>−{money(r.costs)}</dd></div>}
+        {r.refund !== undefined && <div><dt>{en.tour.review.refunds}</dt><dd>−{money(r.refund)}</dd></div>}
         <div class="net"><dt>{en.gigs.report.money}</dt><dd class="net-money">{net < 0 ? `−${money(-net)}` : money(net)}</dd></div>
         <div class="net"><dt>{en.gigs.report.hype}</dt><dd class="net-hype">{signed(r.hypeDelta)}</dd></div>
       </dl>

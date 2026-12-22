@@ -87,10 +87,10 @@
       { "id": "tour-report-15", "band": "legend", "text": "The roof stayed on, but it had been asked to." }
     ],
     "backs": {
-      "start-0": { "review": "Duke's put his back out. Taking a bow, against advice.", "card": "Taking a bow, against advice." },
-      "start-1": { "review": "Gordon's put his back out. Leaning into the solo, against advice.", "card": "Leaning into the solo, against advice." },
-      "start-2": { "review": "Barry's put his back out. Lifting his own amp, against advice.", "card": "Lifting his own amp, against advice." },
-      "start-3": { "review": "Mona's put her back out. Moving her own stool, against advice.", "card": "Moving her own stool, against advice." }
+      "start-0": { "review": "Duke's put his back out. Taking a bow, against advice.", "card": "Taking a bow, against advice.", "without": "no singer", "plays": "The band plays without a singer. The crowd knows the words." },
+      "start-1": { "review": "Gordon's put his back out. Leaning into the solo, against advice.", "card": "Leaning into the solo, against advice.", "without": "no guitar", "plays": "The band plays without a guitar. The songs are all a bit shorter." },
+      "start-2": { "review": "Barry's put his back out. Lifting his own amp, against advice.", "card": "Lifting his own amp, against advice.", "without": "no bass", "plays": "The band plays without a bass. The crowd may notice." },
+      "start-3": { "review": "Mona's put her back out. Moving her own stool, against advice.", "card": "Moving her own stool, against advice.", "without": "no drums", "plays": "The band plays without drums. Everybody is asked to clap." }
     },
     "refundQuotes": [
       "They played Motorway Woman twice. Neither time was Motorway Woman.",

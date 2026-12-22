@@ -7,6 +7,8 @@ import { LEVELS, scenarioById, FIRST_SCENARIO } from '../content/scenarios';
 import { fmt, money } from './MemberCard';
 import type { FestivalSlotId, GameState } from '../state/types';
 import { festivalSlotReached } from '../sim/festivals';
+import { rulesForState } from '../sim/difficulty';
+import { legsDone, tourTotal } from '../sim/tour';
 
 /** What the screens need to know about an objective. The sim's ObjectiveDef fits this. */
 export type ObjectiveShape = {
@@ -84,6 +86,8 @@ function counted(s: GameState, o: ObjectiveShape, lockedIds: readonly string[]):
       const done = s.objectives[o.id]?.done === true || festivalSlotReached(s, (o.minSlot ?? 'opening') as FestivalSlotId, o.festivalId);
       return { n: done ? 1 : 0, of: 1, done };
     }
+    case 'TOUR_PROFIT':
+      return { n: legsDone(s), of: rulesForState(s).tour?.legs.length ?? 0, done: s.objectives[o.id]?.done === true };
     case 'BAND_INTACT': {
       const ids = o.memberIds ?? lockedIds;
       const n = ids.filter((id) => s.band.members.some((m) => m.id === id)).length;
@@ -126,6 +130,10 @@ export function objectiveLines(s: GameState, o: ObjectiveShape, lockedIds: reado
     case 'CHART_NUMBER_ONE_BY_WEEK':
       return { short: c.done ? t.doneShort : short, long: fmt(c.done ? t.numberOneDone : t.numberOne, { week: o.week ?? 0 }) };
     case 'FESTIVAL_SLOT': return { short: c.done ? t.doneShort : short, long: c.done ? t.festivalDone : t.festival };
+    case 'TOUR_PROFIT': {
+      const total = tourTotal(s);
+      return { short: c.done ? t.doneShort : short, long: fmt(t.tour, { n: c.n, of: c.of, money: `${total < 0 ? '\u2212' : ''}${money(Math.abs(total))}` }) };
+    }
     case 'BAND_INTACT': return { short, long: fmt(t.intact, { n: c.n, of: c.of }) };
     default: return { short, long: fmt(t.allOf, { n: c.n, of: c.of }) };
   }

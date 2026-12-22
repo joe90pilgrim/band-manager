@@ -155,3 +155,106 @@
 .festival-slot[aria-checked='true'] { background: var(--ink); color: var(--paper); }
 .festival-odds { overflow-wrap: anywhere; }
 .festival-apply { width: 100%; }
+
+/* g60: the tour (design/g57 screens 12 to 16 and 18 to 23): the tour card and its legs, the dates on the road, booking a leg,
+   tiredness, what's shut while they're away, and the tour money in the week review. */
+.stamp-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
+.stamp-row .stamp { margin-bottom: 0; }
+.stamp-row .rm-tape { transform: rotate(2deg); }
+.tour-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.tour-small { margin: 0; font-size: var(--fs-small); line-height: 1.4; }
+.tour-note { display: block; margin: 0; font-size: var(--fs-note); line-height: 1.35; color: var(--ink-soft); }
+.tour-sub { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-tab); line-height: 1.1; text-transform: uppercase; }
+.tour-wide { width: 100%; }
+.loss { color: var(--accent-text); }
+.tour-home, .tour-road, .book-leg { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+.tour-home .rm-label, .tour-road .rm-label, .book-leg .rm-label, .rm-closed .rm-label { margin: 0; }
+.acct { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-2); }
+.acct b { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-stamp-xl); line-height: 1; }
+.acct .tour-note { max-width: 46%; text-align: right; }
+
+.legs, .dates { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.leg { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-2) var(--space-3); border: var(--border); background: var(--card); }
+.leg--done { background: var(--paper-dark); }
+.leg--next { box-shadow: var(--shadow-card); }
+.leg--todo { border-style: dashed; background: var(--paper); }
+.leg__n { flex: none; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: var(--border); background: var(--card); font-family: var(--font-display); font-weight: 800; font-size: var(--fs-section); line-height: 1; }
+.leg--done .leg__n { background: var(--ink); color: var(--paper); }
+.leg__body { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.leg__body h3 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-title); line-height: 1.1; text-transform: uppercase; }
+.leg__right { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-1); }
+.leg__money { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-title); line-height: 1; white-space: nowrap; }
+.hop { height: 18px; margin-left: 29px; border-left: 3px dotted var(--ink-soft); }
+
+.tour-strip { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); padding: var(--space-2) var(--space-3); background: var(--ink); color: var(--paper); font-family: var(--font-display); font-weight: 800; font-size: var(--fs-title); line-height: 1.1; text-transform: uppercase; }
+.tour-strip .rm-label { font-family: var(--font-body); font-weight: 400; color: var(--on-ink-muted); white-space: nowrap; }
+.date { display: flex; align-items: center; gap: 10px; padding: var(--space-2) 10px; border: var(--border); background: var(--card); }
+.date--played { border: var(--border-thin); background: var(--paper-dark); }
+.date--pulled { border: var(--border-thin); border-style: dashed; border-color: var(--ink-soft); background: var(--paper); color: var(--ink-soft); }
+.date__when { flex: none; width: 50px; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-tab); line-height: 1.05; text-transform: uppercase; }
+.date__when span { display: block; font-weight: 600; font-size: var(--fs-note); }
+.date__what { flex: 1; min-width: 0; }
+.date__what b { display: block; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-title); line-height: 1.1; text-transform: uppercase; }
+.date__right { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
+.date__right b, .date__score { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-tab); line-height: 1; white-space: nowrap; }
+.travel { display: flex; align-items: center; gap: var(--space-2); min-height: 24px; padding-left: 28px; font-size: var(--fs-note); color: var(--ink-soft); }
+.travel i { align-self: stretch; width: 0; border-left: 3px dotted var(--ink-soft); }
+
+.fc { display: grid; gap: var(--space-2); padding: var(--space-3); border: var(--border); background: var(--card); }
+.fc--bad { border-color: var(--accent-text); }
+.fc--bad .btn { justify-self: start; padding-block: var(--space-2); }
+.fc h3, .rm-closed h3 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-section); line-height: 1; text-transform: uppercase; }
+.fc-rows { display: grid; margin: 0; }
+.fc-rows div { display: flex; align-items: baseline; gap: var(--space-2); padding: var(--space-2) 0; border-top: var(--border-thin); border-top-style: dashed; border-top-color: var(--ink-soft); }
+.fc-rows div:first-child { border-top: 0; }
+.fc-rows dt { flex: none; width: 92px; font-size: var(--fs-label); line-height: 1.3; letter-spacing: 0.08em; text-transform: uppercase; }
+.fc-rows dd { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-body); line-height: 1.3; }
+.clash { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; font-size: var(--fs-small); line-height: 1.4; }
+.clash__mark { flex: none; padding: 0 var(--space-1); border: 2px solid var(--accent-text); color: var(--accent-text); font-family: var(--font-display); font-weight: 800; font-size: var(--fs-tab); line-height: 1.3; text-transform: uppercase; }
+.tired { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; align-items: center; gap: 6px var(--space-2); }
+.tired .rm-label { color: var(--ink); }
+.tired-bar { height: 12px; border: var(--border-thin); background: var(--card); }
+.tired-bar span { display: block; height: 100%; background: var(--ink); }
+.tired-bar .low { background: repeating-linear-gradient(135deg, var(--accent-text) 0 3px, var(--accent) 3px 6px); }
+.tired .n { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-tab); line-height: 1; white-space: nowrap; text-align: right; }
+.tired .w { grid-column: 2 / 4; margin: -2px 0 0; font-size: var(--fs-note); line-height: 1.3; }
+.tired .bad { color: var(--accent-text); font-weight: 600; }
+
+/* Booking a leg is a full screen: the bars around the tab step aside for it, and it has the action bar */
+.shell:has(.book-leg) > :not(.screen, .result-slip, .slip) { display: none; }
+.book-leg { gap: var(--space-4); padding-top: var(--space-2); }
+.book-leg__title { margin: var(--space-1) 0 0; font-size: var(--fs-stamp-xl); }
+.book-leg__part { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.tour-rooms { gap: var(--space-2); }
+.tour-k { text-transform: none; }
+.tour-rooms .choice-row[aria-checked] .rm-choice__cost small, .tour-rooms .choice-row[aria-checked='true'] .choice-hint { color: var(--ink-soft); }
+.tour-rooms .rm-choice__cost small { font-weight: 600; }
+.tour-chips { display: flex; gap: 6px; }
+.tour-chip { flex: 1; min-width: 0; min-height: var(--tap); padding: 0 6px; border: var(--border-thin); border-radius: 0; background: var(--card); color: var(--ink); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-tab); line-height: 1; text-transform: uppercase; }
+.tour-chip[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+.tour-chip:disabled { border-style: dashed; border-color: var(--ink-soft); background: var(--paper-dark); color: var(--ink-soft); }
+.tour-why { margin: 0; font-size: var(--fs-note); line-height: 1.35; color: var(--ink-soft); }
+.tour-why b { font-weight: 600; color: var(--ink); }
+.tour-ask { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-headline); line-height: 1; text-transform: uppercase; }
+.tour-foot .btn { flex: none; min-height: var(--action-btn); }
+.tour-foot .rm-sheet__main { flex: 1; }
+
+.rm-closed { display: grid; gap: var(--space-2); padding: var(--space-3); border: 3px dashed var(--ink-soft); background: var(--paper-dark); }
+.rm-closed .rm-label { color: var(--ink); }
+.rm-card.listen-row { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.listen-row .btn { flex: none; }
+.back-out { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-section); line-height: 1.05; text-transform: uppercase; }
+
+.tour-review { display: grid; gap: var(--space-4); }
+.zine-card:has(.tour-review) { padding: 0; border: 0; background: none; box-shadow: none; }   /* the receipt is the card */
+.zine-card:has(.tour-review) h2 { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.tour-review .receipt { margin-top: 0; }
+.tour-review .receipt .tour-row { padding-bottom: var(--space-2); }
+.tour-review .rm-label { margin: 0; }
+.receipt-row.receipt-after { border-top: 0; }
+.rm-card.refund-card { border-color: var(--accent-text); gap: var(--space-2); }
+.refund-card .rm-read, .back-row .rm-read { margin: 0; }
+.refund-stamp { padding: 0 var(--space-2); border: 2px solid var(--accent-text); color: var(--accent-text); font-family: var(--font-display); font-weight: 800; font-size: var(--fs-title); line-height: 1.3; text-transform: uppercase; transform: rotate(-3deg); }
+.refund-sum { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-headline); line-height: 1; }
+.back-row { display: grid; gap: var(--space-1); }
+.back-row + .back-row { margin-top: var(--space-3); padding-top: var(--space-3); border-top: var(--border-thin); border-top-style: dashed; border-top-color: var(--ink-soft); }

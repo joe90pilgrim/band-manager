@@ -11,7 +11,13 @@ import { GigReport } from '../components/GigReport';
 import { ActionBar } from '../components/ActionBar';
 import { decisionText } from '../components/DecisionCard';
 import { fmt, money } from '../components/MemberCard';
-import { bestChartPosition, levelGossipText, objectiveFraction, objectiveLabel, textAt } from '../components/objectives';
+import { bestChartPosition, levelGossipText, objectiveFraction, objectiveLabel, textAt, videoWords, withHmmTv } from '../components/objectives';
+import { ChartMove } from '../components/SalesGraph';
+import { releasePhase } from '../sim/release';
+import hmmtvLogo from '../assets/hmmtv-logo.svg';
+import hmmtvOnInk from '../assets/hmmtv-logo-on-ink.svg';
+import shoulderPadsArt from '../assets/looks/look-shoulder-pads.svg';
+import frillsArt from '../assets/looks/look-frills-and-eyeliner.svg';
 import { difficultyOf } from '../sim/difficulty';
 import { canKeepPlaying } from '../state/store';
 import { venueById } from '../sim/gigs';
@@ -275,6 +281,44 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
     });
   }
 
+  // g67 (design/g63 screen 22): a video's first night on HmmTv, and what it did for the single
+  for (const e of of('videoNight')) {
+    const r = en.videos.review;
+    const words = videoWords(after);
+    const rules = rulesForState(after).videos;
+    const now = after.releases.find((x) => x.id === e.releaseId);
+    const was = before.releases.find((x) => x.id === e.releaseId);
+    const links = words?.ideas[e.idea]?.links ?? [];
+    const night = e.place === null ? 'out' : e.place <= (rules?.bigNight ?? 0) ? 'big' : 'in';
+    const phase = now ? releasePhase(now, sum.week) : 'ended';
+    cards.push({
+      id: `video-${e.releaseId}`, title: r.tag,
+      body: (
+        <div class="first-night">
+          <img class="first-night__logo" src={hmmtvLogo} alt={en.videos.title} />
+          <div class="first-night__top">
+            <div><p class="rm-label">{r.yourVideo}</p><h3 class="decision-headline">{e.title}</h3></div>
+            <span class={`rm-tape${e.place === null ? ' rm-tape--outline' : ''}`}>{e.place === null ? r.outside : fmt(r.newAt, { n: e.place })}</span>
+          </div>
+          <p class="rm-read">{fmt(words?.firstNight[night] ?? '', { link: links[sum.week % Math.max(1, links.length)] ?? '', presenter: words?.presenter ?? '' })}</p>
+          <div>
+            {phase === 'live' && now ? (
+              <>
+                <div class="receipt-row">
+                  <p>{r.copies}<span class="note-line">{(now.salesByWeek?.length ?? 0) > 1 ? fmt(r.lastWeek, { n: (was?.weeklySales ?? 0).toLocaleString('en-GB') }) : r.firstWeek}</span></p>
+                  <b>{now.weeklySales.toLocaleString('en-GB')}</b>
+                </div>
+                <div class="receipt-row"><p>{r.chart}</p>{now.currentChartPos === null ? <b>{r.notIn}</b> : <ChartMove from={was?.currentChartPos ?? null} to={now.currentChartPos} ended={false} />}</div>
+              </>
+            ) : <div class="receipt-row"><p>{r.notOut}</p><b>{phase === 'scheduled' && now ? fmt(r.outWeek, { week: now.releaseWeek }) : r.finished}</b></div>}
+            <div class="receipt-row"><p>{r.hype}{of('hypeChange').some((x) => x.reason === 'image') && <span class="note-line">{r.held}</span>}</p><b>+{e.hype}</b></div>
+          </div>
+          {phase !== 'ended' && <p class="note-line">{r.note}</p>}
+        </div>
+      ),
+    });
+  }
+
   const chartLines: string[] = [];
   for (const e of of('releaseLive')) chartLines.push(fmt(t.live, { title: e.title }));
   for (const e of of('chartMove')) chartLines.push(chartLine(e));
@@ -295,6 +339,10 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
   const postLines: string[] = [];
   for (const e of of('songWritten')) postLines.push(fmt(t.songWritten, { title: e.title }));
   for (const e of of('recordingMade')) postLines.push(fmt(e.auto ? t.recordedAuto : t.recorded, { title: e.title }));
+  for (const e of of('videoDone')) {
+    const words = videoWords(after);
+    postLines.push(fmt(en.videos.review.done, { title: e.title, who: words?.budgets[e.budget]?.results[e.result] ?? '', what: words?.ideas[e.idea]?.results[e.result] ?? '' }));
+  }
   for (const e of of('labelOffer')) postLines.push(fmt(t.labelOffer, { label: labelName(e.labelId), title: e.title, advance: money(e.advanceCash) }));
   for (const e of of('labelReject')) postLines.push(fmt(t.labelReject, { label: labelName(e.labelId), title: e.title }));
   for (const e of of('dealEnded')) postLines.push(fmt(t.dealEnded, { label: labelName(e.labelId) }));
@@ -433,7 +481,7 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
             const frac = def ? objectiveFraction(after, def) : 0;
             return (
               <li class="objective" key={o.objectiveId}>
-                <h3>{def ? objectiveLabel(def) : o.objectiveId}</h3>
+                <h3>{def ? withHmmTv(objectiveLabel(def)) : o.objectiveId}</h3>
                 <div class="bar" role="progressbar" aria-label={def ? objectiveLabel(def) : o.objectiveId}
                   aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(frac * 100)}><span style={{ width: `${Math.round(frac * 100)}%` }} /></div>
                 <span class="chip">{o.done ? t.objectiveDone : t.objectiveGoing}</span>
@@ -502,6 +550,37 @@ function GoldDisc({ disc }: { disc: string }) {
   );
 }
 
+// g67 (design/g63 screen 23): the studio behind them: red and yellow rays, a floor with tape marks and a big number one.
+const TELLY_SET = '<rect width="320" height="238" class="f-accent"/><g class="f-tape">'
+  + [-150, -82, -14, 54, 122, 190, 258, 326, 394].map((x) => `<path d="M160 60L${x} 280L${x + 34} 280Z"/>`).join('')
+  + '</g><rect y="206" width="320" height="34" class="f-ink"/><g class="f-card">'
+  + [6, 46, 86, 126, 166, 206, 246, 286].map((x) => `<rect x="${x}" y="222" width="16" height="5"/>`).join('')
+  + '</g><circle cx="160" cy="66" r="46" class="f-card s-ink" stroke-width="5"/><text x="160" y="89" text-anchor="middle" class="x-text">1</text>';
+
+/** The win on the last level: an old television with the band on it. The picture is the same whatever the band wears. */
+function Telly({ words, band, week }: { words: LevelWords; band: string; week: number }) {
+  return (
+    <article class="telly" role="alert">
+      <svg class="telly__aerial" viewBox="0 0 170 52" aria-hidden="true"><path d="M74 49L42 14L14 22M96 49L132 6L158 4" /></svg>
+      <div class="telly__screen">
+        <svg class="telly__picture" viewBox="0 0 320 236" role="img" aria-label={words.pictureAria}>
+          <g dangerouslySetInnerHTML={{ __html: TELLY_SET }} />
+          <image href={frillsArt} x="-2" y="44" width="153" height="182.4" />
+          <image href={shoulderPadsArt} x="164" y="44" width="153" height="182.4" />
+        </svg>
+        <div class="telly__bug"><img src={hmmtvOnInk} alt={en.videos.title} /></div>
+        <div class="telly__bar">
+          <p class="rm-label">{fmt(m.telly.when, { week })}</p>
+          <h1 id="moment-head" class="splash-head">{words.headline}</h1>
+          <p>{fmt(words.line ?? '', { band })}</p>
+        </div>
+      </div>
+      <div class="telly__panel" aria-hidden="true"><span class="telly__knob" /><span class="telly__knob telly__knob--turned" /><span class="telly__grille" /></div>
+      <p class="splash-stamp" aria-hidden="true">{m.won}</p>
+    </article>
+  );
+}
+
 export function Moment({ state, onDone }: { state: GameState; onDone: () => void }) {
   const out = state.outcome;
   if (!out) return null;
@@ -514,6 +593,15 @@ export function Moment({ state, onDone }: { state: GameState; onDone: () => void
   if (out.result === 'won') {
     const words: LevelWords = (m.levels as Record<string, LevelWords>)[state.scenarioId] ?? m.fallback;
     const top = [...state.releases].filter((r) => r.peakChartPos !== null).sort((a, b) => (a.peakChartPos ?? 99) - (b.peakChartPos ?? 99))[0];
+    if (scenario.winMoment === 'telly') {
+      return (
+        <section class="frame-screen moment moment--won moment--telly" aria-labelledby="moment-head">
+          <Telly words={words} band={state.band.name} week={out.week} />
+          <p class="moment-line">{m.won}<span>{when}</span></p>
+          {action}
+        </section>
+      );
+    }
     const xmas = scenario.winMoment === 'christmas';   // g53: this level's own front page
     const farewell = scenario.winMoment === 'farewell';   // g60: and this one's
     return (
@@ -598,7 +686,7 @@ export function Moment({ state, onDone }: { state: GameState; onDone: () => void
       </article>
       <p class="moment-when">{m.lost} · {when}</p>
       <dl class="rm-boxes rm-boxes--two">
-        <div class="rm-box"><dt class="rm-label">{m.needed}</dt><dd>{main ? objectiveLabel(main) : ''}</dd></div>
+        <div class="rm-box"><dt class="rm-label">{m.needed}</dt><dd>{main ? withHmmTv(objectiveLabel(main)) : ''}</dd></div>
         {goal
           ? <div class="rm-box"><dt class="rm-label">{m.tour.legs}</dt><dd>{fmt(m.tour.legsOf, { n: legsDone(state), of: rulesForState(state).tour?.legs.length ?? 0 })}</dd></div>
           : <div class="rm-box"><dt class="rm-label">{m.bestPlace}</dt><dd>{best === null ? m.nonePlace : `#${best}`}</dd></div>}

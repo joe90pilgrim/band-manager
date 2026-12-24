@@ -130,6 +130,7 @@
       "crew": { "name": "Crew", "text": "A tour manager, a sound engineer and a roadie. They can't go without at least one, and each one wants paying every week.", "tab": "band", "section": "crew" },
       "adverts": { "name": "Adverts", "text": "Nobody works here yet, so advertise. Pick the job, pick where it goes, and see who writes in. They only wait a week.", "tab": "band", "section": "lineup" },
       "image": { "name": "Image", "text": "Looking the part matters. Until you sort out a look, your hype will only go so far. It's on the Band tab.", "tab": "band", "section": "lineup" },
+      "videos": { "name": "Music videos", "text": "A good song isn't enough. People have to see it. Make a video for a single on the Release tab, and get it to the top of HmmTv.", "tab": "release", "section": "hmmtv" },
       "rehab": { "name": "Rehab", "text": "The strongest way to keep someone out of the paper. Two beds, a fee up front, and the effect wears off, so choose who goes.", "tab": "band", "section": "rehab" }
     }
   },
@@ -299,7 +300,7 @@
       "major": "Major"
     },
     "recordingsHeading": "Ready to release",
-    "jump": { "race": "Race", "ready": "Ready", "deal": "Deal", "singles": "Singles", "hits": "Old hits" },
+    "jump": { "race": "Race", "ready": "Ready", "deal": "Deal", "singles": "Singles", "hits": "Old hits", "hmmtv": "HmmTv" },
     "hits": {
       "heading": "Old hits", "summary": "{money} this week",
       "thisWeek": "This week", "lift": "Tour lift", "times": "×{n}",
@@ -536,7 +537,8 @@
       "noActions": "No Release actions left this week.",
       "noCash": "You can't afford it.",
       "alreadyBooked": "Already booked this week.",
-      "alreadyDone": "Already done for this single."
+      "alreadyDone": "Already done for this single.",
+      "notHere": "HmmTv only takes proper videos."
     },
     "done": {
       "youtube": "The video for \"{title}\" is filmed. You'll hear how it went when the week ends.",
@@ -1573,6 +1575,83 @@
     "slipUp": "Image {from} → {to}. Hype can go up to {limit} now.",
     "slipDown": "Image {from} → {to}. Hype stops at {limit} now.",
     "slipClear": "Image {from} → {to}. Nothing holding your hype back now."
+  },
+  "videos": {
+    "title": "HmmTv",
+    "make": "Make a video",
+    "makeLabel": "Make a video for {title}",
+    "summary": { "none": "No video yet", "place": "You're #{n}", "outside": "Outside the Top 10", "off": "Nothing on air", "coming": "On next week", "tonight": "On this week" },
+    "strip": {
+      "none": "No video",
+      "noneLine": "Nobody knows what you look like.",
+      "filming": "In production",
+      "filmingLine": "{who}, {doing}. On HmmTv from week {week}.",
+      "filmingTape": "Filming",
+      "ready": "Finished",
+      "readyLine": "{who}, {doing}. First shown on HmmTv this week.",
+      "readyTape": "Ready",
+      "onAir": "#{n} on HmmTv",
+      "onAirOut": "On HmmTv",
+      "onAirOutLine": "On air, but outside the Top 10.",
+      "off": "Off HmmTv",
+      "offLine": "It has had its run. Best place: #{n}.",
+      "offLineNone": "It has had its run, and never made the Top 10.",
+      "onAirLine": "{moved}. Fades after about {fade} weeks.",
+      "moved": { "up": "Up {n} this week", "down": "Down {n} this week", "same": "No change this week", "new": "New this week" }
+    },
+    "move": { "up": "▲ {n}", "down": "▼ {n}", "same": "=", "new": "New", "upLabel": "Up {n}", "downLabel": "Down {n}", "sameLabel": "No change", "newLabel": "New" },
+    "off": {
+      "title": "You're not on it",
+      "never": "You haven't made a video, so as far as HmmTv knows you don't exist.",
+      "faded": "Your last video has had its run. HmmTv has already forgotten who you are.",
+      "coming": "{title} is being filmed. It's on HmmTv next week.",
+      "tonight": "{title} is finished. End the week to see how its first night goes.",
+      "forOut": "For {title}, out now.",
+      "forSoon": "For {title}, out in week {week}.",
+      "seeReady": "See what's ready",
+      "seeReadyNote": "You need a single with no video first."
+    },
+    "best": {
+      "label": "Your best",
+      "weekOne": "One week on air. Fades after about {fade}.",
+      "weeks": "{n} weeks on air. Fades after about {fade}.",
+      "placeLabel": "Number {n} on HmmTv",
+      "placeNone": "Outside the Top 10"
+    },
+    "chart": { "heading": "Video Top 10", "week": "Week {week}", "you": "You", "rival": "Rival" },
+    "sheet": {
+      "imageNow": "Image now: {n}",
+      "keepsLead": "A video keeps today's Image for good.",
+      "keeps": "If the look needs sorting out, do that first.",
+      "who": "Who makes it?",
+      "what": "What happens in it?",
+      "short": "{amount} short",
+      "note": "One video per single. Finished when the week ends.",
+      "action": "1 Release action",
+      "actions": "{n} Release actions",
+      "noActions": "No Release actions left",
+      "go": "Roll cameras"
+    },
+    "slip": "Rolling",
+    "slipLine": "{title} is being filmed. On HmmTv next week.",
+    "review": {
+      "done": "The video for \"{title}\" is finished. {who} {what}",
+      "tag": "First night",
+      "yourVideo": "Your video",
+      "newAt": "New at #{n}",
+      "outside": "Not in the Top 10",
+      "copies": "Copies sold this week",
+      "lastWeek": "{n} last week",
+      "firstWeek": "Its first week in the shops",
+      "chart": "In the singles chart",
+      "notIn": "Not in it",
+      "notOut": "The single",
+      "outWeek": "Out in week {week}",
+      "finished": "Off sale",
+      "hype": "Hype",
+      "held": "Then your look held it back",
+      "note": "It keeps selling the single for as long as it's on air. The higher it goes, the more it sells."
+    }
   },
   "noBand": {
     "tag": "No band",
@@ -2722,7 +2801,8 @@
         { "id": "lessons", "name": "Lessons", "systems": ["lessons"] },
         { "id": "crew", "name": "Crew", "systems": ["crew"] },
         { "id": "adverts", "name": "Adverts", "systems": ["adverts"] },
-        { "id": "image", "name": "Image", "systems": ["image"] }
+        { "id": "image", "name": "Image", "systems": ["image"] },
+        { "id": "videos", "name": "Videos", "systems": ["videos"] }
       ],
       "newUnknown": "???",
       "levels": [
@@ -2820,8 +2900,12 @@
           "level-5": { "headline": "Last night. Probably.", "disc": "ALL FOUR", "caption": "All four, last night, playing the same song at the same time",
             "edition": "Farewell tour edition",
             "line": "Promoter Morrie Glass calls it “the final farewell” and has already booked the next one.",
-            "pictureAria": "Four figures on a big stage under spotlights, a banner reading Farewell Tour above them" }
+            "pictureAria": "Four figures on a big stage under spotlights, a banner reading Farewell Tour above them" },
+          "level-6": { "headline": "Top of the World", "disc": "No. 1", "caption": "The band, yesterday, on the telly",
+            "line": "{band}: top of the singles chart, top of HmmTv. Six months ago they were a card in a window.",
+            "pictureAria": "Four of the band on a television studio set, in frills and shoulder pads, under a big number one" }
         },
+        "telly": { "when": "Number one, week {week}" },
         "tour": {
           "banner": "FAREWELL TOUR · AGAIN",
           "profit": "Tour profit {money} · all {word} home",
@@ -2862,7 +2946,7 @@
       "hypeUp": "Buzz up {n} to {to}: {parts}.",
       "hypeDown": "Buzz down {n} to {to}: {parts}.",
       "hypeHeld": "Buzz held at {to}: {parts}.",
-      "hypeReason": { "gig": "gig", "review": "press", "label": "label promo", "promo": "doing it yourself", "decay": "gone quiet", "decision": "your call", "press": "interviews", "rival": "chart battle", "image": "your look" },
+      "hypeReason": { "gig": "gig", "review": "press", "label": "label promo", "promo": "doing it yourself", "decay": "gone quiet", "decision": "your call", "press": "interviews", "rival": "chart battle", "image": "your look", "video": "your video" },
       "promoLine": "{label}: {stunt}",
       "promoRefusedLine": "You turned down {label}'s promo stunt, and lost some buzz.",
       "moodLine": "{name}: mood {from} to {to}. {reason}.",
@@ -2893,6 +2977,8 @@
       "also": "Also",
       "target": "Target",
       "best": "Best chart position",
+      "bestSoFar": "Best so far",
+      "noVideo": "No video",
       "none": "None yet",
       "weeksLeft": "Weeks left",
       "cash": "Cash",
@@ -2903,6 +2989,7 @@
         "CHART_PEAK": "Get a single into the Top {target}",
         "SALES_TARGET": "Sell {target} copies of one single",
         "CASH_TARGET": "End a week with {target} in the bank",
+        "VIDEO_PEAK": "Get a video into HmmTv's Top {target}",
         "CHART_HITS": "{count} different singles in the Top {target}",
         "CHART_NUMBER_ONE_BY_WEEK": "Be number 1 in week {week}",
         "BAND_INTACT": "Keep the band together",
@@ -2929,7 +3016,9 @@
         "tour": "{n} of {of} legs done, {money} so far"
       },
       "byId": {
-        "stay-solvent": "Don't go bust"
+        "stay-solvent": "Don't go bust",
+        "number-one": "A number one single",
+        "number-one-video": "A number one video on HmmTv"
       }
     },
     "saves": {
@@ -3000,7 +3089,15 @@
       "nextLevel": "Next level",
       "keepPlaying": "Keep playing",
       "toTitle": "Back to title",
-      "none": "None"
+      "none": "None",
+      "six": {
+        "tape": "The end",
+        "title": "That's all six",
+        "line": "Six bands, six disasters, and somehow you're still in the business. Morrie Glass says he always believed in you. He's asked for his briefcase back.",
+        "best": "Your best on each level",
+        "noScore": "–",
+        "total": "All together"
+      }
     }
   }
 ,

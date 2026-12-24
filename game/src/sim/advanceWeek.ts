@@ -49,6 +49,7 @@ export type ObjectiveDef =
   | (ObjectiveBase & { kind: 'CASH_TARGET'; target: number })    // cash at week end, at least target
   | (ObjectiveBase & { kind: 'SALES_TARGET'; target: number })   // one release's total sales, at least target
   | (ObjectiveBase & { kind: 'CHART_PEAK'; target: number })     // a release peaks at position target or better
+  | (ObjectiveBase & { kind: 'VIDEO_PEAK'; target: number })     // g67: a video reaches position target or better on HmmTv
   | (ObjectiveBase & { kind: 'CHART_HITS'; count: number; target: number })   // count different releases each peak at target or better
   | (ObjectiveBase & { kind: 'CHART_NUMBER_ONE_BY_WEEK'; week: number })      // a release is number 1 in week `week`, and only then
   | (ObjectiveBase & { kind: 'FESTIVAL_SLOT'; minSlot: FestivalSlotId; festivalId?: string })   // g36: play a festival at this slot or better (at one festival, if named)

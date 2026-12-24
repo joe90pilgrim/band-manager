@@ -11,7 +11,7 @@ import tuning from '../content/tuning.json';
 import scenario from '../content/scenarios/first-steps.json';
 import { defaultStore, NoBandNote, noBandYet } from './Band';
 import type { Store } from '../state/store';
-import type { GameState, RecordingInfo } from '../state/types';
+import type { GameState, RecordingInfo, Release as Single, VideoIdea } from '../state/types';
 import { ChartTable } from '../components/ChartTable';
 import { TabTitle } from '../components/Tour';
 import { percent } from '../components/OfferCard';
@@ -29,6 +29,13 @@ import { rulesForState } from '../sim/difficulty';
 import { catalogueOf, royaltiesTotal, royaltyFor, type CatalogueRules } from '../sim/catalogue';
 import { bookPromo, promoOptions, PROMO_RULES, type PromoOption } from '../sim/promo';
 import { STUDIO_RULES, songById } from '../sim/studio';
+import { imageOf } from '../sim/image';
+import {
+  VIDEO_IDEAS, airWeek, canHaveVideo, videoFor, videoRefusal, videoTopTen, rankVideos, videosOf, type VideoEntry, type VideoRules,
+} from '../sim/videos';
+import { Sheet } from '../components/Sheet';
+import { videoWords, withHmmTv } from '../components/objectives';
+import hmmtvOnInk from '../assets/hmmtv-logo-on-ink.svg';
 import { levelWord, raceFor, type RaceSide, type RaceView } from '../components/race';
 import {
   onStatus, playRecording, stopPreview, unlock, type AudioStatus, type PreviewHandle,
@@ -158,10 +165,206 @@ function OldHits({ state, rules }: { state: GameState; rules: CatalogueRules }) 
   );
 }
 
+// ---- g67: music videos and HmmTv (design/g63 screens 17 to 20) ----
+
+const vt = en.videos;
+const numberWord = (n: number): string => (en.tour.numbers as string[])[n] ?? String(n);
+const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** The band's videos in HmmTv's last chart, best first. A week's chart is only known once the week is over. */
+const lastPlaces = (s: GameState, rules: VideoRules): VideoEntry[] => rankVideos(s, s.week - 1, rules).filter((e) => e.who === 'you');
+
+/** The strip on a single's card: no video, being filmed, its place on HmmTv, or finished with. */
+function VideoStrip({ state, rules, release, onMake }: { state: GameState; rules: VideoRules; release: Single; onMake: () => void }) {
+  const t = vt.strip;
+  const v = videoFor(state, release.id);
+  const words = videoWords(state);
+  if (!v) {
+    if (!canHaveVideo(state, release)) return null;
+    return (
+      <div class="vid">
+        <div class="vid__body"><b>{t.none}</b><span>{t.noneLine}</span></div>
+        <button type="button" class="btn" aria-label={fmt(vt.makeLabel, { title: release.title })} onClick={onMake}>{vt.make}</button>
+      </div>
+    );
+  }
+  const what = { who: words?.budgets[v.budget]?.name ?? '', doing: words?.ideas[v.idea]?.doing ?? '', week: airWeek(v) };
+  const strip = (title: string, line: string, tape?: string) => (
+    <div class="vid">
+      <div class="vid__body"><b>{withHmmTv(title)}</b><span>{line}</span></div>
+      {tape && <span class="rm-tape rm-tape--outline">{tape}</span>}
+    </div>
+  );
+  if (v.strength === undefined) return strip(t.filming, fmt(t.filmingLine, what), t.filmingTape);
+  if (airWeek(v) >= state.week) return strip(t.ready, fmt(t.readyLine, what), t.readyTape);
+  const now = videoTopTen(state, state.week - 1, rules).find((e) => e.releaseId === release.id);
+  if (now) {
+    const m = t.moved;
+    const moved = now.moved === null ? m.new : now.moved > 0 ? fmt(m.up, { n: now.moved }) : now.moved < 0 ? fmt(m.down, { n: -now.moved }) : m.same;
+    return strip(fmt(t.onAir, { n: now.position }), fmt(t.onAirLine, { moved, fade: numberWord(rules.fade.length) }));
+  }
+  if (lastPlaces(state, rules).some((e) => e.releaseId === release.id)) return strip(t.onAirOut, t.onAirOutLine);
+  return strip(t.off, v.peak === undefined ? t.offLineNone : fmt(t.offLine, { n: v.peak }));
+}
+
+/** "Make a video": who makes it, what happens in it, and a word about the look first. */
+function VideoSheet({ state, store, rules, release, onClose }: { state: GameState; store: Store; rules: VideoRules; release: Single; onClose: () => void }) {
+  const t = vt.sheet;
+  const words = videoWords(state);
+  const image = rulesForState(state).image;
+  const [budget, setBudget] = useState((rules.budgets.find((b) => b.price <= state.cash) ?? rules.budgets[0]).id);
+  const [idea, setIdea] = useState<VideoIdea>(VIDEO_IDEAS[0]);
+  const order = { releaseId: release.id, budget, idea };
+  const why = videoRefusal(state, order, rules);
+  const price = rules.budgets.find((b) => b.id === budget)!.price;
+
+  function go() {
+    const before = store.get();
+    if (store.dispatch({ type: 'makeVideo', args: order }) === before) return;
+    onClose();
+    toast(store, vt.slip, fmt(vt.slipLine, { title: release.title }));
+  }
+
+  return (
+    <Sheet title={vt.make} onClose={onClose}>
+      <div class="vid-head">
+        <h3 class="single-name">{release.title}</h3>
+        {image && <span class="rm-label">{fmt(t.imageNow, { n: imageOf(state, image) })}</span>}
+      </div>
+      {image && <p class="vid-keeps"><b>{t.keepsLead}</b> {t.keeps}</p>}
+      <div class="lesson-choices vid-choices" role="radiogroup" aria-label={t.who}>
+        <p class="vid-ask">{t.who}</p>
+        {rules.budgets.map((b) => {
+          const short = b.price - state.cash;
+          return (
+            <button type="button" key={b.id} class="choice-row rm-choice--cost" role="radio" aria-checked={budget === b.id && short <= 0} aria-disabled={short > 0}
+              onClick={() => { if (short <= 0) setBudget(b.id); }}>
+              <span class="lesson-radio" aria-hidden="true" />
+              <span class="choice-title">{words?.budgets[b.id]?.name ?? b.id}</span>
+              <span class="rm-choice__cost">{short > 0 ? <span class="lesson-short">{fmt(t.short, { amount: money(short) })}</span> : money(b.price)}</span>
+              <span class="choice-hint">{words?.budgets[b.id]?.hint}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div class="lesson-choices vid-choices" role="radiogroup" aria-label={t.what}>
+        <p class="vid-ask">{t.what}</p>
+        {VIDEO_IDEAS.map((i) => (
+          <button type="button" key={i} class="choice-row rm-choice--cost" role="radio" aria-checked={idea === i} onClick={() => setIdea(i)}>
+            <span class="lesson-radio" aria-hidden="true" />
+            <span class="choice-title">{words?.ideas[i]?.name ?? i}</span>
+            <span class="choice-hint">{words?.ideas[i]?.hint}</span>
+          </button>
+        ))}
+      </div>
+      <p class="lesson-note">{t.note}</p>
+      <div class="rm-sheet__foot">
+        <span class="lesson-sum">
+          <span class="rm-label">{why === 'noActions' ? t.noActions : rules.actions === 1 ? t.action : fmt(t.actions, { n: rules.actions })}</span>
+          <b>{money(price)}</b>
+        </span>
+        <button type="button" class="btn primary rm-sheet__main" disabled={why !== null} onClick={go}>{t.go}</button>
+      </div>
+    </Sheet>
+  );
+}
+
+/** HmmTv: the band's best (or what to do about not being on it), then the Top 10. Its place is in the section's summary. */
+function HmmTv({ state, rules, onMake, onReady }: { state: GameState; rules: VideoRules; onMake: (id: string) => void; onReady: () => void }) {
+  const week = state.week - 1;   // the last week played: this week's chart isn't out yet
+  const words = videoWords(state);
+  const best = lastPlaces(state, rules)[0];
+  const title = (id?: string): string => state.releases.find((r) => r.id === id)?.title ?? '';
+  const next = videosOf(state).find((v) => airWeek(v) >= state.week);
+  const candidate = [...state.releases].filter((r) => canHaveVideo(state, r)).sort((a, b) => b.releaseWeek - a.releaseWeek)[0];
+  const place = best && best.position <= rules.chart.size ? best.position : null;
+
+  let top;
+  if (best) {
+    const age = best.age + 1;
+    const fade = numberWord(rules.fade.length);
+    top = (
+      <article class="rm-card hmm-best">
+        <div>
+          <p class="rm-label">{vt.best.label}</p>
+          <h3 class="single-name">{title(best.releaseId)}</h3>
+          <p>{age === 1 ? fmt(vt.best.weekOne, { fade }) : fmt(vt.best.weeks, { n: capital(numberWord(age)), fade })}</p>
+        </div>
+        <span class="rm-place" aria-label={place === null ? vt.best.placeNone : fmt(vt.best.placeLabel, { n: place })}>{place === null ? '–' : `#${place}`}</span>
+      </article>
+    );
+  } else {
+    const line = next ? fmt(next.strength === undefined ? vt.off.coming : vt.off.tonight, { title: title(next.releaseId) }) : videosOf(state).length > 0 ? vt.off.faded : vt.off.never;
+    top = (
+      <article class="hmm-off">
+        <h3 class="single-name">{vt.off.title}</h3>
+        <p>{line}</p>
+        {!next && (candidate
+          ? (
+            <>
+              <button type="button" class="btn primary" onClick={() => onMake(candidate.id)}>{vt.make}</button>
+              <p class="hmm-off__note">{fmt(releasePhase(candidate, state.week) === 'live' ? vt.off.forOut : vt.off.forSoon, { title: candidate.title, week: candidate.releaseWeek })}</p>
+            </>
+          )
+          : (
+            <>
+              <button type="button" class="btn primary" onClick={onReady}>{vt.off.seeReady}</button>
+              <p class="hmm-off__note">{vt.off.seeReadyNote}</p>
+            </>
+          ))}
+      </article>
+    );
+  }
+
+  const lineOf = (e: VideoEntry): string => {
+    if (e.who === 'you') return title(e.releaseId);
+    const list = (e.who === 'rival' ? words?.rival : words?.others) ?? [];
+    return list[e.line % Math.max(1, list.length)] ?? '';
+  };
+  const move = (n: number | null): [string, string] => (n === null ? [vt.move.new, vt.move.newLabel] : n === 0 ? [vt.move.same, vt.move.sameLabel]
+    : n > 0 ? [fmt(vt.move.up, { n }), fmt(vt.move.upLabel, { n })] : [fmt(vt.move.down, { n: -n }), fmt(vt.move.downLabel, { n: -n })]);
+  return (
+    <>
+      {top}
+      <article class="hmm" aria-label={vt.chart.heading}>
+        <header class="hmm__head">
+          <img src={hmmtvOnInk} alt={vt.title} />
+          <p class="rm-label">{vt.chart.heading}<br />{fmt(vt.chart.week, { week })}</p>
+        </header>
+        <ol>
+          {videoTopTen(state, week, rules).map((e) => {
+            const [shown, spoken] = move(e.moved);
+            return (
+              <li class={`hrow${e.who === 'you' ? ' hrow--you' : ''}`} key={e.id}>
+                <span class="hrow__n">{e.position}</span>
+                <div class="hrow__b">
+                  <b>{e.act ?? state.band.name}{e.who !== 'other' && <> <span class="rm-tag">{vt.chart[e.who]}</span></>}</b>
+                  <span>{lineOf(e)}</span>
+                </div>
+                <span class={`hrow__m${e.moved !== null && e.moved < 0 ? ' hrow__m--down' : ''}`} role="img" aria-label={spoken}>{shown}</span>
+              </li>
+            );
+          })}
+        </ol>
+      </article>
+    </>
+  );
+}
+
+/** The short words beside the HmmTv heading. */
+function hmmTvSummary(state: GameState, rules: VideoRules): string {
+  const t = vt.summary;
+  const best = lastPlaces(state, rules)[0];
+  if (best) return best.position <= rules.chart.size ? fmt(t.place, { n: best.position }) : t.outside;
+  const next = videosOf(state).find((v) => airWeek(v) >= state.week);
+  return next ? (next.strength === undefined ? t.coming : t.tonight) : videosOf(state).length > 0 ? t.off : t.none;
+}
+
 export function Release({ store = defaultStore, onJump }: { store?: Store; onJump?: (tab: string, section?: string) => void } = {}) {
   const state: GameState = store.state.value;
   const [note, setNote] = useState('');
   const [schedulingId, setSchedulingId] = useState<string | null>(null);
+  const [filmingId, setFilmingId] = useState<string | null>(null);
   const [lead, setLead] = useState<number>(RELEASE_RULES.lead.min);
   const [route, setRoute] = useState<ReleaseRoute>('label');
   const [audio, setAudio] = useState<AudioStatus>('ready');
@@ -233,6 +436,8 @@ export function Release({ store = defaultStore, onJump }: { store?: Store; onJum
   const promoChoices = promoOptions(state);
   const inChart = state.releases.filter((r) => r.currentChartPos !== null).length;
   const oldHits = rulesForState(state).catalogue;   // g58: only on a level with a back catalogue
+  const videos = rulesForState(state).videos;   // g67: only on a level with HmmTv
+  const filmFor = videos && filmingId ? state.releases.find((r) => r.id === filmingId) : undefined;
   const race = raceFor(state, RELEASE_RULES.lead.min);   // g56: only on a level with a Christmas race, from week 17
 
   /** Opens the scheduling panel for a recording, with the route its button picked. */
@@ -322,11 +527,13 @@ export function Release({ store = defaultStore, onJump }: { store?: Store; onJum
     if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'start' });
   };
   // g58: the welcome letter's "Show me" for the old hits lands here
-  const wanted = sectionRequest.value === 'hits' && !!oldHits;
-  useEffect(() => { if (wanted) { jump('hits'); sectionRequest.value = null; } }, [wanted]);
+  // g67: and the "Something new" card's for HmmTv
+  const asked = sectionRequest.value;
+  const wanted = (asked === 'hits' && oldHits) || (asked === 'hmmtv' && videos) ? asked : null;
+  useEffect(() => { if (wanted) { jump(wanted); sectionRequest.value = null; } }, [wanted]);
   const head = (id: string, title: string, summary: string) => (
     <div class="section-head" id={`section-${id}`}>
-      <h2 class="section-title">{title}</h2>
+      <h2 class="section-title">{withHmmTv(title)}</h2>
       <span class="section-summary">{summary}</span>
     </div>
   );
@@ -480,6 +687,7 @@ export function Release({ store = defaultStore, onJump }: { store?: Store; onJum
         <dl class="rm-boxes">
           {boxes.map(([k, v]) => <div class="rm-box" key={k}><dt class="rm-label">{k}</dt><dd>{v}</dd></div>)}
         </dl>
+        {videos && <VideoStrip state={state} rules={videos} release={r} onMake={() => setFilmingId(r.id)} />}
         {(r.reviews ?? []).length > 0 && (
           <ul class="single-reviews">
             {(r.reviews ?? []).map((rv) => (
@@ -510,7 +718,7 @@ export function Release({ store = defaultStore, onJump }: { store?: Store; onJum
   }
 
   return (
-    <section class="release-screen band-screen" onPointerDown={() => { if (!unlocked.current) { unlocked.current = true; unlock(); } }}>
+    <section class={`release-screen band-screen${videos ? ' release-screen--videos' : ''}`} onPointerDown={() => { if (!unlocked.current) { unlocked.current = true; unlock(); } }}>
       <TabTitle title={en.screens.release.title} state={state} />
 
       <div class="band-summary">
@@ -522,8 +730,8 @@ export function Release({ store = defaultStore, onJump }: { store?: Store; onJum
       {noteLine}
 
       <nav class="jump-row" aria-label={en.sections.jumpLabel}>
-        {([...(race ? ['race'] as const : []), 'ready', 'deal', 'singles', ...(oldHits ? ['hits'] as const : [])] as const).map((id) => (
-          <button key={id} type="button" class="jump-chip" onClick={() => jump(id)}>{en.release.jump[id]}</button>
+        {([...(race ? ['race'] as const : []), 'ready', 'deal', 'singles', ...(oldHits ? ['hits'] as const : []), ...(videos ? ['hmmtv'] as const : [])] as const).map((id) => (
+          <button key={id} type="button" class="jump-chip" onClick={() => jump(id)}>{withHmmTv(en.release.jump[id])}</button>
         ))}
       </nav>
 
@@ -560,6 +768,10 @@ export function Release({ store = defaultStore, onJump }: { store?: Store; onJum
             }} />
         </>
       )}
+
+      {videos && head('hmmtv', vt.title, hmmTvSummary(state, videos))}
+      {videos && <HmmTv state={state} rules={videos} onMake={setFilmingId} onReady={() => jump('ready')} />}
+      {videos && filmFor && <VideoSheet state={state} store={store} rules={videos} release={filmFor} onClose={() => setFilmingId(null)} />}
     </section>
   );
 }

@@ -16,6 +16,7 @@ import type { MemberQuitEvent, ObjectiveEvent } from '../events';
 import { siblingLeft } from '../feud';
 import { computeScore } from '../score';
 import { canStillFinish, tourOver, tourTotal, type TourRules } from '../tour';
+import { bestVideoPlace } from '../videos';
 import { bestSlotPlayed, festivalSlotReached, slotRank } from '../festivals';
 
 /** Releases that peaked at position `target` or better. Each release counts once. */
@@ -77,6 +78,10 @@ function measure(env: MeasureEnv, o: ObjectiveDef, inAll = false): ObjectiveProg
     }
     case 'CHART_PEAK': {
       const best = state.releases.reduce((m, r) => (r.peakChartPos !== null && (m === 0 || r.peakChartPos < m) ? r.peakChartPos : m), 0);
+      return sticky({ progress: best, done: best > 0 && best <= o.target });
+    }
+    case 'VIDEO_PEAK': {
+      const best = bestVideoPlace(state) ?? 0;
       return sticky({ progress: best, done: best > 0 && best <= o.target });
     }
     case 'CHART_HITS': {

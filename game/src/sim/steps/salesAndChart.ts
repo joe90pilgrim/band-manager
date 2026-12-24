@@ -21,6 +21,7 @@ import { releasePhase, weekOnSale } from '../release';
 import { onlineSales, recordSale } from '../merch';
 import { rivalBattle } from '../rival';
 import { holdHype } from '../image';
+import { videoWeek } from '../videos';
 import { catalogueOf, nextCatalogue, royaltiesTotal } from '../catalogue';
 
 const round2 = (x: number): number => Math.round(x * 100) / 100;
@@ -32,6 +33,13 @@ export function makeSalesAndChart(rules: ChartRules = CHART_RULES, mags: Magazin
     const reviewed = publishReviews(start, mags);
     let state: GameState = reviewed.state;
     events.push(...reviewed.events);
+
+    // g67: HmmTv's chart comes before the sales, so a video on air sells the single from its first night
+    if (ctx.rules?.videos) {
+      const shown = videoWeek(state, ctx.rules.videos);
+      state = shown.state;
+      events.push(...shown.events);
+    }
 
     // singles on sale sell, and the band is paid; the chart needs each one's units, so they are kept
     const units = new Map<string, number>();

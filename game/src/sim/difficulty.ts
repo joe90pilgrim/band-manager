@@ -21,6 +21,7 @@ import { lessonRulesFrom, type LessonRules } from './lessons';
 import { advertRulesFrom, type AdvertRules, type AdvertTuning } from './adverts';
 import type { CrewRules } from './crew';
 import type { ImageRules } from './image';
+import { videoRulesFrom, type VideoRules, type VideoTuning } from './videos';
 import { tourGigRules, tourRulesFrom, type TourRules, type TourTuning, type TourWords } from './tour';
 
 export const DIFFICULTIES: readonly Difficulty[] = ['easy', 'normal', 'hard'];
@@ -90,6 +91,8 @@ export interface LevelRules {
   adverts?: AdvertRules;
   /** g66: the look and Image, on a level that switches on `image` */
   image?: ImageRules;
+  /** g67: music videos and HmmTv, on a level that switches on `videos` */
+  videos?: VideoRules;
   /** g58: the old hits and what lifts them, on a level with a back catalogue */
   catalogue?: CatalogueRules;
 }
@@ -159,6 +162,8 @@ export function rulesForLevel(scenario: ScenarioDefinition, text: Record<string,
   const adverts = advertRulesFrom(t as unknown as { adverts: AdvertTuning }, (text.adverts as { letters?: Lines } | undefined)?.letters);
   const titleOf = (key: string) => key.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], text) as string | undefined;
   const image = (t as unknown as { image: ImageRules }).image;
+  const videos = (t as unknown as { videos: VideoTuning }).videos;
+  const chart = chartRulesWithRival(chartRulesFrom(t as unknown as Parameters<typeof chartRulesFrom>[0], enJson as unknown as Parameters<typeof chartRulesFrom>[1]), scenario, text, (t as unknown as { rival: { act: { popularityBonus: number; bonusWeeks: number; clashChance: number } } }).rival.act);
   // g60: a tour: its legs with their words, and the venues they play (the gig rules carry those)
   const tourTuning = (t as unknown as { tour: TourTuning }).tour;
   const tourWords = text.tour as TourWords | undefined;
@@ -177,13 +182,14 @@ export function rulesForLevel(scenario: ScenarioDefinition, text: Record<string,
     ...((t as unknown as { lessons: { on: boolean } }).lessons.on ? { lessons: lessonRulesFrom(t as unknown as Parameters<typeof lessonRulesFrom>[0]) } : {}),
     ...(adverts.on ? { adverts } : {}),
     ...(image.on ? { image } : {}),
+    ...(videos.on ? { videos: videoRulesFrom(videos, chart) } : {}),
     ...(scenario.backCatalogue ? {
       catalogue: {
         hits: scenario.backCatalogue.map(({ titleKey, ...h }) => ({ ...h, title: titleOf(titleKey) ?? h.id })),
         lift: (t as unknown as { catalogue: LiftTuning }).catalogue,
       },
     } : {}),
-    chart: chartRulesWithRival(chartRulesFrom(t as unknown as Parameters<typeof chartRulesFrom>[0], enJson as unknown as Parameters<typeof chartRulesFrom>[1]), scenario, text, (t as unknown as { rival: { act: { popularityBonus: number; bonusWeeks: number; clashChance: number } } }).rival.act),
+    chart,
   };
   LEVEL_RULES.set(key, built);
   return built;

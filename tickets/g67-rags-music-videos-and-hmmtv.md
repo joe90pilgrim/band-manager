@@ -1,7 +1,7 @@
 # Ticket: Rags to Riches: music videos and HmmTv
 
 ## Summary
-- **Status:** Ready once g66 is done
+- **Status:** Done 24 Dec 2026 (see the status note at the end); the words need Joe’s edit pass
 - **Ceiling:** Opus · High
 - **Worker:** Claude Code (Claude drafts the writing, Joe edits)
 - **Depends on:** g63 (approved), g64, g66
@@ -77,3 +77,21 @@ HmmTv is invented. Don't borrow a real channel's name, logo or slogans, or descr
 - Build and test the rules first and commit, then do the screens.
 - Read only the Target Files first. If you need another file, stop and say why.
 - Run builds and tests in a subagent. Report only pass or fail, key numbers and the first error.
+
+## Status note (24 Dec 2026)
+Built: `sim/videos.ts`, the `VIDEO_PEAK` goal, screens 11 (the video goal), 17 to 20 and 22 to 24, the two logos, the "Something new" card, the "New" tag, the bot move, `test/videos.test.ts` (which also holds this ticket's chart, promo and score tests) and `test/ui/videos.spec.ts`.
+
+Every other level is unchanged: levels 1 to 5, on all three difficulties, with all 13 bots and five seeds (975 runs, 14,774 weeks), have the same state as main at the end of every week, and the same scores.
+
+Words for Joe's edit pass:
+- `videos` in `rags.en.json`: three result lines for each budget and idea, 20 videos by other acts, four by the rival, and Tamsin Vole's six links and three first-night lines. Also `briefGoal`, and the first line of `loseTimeout`, which now mentions both number ones.
+- `en.json`: `videos`, `unlock.systems.videos`, `promo.refusal.notHere`, `frame.summary.moment.levels.level-6`, `frame.ending.six`, and the two goal names in `frame.objectives.byId`.
+
+Choices worth a look:
+- **The Top 10 on show is last week's.** This week's isn't out until the week ends, or the first night would be spoiled. Screens 19 and 20 show the current week's number.
+- **The win says "Six months ago"** whichever week it's won in, as on screen 23.
+- **A level with no score shows a dash** on "That's all six" and isn't in the total. The best score counts at any difficulty.
+- **The Release tab's sections don't fold,** and the brief sheet is still titled "Objectives" with "Don't go bust" in it. Screens 18 to 20 and 11 differ there.
+- **Type sizes** use the nearest ones in `theme.css`.
+
+For g68: the bots still go bust on Normal and Hard before they get a single out, just as they did before this ticket, so the video numbers have only been tried by bots on Easy (13 wins in 60 runs for the balanced and reckless bots).

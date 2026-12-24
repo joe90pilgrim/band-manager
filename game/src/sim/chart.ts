@@ -194,6 +194,12 @@ export function radioBoostUnits(s: GameState, r: Release): number {
   return b && s.week >= b.fromWeek && s.week <= b.untilWeek ? b.units : 0;
 }
 
+/** g67: extra units from the single's video, in a week it is on HmmTv (videos.ts works them out just before the sales). */
+export function videoBoostUnits(s: GameState, r: Release): number {
+  const b = s.videos?.made.find((v) => v.releaseId === r.id)?.boost;
+  return b && b.week === s.week ? b.units : 0;
+}
+
 /** Units from the last few gig reviews: every point a night scored over "an ordinary night" counts, for a while. */
 export function gigMomentum(s: GameState, rules: ChartRules = CHART_RULES): number {
   const recent = s.bookings
@@ -214,7 +220,7 @@ export function playerUnits(s: GameState, r: Release, rules: ChartRules = CHART_
   if (!info) return 0;
   const wobble = 1 + rules.playerWobble * (gameStream(s.seed, s.week, 'sales', r.id)() * 2 - 1);
   const age = weekOnSale(r, s.week) - 1;
-  const buzz = pressHype(s, r, rules) + radioAirplay(r.currentChartPos, rules) + radioBoostUnits(s, r) + gigMomentum(s, rules);
+  const buzz = pressHype(s, r, rules) + radioAirplay(r.currentChartPos, rules) + radioBoostUnits(s, r) + videoBoostUnits(s, r) + gigMomentum(s, rules);
   // g42: a single on a curve rises and falls, and its buzz goes stale; an older save's single keeps the old decay
   const shape = r.curve ? staleBuzz(rules, age) * curveFactor(rules, r.curve, age) : decayCurve(rules, age);
   const units = baseAppeal(info.hitPotential) * labelMarketing(rules, r.marketingSupport ?? 0) * buzz * shape * wobble;

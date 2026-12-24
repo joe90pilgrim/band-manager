@@ -15,6 +15,7 @@ import { intIn, streamFor } from '../state/rng';
 import type { WeekEvent } from './events';
 import { BAND_RULES } from './band';
 import { isSelfRelease, releasePhase } from './release';
+import { rulesForState } from './difficulty';
 
 // ---- Rules (tuning.json + en.json) ----
 
@@ -55,7 +56,7 @@ const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.m
 export const promoCost = (kind: PromoKind, rules: PromoRules = PROMO_RULES): number => rules[kind].cost;
 
 export type PromoRefusal =
-  | 'gameOver' | 'noRelease' | 'notSelfRelease' | 'ended' | 'noActions' | 'noCash' | 'alreadyBooked' | 'alreadyDone';
+  | 'gameOver' | 'noRelease' | 'notSelfRelease' | 'ended' | 'noActions' | 'noCash' | 'alreadyBooked' | 'alreadyDone' | 'notHere';
 
 export interface PromoResult {
   state: GameState;
@@ -67,6 +68,9 @@ export const queuedPromos = (s: GameState): PromoBooking[] => s.promoQueue ?? []
 
 // ---- Booking ----
 
+/** g67: a level with proper music videos has no YouTube video to make. Local radio is on every level. */
+const offered = (s: GameState, kind: PromoKind): boolean => kind !== 'youtube' || !rulesForState(s).videos;
+
 /** Why this promo can't be booked now, or null. Cheap: the screen asks it for every button. */
 export function promoRefusal(
   s: GameState, a: { kind: PromoKind; releaseId: string }, rules: PromoRules = PROMO_RULES,
@@ -75,6 +79,7 @@ export function promoRefusal(
   const release = s.releases.find((r) => r.id === a.releaseId);
   if (!release) return 'noRelease';
   if (!isSelfRelease(release)) return 'notSelfRelease';
+  if (!offered(s, a.kind)) return 'notHere';
   if (releasePhase(release, s.week) === 'ended') return 'ended';
   if (rules.oncePerSingle && (release.promoUsed ?? []).includes(a.kind)) return 'alreadyDone';
   if (queuedPromos(s).some((b) => b.kind === a.kind && b.releaseId === a.releaseId)) return 'alreadyBooked';
@@ -117,6 +122,7 @@ export function promoOptions(s: GameState, rules: PromoRules = PROMO_RULES): Pro
   for (const release of s.releases) {
     if (!isSelfRelease(release) || releasePhase(release, s.week) === 'ended') continue;
     for (const kind of PROMO_KINDS) {
+      if (!offered(s, kind)) continue;
       out.push({ release, kind, cost: promoCost(kind, rules), refusal: promoRefusal(s, { kind, releaseId: release.id }, rules) });
     }
   }

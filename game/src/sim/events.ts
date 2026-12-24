@@ -3,7 +3,7 @@
 // Events carry numbers and ids, plus content keys for any words. The words themselves live in
 // content/en.json (CLAUDE.md rule 8), never here.
 
-import type { BandRole, GameOutcome, GigReviewResult, PromoKind } from '../state/types';
+import type { BandRole, GameOutcome, GigReviewResult, PromoKind, VideoIdea } from '../state/types';
 import type { TourAccounts } from './tour';
 
 /** Step 1: wages, loan interest and overheads, all as positive amounts paid out. */
@@ -156,7 +156,27 @@ export interface HypeChangeEvent {
   type: 'hypeChange';
   from: number;
   to: number;
-  reason: 'decay' | 'gig' | 'review' | 'label' | 'promo' | 'decision' | 'press' | 'rival' | 'image';
+  reason: 'decay' | 'gig' | 'review' | 'label' | 'promo' | 'decision' | 'press' | 'rival' | 'image' | 'video';
+}
+
+/** Step 4 (g67): a video is finished. `result`: did it come out badly, about right or well for the money (0, 1, 2). */
+export interface VideoDoneEvent {
+  type: 'videoDone';
+  releaseId: string;
+  title: string;
+  budget: string;
+  idea: VideoIdea;
+  result: 0 | 1 | 2;
+}
+
+/** Step 5 (g67): a video's first night on HmmTv: its place in the Top 10 (null: outside it) and the hype it brought. */
+export interface VideoNightEvent {
+  type: 'videoNight';
+  releaseId: string;
+  title: string;
+  idea: VideoIdea;
+  place: number | null;
+  hype: number;
 }
 
 /** Step 5: copies sold this week for one release. */
@@ -336,6 +356,8 @@ export type WeekEvent =
   | DealEndedEvent
   | HypeChangeEvent
   | LabelPromoEvent
+  | VideoDoneEvent
+  | VideoNightEvent
   | SelfPromoEvent
   | InterviewEvent
   | DecisionResolvedEvent

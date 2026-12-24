@@ -14,6 +14,7 @@ import type { Difficulty, GameScore, GameState } from '../state/types';
 import type { ObjectiveDef } from './advanceWeek';
 import { rulesForState } from './difficulty';
 import { tourOver, tourTotal } from './tour';
+import { bestVideoPlace } from './videos';
 
 export interface ScoreTuning {
   /** points for each week left when the level was won */
@@ -51,6 +52,10 @@ function marginOf(o: ObjectiveDef, s: GameState, t: ScoreTuning): number {
       const best = bestPlace(s);
       return best !== null && best < o.target ? (o.target - best) * t.marginPerPlace : 0;
     }
+    case 'VIDEO_PEAK': {
+      const best = bestVideoPlace(s);
+      return best !== null && best < o.target ? (o.target - best) * t.marginPerPlace : 0;
+    }
     case 'CHART_HITS': {
       const hits = s.releases.filter((r) => r.peakChartPos !== null && r.peakChartPos <= o.target).length;
       return hits > o.count ? (hits - o.count) * t.marginPerExtraHit : 0;
@@ -70,6 +75,10 @@ function marginOf(o: ObjectiveDef, s: GameState, t: ScoreTuning): number {
       return 0;
   }
 }
+
+/** g67: false when every objective asks for a number one, so there's nothing to beat and the score screen leaves the row out. */
+export const hasMargin = (os: readonly ObjectiveDef[]): boolean =>
+  os.some((o) => (o.kind === 'ALL_OF' ? hasMargin(o.objectives) : !((o.kind === 'CHART_PEAK' || o.kind === 'VIDEO_PEAK') && o.target <= 1)));
 
 /**
  * The score for a level that has just ended.

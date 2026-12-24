@@ -9,12 +9,29 @@ import type { FestivalSlotId, GameState } from '../state/types';
 import { festivalSlotReached } from '../sim/festivals';
 import { rulesForState } from '../sim/difficulty';
 import { legsDone, tourTotal } from '../sim/tour';
+import { bestVideoPlace } from '../sim/videos';
 
 /** What the screens need to know about an objective. The sim's ObjectiveDef fits this. */
 export type ObjectiveShape = {
   id: string; kind: string; target?: number; count?: number; week?: number; byWeek?: number;
   memberIds?: string[]; objectives?: readonly ObjectiveShape[]; minSlot?: string; festivalId?: string;
 };
+
+/** g67: HmmTv keeps its spelling even where the style uses capitals. */
+export const withHmmTv = (text: string) =>
+  text.split(/(HmmTv)/).map((bit, i) => (bit === 'HmmTv' ? <span class="hmmtv" key={i}>{bit}</span> : bit));
+
+/** g67: a level's words for its videos ("videos" in its text file). */
+export interface VideoWords {
+  budgets: Record<string, { name: string; hint: string; results: string[] }>;
+  ideas: Record<string, { name: string; hint: string; doing: string; results: string[]; links: string[] }>;
+  presenter: string;
+  firstNight: { big: string; in: string; out: string };
+  others: string[];
+  rival: string[];
+}
+export const videoWords = (s: Pick<GameState, 'scenarioId'>): VideoWords | undefined =>
+  LEVELS.find((l) => l.scenario.id === s.scenarioId)?.text.videos as VideoWords | undefined;
 
 const lookup = (root: unknown, key: string): unknown => {
   let cur = root;
@@ -151,6 +168,11 @@ export function objectiveFraction(s: GameState, o: ObjectiveShape, lockedIds: re
       if (best === null) return 0;
       const worst = tuning.chart.size + 1;
       return clamp((worst - best) / (worst - target));
+    }
+    case 'VIDEO_PEAK': {
+      const best = bestVideoPlace(s);
+      const worst = tuning.videos.chart.size + 1;
+      return best === null ? 0 : clamp((worst - best) / (worst - target));
     }
     case 'SALES_TARGET':
       return clamp(bestSales(s) / target);

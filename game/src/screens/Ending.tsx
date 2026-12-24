@@ -10,19 +10,44 @@ import { fmt, money } from '../components/MemberCard';
 import { bestChartPosition } from '../components/objectives';
 import type { GameState } from '../state/types';
 import { difficultyOf } from '../sim/difficulty';
+import { hasMargin } from '../sim/score';
+import type { ObjectiveDef } from '../sim/advanceWeek';
 import { ActionBar } from '../components/ActionBar';
 import { levelTitle } from './LevelSelect';
 
 const t = en.frame.ending;
 const CASH_CAP = tuning.score.cashCap * tuning.score.cashPerPoint;
 
-export function Ending({ state, newBest = false, oldBest = null, onNext, onKeep, onTitle }: {
+/** g67: a level and the best score on it at any difficulty, or null if it has never had one. */
+export interface LevelScore { id: string; best: number | null }
+
+/** g67 (design/g63 screen 24): the end of the campaign, where Next level would lead. */
+function AllSix({ levels }: { levels: readonly LevelScore[] }) {
+  const s = t.six;
+  const total = levels.reduce((n, l) => n + (l.best ?? 0), 0);
+  return (
+    <section class="six" aria-labelledby="six-head">
+      <span class="rm-tape">{s.tape}</span>
+      <h2 id="six-head">{s.title}</h2>
+      <p>{s.line}</p>
+      <div>
+        <p class="rm-label">{s.best}</p>
+        <ol>{levels.map((l, i) => <li key={l.id}><i>{i + 1}</i><span>{levelTitle(l.id)}</span><b>{l.best === null ? s.noScore : l.best.toLocaleString('en-GB')}</b></li>)}</ol>
+      </div>
+      <div class="six__total"><span class="rm-label">{s.total}</span><b>{total.toLocaleString('en-GB')}</b></div>
+    </section>
+  );
+}
+
+export function Ending({ state, newBest = false, oldBest = null, allSix, onNext, onKeep, onTitle }: {
   state: GameState;
   newBest?: boolean;
   /** g48: the best score for this level and difficulty before this run, or null if there was none */
   oldBest?: number | null;
   /** kept for callers; the approved score screen has no Retry (design 11 and 12) */
   onRetry?: () => void;
+  /** g67: every level's best score; given only after winning the last level */
+  allSix?: readonly LevelScore[];
   /** g45: opens the next level; given only after a win, when there is a next level */
   onNext?: () => void;
   /** g45: carries on in free play; given only when keeping playing is allowed */
@@ -47,7 +72,8 @@ export function Ending({ state, newBest = false, oldBest = null, onNext, onKeep,
       : [t.scoreWeeks, won ? fmt(t.noteWeeks, { week: out.week, limit: scenario.turnLimitWeeks }) : t.noteWeeksLost, plus(parts.weeks)],
     [t.scoreChart, best === null ? t.noteChartNone : `#${best}`, plus(parts.chart)],
     [t.scoreCash, state.cash > 0 ? fmt(t.noteCash, { cash: money(state.cash), cap: money(CASH_CAP) }) : t.noteCashNone, plus(parts.cash)],
-    [t.scoreMargin, parts.margin > 0 ? t.noteMargin : t.noteMarginNone, plus(parts.margin)],
+    // g67: nothing to beat when the brief is number ones, so no row for it
+    ...(hasMargin(scenario.objectives as ObjectiveDef[]) ? [[t.scoreMargin, parts.margin > 0 ? t.noteMargin : t.noteMarginNone, plus(parts.margin)] as [string, string, string]] : []),
   ] : [];
   const subtotal = parts ? parts.weeks + parts.chart + parts.cash + parts.margin : 0;
   const keepPrimary = !won && !!onKeep;
@@ -61,9 +87,10 @@ export function Ending({ state, newBest = false, oldBest = null, onNext, onKeep,
           ? <div class="score-best"><p class="score-pb">{t.newBest}</p>{oldBest !== null && <p class="note">{fmt(t.wasBest, { n: n(oldBest), difficulty: diff })}</p>}</div>
           : oldBest !== null && <p class="note">{fmt(t.yourBest, { difficulty: diff, n: n(oldBest) })}</p>}
       </div>
+      {allSix && <AllSix levels={allSix} />}
       {parts && (
         <section class="receipt" aria-label={t.receiptLabel}>
-          <span class="receipt-tape" aria-hidden="true" />
+          {!allSix && <span class="receipt-tape" aria-hidden="true" />}
           <p class="rm-label">{t.receiptHeading}</p>
           {rows.map(([k, note, v]) => (
             <div class="receipt-row" key={k}><p>{k}<span class="note">{note}</span></p><b>{v}</b></div>
@@ -77,7 +104,7 @@ export function Ending({ state, newBest = false, oldBest = null, onNext, onKeep,
       <ActionBar>
         {onNext && <button type="button" class="btn primary rm-actionbar__full" onClick={onNext}>{t.nextLevel}</button>}
         {onKeep && <button type="button" class={`btn${keepPrimary ? ' primary' : ''} rm-actionbar__half`} onClick={onKeep}>{t.keepPlaying}</button>}
-        <button type="button" class={`btn ${onNext || onKeep ? 'rm-actionbar__half' : 'rm-actionbar__full'}`} onClick={onTitle}>{t.toTitle}</button>
+        <button type="button" class={`btn ${allSix ? 'primary ' : ''}${onNext || onKeep ? 'rm-actionbar__half' : 'rm-actionbar__full'}`} onClick={onTitle}>{t.toTitle}</button>
       </ActionBar>
     </section>
   );

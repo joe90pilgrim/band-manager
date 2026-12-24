@@ -1559,6 +1559,23 @@
       { "id": "matchingJumpers", "suits": ["pop"] }
     ]
   },
+  "videos": {
+    "on": false,
+    "actions": 1,
+    "budgets": [
+      { "id": "cousin", "price": 300, "quality": [20, 45] },
+      { "id": "crew", "price": 2500, "quality": [45, 70] },
+      { "id": "director", "price": 9000, "quality": [65, 95] }
+    ],
+    "storyStar": 10,
+    "oddSwing": 25,
+    "shares": { "quality": 1, "image": 1, "hook": 1 },
+    "fade": [1, 0.97, 0.93, 0.87, 0.79, 0.69, 0.57, 0.43],
+    "chart": { "size": 10, "newPerWeek": 2, "others": [25, 62], "rival": [58, 74], "rivalEvery": 5, "wobble": 3 },
+    "boost": { "numberOne": 400, "offChart": 40 },
+    "firstNightHype": 4,
+    "bigNight": 3
+  },
   "crew": {
     "on": false,
     "actions": 1,

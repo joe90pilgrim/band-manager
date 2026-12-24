@@ -761,7 +761,7 @@ Starting cash (£600), length (30 weeks), the six venues, the rival, the other w
 
 - **Before: a band of one.** One decent musician costs a third of a band and plays gigs just as well, so on the old numbers going solo won 99% of the time on Normal and 82% on Hard. The smaller swing in hype from each gig, lower wages for beginners and a harder chart have closed most of that: it now wins 41 to 45% on Normal, about the same as Balanced.
 - **Still open: start with one good musician, then sign the biggest advance** (oneThenBigLabel). It beats Balanced on Normal by 8.7, 12.7 and 13.3 points on the three sets of seeds. Its two halves are smaller alone: starting with one good musician is 6.7, 4.3 and 12.3 points better, and always taking the biggest advance 4, 1.3 and 4.3. On Hard the pair is worth 14 to 18 points, starting with one good musician 8 to 14, and a band of one up to 10 (all against Balanced's 17 to 20%).
-- Nothing else tried beats Balanced by more than 10 points on Normal, on any of the three sets. The rest are in the one-trick tables above.
+- Apart from that pair, and startWithOne on the checking seeds (12.3 points), nothing tried beats Balanced by more than 10 points on Normal on any of the three sets. The rest are in the one-trick tables above.
 - Tried outside this report on Normal, on the tuning seeds: a band of two, holding out for skill 60 later on, a band of five, spending down to one week of costs, training from the first spare £600, and tickets at 0.7 and 1.4 times the fair price. The best won 44%, against 43% for Balanced on those seeds.
 
 ## Choices made for the bots (g68)

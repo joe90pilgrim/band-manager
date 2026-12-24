@@ -7,8 +7,9 @@
       "briefing": "It is the early eighties, and Morrie Glass has seen the future. It’s called HmmTv, it plays music videos all day, and it has made it illegal to be successful and ugly. Morrie has a briefcase, a phone box he considers his office, and six hundred pounds he says is his. What he doesn’t have is a band. That’s your job. Put a card in a window, see who turns up, and try not to hire the first person who owns a guitar. You have thirty weeks to get a single to number one and a video to the top of HmmTv. Nobody has heard of you, which Morrie says is the best possible place to start.",
       "win": "Number one. Thirty weeks ago there was no band, and now a stranger on the bus is humming them wrong. Morrie Glass says he saw it coming all along, and would like that in writing before anyone checks.",
       "winHeadline": "Top of the World",
+      "briefGoal": "No. 1 single, No. 1 video",
       "loseBankrupt": "The six hundred pounds has gone, and it turns out some of it was Morrie’s aunt’s. The phone box has been reclaimed by a woman wanting to make a call. Morrie is moving into promotion, which he feels is where the safe money is.",
-      "loseTimeout": "Thirty weeks, and no number one. HmmTv has moved on, having never arrived. Morrie Glass says the public wasn’t ready, and that he’ll try them again in forty years with something more experienced.",
+      "loseTimeout": "Thirty weeks, and not the two number ones you promised. HmmTv has moved on, having never arrived. Morrie Glass says the public wasn’t ready, and that he’ll try them again in forty years with something more experienced.",
       "loseBandCollapse": "There aren’t enough people left to call it a band. It was nobody, then briefly somebody, and now it’s nobody again. Morrie Glass has put the card back in the window. It was only rented for the month.",
       "rivalName": "Velvet Cheekbone",
       "rivalBlurb": "HmmTv’s favourites · All cheekbones, no tunes",
@@ -800,6 +801,115 @@
       "\"Burn the old ones. Outside.\"",
       "\"Don't thank me. Pay me.\"",
       "\"Now stand like you mean it.\""
+    ]
+  },
+  "videos": {
+    "budgets": {
+      "cousin": {
+        "name": "A cousin with a camcorder",
+        "hint": "Shot in the cousin's garage. You can see the freezer.",
+        "results": [
+          "The cousin's thumb is in most of it.",
+          "The garage came out well. The freezer came out better.",
+          "The cousin has an eye for it, and nobody is more surprised than the cousin."
+        ]
+      },
+      "crew": {
+        "name": "A proper crew",
+        "hint": "Lights, a van and somebody whose only job is tape.",
+        "results": [
+          "The van is beautifully lit. The band is behind it.",
+          "Sharp, steady and in focus. The tape held.",
+          "The crew clapped at the end, and they're paid by the hour."
+        ]
+      },
+      "director": {
+        "name": "A famous director, with doves",
+        "hint": "The doves are extra. They're included in the extra.",
+        "results": [
+          "Lovely doves. If you look closely, there's also a band.",
+          "It looks expensive, which is most of what you paid for.",
+          "The director wept. Then the doves did. It's magnificent."
+        ]
+      }
+    },
+    "ideas": {
+      "play": {
+        "name": "Just play the song",
+        "hint": "No surprises. The better they play, the better it looks.",
+        "doing": "playing the song",
+        "results": [
+          "They play the song, and you can see them counting.",
+          "They play the song, and nobody falls over.",
+          "They play the song as if they'd written it on purpose."
+        ],
+        "links": [
+          "That was a band, playing a song. We don't get much of that",
+          "They looked straight at the camera once. I looked straight back"
+        ]
+      },
+      "story": {
+        "name": "Tell a story",
+        "hint": "Middling, with a bit more if they've got star quality.",
+        "doing": "telling a story",
+        "results": [
+          "There's a story. It starts in the middle and stays there.",
+          "Somebody leaves, somebody cries, somebody comes back for their coat.",
+          "There's a twist, and it's all done with one eyebrow."
+        ],
+        "links": [
+          "I was with it right up to the second funeral",
+          "She came back, and he'd moved. There's something in my eye"
+        ]
+      },
+      "odd": {
+        "name": "Something nobody understands",
+        "hint": "Could be art. Could be a man with a ladder.",
+        "doing": "doing something nobody understands",
+        "results": [
+          "It's a man with a ladder.",
+          "There's a ladder, a fish and a long silence. Opinions differ.",
+          "Nobody understands a second of it, so it must be art."
+        ],
+        "links": [
+          "That was a man trapped in a phone box for four minutes. More, please",
+          "I've seen it twice and I'm no closer. Lovely hat, though"
+        ]
+      }
+    },
+    "presenter": "Tamsin Vole",
+    "firstNight": {
+      "big": "“{link},” said {presenter}, who then played it again by mistake.",
+      "in": "“{link},” said {presenter}, who has been on HmmTv since Tuesday.",
+      "out": "“{link},” said {presenter}, with ten better ones still to show."
+    },
+    "others": [
+      "Forty dancers and one very small car.",
+      "Smoke. Possibly people in it.",
+      "Filmed in a real kitchen, during lunch.",
+      "A pie chart that cries.",
+      "Everyone's on roller skates. Not for long.",
+      "He walks to the shops and back.",
+      "A bank manager takes off his glasses.",
+      "The wind machine wins.",
+      "A wedding. Nobody has told the groom.",
+      "Slow motion, including the fast bits.",
+      "They mime on a ferry. The ferry is moving.",
+      "A game of draughts gets out of hand.",
+      "Somebody paints a wall, then leaves.",
+      "Eleven mirrors, and a singer who can't find the door.",
+      "A detective solves his own hat.",
+      "The drummer plays a statue. It suits him.",
+      "A very long corridor for a very short song.",
+      "They're in space. Space is a curtain.",
+      "An argument in a laundrette. The spin cycle joins in.",
+      "A picnic in the rain, for artistic reasons."
+    ],
+    "rival": [
+      "Looking at the sea. The sea looks back.",
+      "A horse on a staircase.",
+      "A scarf blows away. It takes four minutes.",
+      "Cheekbones by candlelight. The candle looks jealous."
     ]
   }
 }

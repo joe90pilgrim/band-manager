@@ -22,7 +22,8 @@ import { cancelGig as cancelGigRules } from '../sim/gigs';
 import { bookLeg as bookLegRules, pullShow as pullShowRules } from '../sim/tour';
 import { hireCrew as hireCrewRules, letCrewGo as letCrewGoRules, type CrewJob } from '../sim/crew';
 import { placeAdvert as placeAdvertRules, takeOn as takeOnRules, turnDown as turnDownRules } from '../sim/adverts';
-import { changeLook as changeLookRules, type LookChoice } from '../sim/image';
+import { changeLook as changeLookRules, imageOf, type LookChoice } from '../sim/image';
+import { makeVideo as makeVideoRules, type VideoOrder } from '../sim/videos';
 import { rulesForState } from '../sim/difficulty';
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
@@ -193,6 +194,12 @@ export function changeLook(s: GameState, a: LookChoice): GameState {
   return changeLookRules(s, a, rulesForState(s).image).state;
 }
 
+/** g67: pays for a single's video, on a level with HmmTv: a Release action and the price. It keeps today's Image. Unchanged if it can't be done. */
+export function makeVideo(s: GameState, a: VideoOrder): GameState {
+  const rules = rulesForState(s);
+  return makeVideoRules(s, a, rules.videos, rules.image ? imageOf(s, rules.image) : 0).state;
+}
+
 /** g60: cancels a home gig that hasn't been played. Free. Unchanged if it can't be done. */
 export function cancelGig(s: GameState, a: { bookingId: string }): GameState {
   return cancelGigRules(s, a);
@@ -267,6 +274,7 @@ export const ACTIONS = {
   takeOn,
   turnDown,
   changeLook,
+  makeVideo,
   cancelGig,
   keepPlaying,
   advanceWeek,

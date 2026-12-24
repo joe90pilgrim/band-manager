@@ -51,7 +51,7 @@ export interface ScenarioDefinition {
   /** g52: a level on a real calendar: week 1 starts on this day (a Monday). Dates are plain arithmetic; no year is ever shown. */
   calendar?: { startDay: number; startMonth: number };
   /** g53: this level has its own win moment (the Christmas edition) instead of the shared one */
-  winMoment?: 'christmas' | 'farewell';
+  winMoment?: 'christmas' | 'farewell' | 'telly';
   /** g60: the legs of this level's tour, in order (its words are `tour` in the level's text file). Switched on with tuningOverrides.tour.on. */
   tour?: { legs: TourLegNumbers[] };
   /** g36: the festivals this level lists (when, what they look for, the bar for each slot); the keys point at the level's text file */
@@ -144,7 +144,7 @@ function style(p: Problems, where: string, x: unknown) {
 
 // ---- validators ----
 
-const OBJECTIVE_KINDS = ['CASH_TARGET', 'SALES_TARGET', 'CHART_PEAK', 'CHART_HITS', 'CHART_NUMBER_ONE_BY_WEEK', 'BAND_INTACT', 'ALL_OF', 'FESTIVAL_SLOT', 'TOUR_PROFIT'];
+const OBJECTIVE_KINDS = ['CASH_TARGET', 'SALES_TARGET', 'CHART_PEAK', 'VIDEO_PEAK', 'CHART_HITS', 'CHART_NUMBER_ONE_BY_WEEK', 'BAND_INTACT', 'ALL_OF', 'FESTIVAL_SLOT', 'TOUR_PROFIT'];
 
 const SLOT_NAMES = ['opening', 'afternoon', 'headliner'];
 
@@ -218,7 +218,7 @@ export function validateScenario(x: unknown): Problems {
     });
   }
   strList(p, 'unlockedSystems', x.unlockedSystems);
-  if (x.winMoment !== undefined && x.winMoment !== 'christmas' && x.winMoment !== 'farewell') p.push(`winMoment: unknown moment ${String(x.winMoment)}`);
+  if (x.winMoment !== undefined && !['christmas', 'farewell', 'telly'].includes(x.winMoment as string)) p.push(`winMoment: unknown moment ${String(x.winMoment)}`);
   num(p, 'startingHype', x.startingHype, 0, 100);
   if (!isObj(x.tuningOverrides)) p.push('tuningOverrides: expected an object');
   if (arr(p, 'venues', x.venues, 1)) x.venues.forEach((v, i) => {
@@ -307,6 +307,7 @@ export function validateScenarioText(x: unknown): Problems {
   if (x.tour !== undefined) p.push(...validateTourText(x.tour));
   if (x.adverts !== undefined) p.push(...validateAdvertText(x.adverts));
   if (x.image !== undefined) p.push(...validateImageText(x.image));
+  if (x.videos !== undefined) p.push(...validateVideoText(x.videos));
   if (x.venues !== undefined && arr(p, 'venues', x.venues, 0)) x.venues.forEach((v, i) => { if (!isObj(v)) p.push(`venues[${i}]: not an object`); else for (const f of ['id', 'name', 'blurb']) str(p, `venues[${i}].${f}`, v[f]); });
   return p;
 }
@@ -572,6 +573,7 @@ export function validateTuning(x: unknown): Problems {
   p.push(...validateCrew((x as Record<string, unknown>).crew));
   p.push(...validateAdverts((x as Record<string, unknown>).adverts));
   p.push(...validateImage((x as Record<string, unknown>).image));
+  p.push(...validateVideos((x as Record<string, unknown>).videos));
   return p;
 }
 
@@ -672,6 +674,64 @@ export function validateImage(x: unknown): Problems {
     str(p, `image.looks[${i}].id`, l.id);
     strList(p, `image.looks[${i}].suits`, l.suits, 1);
   });
+  return p;
+}
+
+/** g67: a level's words for its videos: who makes them and what happens (three result lines each), the presenter, and the other acts' videos. */
+export function validateVideoText(x: unknown): Problems {
+  const p: Problems = [];
+  if (!isObj(x) || !isObj(x.budgets) || !isObj(x.ideas) || !isObj(x.firstNight)) return ['video text: budgets, ideas or firstNight missing'];
+  const results = (w: string, r: unknown) => { strList(p, w, r, 3); if (Array.isArray(r) && r.length !== 3) p.push(`${w}: expected three lines, worst first`); };
+  for (const [id, v] of Object.entries(x.budgets)) {
+    if (!isObj(v)) { p.push(`videos.budgets.${id}: not an object`); continue; }
+    for (const k of ['name', 'hint']) str(p, `videos.budgets.${id}.${k}`, v[k]);
+    results(`videos.budgets.${id}.results`, v.results);
+  }
+  for (const id of ['play', 'story', 'odd']) {
+    const v = x.ideas[id];
+    if (!isObj(v)) { p.push(`videos.ideas.${id}: missing`); continue; }
+    for (const k of ['name', 'hint', 'doing']) str(p, `videos.ideas.${id}.${k}`, v[k]);
+    results(`videos.ideas.${id}.results`, v.results);
+    strList(p, `videos.ideas.${id}.links`, v.links, 1);
+  }
+  str(p, 'videos.presenter', x.presenter);
+  for (const k of ['big', 'in', 'out']) str(p, `videos.firstNight.${k}`, x.firstNight[k]);
+  strList(p, 'videos.others', x.others, 1);
+  strList(p, 'videos.rival', x.rival, 1);
+  return p;
+}
+
+/** tuning.json "videos" (g67): what a video costs and how good it can be, how long it lasts, HmmTv's chart and what it does for the single. */
+export function validateVideos(x: unknown): Problems {
+  const p: Problems = [];
+  if (!isObj(x)) return ['videos: missing'];
+  if (typeof x.on !== 'boolean') p.push('videos.on: expected true or false');
+  num(p, 'videos.actions', x.actions, 0, 5);
+  const range = (w: string, r: unknown) => {
+    if (!Array.isArray(r) || r.length !== 2) return void p.push(`${w}: expected the lowest and the highest`);
+    r.forEach((n, k) => num(p, `${w}[${k}]`, n, 0, 100));
+    if (r[0] > r[1]) p.push(`${w}: the lowest is above the highest`);
+  };
+  if (arr(p, 'videos.budgets', x.budgets, 1)) x.budgets.forEach((b, i) => {
+    if (!isObj(b)) return void p.push(`videos.budgets[${i}]: not an object`);
+    str(p, `videos.budgets[${i}].id`, b.id); num(p, `videos.budgets[${i}].price`, b.price, 0); range(`videos.budgets[${i}].quality`, b.quality);
+  });
+  for (const k of ['storyStar', 'oddSwing', 'firstNightHype'] as const) num(p, `videos.${k}`, x[k], 0, 100);
+  num(p, 'videos.bigNight', x.bigNight, 1, 40);
+  if (!isObj(x.shares)) p.push('videos.shares: missing');
+  else for (const k of ['quality', 'image', 'hook']) num(p, `videos.shares.${k}`, x.shares[k], 0.01);
+  if (arr(p, 'videos.fade', x.fade, 1)) x.fade.forEach((n, i, all) => {
+    num(p, `videos.fade[${i}]`, n, 0, 1);
+    if (i > 0 && isNum(n) && isNum(all[i - 1]) && n > (all[i - 1] as number)) p.push(`videos.fade[${i}]: a video never gets fresher`);
+  });
+  if (!isObj(x.boost)) p.push('videos.boost: missing');
+  else for (const k of ['numberOne', 'offChart']) num(p, `videos.boost.${k}`, x.boost[k], 0);
+  if (!isObj(x.chart)) return [...p, 'videos.chart: missing'];
+  const c = x.chart;
+  num(p, 'videos.chart.size', c.size, 1, 40); num(p, 'videos.chart.newPerWeek', c.newPerWeek, 1, 10);
+  num(p, 'videos.chart.rivalEvery', c.rivalEvery, 1, 52); num(p, 'videos.chart.wobble', c.wobble, 0, 100);
+  range('videos.chart.others', c.others); range('videos.chart.rival', c.rival);
+  if (isNum(c.newPerWeek) && Array.isArray(x.fade) && isNum(c.size) && c.newPerWeek * x.fade.length < c.size) p.push('videos.chart: not enough videos on air to fill the chart');
   return p;
 }
 

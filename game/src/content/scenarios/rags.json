@@ -12,7 +12,8 @@
   "startingCash": 600,
   "turnLimitWeeks": 30,
   "startingRoster": { "size": 0, "roles": [], "skillRange": [10, 30], "lockedMembers": [] },
-  "unlockedSystems": ["hiring", "adverts", "image", "studio", "label", "localGigs", "chart", "prFixer", "interviews", "merch", "events", "rival"],
+  "unlockedSystems": ["hiring", "adverts", "image", "videos", "studio", "label", "localGigs", "chart", "prFixer", "interviews", "merch", "events", "rival"],
+  "winMoment": "telly",
   "startingHype": 0,
   "venues": [
     { "id": "rags-youth-club", "tier": "pub", "capacity": 50, "demand": 0.2, "baseFee": 30, "ticketSplit": 0.5, "openness": 0.95, "crowdStyleWeights": { "pop": 0.4, "punk": 0.3, "rock": 0.15, "indie": 0.1, "metal": 0.05 } },
@@ -25,6 +26,7 @@
   "tuningOverrides": {
     "adverts": { "on": true },
     "image": { "on": true },
+    "videos": { "on": true },
     "eventsDeck": {
       "extra": [
         { "id": "ragsMum", "weight": 3, "member": true, "when": [{ "kind": "weeks", "from": 3 }], "answerWeeks": 1, "default": "ignore",
@@ -81,6 +83,11 @@
     "singerKey": "scenarios.ragsToRiches.rivalSinger",
     "singleKey": "scenarios.ragsToRiches.rivalSingle"
   },
-  "objectives": [{ "id": "number-one", "kind": "CHART_PEAK", "target": 1 }],
+  "objectives": [
+    { "id": "both-number-ones", "kind": "ALL_OF", "objectives": [
+      { "id": "number-one", "kind": "CHART_PEAK", "target": 1 },
+      { "id": "number-one-video", "kind": "VIDEO_PEAK", "target": 1 }
+    ] }
+  ],
   "secondaryObjectives": [{ "id": "stay-solvent", "kind": "CASH_TARGET", "target": 0 }]
 }

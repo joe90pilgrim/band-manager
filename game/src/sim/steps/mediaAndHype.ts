@@ -19,6 +19,7 @@ import { rollRivalStunt } from '../rival';
 import { rollTrouble } from '../trouble';
 import { acceptFillIns, answerFestivals, rollFillIn } from '../festivals';
 import { imageWeek } from '../image';
+import { finishVideos } from '../videos';
 
 export const mediaAndHype: WeekStep = (start, ctx) => {
   const events: WeekEvent[] = [];
@@ -43,6 +44,14 @@ export const mediaAndHype: WeekStep = (start, ctx) => {
   state = own.state;
   events.push(...own.events);
   active = active || own.active;
+
+  // g67: videos paid for this week are finished, and go on air next week.
+  if (ctx.rules?.videos) {
+    const filmed = finishVideos(state, ctx.rules.videos);
+    state = filmed.state;
+    events.push(...filmed.events);
+    active = active || filmed.active;
+  }
 
   // g28: interviews the band booked are carried out.
   const talked = resolveInterviews(state);

@@ -631,6 +631,28 @@ export interface ImageState {
 /** How forgiving the game is. Picked on the new-game screen; a missing value means normal. */
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
+/** g67: what happens in a music video: they play the song, a story, or something nobody understands. */
+export type VideoIdea = 'play' | 'story' | 'odd';
+
+/** g67: the one video a single can have, on levels with HmmTv. */
+export interface SingleVideo {
+  releaseId: string;
+  /** who made it: a budget in tuning.json "videos" */
+  budget: string;
+  idea: VideoIdea;
+  /** the week it was paid for; it is on air from the next */
+  madeWeek: number;
+  /** the band's Image that week, kept for good */
+  image: number;
+  /** 0-100, both set when the week it was filmed in ends and never changed after */
+  quality?: number;
+  strength?: number;
+  /** its best place in HmmTv's Top 10; missing until it has had one */
+  peak?: number;
+  /** units it adds to the single's sales, in this one week */
+  boost?: { units: number; week: number };
+}
+
 export interface GameState {
   saveSchema: number;
   scenarioId: string;
@@ -707,4 +729,6 @@ export interface GameState {
   adverts?: AdvertsState;
   // Added by g66, optional for the same reason: the look, on levels with Image. Only written once one has been chosen.
   image?: ImageState;
+  // Added by g67, optional for the same reason: the band's videos, on levels with HmmTv. Only written once one has been paid for.
+  videos?: { made: SingleVideo[] };
 }

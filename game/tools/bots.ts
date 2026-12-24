@@ -24,6 +24,7 @@ import { checkObjectives } from '../src/sim/steps/checkObjectives';
 import { answerDecision } from '../src/sim/decisions';
 import { feudOf, feudSetupFor, peaceTalks } from '../src/sim/feud';
 import { changeLook, hypeLimit, imageOf, lookRefusal, soundOf, suitsSound, type LookChoice } from '../src/sim/image';
+import { VIDEO_IDEAS, canHaveVideo, makeVideo, videoRefusal, type VideoOrder } from '../src/sim/videos';
 import { openApplicants, placeAdvert, roleRefusal, runningAdverts, takeOn, turnDown, withoutMarket } from '../src/sim/adverts';
 import { BAND_RULES, ROLES, giftMember, hireMember, restMember, startBand, trainMember, type ActionResult } from '../src/sim/band';
 import {
@@ -554,13 +555,32 @@ function christmasSingle(s: GameState, p: Policy, e: Env, rec: GameState['record
 
 // ---- Promo for self-released singles (g15) ----
 
+/**
+ * g67: on a level with videos: one for the newest single that hasn't got one. The best that leaves the bot its reserve,
+ * except the cheap bot, which always asks the cousin; the safe one just plays the song and the reckless one goes odd.
+ */
+function video(s: GameState, p: Policy, e: Env): GameState {
+  const rules = e.rules.videos;
+  if (!rules || p.promo === 'none') return s;
+  const single = s.releases.filter((r) => canHaveVideo(s, r)).sort((a, b) => b.releaseWeek - a.releaseWeek)[0];
+  if (!single) return s;
+  const idea = VIDEO_IDEAS[p.promo === 'radio' ? 0 : p.promo === 'video' ? 2 : 1];
+  const budgets = p.hirePick === 'cheapest' ? rules.budgets.slice(0, 1) : [...rules.budgets].reverse();
+  for (const b of budgets) {
+    const order: VideoOrder = { releaseId: single.id, budget: b.id, idea };
+    if (videoRefusal(s, order, rules) || !canSpend(s, p, e, b.price)) continue;
+    return makeVideo(s, order, rules, e.rules.image ? imageOf(s, e.rules.image) : 0).state;
+  }
+  return s;
+}
+
 function promo(s: GameState, p: Policy, e: Env): GameState {
   if (p.promo === 'none' || s.actionsLeft.release < 1) return s;
   // the newest self-release still on sale (or about to be)
   const singles = s.releases.filter((r) => isSelfRelease(r) && releasePhase(r, s.week) !== 'ended');
   if (singles.length === 0) return s;
   const single = singles.reduce((a, b) => (b.releaseWeek > a.releaseWeek ? b : a));
-  const kind = p.promo === 'video' || (p.promo === 'radioOrVideo' && bandMood(s) < 50) ? 'youtube' : 'radio';
+  const kind = e.rules.videos ? 'radio' : p.promo === 'video' || (p.promo === 'radioOrVideo' && bandMood(s) < 50) ? 'youtube' : 'radio';
   if (!canSpend(s, p, e, promoCost(kind))) return s;
   return take(s, bookPromo(s, { kind, releaseId: single.id }));
 }
@@ -925,6 +945,7 @@ export function botWeek(s: GameState, p: Policy, e: Env): GameState {
   // answered after the band is looked after, so the mood it sees is this week's
   state = answer(state, p, e);
   state = release(state, p, e);
+  state = video(state, p, e);   // g67: before the radio, for the Release action
   state = promo(state, p, e);
   state = interview(state, p, e);
   state = merch(state, p, e);   // first, so it keeps its Live action

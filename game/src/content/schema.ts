@@ -306,6 +306,7 @@ export function validateScenarioText(x: unknown): Problems {
   if (x.letter !== undefined) p.push(...validateLetter(x.letter));
   if (x.tour !== undefined) p.push(...validateTourText(x.tour));
   if (x.adverts !== undefined) p.push(...validateAdvertText(x.adverts));
+  if (x.image !== undefined) p.push(...validateImageText(x.image));
   if (x.venues !== undefined && arr(p, 'venues', x.venues, 0)) x.venues.forEach((v, i) => { if (!isObj(v)) p.push(`venues[${i}]: not an object`); else for (const f of ['id', 'name', 'blurb']) str(p, `venues[${i}].${f}`, v[f]); });
   return p;
 }
@@ -570,6 +571,7 @@ export function validateTuning(x: unknown): Problems {
   p.push(...validateTour((x as Record<string, unknown>).tour));
   p.push(...validateCrew((x as Record<string, unknown>).crew));
   p.push(...validateAdverts((x as Record<string, unknown>).adverts));
+  p.push(...validateImage((x as Record<string, unknown>).image));
   return p;
 }
 
@@ -628,6 +630,47 @@ export function validateAdverts(x: unknown): Problems {
     if (!Array.isArray(a.skill) || a.skill.length !== 2) return void p.push(`${w}.skill: expected the lowest and the highest`);
     a.skill.forEach((n, k) => num(p, `${w}.skill[${k}]`, n, 0, 100));
     if (a.skill[0] > a.skill[1]) p.push(`${w}.skill: the lowest is above the highest`);
+  });
+  return p;
+}
+
+/** g66: a level's words for the looks: a name, a line and three result lines each, and the stylist's lines. */
+export function validateImageText(x: unknown): Problems {
+  const p: Problems = [];
+  if (!isObj(x) || !isObj(x.looks)) return ['image text: looks missing'];
+  for (const [id, v] of Object.entries(x.looks)) {
+    if (!isObj(v)) p.push(`image.looks.${id}: not an object`);
+    else for (const k of ['name', 'line', 'good', 'bad', 'glorious']) str(p, `image.looks.${id}.${k}`, v[k]);
+  }
+  strList(p, 'image.stylist', x.stylist, 1);
+  return p;
+}
+
+/** tuning.json "image" (g66): the hype limit, what a new look costs and brings, and which looks suit which sound. */
+export function validateImage(x: unknown): Problems {
+  const p: Problems = [];
+  if (!isObj(x)) return ['image: missing'];
+  if (typeof x.on !== 'boolean') p.push('image.on: expected true or false');
+  for (const k of ['start', 'headroom', 'noLimitFrom', 'fade'] as const) num(p, `image.${k}`, x[k], 0, 100);
+  num(p, 'image.actions', x.actions, 0, 5);
+  const range = (w: string, r: unknown) => {
+    if (!Array.isArray(r) || r.length !== 2) return void p.push(`${w}: expected the lowest and the highest`);
+    r.forEach((n, k) => num(p, `${w}[${k}]`, n, 0, 100));
+    if (r[0] > r[1]) p.push(`${w}: the lowest is above the highest`);
+  };
+  if (!isObj(x.words)) p.push('image.words: missing');
+  else { num(p, 'image.words.middling', x.words.middling, 0, 100); num(p, 'image.words.high', x.words.high, 0, 100); }
+  if (!isObj(x.stylist)) p.push('image.stylist: missing');
+  else { num(p, 'image.stylist.price', x.stylist.price, 0); range('image.stylist.image', x.stylist.image); }
+  if (!isObj(x.diy)) p.push('image.diy: missing');
+  else {
+    num(p, 'image.diy.price', x.diy.price, 0); range('image.diy.suits', x.diy.suits); range('image.diy.other', x.diy.other);
+    num(p, 'image.diy.gloriousChance', x.diy.gloriousChance, 0, 1); num(p, 'image.diy.gloriousBonus', x.diy.gloriousBonus, 0, 100);
+  }
+  if (arr(p, 'image.looks', x.looks, 1)) x.looks.forEach((l, i) => {
+    if (!isObj(l)) return void p.push(`image.looks[${i}]: not an object`);
+    str(p, `image.looks[${i}].id`, l.id);
+    strList(p, `image.looks[${i}].suits`, l.suits, 1);
   });
   return p;
 }

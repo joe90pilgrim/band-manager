@@ -88,7 +88,7 @@ Win with a number one single and a video at the top of HmmTv's chart. Starts wit
 | g63 | [**Claude Design:** Rags to Riches screens and the six looks](g63-claude-design-rags-to-riches-screens.md) | Claude Design | – | Done. Approved by Joe 24 Dec 2026; see `design/g63-notes.md` |
 | g64 | [Rags to Riches: the level, its words and starting with no band](g64-rags-scenario-words-and-empty-start.md) | Sonnet · High | g62 | Done 24 Dec 2026; the words need Joe’s edit pass, and two rough edges are noted in the ticket |
 | g65 | [Rags to Riches: adverts and applicants](g65-rags-adverts-and-applicants.md) | Opus · High | g63 approved, g64 | Done 24 Dec 2026; the letters and other words need Joe’s edit pass (see the ticket) |
-| g66 | [Rags to Riches: the band's look and Image](g66-rags-looks-and-image.md) | Sonnet · Medium | g63 approved, g65 | Uses pictures from g63, no code from Hue-drobe |
+| g66 | [Rags to Riches: the band's look and Image](g66-rags-looks-and-image.md) | Sonnet · Medium | g63 approved, g65 | Built 24 Dec 2026; two small fixes outside its files need a yes, and the words need Joe’s edit pass (see the ticket) |
 | g67 | [Rags to Riches: music videos and HmmTv](g67-rags-music-videos-and-hmmtv.md) | Opus · High | g63 approved, g66 | Also the end of the campaign |
 | g68 | [Rags to Riches: balance and playtest](g68-rags-balance-and-playtest.md) | Opus · High | g64–g67 | Joe playtests |
 

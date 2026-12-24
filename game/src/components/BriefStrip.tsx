@@ -9,7 +9,8 @@ import {
   bestChartPosition, bestSales, isDone, objectiveFraction, objectiveLabel, objectiveLines, objectiveMissed, weeksLeft, type ObjectiveShape,
 } from './objectives';
 import type { GameState } from '../state/types';
-import { FeudBlocks, feudView } from '../screens/Band';
+import { FeudBlocks, ImageHypePair, feudView } from '../screens/Band';
+import { requestSection } from './Section';
 import { countdownFor, levelWord, raceFor } from './race';
 import { RELEASE_RULES } from '../sim/release';
 import { rulesForState } from '../sim/difficulty';
@@ -54,6 +55,8 @@ export function BriefStrip(props: {
   actionsLeft: number;
   /** g48: free play's card has a Back to title button */
   onTitle?: () => void;
+  /** g66: the way to another tab, for the brief's "Sort out the look" */
+  onJump?: (tab: string, section?: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const { state, objectives, secondary, actionsLeft } = props;
@@ -85,6 +88,7 @@ export function BriefStrip(props: {
   const feudName = feud ? (en.feud.states as Record<string, string>)[feud.id] ?? feud.id : '';
   const left = feud ? fmt(en.feud.briefLeft, { n: actionsLeft }) : count || tourGoal ? fmt(en.brief.left, { n: actionsLeft }) : actionsLeft === 0 ? en.brief.actionsNone : actionsLeft === 1 ? en.brief.actionOne : fmt(en.brief.actionsLeft, { n: actionsLeft });
   const t = en.frame.objectives;
+  const image = rulesForState(state).image;   // g66: Image and Hype are explained in the brief
   const free = state.freePlay === true;   // g45: the level is over; the strip says so
   const longLeft = actionsLeft === 0 ? en.brief.actionsNone : actionsLeft === 1 ? en.brief.actionOne : fmt(en.brief.actionsLeft, { n: actionsLeft });
   const aria = feud ? `${en.status.objectivesLabel} ${fmt(en.feud.compactAria, { state: feudName })}`
@@ -128,6 +132,17 @@ export function BriefStrip(props: {
           <ul class="objective-list">
             {secondary.map((o) => <Objective key={o.id} state={state} o={o} main={false} />)}
           </ul>
+          {image && (
+            <div class="brief-image">
+              <p class="frame-sub">{en.image.howYoureDoing}</p>
+              <ImageHypePair state={state} rules={image} />
+              {props.onJump && state.band.members.length > 0 && (
+                <button type="button" class="btn brief-image__go" onClick={() => { setOpen(false); requestSection('look'); props.onJump!('band'); }}>
+                  {en.image.sortOut} ›
+                </button>
+              )}
+            </div>
+          )}
         </Sheet>
       )}
     </>

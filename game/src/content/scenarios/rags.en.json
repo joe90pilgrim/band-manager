@@ -785,5 +785,21 @@
         "section": "rival"
       }
     ]
+  },
+  "image": {
+    "looks": {
+      "charityShop": { "name": "Charity Shop", "line": "Nothing fits. That's the idea.", "good": "Somebody asked where you got the jacket.", "bad": "You look like the jumble sale won.", "glorious": "A real magazine calls it a movement." },
+      "leatherStuds": { "name": "Leather and Studs", "line": "Squeaks when they walk.", "good": "Menacing, in a wipe-clean way.", "bad": "Like four bus seats.", "glorious": "A biker asks for your autograph." },
+      "shoulderPads": { "name": "Shoulder Pads", "line": "Doors become a problem.", "good": "Big, sharp and hard to ignore.", "bad": "You look like a regional sales team.", "glorious": "Shops start selling out of foam." },
+      "frillsEyeliner": { "name": "Frills and Eyeliner", "line": "Pirates, but sad about it.", "good": "Moody, and it suits you.", "bad": "Lost, and not at sea.", "glorious": "Teenagers everywhere raid the curtains." },
+      "safetyPins": { "name": "Safety Pins", "line": "Do not hug.", "good": "Somebody's dad is properly upset.", "bad": "You look like a sewing accident.", "glorious": "Banned from the precinct. Perfect." },
+      "matchingJumpers": { "name": "Matching Jumpers", "line": "Somebody's nan was very quick.", "good": "Annoyingly likeable.", "bad": "A school trip that lost its teacher.", "glorious": "The jumper sells more than the band." }
+    },
+    "stylist": [
+      "\"I've done what I can.\"",
+      "\"Burn the old ones. Outside.\"",
+      "\"Don't thank me. Pay me.\"",
+      "\"Now stand like you mean it.\""
+    ]
   }
 }

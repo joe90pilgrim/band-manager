@@ -620,6 +620,14 @@ export interface AdvertsState {
   seen: string[];
 }
 
+/** g66: the band's look, on levels with Image. */
+export interface ImageState {
+  /** 0 to 100 */
+  value: number;
+  /** id of the look in tuning.json "image" */
+  look: string;
+}
+
 /** How forgiving the game is. Picked on the new-game screen; a missing value means normal. */
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
@@ -697,4 +705,6 @@ export interface GameState {
   crew?: CrewJob[];
   // Added by g65, optional for the same reason: adverts and applicants, on levels that hire by advert.
   adverts?: AdvertsState;
+  // Added by g66, optional for the same reason: the look, on levels with Image. Only written once one has been chosen.
+  image?: ImageState;
 }

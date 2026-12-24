@@ -20,6 +20,7 @@ import type { CatalogueRules, LiftTuning } from './catalogue';
 import { lessonRulesFrom, type LessonRules } from './lessons';
 import { advertRulesFrom, type AdvertRules, type AdvertTuning } from './adverts';
 import type { CrewRules } from './crew';
+import type { ImageRules } from './image';
 import { tourGigRules, tourRulesFrom, type TourRules, type TourTuning, type TourWords } from './tour';
 
 export const DIFFICULTIES: readonly Difficulty[] = ['easy', 'normal', 'hard'];
@@ -87,6 +88,8 @@ export interface LevelRules {
   crew?: CrewRules;
   /** g65: hiring by advert, on a level that switches on `adverts` */
   adverts?: AdvertRules;
+  /** g66: the look and Image, on a level that switches on `image` */
+  image?: ImageRules;
   /** g58: the old hits and what lifts them, on a level with a back catalogue */
   catalogue?: CatalogueRules;
 }
@@ -155,6 +158,7 @@ export function rulesForLevel(scenario: ScenarioDefinition, text: Record<string,
   const words = { ...enJson, venues: [...ownWords, ...enJson.venues] };
   const adverts = advertRulesFrom(t as unknown as { adverts: AdvertTuning }, (text.adverts as { letters?: Lines } | undefined)?.letters);
   const titleOf = (key: string) => key.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], text) as string | undefined;
+  const image = (t as unknown as { image: ImageRules }).image;
   // g60: a tour: its legs with their words, and the venues they play (the gig rules carry those)
   const tourTuning = (t as unknown as { tour: TourTuning }).tour;
   const tourWords = text.tour as TourWords | undefined;
@@ -172,6 +176,7 @@ export function rulesForLevel(scenario: ScenarioDefinition, text: Record<string,
     ...((t as unknown as { rehab: { on: boolean } }).rehab.on ? { rehab: rehabRulesFrom(t as unknown as Parameters<typeof rehabRulesFrom>[0]) } : {}),
     ...((t as unknown as { lessons: { on: boolean } }).lessons.on ? { lessons: lessonRulesFrom(t as unknown as Parameters<typeof lessonRulesFrom>[0]) } : {}),
     ...(adverts.on ? { adverts } : {}),
+    ...(image.on ? { image } : {}),
     ...(scenario.backCatalogue ? {
       catalogue: {
         hits: scenario.backCatalogue.map(({ titleKey, ...h }) => ({ ...h, title: titleOf(titleKey) ?? h.id })),

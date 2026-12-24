@@ -36,6 +36,15 @@ import {
 } from '../sim/lessons';
 import { advertFor, advertRefusal, placeById, roleRefusal, runningAdverts, withoutMarket, type AdvertRules } from '../sim/adverts';
 import { advertWords, placeWords, whoFor } from '../components/ApplicantCard';
+import {
+  changeLook, hypeLimit, imageOf, imageWord, lookPrice, lookRefusal, soundOf, suitsSound, type ImageRules, type LookChoice,
+} from '../sim/image';
+import charityShopArt from '../assets/looks/look-charity-shop.svg';
+import leatherStudsArt from '../assets/looks/look-leather-and-studs.svg';
+import shoulderPadsArt from '../assets/looks/look-shoulder-pads.svg';
+import frillsEyelinerArt from '../assets/looks/look-frills-and-eyeliner.svg';
+import safetyPinsArt from '../assets/looks/look-safety-pins.svg';
+import matchingJumpersArt from '../assets/looks/look-matching-jumpers.svg';
 import { startCatalogue } from '../sim/catalogue';
 import { dateForWeek, formatDate } from '../sim/calendar';
 import './band.css';
@@ -236,6 +245,178 @@ function AdvertSheet({ state, store, rules, start, onClose }: { state: GameState
   );
 }
 
+// ---- g66: the look and Image (design/g63 screens 10 to 15) ----
+
+const im = en.image;
+const LOOK_ART: Record<string, string> = {
+  charityShop: charityShopArt, leatherStuds: leatherStudsArt, shoulderPads: shoulderPadsArt,
+  frillsEyeliner: frillsEyelinerArt, safetyPins: safetyPinsArt, matchingJumpers: matchingJumpersArt,
+};
+interface LookWords { name: string; line: string; good: string; bad: string; glorious: string }
+const imageText = (s: GameState) => scenarioTextById(s.scenarioId)?.image as { looks: Record<string, LookWords>; stylist: string[] } | undefined;
+const lookWords = (s: GameState, id: string): LookWords => imageText(s)?.looks[id] ?? { name: id, line: '', good: '', bad: '', glorious: '' };
+
+/** The box that says the limit is what's holding hype back. Also used by the week review. */
+export function HeldBackLine({ limit }: { limit: number }) {
+  return <p class="limit limit--on"><b>{fmt(im.heldLead, { limit })}</b> {im.held}</p>;
+}
+
+/** Image and Hype, always one above the other, and what one does to the other. Used here and in the brief sheet. */
+export function ImageHypePair({ state, rules }: { state: GameState; rules: ImageRules }) {
+  const image = imageOf(state, rules);
+  const hype = Math.round(state.band.hype);
+  const limit = hypeLimit(image, rules);
+  const word = im.words[imageWord(image, rules)];
+  const stops = limit === null ? im.noLimit : fmt(im.stopsAt, { n: limit });
+  const [before, after] = im.notYet.split('{limit}');
+  const row = (label: string, value: number, note: string, end: number | null) => (
+    <div class="pair__row" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value}
+      aria-valuetext={fmt(im.meterImage, { n: value, word: note })}>
+      <div class="pair__head"><span class="rm-label">{label}</span><span class="pair__word">{note}</span><b>{value}</b></div>
+      <div class="pair__track" aria-hidden="true">
+        <span class="pair__now" style={{ width: `${value}%` }} />
+        {end !== null && end < 100 && <><span class="pair__shut" style={{ left: `${end}%` }} /><span class="pair__stop" style={{ left: `${end}%` }} /></>}
+      </div>
+    </div>
+  );
+  return (
+    <>
+      <div class="pair">
+        {row(im.image, image, word, null)}
+        {row(im.hype, hype, stops, limit)}
+      </div>
+      {limit === null ? <p class="limit">{fmt(im.clear, { n: rules.noLimitFrom })}</p>
+        : hype >= limit ? <HeldBackLine limit={limit} />
+          : <p class="limit">{before}<b>{limit}</b>{after}</p>}
+    </>
+  );
+}
+
+/** The picture of the look, or two dashed outlines before there is one. */
+function LookPicture({ id, name }: { id: string | undefined; name: string }) {
+  return (
+    <div class={`look__pic${id ? '' : ' look__pic--none'}`}>
+      {id ? <img src={LOOK_ART[id]} alt={name} /> : (
+        <svg viewBox="0 0 100 124" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="5 4" stroke-linejoin="round">
+          <circle cx="27" cy="26" r="11" /><path d="M12 120V48Q27 38 42 48V120" /><circle cx="73" cy="26" r="11" /><path d="M58 120V48Q73 38 88 48V120" />
+        </svg>
+      )}
+    </div>
+  );
+}
+
+function LookSection({ state, rules, onSort }: { state: GameState; rules: ImageRules; onSort: () => void }) {
+  const id = state.image?.look;
+  const words = id ? lookWords(state, id) : null;
+  return (
+    <div class="rm-card">
+      <div class="look">
+        <LookPicture id={id} name={words?.name ?? ''} />
+        <div class="look__body">
+          <p class="rm-label">{im.wearing}</p>
+          <h3>{words?.name ?? im.none}</h3>
+          <p>{words?.line ?? im.noneLine}</p>
+        </div>
+      </div>
+      <ImageHypePair state={state} rules={rules} />
+      <button type="button" class={words ? 'btn' : 'btn primary'} onClick={onSort}>{words ? im.change : im.sortOut}</button>
+    </div>
+  );
+}
+
+/** "Sort out the look": a stylist or yourself, and if it's yourself, one of the pictures. */
+function LookSheet({ state, store, rules, onClose }: { state: GameState; store: Store; rules: ImageRules; onClose: () => void }) {
+  const t = im.sheet;
+  const hows = ['stylist', 'diy'] as const;
+  const [how, setHow] = useState<LookChoice['how'] | null>(hows.find((h) => lookPrice(h, rules) <= state.cash) ?? null);
+  const [lookId, setLookId] = useState<string | null>(null);
+  const sound = soundOf(state);
+  const soundName = (s: string): string => (im.sound as Record<string, string>)[s] ?? s;
+  const choice: LookChoice | null = how === 'stylist' ? { how } : how === 'diy' && lookId ? { how, lookId } : null;
+  const why = choice ? lookRefusal(state, choice, rules) : 'noLook';
+  const wearing = state.image?.look;
+  const price = how ? money(lookPrice(how, rules)) : '';
+  const actions = rules.actions === 1 ? t.action : fmt(t.actions, { n: rules.actions });
+  const noActions = state.actionsLeft.band < rules.actions;
+
+  function go() {
+    if (!choice || why) return;
+    const from = imageOf(state, rules);
+    const out = changeLook(state, choice, rules);   // the same draw the store makes, so the pop-up can say how it went
+    const before = store.get();
+    if (store.dispatch({ type: 'changeLook', args: choice }) === before) return;
+    const to = out.state.image!.value;
+    const limit = hypeLimit(to, rules);
+    const stylist = imageText(state)?.stylist ?? [];
+    const words = lookWords(state, out.state.image!.look);
+    const line = out.result === 'stylist' ? stylist[state.week % Math.max(1, stylist.length)] ?? '' : words[out.result!];
+    onClose();
+    toast(store, im.slip, `${fmt(limit === null ? im.slipClear : to >= from ? im.slipUp : im.slipDown, { from, to, limit: limit ?? '' })} ${line}`);
+  }
+
+  const hint = (h: LookChoice['how']): string => (h === 'stylist'
+    ? fmt(how === h ? t.stylistHintOn : t.stylistHint, { lo: rules.stylist.image[0], hi: rules.stylist.image[1] })
+    : how === h ? fmt(t.diyHintOn, { lo: rules.diy.suits[0], hi: rules.diy.suits[1], otherLo: rules.diy.other[0], otherHi: rules.diy.other[1] }) : t.diyHint);
+
+  return (
+    <Sheet title={t.title} onClose={onClose}>
+      {wearing && (
+        <div class="look">
+          <LookPicture id={wearing} name={lookWords(state, wearing).name} />
+          <div class="look__body">
+            <p class="rm-label">{im.wearingNow}</p>
+            <h3>{lookWords(state, wearing).name}</h3>
+            <p>{fmt(im.slipping, { n: imageOf(state, rules), fade: rules.fade })}</p>
+          </div>
+        </div>
+      )}
+      <div class="lesson-choices" role="radiogroup" aria-label={t.how}>
+        {hows.map((h) => {
+          const short = lookPrice(h, rules) - state.cash;
+          return (
+            <button type="button" key={h} class="choice-row rm-choice--cost" role="radio" aria-checked={how === h} aria-disabled={short > 0}
+              onClick={() => { if (short <= 0) setHow(h); }}>
+              <span class="lesson-radio" aria-hidden="true" />
+              <span class="choice-title">{h === 'stylist' ? t.stylist : t.diy}</span>
+              <span class="rm-choice__cost">{short > 0 ? <span class="lesson-short">{fmt(t.short, { amount: money(short) })}</span> : money(lookPrice(h, rules))}</span>
+              <span class="choice-hint">{hint(h)}</span>
+            </button>
+          );
+        })}
+      </div>
+      {how === 'diy' && (
+        <>
+          <p class="look-sound"><b>{fmt(t.yourSound, { sound: soundName(sound) })}</b> {fmt(t.glorious, { n: en.rehab.numbers[Math.round(1 / rules.diy.gloriousChance)] ?? Math.round(1 / rules.diy.gloriousChance) })}</p>
+          <div class="lookgrid" role="radiogroup" aria-label={t.pick}>
+            {rules.looks.map((l) => {
+              const name = lookWords(state, l.id).name;
+              const suits = suitsSound(l, sound);
+              const fit = suits ? t.suitsYou : fmt(t.suits, { styles: l.suits.map(soundName).join(', ') });
+              return (
+                <button type="button" key={l.id} class="lookpick" role="radio" aria-checked={lookId === l.id} aria-label={fmt(t.lookLabel, { name, fit })}
+                  onClick={() => setLookId(l.id)}>
+                  <img src={LOOK_ART[l.id]} alt="" />
+                  <b>{name}</b>
+                  <span class={suits ? 'lookpick__fit' : undefined}>{fit}</span>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+      <p class="lesson-note">{t.replaces}{how === 'diy' || !wearing ? ` ${fmt(t.slips, { fade: rules.fade })}` : ''}</p>
+      <div class="rm-sheet__foot">
+        <span class="lesson-sum">
+          <span class="rm-label">{noActions ? t.noActions : how === 'diy' ? fmt(t.cost, { price, actions }) : actions}</span>
+          {how === 'stylist' && <b>{price}</b>}
+          {how === 'diy' && <b>{lookId ? lookWords(state, lookId).name : t.noLook}</b>}
+        </span>
+        <button type="button" class="btn primary rm-sheet__main" disabled={why !== null} onClick={go}>{how === 'stylist' ? t.hire : t.wear}</button>
+      </div>
+    </Sheet>
+  );
+}
+
 // ---- A bottom sheet ----
 
 // g19a: the one Sheet now lives in components/Sheet.tsx. Re-exported so the other screens' imports still work.
@@ -244,6 +425,7 @@ export { Sheet };
 type SheetState =
   | { kind: 'market' }
   | { kind: 'advert'; role: string }
+  | { kind: 'look' }
   | { kind: 'member'; id: string }
   | { kind: 'gift'; id: string }
   | { kind: 'fire'; id: string }
@@ -931,6 +1113,7 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
   const booked = lessons ? lessonsThisWeek(state).length : 0;
   const outNow = state.band.members.filter((m) => backIsOut(state, m.id)).length;   // g60: bad backs on tour
   const adverts = levelRules.adverts;   // g65: hiring by advert, so no hire market
+  const image = levelRules.image;   // g66: the look and Image, a section of its own once somebody has joined
   const canHire = !adverts && (scenarioById(state.scenarioId) ?? FIRST_SCENARIO).unlockedSystems.includes('hiring');
   const empty = noBandYet(state);
   const [sheet, setSheet] = useState<SheetState | null>(null);
@@ -1069,7 +1252,10 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
         {empty && adsOut > 0 && adsOut < PLACES.length && <button type="button" class="btn primary" onClick={() => advertise('')}>{at.another}</button>}
       </>
     ),
-  }] : crew ? [
+  }, ...(image && !empty ? [{
+    id: 'look', system: 'band', title: im.title, summary: fmt(im.summary, { n: imageOf(state, image) }),
+    body: <LookSection state={state} rules={image} onSort={() => { setNote(''); setSheet({ kind: 'look' }); }} />,
+  }] : [])] : crew ? [
     { id: 'lineup', system: 'band', title: en.band.lineupHeading, summary: lineupAside ?? undefined, body: lineup },
     {
       id: 'crew', system: 'band', title: ct.title, summary: crewSummary(state),
@@ -1141,6 +1327,7 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
       )}
       </>)}
 
+      {sheet?.kind === 'look' && image && <LookSheet state={state} store={store} rules={image} onClose={close} />}
       {sheet?.kind === 'advert' && adverts && <AdvertSheet state={state} store={store} rules={adverts} start={sheet.role} onClose={close} />}
 
       {sheet?.kind === 'market' && (

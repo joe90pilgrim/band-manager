@@ -18,7 +18,7 @@ import { venueById } from '../sim/gigs';
 import { rulesForState } from '../sim/difficulty';
 import type { WeekEvent, WeekSummary as Summary } from '../sim/events';
 import type { GameState } from '../state/types';
-import { FeudBlocks, noBandYet } from './Band';
+import { FeudBlocks, HeldBackLine, noBandYet } from './Band';
 import { advertWords, placeWords } from '../components/ApplicantCard';
 import { ignoreCost, isTroubleScandal } from '../sim/trouble';
 import { rustStage } from '../sim/band';
@@ -368,7 +368,9 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
     const text = en.gossip.find((g) => g.id === id)?.text ?? levelGossipText(id) ?? textAt(e.textKey);
     moodLines.push(fmt(text, { name: e.memberId ? nameOf(e.memberId) : '' }));
   }
-  if (moodLines.length > 0) cards.push({ id: 'mood', title: t.mood, body: <ul class="line-list">{moodLines.map((l, i) => <li key={i}>{l}</li>)}</ul> });
+  // g66: the week the look held hype back says so
+  const held = hype.find((e) => e.reason === 'image');
+  if (moodLines.length > 0) cards.push({ id: 'mood', title: t.mood, body: <><ul class="line-list">{moodLines.map((l, i) => <li key={i}>{l}</li>)}</ul>{held && <HeldBackLine limit={held.to} />}</> });
 
   // g34: the sibling feud: crossing into a new state, storming off, coming back, leaving for good
   const feud = of('feud');

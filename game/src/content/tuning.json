@@ -1540,6 +1540,25 @@
       { "id": "musicPaper", "price": 150, "chance": 0.5, "skill": [45, 75] }
     ]
   },
+  "image": {
+    "on": false,
+    "start": 15,
+    "headroom": 40,
+    "noLimitFrom": 60,
+    "fade": 1,
+    "actions": 1,
+    "words": { "middling": 40, "high": 60 },
+    "stylist": { "price": 2500, "image": [65, 80] },
+    "diy": { "price": 150, "suits": [40, 60], "other": [15, 35], "gloriousChance": 0.1, "gloriousBonus": 20 },
+    "looks": [
+      { "id": "charityShop", "suits": ["indie", "punk"] },
+      { "id": "leatherStuds", "suits": ["metal", "rock"] },
+      { "id": "shoulderPads", "suits": ["pop", "rock"] },
+      { "id": "frillsEyeliner", "suits": ["pop", "indie"] },
+      { "id": "safetyPins", "suits": ["punk", "metal"] },
+      { "id": "matchingJumpers", "suits": ["pop"] }
+    ]
+  },
   "crew": {
     "on": false,
     "actions": 1,

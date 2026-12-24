@@ -460,3 +460,24 @@
 .receipt-total span, .receipt-total b { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-headline); line-height: 1; text-transform: uppercase; }
 .free-card { display: grid; gap: var(--space-3); }
 .free-card p { margin: 0; }
+
+/* g66: Image and Hype as a pair (design/g63 screens 10 to 15), used on the Band tab, in the brief sheet and the week review */
+.pair { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-2) var(--space-3) var(--space-3); border: var(--border-thin); background: var(--paper); }
+.pair__row { display: flex; flex-direction: column; gap: var(--space-1); }
+.pair__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.pair__head .rm-label { color: var(--ink); }
+.pair__word { flex: 1; min-width: 0; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-tab); line-height: 1.1; text-transform: uppercase; }
+.pair__head b { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-section); line-height: 1; }
+.pair__track { position: relative; height: 16px; border: var(--border-thin); background: var(--card); }
+.pair__now, .pair__shut { position: absolute; top: 0; bottom: 0; }
+.pair__now { left: 0; background: var(--ink); }
+.pair__shut { right: 0; background: repeating-linear-gradient(135deg, var(--ink) 0 2px, transparent 2px 6px); }
+.pair__stop { position: absolute; top: -6px; bottom: -6px; width: 3px; margin-left: -1.5px; background: var(--accent-text); }
+@media (prefers-reduced-motion: no-preference) {
+  .pair__now { transition: width 300ms; }
+}
+.limit { margin: 0; font-size: var(--fs-small); line-height: 1.4; }
+.limit b { font-weight: 600; }
+.limit--on { padding: var(--space-2) var(--space-3); border: var(--border-thin); border-color: var(--accent-text); background: var(--card); }
+.brief-image { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-3); }
+.brief-image__go { align-self: flex-start; }

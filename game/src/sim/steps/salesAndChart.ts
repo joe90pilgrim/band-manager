@@ -20,6 +20,7 @@ import { payRoyalty } from '../labels';
 import { releasePhase, weekOnSale } from '../release';
 import { onlineSales, recordSale } from '../merch';
 import { rivalBattle } from '../rival';
+import { holdHype } from '../image';
 import { catalogueOf, nextCatalogue, royaltiesTotal } from '../catalogue';
 
 const round2 = (x: number): number => Math.round(x * 100) / 100;
@@ -89,7 +90,11 @@ export function makeSalesAndChart(rules: ChartRules = CHART_RULES, mags: Magazin
 
     const charted: GameState = { ...state, releases, chart: { thisWeek, lastWeek: last } };
     const battle = rivalBattle(charted, thisWeek);
-    return { state: battle.state, events: [...events, ...battle.events] };
+    // g66: the reviews and the rival come after the look's hold in step 4, so hype is held again here
+    const image = ctx.rules?.image;
+    if (!image) return { state: battle.state, events: [...events, ...battle.events] };
+    const held = holdHype(battle.state, image);
+    return { state: held.state, events: [...events, ...battle.events, ...held.events] };
   };
 }
 

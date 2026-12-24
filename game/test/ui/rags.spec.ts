@@ -151,6 +151,52 @@ for (const width of [375, 430]) {
     await fits(page);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/06-part-built-${width}.png`, fullPage: true });
 
+    // g66: the look (design/g63 screens 11 to 15)
+    const IM = read('en.json').image;
+    const LOOKS = read('scenarios/rags.en.json').image.looks;
+    await page.locator('.jump-chip', { hasText: IM.title }).click();
+    await expect(page.getByText(IM.none)).toBeVisible();
+    await expect(page.getByRole('meter')).toHaveCount(2);
+    await fits(page);
+    await shot(page, `12-look-${width}`);
+
+    await page.getByRole('button', { name: 'End week' }).click();   // for a fresh Band action
+    const sure = page.getByRole('button', { name: 'End it anyway' });
+    if (await sure.isVisible().catch(() => false)) await sure.click();
+    await finishSummary(page);
+    await page.getByRole('tab', { name: 'Band' }).click();
+    await page.locator('.jump-chip', { hasText: IM.title }).click();
+    await page.getByRole('button', { name: IM.sortOut, exact: true }).click();
+    const look = page.getByRole('dialog', { name: IM.sheet.title });
+    await look.getByRole('radio', { name: new RegExp(`^${IM.sheet.diy}`) }).click();
+    await look.getByRole('radio', { name: new RegExp(`^${LOOKS.frillsEyeliner.name}`) }).click();
+    await expect(look.locator('.lookpick img')).toHaveCount(6);
+    expect(await look.locator('.sheet-body').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    expect(await look.locator('.lookpick').evaluateAll((els) => els.every((el) => el.scrollWidth <= el.clientWidth))).toBe(true);
+    await shot(page, `13-diy-${width}`);
+    await look.getByRole('button', { name: IM.sheet.wear }).click();
+    await expect(page.getByText(IM.slip, { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: IM.change })).toBeVisible();
+    await shot(page, `15-result-${width}`);
+    await fits(page);
+
+    await page.locator('.brief-strip').click();
+    const brief = page.getByRole('dialog');
+    await expect(brief.getByText(IM.howYoureDoing)).toBeVisible();
+    expect(await brief.locator('.sheet-body').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    const sortOut = brief.getByRole('button', { name: new RegExp(`^${IM.sortOut}`) });
+    await sortOut.scrollIntoViewIfNeeded();
+    await shot(page, `11-brief-${width}`);
+    await brief.getByRole('button', { name: 'Close' }).click();
+
+    // from another tab, the brief's button opens the Band tab at the look
+    await page.getByRole('tab', { name: 'Studio' }).click();
+    await page.locator('.brief-strip').click();
+    await sortOut.click();
+    await expect(page.getByRole('button', { name: IM.change })).toBeInViewport();
+    await expect(page.getByRole('tab', { name: 'Band' })).toHaveAttribute('aria-selected', 'true');
+    await page.locator('.jump-chip', { hasText: 'Lineup' }).click();
+
     // an empty place's own button opens the sheet with that job picked
     await page.getByRole('button', { name: AD.advertiseLabel.replace('{who}', AD.who.keys) }).click();
     await expect(page.getByRole('radio', { name: 'Keys', exact: true })).toHaveAttribute('aria-checked', 'true');

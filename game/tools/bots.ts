@@ -23,6 +23,7 @@ import { advanceWeek, type ObjectiveDef, type WeekContext, type WeekTuning } fro
 import { checkObjectives } from '../src/sim/steps/checkObjectives';
 import { answerDecision } from '../src/sim/decisions';
 import { feudOf, feudSetupFor, peaceTalks } from '../src/sim/feud';
+import { changeLook, hypeLimit, imageOf, lookRefusal, soundOf, suitsSound, type LookChoice } from '../src/sim/image';
 import { openApplicants, placeAdvert, roleRefusal, runningAdverts, takeOn, turnDown, withoutMarket } from '../src/sim/adverts';
 import { BAND_RULES, ROLES, giftMember, hireMember, restMember, startBand, trainMember, type ActionResult } from '../src/sim/band';
 import {
@@ -353,6 +354,27 @@ function adverts(s: GameState, p: Policy, e: Env): GameState {
     state = placeAdvert(state, { role, placeId: place.id }, rules).state;
   }
   return state;
+}
+
+/**
+ * g66: on a level with Image: a look as soon as there's a band, and another whenever hype has hit what this one allows.
+ * The cheap bot always does it itself; the others pay a stylist when they can and keep their reserve.
+ */
+function look(s: GameState, p: Policy, e: Env): GameState {
+  const rules = e.rules.image;
+  if (!rules || s.band.members.length === 0) return s;
+  const limit = hypeLimit(imageOf(s, rules), rules);
+  if (s.image && (limit === null || s.band.hype < limit)) return s;
+  const sound = soundOf(s);
+  const own = rules.looks.find((l) => suitsSound(l, sound)) ?? rules.looks[0];
+  const choices: LookChoice[] = [{ how: 'diy', lookId: own.id }];
+  if (p.hirePick !== 'cheapest') choices.unshift({ how: 'stylist' });
+  for (const c of choices) {
+    const price = c.how === 'stylist' ? rules.stylist.price : rules.diy.price;
+    if (lookRefusal(s, c, rules) || s.cash - price < upkeep(s, e) * p.reserveWeeks) continue;
+    return changeLook(s, c, rules).state;
+  }
+  return s;
 }
 
 /** g37: peace talks held in the current run (reset by playRun) */
@@ -890,6 +912,7 @@ function tour(s: GameState, p: Policy, e: Env): GameState {
 export function botWeek(s: GameState, p: Policy, e: Env): GameState {
   if (p.idle) return s;
   let state = e.rules.adverts ? adverts(s, p, e) : hire(s, p, e);
+  state = look(state, p, e);   // g66
   // g62: on a level with a tour, Reckless books its leg before it spends the travel money on anything else, and the careful ones leave the studio alone: a single earns nothing in the tour's accounts, and a session tires the band
   if (e.rules.tour && p.tour === 'big') state = tour(crewUp(state, p, e), p, e);
   const studio = !(e.rules.tour && p.care);

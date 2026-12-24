@@ -156,7 +156,7 @@ export interface HypeChangeEvent {
   type: 'hypeChange';
   from: number;
   to: number;
-  reason: 'decay' | 'gig' | 'review' | 'label' | 'promo' | 'decision' | 'press' | 'rival';
+  reason: 'decay' | 'gig' | 'review' | 'label' | 'promo' | 'decision' | 'press' | 'rival' | 'image';
 }
 
 /** Step 5: copies sold this week for one release. */

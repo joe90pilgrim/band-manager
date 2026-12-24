@@ -18,6 +18,7 @@ import { resolveInterviews, rollScandal } from '../press';
 import { rollRivalStunt } from '../rival';
 import { rollTrouble } from '../trouble';
 import { acceptFillIns, answerFestivals, rollFillIn } from '../festivals';
+import { imageWeek } from '../image';
 
 export const mediaAndHype: WeekStep = (start, ctx) => {
   const events: WeekEvent[] = [];
@@ -104,6 +105,14 @@ export const mediaAndHype: WeekStep = (start, ctx) => {
   if (to !== from) {
     state = { ...state, band: { ...state.band, hype: to } };
     events.push({ type: 'hypeChange', from, to, reason: 'decay' });
+  }
+
+  // g66: on a level with Image, the look ages and hype is held under what it allows.
+  const image = ctx.rules?.image;
+  if (image) {
+    const held = imageWeek(state, image);
+    state = held.state;
+    events.push(...held.events);
   }
   return { state, events };
 };

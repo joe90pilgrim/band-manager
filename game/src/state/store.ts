@@ -22,6 +22,7 @@ import { cancelGig as cancelGigRules } from '../sim/gigs';
 import { bookLeg as bookLegRules, pullShow as pullShowRules } from '../sim/tour';
 import { hireCrew as hireCrewRules, letCrewGo as letCrewGoRules, type CrewJob } from '../sim/crew';
 import { placeAdvert as placeAdvertRules, takeOn as takeOnRules, turnDown as turnDownRules } from '../sim/adverts';
+import { changeLook as changeLookRules, type LookChoice } from '../sim/image';
 import { rulesForState } from '../sim/difficulty';
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
@@ -187,6 +188,11 @@ export function turnDown(s: GameState, a: { applicantId: string }): GameState {
   return turnDownRules(s, a).state;
 }
 
+/** g66: a new look, from a stylist or done yourself: a Band action and the price. Unchanged if it can't be done. */
+export function changeLook(s: GameState, a: LookChoice): GameState {
+  return changeLookRules(s, a, rulesForState(s).image).state;
+}
+
 /** g60: cancels a home gig that hasn't been played. Free. Unchanged if it can't be done. */
 export function cancelGig(s: GameState, a: { bookingId: string }): GameState {
   return cancelGigRules(s, a);
@@ -260,6 +266,7 @@ export const ACTIONS = {
   placeAdvert,
   takeOn,
   turnDown,
+  changeLook,
   cancelGig,
   keepPlaying,
   advanceWeek,

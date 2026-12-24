@@ -9,7 +9,8 @@ import {
 import { objectiveLines, type ObjectiveShape } from '../src/components/objectives';
 import { checkObjectives } from '../src/sim/steps/checkObjectives';
 import { validateScenario } from '../src/content/schema';
-import { levelById, weekContextFor } from '../tools/bots';
+import { levelById, weekContextFor, startingGame as botGame } from '../tools/bots';
+import { createSaves, memoryBackend } from '../src/state/save';
 import firstSteps from '../src/content/scenarios/first-steps.json';
 
 // Test numbers only. The real ones come from content/tuning.json and the scenario (g04, tuned in g11).
@@ -450,5 +451,42 @@ describe('fame drain (g27)', () => {
     expect(JSON.stringify((firstSteps as { tuningOverrides?: unknown }).tuningOverrides ?? {})).not.toContain('hypeDrain');
     expect(ts.tuningOverrides.week.hypeDrainRampPerWeek).toBeGreaterThan(0);
     expect(ts.startingRoster.lockedMembers).toEqual(['start-0']);
+  });
+});
+
+describe('g64: weeks with nobody in the band', () => {
+  const level = levelById('level-6');
+  const start = () => botGame(2001, 'normal', level);
+  const run = (s: GameState, weeks: number) => {
+    for (let i = 0; i < weeks && !s.outcome; i++) s = advanceWeek(s, weekContextFor('normal', level)).state;
+    return s;
+  };
+
+  it('runs ten weeks: only the overheads go out', () => {
+    const before = start();
+    const s = run(before, 10);
+    expect(s.week).toBe(before.week + 10);
+    expect(s.outcome).toBeFalsy();
+    expect(s.band.members).toEqual([]);
+    expect(s.cash).toBe(before.cash - 10 * weekContextFor('normal', level).tuning.overheadsPerWeek);
+    // no backstage events or gossip with nobody to be about; the rival can still make noise, and it goes to the inbox
+    expect((s.decisions ?? []).filter((d) => !d.kind.startsWith('rivalStunt'))).toEqual([]);
+  });
+
+  it('ends in a loss that is not a collapsed band, since there was never one', () => {
+    const s = run(start(), level.scenario.turnLimitWeeks + 1);
+    expect(s.outcome?.result).toBe('lost');
+    expect(['bankrupt', 'timeout']).toContain(s.outcome?.cause);
+  });
+
+  it('saves and loads an empty band', async () => {
+    const saves = createSaves(memoryBackend());
+    const s = run(start(), 2);
+    await saves.save('auto', s);
+    const back = await saves.load('auto');
+    expect(back.ok).toBe(true);
+    if (!back.ok) return;
+    expect(back.state.band.members).toEqual([]);
+    expect(run(back.state, 1)).toEqual(run(s, 1));
   });
 });

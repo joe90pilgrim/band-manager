@@ -761,3 +761,23 @@ describe('big-label blues (g43)', () => {
     expect(runMoods(edge).events).toContainEqual({ type: 'gossip', textKey: 'band.event.labelBluesUnhappy', memberId: 'a' });
   });
 });
+
+describe('g64: a band that starts with nobody', () => {
+  const empty = () => startBand(game([]), { roles: [], skillRange: [10, 30] }, R);
+
+  it('starts empty, with a hire market', () => {
+    const s = empty();
+    expect(s.band.members).toEqual([]);
+    expect(s.band.chemistry).toBe(0);
+    expect(s.market.hirePool.length).toBeGreaterThan(0);
+  });
+
+  it('takes its first member', () => {
+    const s = empty();
+    const cand = s.market.hirePool[0];
+    const r = hireMember(s, { candidateId: cand.id }, R);
+    expect(r.error).toBeNull();
+    expect(r.state.band.members.map((m) => m.id)).toEqual([cand.id]);
+    expect(r.state.band.chemistry).toBeGreaterThan(0);
+  });
+});

@@ -1,0 +1,84 @@
+{
+  "id": "level-6",
+  "titleKey": "scenarios.ragsToRiches.title",
+  "patronKey": "scenarios.ragsToRiches.patron",
+  "briefingKey": "scenarios.ragsToRiches.briefing",
+  "winKey": "scenarios.ragsToRiches.win",
+  "loseKeys": {
+    "bankrupt": "scenarios.ragsToRiches.loseBankrupt",
+    "timeout": "scenarios.ragsToRiches.loseTimeout",
+    "bandCollapse": "scenarios.ragsToRiches.loseBandCollapse"
+  },
+  "startingCash": 600,
+  "turnLimitWeeks": 30,
+  "startingRoster": { "size": 0, "roles": [], "skillRange": [10, 30], "lockedMembers": [] },
+  "unlockedSystems": ["hiring", "studio", "label", "localGigs", "chart", "prFixer", "interviews", "merch", "events", "rival"],
+  "startingHype": 0,
+  "venues": [
+    { "id": "rags-youth-club", "tier": "pub", "capacity": 50, "demand": 0.2, "baseFee": 30, "ticketSplit": 0.5, "openness": 0.95, "crowdStyleWeights": { "pop": 0.4, "punk": 0.3, "rock": 0.15, "indie": 0.1, "metal": 0.05 } },
+    { "id": "rags-working-mens", "tier": "pub", "capacity": 80, "demand": 0.2, "baseFee": 55, "ticketSplit": 0.55, "openness": 0.85, "crowdStyleWeights": { "rock": 0.4, "pop": 0.4, "indie": 0.1, "metal": 0.05, "punk": 0.05 } },
+    { "id": "rags-damp-ferret", "tier": "pub", "capacity": 110, "demand": 0.25, "baseFee": 90, "ticketSplit": 0.6, "openness": 0.85, "crowdStyleWeights": { "punk": 0.3, "rock": 0.3, "indie": 0.2, "metal": 0.15, "pop": 0.05 } },
+    { "id": "rags-shimmers", "tier": "club", "capacity": 220, "demand": 0.35, "baseFee": 180, "ticketSplit": 0.55, "openness": 0.7, "crowdStyleWeights": { "pop": 0.55, "indie": 0.2, "rock": 0.15, "punk": 0.05, "metal": 0.05 } },
+    { "id": "rags-pilchard-exchange", "tier": "club", "capacity": 320, "demand": 0.45, "baseFee": 320, "ticketSplit": 0.55, "openness": 0.6, "crowdStyleWeights": { "indie": 0.35, "rock": 0.3, "pop": 0.15, "punk": 0.1, "metal": 0.1 } },
+    { "id": "rags-hippodrome", "tier": "theatre", "capacity": 900, "demand": 0.6, "baseFee": 900, "ticketSplit": 0.6, "openness": 0.55, "crowdStyleWeights": { "pop": 0.45, "rock": 0.25, "indie": 0.15, "punk": 0.1, "metal": 0.05 } }
+  ],
+  "tuningOverrides": {
+    "eventsDeck": {
+      "extra": [
+        { "id": "ragsMum", "weight": 3, "member": true, "when": [{ "kind": "weeks", "from": 3 }], "answerWeeks": 1, "default": "ignore",
+          "choices": [
+            { "id": "agree", "effects": [{ "kind": "mood", "amount": 8 }, { "kind": "hype", "amount": -2 }] },
+            { "id": "negotiate", "effects": [{ "kind": "cash", "amount": -40 }, { "kind": "mood", "amount": 3 }] },
+            { "id": "ignore", "effects": [{ "kind": "mood", "amount": -8 }] }
+          ] },
+        { "id": "ragsHairspray", "weight": 2, "member": false, "when": [{ "kind": "weeks", "from": 6 }, { "kind": "moodAbove", "value": -1 }, { "kind": "flagNotSet", "flag": "ragsHairspray" }], "answerWeeks": 1, "default": "nothing",
+          "choices": [
+            { "id": "sell", "effects": [{ "kind": "cash", "amount": 80 }, { "kind": "hype", "amount": -1 }, { "kind": "flag", "flag": "ragsHairspray" }] },
+            { "id": "donate", "effects": [{ "kind": "cash", "amount": -30 }, { "kind": "hype", "amount": 3 }, { "kind": "flag", "flag": "ragsHairspray" }] },
+            { "id": "nothing", "effects": [{ "kind": "chemistry", "amount": 2 }, { "kind": "flag", "flag": "ragsHairspray" }] }
+          ] },
+        { "id": "ragsNeighbour", "weight": 3, "member": false, "when": [{ "kind": "weeks", "from": 2 }, { "kind": "moodAbove", "value": -1 }], "answerWeeks": 1, "default": "carryOn",
+          "choices": [
+            { "id": "eggBoxes", "effects": [{ "kind": "cash", "amount": -40 }, { "kind": "chemistry", "amount": 3 }] },
+            { "id": "invite", "effects": [{ "kind": "chance", "chance": 0.5, "then": [{ "kind": "hype", "amount": 3 }], "otherwise": [{ "kind": "moodAll", "amount": -3 }] }] },
+            { "id": "carryOn", "effects": [{ "kind": "moodAll", "amount": -1 }, { "kind": "chemistry", "amount": 1 }] }
+          ] },
+        { "id": "ragsFanClub", "weight": 2, "member": false, "when": [{ "kind": "hypeAbove", "value": 5 }, { "kind": "moodAbove", "value": -1 }, { "kind": "flagNotSet", "flag": "ragsFanClub" }], "answerWeeks": 1, "default": "wave",
+          "choices": [
+            { "id": "badges", "effects": [{ "kind": "cash", "amount": -25 }, { "kind": "hype", "amount": 3 }, { "kind": "flag", "flag": "ragsFanClub" }] },
+            { "id": "subscription", "effects": [{ "kind": "cash", "amount": 5 }, { "kind": "moodAll", "amount": -2 }, { "kind": "flag", "flag": "ragsFanClub" }] },
+            { "id": "wave", "effects": [{ "kind": "moodAll", "amount": 2 }, { "kind": "flag", "flag": "ragsFanClub" }] }
+          ] },
+        { "id": "dodgyPromoter", "weight": 2, "member": false, "when": [{ "kind": "cashBelow", "value": 1500 }, { "kind": "moodAbove", "value": -1 }], "answerWeeks": 1, "default": "refuse",
+          "choices": [
+            { "id": "take", "effects": [{ "kind": "chance", "chance": 0.5, "then": [{ "kind": "cash", "amount": 400 }], "otherwise": [{ "kind": "cash", "amount": -300 }, { "kind": "hype", "amount": -3 }] }] },
+            { "id": "deposit", "effects": [{ "kind": "cash", "amount": 150 }] },
+            { "id": "refuse", "effects": [{ "kind": "hype", "amount": 1 }] }
+          ] }
+      ]
+    },
+    "levelGossip": [
+      { "id": "rags-gossip-01", "kind": "mood", "delta": -5, "weight": 1 },
+      { "id": "rags-gossip-02", "kind": "mood", "delta": 6, "weight": 1 },
+      { "id": "rags-gossip-03", "kind": "ego", "delta": 5, "weight": 1 },
+      { "id": "rags-gossip-04", "kind": "chemistry", "delta": -0.04, "weight": 1 },
+      { "id": "rags-gossip-05", "kind": "mood", "delta": 7, "weight": 1 },
+      { "id": "rags-gossip-06", "kind": "ego", "delta": 4, "weight": 1 },
+      { "id": "rags-gossip-07", "kind": "mood", "delta": -6, "weight": 1 },
+      { "id": "rags-gossip-08", "kind": "chemistry", "delta": 0.04, "weight": 1 },
+      { "id": "rags-gossip-09", "kind": "ego", "delta": 6, "weight": 1 },
+      { "id": "rags-gossip-10", "kind": "mood", "delta": -4, "weight": 1 },
+      { "id": "rags-gossip-11", "kind": "chemistry", "delta": -0.05, "weight": 1 },
+      { "id": "rags-gossip-12", "kind": "ego", "delta": 3, "weight": 1 }
+    ]
+  },
+  "rival": {
+    "actId": "rival-26",
+    "nameKey": "scenarios.ragsToRiches.rivalName",
+    "blurbKey": "scenarios.ragsToRiches.rivalBlurb",
+    "singerKey": "scenarios.ragsToRiches.rivalSinger",
+    "singleKey": "scenarios.ragsToRiches.rivalSingle"
+  },
+  "objectives": [{ "id": "number-one", "kind": "CHART_PEAK", "target": 1 }],
+  "secondaryObjectives": [{ "id": "stay-solvent", "kind": "CASH_TARGET", "target": 0 }]
+}

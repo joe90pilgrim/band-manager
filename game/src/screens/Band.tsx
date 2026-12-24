@@ -88,6 +88,53 @@ export function startingGame(seed: number = DEV_SEED, options: { name?: string; 
 /** Shared with the other tabs (Studio, g06) so they all see one game until g10 passes the real store in. */
 export const defaultStore = createStore(startingGame());
 
+// ---- g64: a level that starts with nobody ----
+
+const nb = en.noBand;
+
+/** A level that starts with nobody. From g65 these hire by advert, so they have no hire market. */
+const advertsLevel = (scenarioId: string): boolean => {
+  const sc = scenarioById(scenarioId) ?? FIRST_SCENARIO;
+  return sc.unlockedSystems.includes('adverts') || sc.startingRoster.size === 0;
+};
+
+/** True while such a level has nobody in the band: each tab says what's missing instead of its usual contents. */
+export const noBandYet = (s: GameState): boolean => s.band.members.length === 0 && advertsLevel(s.scenarioId);
+
+/** The closed note on the other tabs: what's missing, and the way to the Band tab. */
+export function NoBandNote({ tab, onJump }: { tab: 'studio' | 'release' | 'gigs' | 'prFixer'; onJump?: (tab: string) => void }) {
+  return (
+    <div class="rm-closed no-band" role="note">
+      <span class="rm-tag">{nb.tag}</span>
+      <h3>{nb[tab].title}</h3>
+      <p>{nb[tab].line}</p>
+      <button type="button" class="btn primary" onClick={() => onJump?.('band')}>{nb.go}</button>
+    </div>
+  );
+}
+
+/** The five jobs and their line icons (design/g63 screen 01). */
+const PLACES: readonly (readonly [string, preact.JSX.Element])[] = [
+  ['vocals', <><circle cx="24" cy="11" r="7.5" /><path d="M18.5 7.5L27.5 16.5M17.5 14.5L5 28l3 3 13.5-12.5" /></>],
+  ['guitar', <path d="M30 4l-14 14M27 3l6 6M16 17c-3-3-6 0-6 3-5 0-8 5-5 9 3 5 9 3 10-2 4 0 6-4 3-7z" />],
+  ['bass', <path d="M33 3L15 21M27 4l5 5M24 7l5 5M15 19c-4-2-7 1-7 4-4 1-6 5-3 8 3 4 8 2 9-2 4-1 5-5 1-10z" />],
+  ['drums', <><ellipse cx="18" cy="16" rx="13" ry="5"/><path d="M5 16v11c0 3 6 5 13 5s13-2 13-5V16M3 3l12 11M33 3L21 14"/></>],
+  ['keys', <path d="M3 11h30v15H3zM10 11v8M16 11v8M23 11v8M29 11v8M6 26v6M30 26v6" />],
+];
+
+function EmptyPlaces() {
+  return (
+    <ul class="places">
+      {PLACES.map(([role, icon]) => (
+        <li class="place" key={role}>
+          <svg class="place-ico" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">{icon}</svg>
+          <div class="place-body"><h3>{roleName(role as BandMember['role'])}</h3><p>{nb.nobody}</p></div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 // ---- A bottom sheet ----
 
 // g19a: the one Sheet now lives in components/Sheet.tsx. Re-exported so the other screens' imports still work.
@@ -781,7 +828,10 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
   const crew = levelRules.crew;   // g61: the tour crew, a section of its own
   const booked = lessons ? lessonsThisWeek(state).length : 0;
   const outNow = state.band.members.filter((m) => backIsOut(state, m.id)).length;   // g60: bad backs on tour
-  const canHire = (scenarioById(state.scenarioId) ?? FIRST_SCENARIO).unlockedSystems.includes('hiring');
+  // g64: a level that hires by advert has no market. Until g65 builds the adverts, debug mode keeps it so the level can be played.
+  const canHire = (scenarioById(state.scenarioId) ?? FIRST_SCENARIO).unlockedSystems.includes('hiring')
+    && (!advertsLevel(state.scenarioId) || new URLSearchParams(window.location.search).get('debug') === '1');
+  const empty = noBandYet(state);
   const [sheet, setSheet] = useState<SheetState | null>(null);
   const [note, setNote] = useState('');
 
@@ -902,8 +952,28 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
 
   return (
     <section class="band-screen">
-      <TabTitle title={en.screens.band.title} state={state} />
+      <TabTitle title={en.screens.band.title} state={state}
+        aside={empty ? <span class="rm-label">{state.actionsLeft.band === 1 ? nb.actionsOne : fmt(nb.actionsMany, { n: state.actionsLeft.band })}</span> : undefined} />
 
+      {empty ? (
+        <>
+          <div class="rm-card band-lead">
+            <h2>{nb.heading}</h2>
+            <p>{nb.blurb}</p>
+          </div>
+          <div class="row places-head">
+            <h2 class="section">{en.band.lineupHeading}</h2>
+            <span class="lineup-aside">{fmt(nb.count, { n: 0, total: PLACES.length })}</span>
+          </div>
+          {!sheet && noteLine}
+          <EmptyPlaces />
+          {canHire && (
+            <button type="button" class="btn places-market" onClick={() => { setNote(''); setSheet({ kind: 'market' }); }}>
+              {en.band.openMarket}
+            </button>
+          )}
+        </>
+      ) : (<>
       <div class="band-summary">
         <div class="stat-line"><span>{en.band.cash}</span><strong>{money(state.cash)}</strong></div>
         <div class="stat-line"><span>{en.band.actionsLeft}</span><strong>{state.actionsLeft.band}</strong></div>
@@ -933,6 +1003,7 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
           {lineup}
         </>
       )}
+      </>)}
 
       {sheet?.kind === 'market' && (
         <Sheet title={en.band.marketTitle} onClose={close}>

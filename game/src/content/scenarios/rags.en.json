@@ -1,0 +1,608 @@
+{
+  "scenarios": {
+    "ragsToRiches": {
+      "title": "Rags to Riches",
+      "pitch": "No band, no money, no idea. Turn nobody into number one, and get them on the telly.",
+      "patron": "Morrie Glass, aged 24, not yet of anywhere",
+      "briefing": "It is the early eighties, and Morrie Glass has seen the future. It’s called HmmTv, it plays music videos all day, and it has made it illegal to be successful and ugly. Morrie has a briefcase, a phone box he considers his office, and six hundred pounds he says is his. What he doesn’t have is a band. That’s your job. Put a card in a window, see who turns up, and try not to hire the first person who owns a guitar. You have thirty weeks to get a single to number one and a video to the top of HmmTv. Nobody has heard of you, which Morrie says is the best possible place to start.",
+      "win": "Number one. Thirty weeks ago there was no band, and now a stranger on the bus is humming them wrong. Morrie Glass says he saw it coming all along, and would like that in writing before anyone checks.",
+      "winHeadline": "Top of the World",
+      "loseBankrupt": "The six hundred pounds has gone, and it turns out some of it was Morrie’s aunt’s. The phone box has been reclaimed by a woman wanting to make a call. Morrie is moving into promotion, which he feels is where the safe money is.",
+      "loseTimeout": "Thirty weeks, and no number one. HmmTv has moved on, having never arrived. Morrie Glass says the public wasn’t ready, and that he’ll try them again in forty years with something more experienced.",
+      "loseBandCollapse": "There aren’t enough people left to call it a band. It was nobody, then briefly somebody, and now it’s nobody again. Morrie Glass has put the card back in the window. It was only rented for the month.",
+      "rivalName": "Velvet Cheekbone",
+      "rivalBlurb": "HmmTv’s favourites · All cheekbones, no tunes",
+      "rivalSinger": "Julian Glance",
+      "rivalSingle": "Cheekbones in the Rain"
+    }
+  },
+  "venues": [
+    {
+      "id": "rags-youth-club",
+      "name": "St Ethelburga’s Youth Club",
+      "blurb": "A pool table with one cue, a tuck shop and a man called Keith with all the keys. Small enough for one brave person and a chair."
+    },
+    {
+      "id": "rags-working-mens",
+      "name": "Clogthorpe Working Men’s Club",
+      "blurb": "Members and their guests. The meat raffle is at nine and will not move for you. A solo act is welcome, and a duo is showing off."
+    },
+    {
+      "id": "rags-damp-ferret",
+      "name": "The Damp Ferret",
+      "blurb": "The back room of a pub, past the toilets. The stage is some pallets, and the pallets have opinions."
+    },
+    {
+      "id": "rags-shimmers",
+      "name": "Shimmers Nightspot",
+      "blurb": "One mirrorball, two palm trees and a carpet you can hear. They like a tune they can dance near."
+    },
+    {
+      "id": "rags-pilchard-exchange",
+      "name": "The Pilchard Exchange",
+      "blurb": "An old fish market with serious lighting and a serious crowd. It still smells of both."
+    },
+    {
+      "id": "rags-hippodrome",
+      "name": "Tinderby Hippodrome",
+      "blurb": "Red velvet, two balconies and a real dressing room with a real mirror. Your name goes up in actual letters, spare ones permitting."
+    }
+  ],
+  "members": {
+    "bios": [
+      {
+        "id": "rags-bio-01",
+        "tag": "any",
+        "text": "Answered a card in a newsagent’s window. Had only gone in for stamps."
+      },
+      {
+        "id": "rags-bio-02",
+        "tag": "any",
+        "text": "Has been between jobs since leaving school. The gap is now the main thing."
+      },
+      {
+        "id": "rags-bio-03",
+        "tag": "any",
+        "text": "Lives with a gran who thinks this is a phase, and has thought so for six years."
+      },
+      {
+        "id": "rags-bio-04",
+        "tag": "any",
+        "text": "Was in a band once, for an afternoon. Still calls it \"the early days\"."
+      },
+      {
+        "id": "rags-bio-05",
+        "tag": "any",
+        "text": "Works Saturdays at a fish counter. Has asked for every other Saturday off."
+      },
+      {
+        "id": "rags-bio-06",
+        "tag": "any",
+        "text": "Owns a van. Does not own the van. It is complicated."
+      },
+      {
+        "id": "rags-bio-07",
+        "tag": "any",
+        "text": "Applied by postcard, from a town they were only passing through."
+      },
+      {
+        "id": "rags-bio-08",
+        "tag": "any",
+        "text": "Told their parents this is a training scheme. It is not."
+      },
+      {
+        "id": "rags-bio-09",
+        "tag": "any",
+        "text": "Has a building society account and a dream. Only one is doing well."
+      },
+      {
+        "id": "rags-bio-10",
+        "tag": "any",
+        "text": "Was let go by the bakery for singing near the bread."
+      },
+      {
+        "id": "rags-bio-11",
+        "tag": "vocals",
+        "text": "Learned to sing in the bath, and prefers a tiled room to this day."
+      },
+      {
+        "id": "rags-bio-12",
+        "tag": "vocals",
+        "text": "Won a holiday camp talent night in 1977. The prize was another week there."
+      },
+      {
+        "id": "rags-bio-13",
+        "tag": "vocals",
+        "text": "Calls bingo on Tuesdays. Has never once lost the room."
+      },
+      {
+        "id": "rags-bio-14",
+        "tag": "guitar",
+        "text": "Bought the guitar from a catalogue, at 52 weekly payments. Is on week nine."
+      },
+      {
+        "id": "rags-bio-15",
+        "tag": "guitar",
+        "text": "Practises in the garage, to an audience of one unimpressed cat."
+      },
+      {
+        "id": "rags-bio-16",
+        "tag": "guitar",
+        "text": "Knows the first half of every famous riff, and none of the second."
+      },
+      {
+        "id": "rags-bio-17",
+        "tag": "bass",
+        "text": "Took up bass because it had fewer strings to pay for."
+      },
+      {
+        "id": "rags-bio-18",
+        "tag": "bass",
+        "text": "Was promised the lead guitar, and is being very brave about it."
+      },
+      {
+        "id": "rags-bio-19",
+        "tag": "bass",
+        "text": "Has a paper round, at twenty-two, and defends it."
+      },
+      {
+        "id": "rags-bio-20",
+        "tag": "drums",
+        "text": "Started on saucepans and has not been forgiven by the saucepans."
+      },
+      {
+        "id": "rags-bio-21",
+        "tag": "drums",
+        "text": "Owns most of a drum kit. The rest is a biscuit tin."
+      },
+      {
+        "id": "rags-bio-22",
+        "tag": "drums",
+        "text": "Has been asked to stop tapping by two employers and a magistrate’s usher."
+      },
+      {
+        "id": "rags-bio-23",
+        "tag": "keys",
+        "text": "Played the organ at a carpet showroom until the showroom asked them not to."
+      },
+      {
+        "id": "rags-bio-24",
+        "tag": "keys",
+        "text": "Has a keyboard with forty preset rhythms and favourites among them."
+      },
+      {
+        "id": "rags-bio-25",
+        "tag": "keys",
+        "text": "Got to grade three piano and has been dining out on it ever since."
+      }
+    ],
+    "quirks": [
+      {
+        "id": "rags-quirk-01",
+        "tag": "any",
+        "text": "Brings their own teabag and reuses it."
+      },
+      {
+        "id": "rags-quirk-02",
+        "tag": "any",
+        "text": "Writes the band’s name on things. Not yet the right name."
+      },
+      {
+        "id": "rags-quirk-03",
+        "tag": "any",
+        "text": "Will only travel by bus if they can sit upstairs at the front."
+      },
+      {
+        "id": "rags-quirk-04",
+        "tag": "any",
+        "text": "Keeps every ticket stub, including ones for the launderette."
+      },
+      {
+        "id": "rags-quirk-05",
+        "tag": "any",
+        "text": "Says \"when we’re famous\" before every purchase."
+      },
+      {
+        "id": "rags-quirk-06",
+        "tag": "any",
+        "text": "Asks what time it finishes, before it starts."
+      },
+      {
+        "id": "rags-quirk-07",
+        "tag": "any",
+        "text": "Keeps a list of people who will be sorry one day."
+      },
+      {
+        "id": "rags-quirk-08",
+        "tag": "any",
+        "text": "Arrives early, then goes out again to arrive properly."
+      },
+      {
+        "id": "rags-quirk-09",
+        "tag": "any",
+        "text": "Refers to the bus stop as \"our usual venue\"."
+      },
+      {
+        "id": "rags-quirk-10",
+        "tag": "any",
+        "text": "Practises signing autographs on the gas bill."
+      },
+      {
+        "id": "rags-quirk-11",
+        "tag": "vocals",
+        "text": "Gargles with something from under the sink. Says it’s fine."
+      },
+      {
+        "id": "rags-quirk-12",
+        "tag": "vocals",
+        "text": "Counts the audience aloud between songs."
+      },
+      {
+        "id": "rags-quirk-13",
+        "tag": "vocals",
+        "text": "Says \"thank you, good night\" to leave any room."
+      },
+      {
+        "id": "rags-quirk-14",
+        "tag": "guitar",
+        "text": "Tunes during other people’s sentences."
+      },
+      {
+        "id": "rags-quirk-15",
+        "tag": "guitar",
+        "text": "Has named the amplifier, and apologises to it."
+      },
+      {
+        "id": "rags-quirk-16",
+        "tag": "bass",
+        "text": "Plays one note and looks round to see who noticed."
+      },
+      {
+        "id": "rags-quirk-17",
+        "tag": "bass",
+        "text": "Stands where the plug is, on principle."
+      },
+      {
+        "id": "rags-quirk-18",
+        "tag": "drums",
+        "text": "Counts in to four before making toast."
+      },
+      {
+        "id": "rags-quirk-19",
+        "tag": "drums",
+        "text": "Carries sticks everywhere, mostly in the back pocket, sometimes in soup."
+      },
+      {
+        "id": "rags-quirk-20",
+        "tag": "keys",
+        "text": "Presses the demo button when nobody is looking."
+      },
+      {
+        "id": "rags-quirk-21",
+        "tag": "keys",
+        "text": "Carries spare batteries in a sock."
+      },
+      {
+        "id": "rags-quirk-22",
+        "tag": "keys",
+        "text": "Insists the organ setting is \"a different instrument, legally\"."
+      }
+    ],
+    "quotes": [
+      {
+        "id": "rags-quote-01",
+        "tag": "any",
+        "happy": "Is this it? I love it.",
+        "neutral": "When do we get the limousine?",
+        "fedUp": "My old job had a kettle."
+      },
+      {
+        "id": "rags-quote-02",
+        "tag": "any",
+        "happy": "I’ve told everyone at the post office.",
+        "neutral": "Is there money, or is it that kind of thing?",
+        "fedUp": "My gran was right, and she’ll say so."
+      },
+      {
+        "id": "rags-quote-03",
+        "tag": "any",
+        "happy": "We’re going to be on the telly. I can feel it.",
+        "neutral": "I can do any day except giro day.",
+        "fedUp": "I answered a card. I could answer another."
+      },
+      {
+        "id": "rags-quote-04",
+        "tag": "any",
+        "happy": "Best week since the Scout jamboree.",
+        "neutral": "Do we have to pay for our own crisps?",
+        "fedUp": "I’ve had better offers from the milkman."
+      },
+      {
+        "id": "rags-quote-05",
+        "tag": "any",
+        "happy": "Somebody asked who we were!",
+        "neutral": "Who’s got the bus money?",
+        "fedUp": "I’m only here until something comes up."
+      },
+      {
+        "id": "rags-quote-06",
+        "tag": "any",
+        "happy": "I rang home. Reversed the charges.",
+        "neutral": "Is rehearsal the same as practice?",
+        "fedUp": "I’m not cross. I’m writing it down."
+      },
+      {
+        "id": "rags-quote-07",
+        "tag": "any",
+        "happy": "Morrie says we’re going places. I believe him.",
+        "neutral": "Morrie says we’re going places. Which?",
+        "fedUp": "Morrie says lots of things."
+      },
+      {
+        "id": "rags-quote-08",
+        "tag": "any",
+        "happy": "That was nearly in time, all of it.",
+        "neutral": "Can we stop by six? It’s casserole.",
+        "fedUp": "I could be doing this somewhere warm."
+      },
+      {
+        "id": "rags-quote-09",
+        "tag": "any",
+        "happy": "I’d do this for nothing. Don’t tell anyone.",
+        "neutral": "I’m basically doing this for nothing.",
+        "fedUp": "I am doing this for nothing."
+      },
+      {
+        "id": "rags-quote-10",
+        "tag": "any",
+        "happy": "My mum’s cut out the listing.",
+        "neutral": "My mum wants to know if it’s a proper job.",
+        "fedUp": "My mum’s got my room on the market."
+      },
+      {
+        "id": "rags-quote-11",
+        "tag": "vocals",
+        "happy": "They sang it back! Well, one man did.",
+        "neutral": "I need a lozenge and a bit of respect.",
+        "fedUp": "I don’t have to stand at the front, you know."
+      },
+      {
+        "id": "rags-quote-12",
+        "tag": "vocals",
+        "happy": "I was born for this. In Dudley, but for this.",
+        "neutral": "Can the backing be quieter than me?",
+        "fedUp": "Some of us are saving our voices for better."
+      },
+      {
+        "id": "rags-quote-13",
+        "tag": "guitar",
+        "happy": "I got through the solo. All nine notes.",
+        "neutral": "Has anyone seen my plectrum? My only one.",
+        "fedUp": "The catalogue wants the guitar back."
+      },
+      {
+        "id": "rags-quote-14",
+        "tag": "guitar",
+        "happy": "That chord had everything in it.",
+        "neutral": "One more go. I had the wrong fret.",
+        "fedUp": "Nobody listens to the middle bit."
+      },
+      {
+        "id": "rags-quote-15",
+        "tag": "bass",
+        "happy": "I moved during a song. You saw.",
+        "neutral": "Is it my note yet?",
+        "fedUp": "You’d miss me if I stopped. Try it."
+      },
+      {
+        "id": "rags-quote-16",
+        "tag": "bass",
+        "happy": "Somebody noticed the bass. Somebody noticed!",
+        "neutral": "I’m the glue. Unpaid glue.",
+        "fedUp": "I could’ve been a rhythm guitarist."
+      },
+      {
+        "id": "rags-quote-17",
+        "tag": "drums",
+        "happy": "Faster! No reason. Just faster.",
+        "neutral": "Where do I put the kit? All of it?",
+        "fedUp": "I’m the one who carries everything."
+      },
+      {
+        "id": "rags-quote-18",
+        "tag": "drums",
+        "happy": "Didn’t drop a stick all night.",
+        "neutral": "Was that the end, or a gap?",
+        "fedUp": "The saucepans never talked back."
+      },
+      {
+        "id": "rags-quote-19",
+        "tag": "keys",
+        "happy": "I found a setting called \"Fantasy Bells\".",
+        "neutral": "Which rhythm do you want? I’ve got forty.",
+        "fedUp": "The carpet showroom wants me back."
+      },
+      {
+        "id": "rags-quote-20",
+        "tag": "keys",
+        "happy": "Two hands at once, in public.",
+        "neutral": "Is there a socket, or am I decoration?",
+        "fedUp": "I didn’t get grade three for this."
+      }
+    ]
+  },
+  "gossip": [
+    {
+      "id": "rags-gossip-01",
+      "kind": "mood",
+      "text": "{name} rang home from a phone box and ran out of coins halfway through the good news."
+    },
+    {
+      "id": "rags-gossip-02",
+      "kind": "mood",
+      "text": "{name} heard somebody in the chip shop mention the band. It was a complaint, but still."
+    },
+    {
+      "id": "rags-gossip-03",
+      "kind": "ego",
+      "text": "{name} has started wearing sunglasses to sign on."
+    },
+    {
+      "id": "rags-gossip-04",
+      "kind": "chemistry",
+      "text": "{name} borrowed a fiver from one of the others in week one and calls it ancient history."
+    },
+    {
+      "id": "rags-gossip-05",
+      "kind": "mood",
+      "text": "{name} found a plectrum in the street and is treating it as a sign."
+    },
+    {
+      "id": "rags-gossip-06",
+      "kind": "ego",
+      "text": "{name} told the bank manager to expect great things. The bank manager did not."
+    },
+    {
+      "id": "rags-gossip-07",
+      "kind": "mood",
+      "text": "{name}’s old boss has offered the job back, with a pay rise of nothing."
+    },
+    {
+      "id": "rags-gossip-08",
+      "kind": "chemistry",
+      "text": "{name} shared their chips without being asked. Nobody knows what to do."
+    },
+    {
+      "id": "rags-gossip-09",
+      "kind": "ego",
+      "text": "{name} has drafted a speech for HmmTv. It runs to four pages and thanks nobody here."
+    },
+    {
+      "id": "rags-gossip-10",
+      "kind": "mood",
+      "text": "{name} missed the last bus and walked home composing a letter of resignation."
+    },
+    {
+      "id": "rags-gossip-11",
+      "kind": "chemistry",
+      "text": "{name} has put their initials on the only decent microphone."
+    },
+    {
+      "id": "rags-gossip-12",
+      "kind": "ego",
+      "text": "{name} now refers to the youth club as \"the early leg of the tour\"."
+    }
+  ],
+  "decisions": {
+    "kinds": {
+      "event_ragsMum": {
+        "tag": "At the door",
+        "headline": "{name}’s mum has conditions",
+        "story": "{name} can carry on with the band if they’re home by ten, wear a vest and never play anywhere with a fruit machine. Mum has typed it out. There’s a space for your signature.",
+        "choices": {
+          "agree": {
+            "title": "Sign it",
+            "hint": "{name} cheers up. Being home by ten costs a little buzz."
+          },
+          "negotiate": {
+            "title": "Take her to tea",
+            "hint": "It costs £40. She gives ground on the fruit machine, and {name} is pleased."
+          },
+          "ignore": {
+            "title": "Put it in the bin",
+            "hint": "Free. {name} takes it hard, having had it from Mum first."
+          }
+        }
+      },
+      "event_ragsHairspray": {
+        "tag": "Rival news",
+        "headline": "Velvet Cheekbone have run out of hairspray",
+        "story": "There’s none in the shops for forty miles, and they’re due on HmmTv. As it happens, there’s a crate of it under Morrie’s phone box.",
+        "choices": {
+          "sell": {
+            "title": "Sell it to them",
+            "hint": "You get £80, and lose a touch of buzz for helping out."
+          },
+          "donate": {
+            "title": "Give it to an old people’s home",
+            "hint": "It costs £30 to deliver. The local paper loves it."
+          },
+          "nothing": {
+            "title": "Say nothing and watch",
+            "hint": "Free. The band enjoy it together more than is decent."
+          }
+        }
+      },
+      "event_ragsNeighbour": {
+        "tag": "Complaint",
+        "headline": "The neighbour hates rehearsals",
+        "story": "Mr Mudge next door has banged on the wall with a shoe, then a saucepan, and now a letter. He says he has heard the same eight bars since the weekend. He’s not wrong.",
+        "choices": {
+          "eggBoxes": {
+            "title": "Put up egg boxes",
+            "hint": "It costs £40. A day of glue brings the band closer."
+          },
+          "invite": {
+            "title": "Invite him in to listen",
+            "hint": "Even odds. He tells the whole street you’re good, or that you’re not."
+          },
+          "carryOn": {
+            "title": "Play louder",
+            "hint": "Free. Everyone’s a bit fed up, but fed up together."
+          }
+        }
+      },
+      "event_ragsFanClub": {
+        "tag": "Fan mail",
+        "headline": "You have a fan club",
+        "story": "It’s Neville. He is the president, the secretary and the membership. He has drawn up rules, and would like something official to give out at the next meeting, which is him.",
+        "choices": {
+          "badges": {
+            "title": "Make him some badges",
+            "hint": "It costs £25. Neville wears all of them, everywhere, and people ask."
+          },
+          "subscription": {
+            "title": "Charge him a subscription",
+            "hint": "You get £5. The band feel a bit grubby about it."
+          },
+          "wave": {
+            "title": "Wave to him",
+            "hint": "Free. Neville is thrilled, and the band are oddly touched."
+          }
+        }
+      }
+    }
+  },
+  "letter": {
+    "from": "Morrie Glass",
+    "who": "Promoter · First week on the job",
+    "opening": [
+      "Good news. You’re a manager. I’m a promoter. All we need now is something to manage and promote, and I leave the first part with you.",
+      "I have great confidence. I have it because I haven’t heard anybody yet. Here’s what to know."
+    ],
+    "sign": "Morrie. Ring the phone box. If a lady answers, hang up.",
+    "whatsNew": [
+      {
+        "title": "No band",
+        "text": "Five places and nobody in them. Everything else waits until there’s somebody to do it with. Start on the Band tab.",
+        "tab": "band"
+      },
+      {
+        "title": "Six hundred pounds",
+        "text": "That’s the lot. It goes out every week whether anyone plays a note or not, so don’t hang about."
+      },
+      {
+        "title": "Small rooms first",
+        "text": "Nobody has heard of you. The youth club and the working men’s club will take one or two people. The theatre can wait.",
+        "tab": "gigs",
+        "section": "gigs"
+      },
+      {
+        "title": "Velvet Cheekbone",
+        "text": "HmmTv’s favourite act. All cheekbones, no tunes, and already on the telly. Keep an eye on them on the Press tab.",
+        "tab": "prFixer",
+        "section": "rival"
+      }
+    ]
+  }
+}

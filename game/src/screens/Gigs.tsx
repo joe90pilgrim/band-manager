@@ -8,7 +8,7 @@ import { useState } from 'preact/hooks';
 import en from '../content/en.json';
 import tuning from '../content/tuning.json';
 import scenario from '../content/scenarios/first-steps.json';
-import { defaultStore } from './Band';
+import { defaultStore, NoBandNote, noBandYet } from './Band';
 import type { Store } from '../state/store';
 import type { FestivalSlotId, GameState } from '../state/types';
 import { Sections, type SectionDef } from '../components/Section';
@@ -390,6 +390,16 @@ export function Gigs({ store = defaultStore, onJump }: { store?: Store; onJump?:
       body: <FestivalsBody state={state} store={store} setNote={setNote} />,
     }] : []),
   ];
+
+  // g64: nobody to play: just the closed note
+  if (noBandYet(state)) {
+    return (
+      <section class="gigs-screen band-screen">
+        <TabTitle title={en.screens.gigs.title} state={state} aside={<span class="rm-label">{en.noBand.aside}</span>} />
+        <NoBandNote tab="gigs" onJump={onJump} />
+      </section>
+    );
+  }
 
   if (tour && bookingLeg) return <BookLeg state={state} store={store} rules={tour} onClose={() => setBookingLeg(false)} onHireCrew={() => onJump?.('band', 'crew')} />;
 

@@ -23,7 +23,7 @@ import { startingGame } from '../src/screens/Band';
 import { bioText, quoteText } from '../src/components/MemberCard';
 import { levelGossipText, textAt } from '../src/components/objectives';
 import { validateDecisionText, validateLetter } from '../src/content/schema';
-import { deckForScenario, allEvents, eventKind } from '../src/sim/eventsDeck';
+import { deckForScenario, allEvents, eventKind, isEligible } from '../src/sim/eventsDeck';
 import { advanceWeek, type WeekContext } from '../src/sim/advanceWeek';
 import type { GameState } from '../src/state/types';
 import { ctxFor } from './helpers/ctx';
@@ -57,7 +57,7 @@ describe('validators', () => {
   it('accept the scenario', () => expect(validateScenario(scenario)).toEqual([]));
   it('accept the level text file', () => expect(validateScenarioText(scenarioText)).toEqual([]));
   it('lists the levels in order and finds them by id', () => {
-    expect(SCENARIOS.map((s) => s.id)).toEqual(['first-steps', 'talent-show-winners', 'level-3', 'level-4', 'level-5']);
+    expect(SCENARIOS.map((s) => s.id)).toEqual(['first-steps', 'talent-show-winners', 'level-3', 'level-4', 'level-5', 'level-6']);
     expect(scenarioById('first-steps')).toBe(SCENARIOS[0]);
     expect(scenarioById('nope')).toBeUndefined();
   });
@@ -636,5 +636,56 @@ describe('scenario 5: Final World Tour (g58)', () => {
     expect(broken({ backCatalogue: [worldTour.backCatalogue[0], worldTour.backCatalogue[0]] })).toEqual([expect.stringContaining('used twice')]);
     expect(broken({ startingRoster: { ...r, fixedMembers: [{ ...r.fixedMembers[0], peakSkill: 1 }] } })).toEqual([expect.stringContaining('peakSkill')]);
     expect(broken({ loseKeys: { ...worldTour.loseKeys, founderLeft: undefined } })[0]).toContain('founderLeft');
+  });
+});
+
+describe('scenario 6: Rags to Riches (g64)', () => {
+  const rags = scenarioById('level-6')!;
+  const words = scenarioTextById('level-6') as any;
+
+  it('accepts an empty roster, and still wants roles for anybody else', () => {
+    expect(validateScenario(rags)).toEqual([]);
+    expect(validateScenarioText(words)).toEqual([]);
+    expect(rags.startingRoster).toMatchObject({ size: 0, roles: [] });
+    expect(validateScenario({ ...rags, startingRoster: { ...rags.startingRoster, roles: ['drums'] } }).length).toBeGreaterThan(0);
+    expect(validateScenario({ ...rags, startingRoster: { ...rags.startingRoster, size: 1 } }).length).toBeGreaterThan(0);
+  });
+
+  it('has every word the level points at', () => {
+    const keys = [rags.titleKey, rags.patronKey, rags.briefingKey, rags.winKey, ...Object.values(rags.loseKeys), 'scenarios.ragsToRiches.pitch', 'scenarios.ragsToRiches.winHeadline',
+      ...Object.entries(rags.rival!).filter(([k]) => k.endsWith('Key')).map(([, v]) => v as string)];
+    for (const k of keys) expect(typeof lookup(words, k), k).toBe('string');
+    expect(words.venues.map((v: { id: string }) => v.id)).toEqual(rags.venues.map((v) => (v as { id: string }).id));
+    expect(words.gossip.map((g: { id: string }) => g.id)).toEqual((rags.tuningOverrides.levelGossip as { id: string }[]).map((g) => g.id));
+    for (const g of words.gossip) expect(levelGossipText(g.id)).toBe(g.text);
+  });
+
+  it('has enough lines for a band of strangers, for every job', () => {
+    for (const k of ['bios', 'quirks', 'quotes']) expect(words.members[k].length, k).toBeGreaterThanOrEqual(20);
+    for (const role of ROLES) for (const k of ['bios', 'quirks', 'quotes']) expect(words.members[k].some((l: { tag: string }) => l.tag === role), `${role} ${k}`).toBe(true);
+    for (const b of words.members.bios) expect(b.text.length, b.id).toBeLessThanOrEqual(110);
+    for (const q of words.members.quotes) for (const v of [q.happy, q.neutral, q.fedUp]) expect(v.length, q.id).toBeLessThanOrEqual(70);
+  });
+
+  it('has its own events with words for every choice, and draws nothing while there is nobody', () => {
+    const deck = deckForScenario(rags)!;
+    const mine = allEvents(deck).filter((e) => e.id.startsWith('rags'));
+    expect(mine).toHaveLength(4);
+    const templates = Object.fromEntries(mine.map((e) => [eventKind(e.id), { choices: e.choices }]));
+    expect(validateDecisionText(words.decisions.kinds, templates)).toEqual([]);
+    for (const e of mine) expect(e.choices.some((c) => c.id === e.default), e.id).toBe(true);
+    const g = { ...startingGame(7, { levelId: 'level-6' }), week: 8 };
+    for (const e of allEvents(deck)) expect(isEligible(e, g, deck, { gigPlayed: false }), e.id).toBe(false);
+  });
+
+  it('starts with nobody, and keeps the banned words out', () => {
+    const g = startingGame(7, { levelId: 'level-6' });
+    expect(g.band.members).toEqual([]);
+    expect(g.band.chemistry).toBe(0);
+    expect(g.songs).toEqual([]);
+    expect(g.cash).toBe(rags.startingCash);
+    expect(g.band.hype).toBe(rags.startingHype);
+    const text = strings(words).join('\n').toLowerCase();
+    for (const w of BANNED) expect(text.includes(w), w).toBe(false);
   });
 });

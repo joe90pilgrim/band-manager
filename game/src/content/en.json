@@ -1428,6 +1428,37 @@
       "text": "Dangerous, glorious, and probably illegal in two counties."
     }
   ],
+  "noBand": {
+    "tag": "No band",
+    "aside": "No band yet",
+    "go": "Go to the Band tab",
+    "heading": "You haven’t got a band",
+    "blurb": "Five places, no people. Put an advert up, end the week, and see who writes in.",
+    "count": "{n} of {total}",
+    "actionsOne": "1 Band action left",
+    "actionsMany": "{n} Band actions left",
+    "nobody": "Nobody yet",
+    "studio": {
+      "title": "You need somebody to record",
+      "line": "One person is enough to write a song. You have none."
+    },
+    "release": {
+      "title": "You need a song to sell",
+      "line": "Songs come from people, and you haven’t got any yet."
+    },
+    "gigs": {
+      "title": "You need somebody to play",
+      "line": "The small rooms will take one or two. They won’t take none."
+    },
+    "prFixer": {
+      "title": "You need something to talk about",
+      "line": "No paper wants an interview with an empty room."
+    },
+    "review": {
+      "title": "Still no band",
+      "line": "Nobody’s in the band, so nothing got written, played or argued about. The overheads still went out. Start on the Band tab."
+    }
+  },
   "band": {
     "chemistry": "Chemistry",
     "cash": "Cash",
@@ -2570,7 +2601,7 @@
         {
           "id": "level-6",
           "title": "Rags to Riches",
-          "pitch": "Coming soon"
+          "pitch": ""
         }
       ]
     },

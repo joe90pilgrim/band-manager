@@ -18,7 +18,7 @@ import { venueById } from '../sim/gigs';
 import { rulesForState } from '../sim/difficulty';
 import type { WeekEvent, WeekSummary as Summary } from '../sim/events';
 import type { GameState } from '../state/types';
-import { FeudBlocks } from './Band';
+import { FeudBlocks, noBandYet } from './Band';
 import { ignoreCost, isTroubleScandal } from '../sim/trouble';
 import { rustStage } from '../sim/band';
 import { legDefById, legsDone, tourOver, tourTotal } from '../sim/tour';
@@ -52,6 +52,10 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
   const of = <T extends WeekEvent['type']>(type: T) => ev.filter((e): e is Extract<WeekEvent, { type: T }> => e.type === type);
   const nameOf = (id: string): string => before.band.members.find((m) => m.id === id)?.name ?? after.band.members.find((m) => m.id === id)?.name ?? '';
   const cards: Card[] = [];
+
+  // g64: a week with nobody in the band says so first
+  const nobody = noBandYet(after);
+  if (nobody) cards.push({ id: 'noBand', title: en.noBand.review.title, body: <p class="rm-read">{en.noBand.review.line}</p> });
 
   // g53: on a level with trouble the review opens with the paper: this week's scandals, or a clean week
   const trouble = rulesForState(after).trouble;
@@ -271,7 +275,7 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
   const paid = of('sale').reduce((n, e) => n + (e.paid ?? 0), 0);
   const rows: [string, string][] = [[t.cashBefore, money(sum.cashBefore)]];
   if (wage) {
-    rows.push([t.wages, signed(-wage.wages)]);
+    if (!nobody || wage.wages !== 0) rows.push([t.wages, signed(-wage.wages)]);
     if (wage.crew) rows.push([t.crewWages, signed(-wage.crew)]);
     rows.push([t.overheads, signed(-(wage.overheads + wage.loanInterest))]);
   }

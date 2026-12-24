@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import en from '../content/en.json';
 import tuning from '../content/tuning.json';
 import scenario from '../content/scenarios/first-steps.json';
-import { defaultStore } from './Band';
+import { defaultStore, NoBandNote, noBandYet } from './Band';
 import type { Store } from '../state/store';
 import type { GameState, RecordingInfo } from '../state/types';
 import { ChartTable } from '../components/ChartTable';
@@ -498,6 +498,16 @@ export function Release({ store = defaultStore, onJump }: { store?: Store; onJum
       </article>
     );
   };
+
+  // g64: nobody, and nothing left over to sell or follow in the chart
+  if (noBandYet(state) && state.recordings.length === 0 && state.releases.length === 0) {
+    return (
+      <section class="release-screen band-screen">
+        <TabTitle title={en.screens.release.title} state={state} aside={<span class="rm-label">{en.noBand.aside}</span>} />
+        <NoBandNote tab="release" onJump={onJump} />
+      </section>
+    );
+  }
 
   return (
     <section class="release-screen band-screen" onPointerDown={() => { if (!unlocked.current) { unlocked.current = true; unlock(); } }}>

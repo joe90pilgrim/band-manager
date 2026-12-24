@@ -1,7 +1,7 @@
 # Ticket: Rags to Riches: the level, its words and starting with no band
 
 ## Summary
-- **Status:** Ready now
+- **Status:** Done 24 Dec 2026 (see the status note at the end); the words need Joe’s edit pass
 - **Ceiling:** Sonnet · High
 - **Worker:** Claude Code (Claude drafts the writing, Joe edits)
 - **Depends on:** g62 (done)
@@ -67,3 +67,14 @@ Starting points for Joe to edit:
 ## Execution Rules
 - Read only the Target Files first, plus `world-tour.json` and its text file as the pattern. If you need another file, stop and say why.
 - Run builds and tests in a subagent. Report only pass or fail and the first error.
+
+## Status note (24 Dec 2026)
+Built: level 6 (`rags.json`, `rags.en.json`), an empty roster in the schema, screens 01 and 02, the week review with no band, and `game/test/ui/rags.spec.ts`. Level 6 applies the no-band states only to itself (a level that starts with nobody, or hires by advert).
+
+Left as they are, because they sit outside the target files:
+- The brief strip reads "Get a single into the Top 1". g67 already writes the short goal in `BriefStrip.tsx`.
+- The rival can pull a stunt from week 3 with nobody in the band. It can be answered from the inbox. Stopping it needs a line in `sim/rival.ts`.
+- The strip and "End week" still count actions that can’t be used with no band.
+- Screen 01’s wording mentions an advert, which arrives in g65. In debug mode the old hire market sits under the five places; g65 should remove that.
+
+Also added, in level data: the shared "dodgy promoter" event needs at least one member on this level.

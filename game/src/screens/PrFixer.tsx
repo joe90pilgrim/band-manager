@@ -10,7 +10,7 @@ import { TabTitle } from '../components/Tour';
 import { Inbox } from '../components/Inbox';
 import { decisionText } from '../components/DecisionCard';
 import { fmt } from '../components/MemberCard';
-import { defaultStore } from './Band';
+import { defaultStore, NoBandNote, noBandYet } from './Band';
 import type { Store } from '../state/store';
 import type { GameState } from '../state/types';
 import { scenarioById, FIRST_SCENARIO } from '../content/scenarios';
@@ -101,7 +101,7 @@ function RivalCard({ v }: { v: RivalView }) {
 
 const refusalText = (e: InterviewRefusal, week?: number): string => fmt((t.refusal as Record<string, string>)[e] ?? e, { week: week ?? 0 });
 
-export function PrFixer({ store = defaultStore }: { store?: Store } = {}) {
+export function PrFixer({ store = defaultStore, onJump }: { store?: Store; onJump?: (tab: string, section?: string) => void } = {}) {
   const state: GameState = store.state.value;
   const unlocked = (scenarioById(state.scenarioId) ?? FIRST_SCENARIO).unlockedSystems;
   const [inbox, setInbox] = useState(false);
@@ -223,6 +223,16 @@ export function PrFixer({ store = defaultStore }: { store?: Store } = {}) {
     ...(stunt ? [] : rivalDef),
     { id: 'interviews', system: 'interviews', title: en.sections.interviews.title, summary: en.sections.interviews.summary, body: interviewBody },
   ];
+  // g64: nobody to put in the paper
+  if (noBandYet(state)) {
+    return (
+      <section class="band-screen press-screen">
+        <TabTitle title={en.screens.prFixer.title} state={state} aside={<span class="rm-label">{en.noBand.aside}</span>} />
+        <NoBandNote tab="prFixer" onJump={onJump} />
+      </section>
+    );
+  }
+
   return (
     <section class="band-screen press-screen">
       <div class="press-head">

@@ -186,8 +186,9 @@ export function validateScenario(x: unknown): Problems {
   num(p, 'turnLimitWeeks', x.turnLimitWeeks, 1, 104);
   const r = x.startingRoster;
   if (isObj(r)) {
-    num(p, 'startingRoster.size', r.size, 1, 5);
-    strList(p, 'startingRoster.roles', r.roles);
+    num(p, 'startingRoster.size', r.size, 0, 5);   // g64: a level can start with nobody
+    strList(p, 'startingRoster.roles', r.roles, r.size === 0 ? 0 : 1);
+    if (r.size === 0 && Array.isArray(r.roles) && r.roles.length > 0) p.push('startingRoster.roles: a band of nobody has no roles');
     if (arr(p, 'startingRoster.skillRange', r.skillRange, 2)) {
       num(p, 'startingRoster.skillRange[0]', r.skillRange[0], 0, 100);
       num(p, 'startingRoster.skillRange[1]', r.skillRange[1], 0, 100);

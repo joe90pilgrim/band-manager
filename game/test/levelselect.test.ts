@@ -44,11 +44,9 @@ describe('level select cards', () => {
     expect(newTagsFor('level-5')).not.toContain('???');
   });
 
-  it('shows the real name and "NEW: ???" for the level that is coming soon', () => {
+  it('names level 6 Rags to Riches, with its own pitch', () => {
     expect(levelTitle('level-6')).toBe('Rags to Riches');
-    for (const id of ['level-6']) {
-      expect(levelPitch(id)).toBe('Coming soon');
-      expect(newTagsFor(id)).toEqual(['???']);
-    }
+    expect(levelPitch('level-6')).toContain('No band, no money');
+    expect(newTagsFor('level-6')).not.toContain('???');
   });
 });

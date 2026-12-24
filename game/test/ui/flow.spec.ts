@@ -58,9 +58,9 @@ test('flow: title to briefing to three weeks to save, reload, continue and a los
   // New game: name the band, pick a difficulty (Normal is the default)
   await page.getByRole('button', { name: 'New game' }).click();
 
-  // Level select: First Steps is open, the rest are locked or coming soon, and there is no frame around it
+  // Level select: First Steps is open, the rest are locked, and there is no frame around it
   await expect(page.getByRole('heading', { name: 'Pick a level' })).toBeVisible();
-  await expect(page.getByText('Coming soon').first()).toBeVisible();
+  await expect(page.getByText('Rags to Riches')).toBeVisible();   // g64: all six levels have files now
   await expect(page.locator('header.status-bar')).toHaveCount(0);
   await expect(page.getByRole('tablist')).toHaveCount(0);
   await noSideScroll(page);

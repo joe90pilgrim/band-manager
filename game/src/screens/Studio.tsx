@@ -6,7 +6,7 @@
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import en from '../content/en.json';
-import { defaultStore } from './Band';
+import { defaultStore, NoBandNote, noBandYet } from './Band';
 import { Sheet } from '../components/Sheet';
 import { PlanStrip } from '../components/PlanStrip';
 import type { Store } from '../state/store';
@@ -69,8 +69,9 @@ function bylineFor(s: GameState, songId: string): string {
   return entry ? fmt(en.studio.by, { writer: entry.writer }) : '';
 }
 
-export function Studio({ store = defaultStore }: { store?: Store } = {}) {
+export function Studio({ store = defaultStore, onJump }: { store?: Store; onJump?: (tab: string, section?: string) => void } = {}) {
   const state = store.state.value;
+  const empty = noBandYet(state);   // g64
   const [sheet, setSheet] = useState<'catalogue' | null>(null);
   const [note, setNote] = useState('');
   const [pickedId, setPickedId] = useState<string | null>(null);
@@ -268,9 +269,9 @@ export function Studio({ store = defaultStore }: { store?: Store } = {}) {
 
   return (
     <section class="studio-screen band-screen" onPointerDown={() => { if (!unlocked.current) { unlocked.current = true; unlock(); } }}>
-      <TabTitle title={en.screens.studio.title} state={state} />
+      <TabTitle title={en.screens.studio.title} state={state} aside={empty ? <span class="rm-label">{en.noBand.aside}</span> : undefined} />
 
-      {away ? awaySongs : <>
+      {empty ? <NoBandNote tab="studio" onJump={onJump} /> : away ? awaySongs : <>
       <div class="band-summary">
         <div class="stat-line"><span>{en.studio.cash}</span><strong>{money(state.cash)}</strong></div>
         <div class="stat-line"><span>{en.studio.actionsLeft}</span><strong>{actionsLeft}</strong></div>
@@ -318,6 +319,7 @@ export function Studio({ store = defaultStore }: { store?: Store } = {}) {
       </div>
       </>}
 
+      {(!empty || recordings.length > 0) && <>
       <h2 class="section spaced">{en.studio.recordingsHeading}</h2>
       {recordings.length === 0 && <p class="blurb">{en.studio.noRecordings}</p>}
       <div class="song-list">
@@ -341,6 +343,7 @@ export function Studio({ store = defaultStore }: { store?: Store } = {}) {
           );
         })}
       </div>
+      </>}
 
       {sheet === 'catalogue' && (
         <Sheet title={en.studio.catalogueTitle} onClose={() => setSheet(null)}>

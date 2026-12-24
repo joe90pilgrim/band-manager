@@ -20,6 +20,7 @@ import { applyAction, createStore } from '../src/state/store';
 import { createSaves, memoryBackend } from '../src/state/save';
 import type { BandMember, GameState, GenreStyle } from '../src/state/types';
 import { advanceWeek } from '../src/sim/advanceWeek';
+import { salesAndChart } from '../src/sim/steps/salesAndChart';
 import { rulesFor } from '../src/sim/difficulty';
 import {
   changeLook, holdHype, hypeLimit, imageOf, imageWeek, lookRefusal, soundOf, type ImageRules,
@@ -78,6 +79,39 @@ describe('the hype limit', () => {
     const { container } = render(card.body as never);
     expect(container.textContent).toContain(fmt(en.image.heldLead, { limit: 55 }));
     cleanup();
+  });
+});
+
+describe('reviews and the rival', () => {
+  /** A strong single on sale, with its reviews due, and hype already at the limit. */
+  const onSale = (seed: number, week: number): GameState => hyped(start({
+    week,
+    recordingInfo: { rec: { songId: 's', technicalScore: 100, productionScore: 100, hitPotential: 100, styleTag: 'rock' } } as never,
+    releases: [{
+      id: 'r1', recordingIds: ['rec'], type: 'single', title: 'Single', labelId: '', coverAppeal: 100, releaseWeek: week - 3,
+      totalSales: 0, weeklySales: 0, peakChartPos: null, currentChartPos: null, hype: 100,
+    }],
+  }, seed), hypeLimit(RULES.start, RULES)!);
+  // every point of hype sells a lot, so the single is sure to beat the rival
+  const chart = { ...real.chart, unitsPerHypePoint: 100000 };
+  const step = (s: GameState, image?: ImageRules) => salesAndChart(s, { ...ctx, rules: { ...ctx.rules, chart, image }, start: s, events: [] });
+
+  it('can’t leave hype over the limit at the end of the week', () => {
+    let tried = 0;
+    for (let week = 6; week <= 30; week++) {
+      const s = onSale(week, week);
+      const free = step(s);
+      const up = (reason: string) => free.events.some((e) => e.type === 'hypeChange' && e.reason === reason && e.to > e.from);
+      if (!up('review') || !up('rival')) continue;   // a week where both push it up
+      tried++;
+      expect(free.state.band.hype).toBeGreaterThan(s.band.hype);
+      const held = step(s, RULES);
+      expect(held.state.band.hype).toBe(s.band.hype);
+      expect(held.events.at(-1)).toMatchObject({ type: 'hypeChange', to: s.band.hype, reason: 'image' });
+      const out = advanceWeek(s, { ...ctx, rules: { ...ctx.rules, chart, image: RULES } });
+      expect(out.state.band.hype).toBeLessThanOrEqual(hypeLimit(imageOf(out.state, RULES), RULES)!);
+    }
+    expect(tried).toBeGreaterThan(0);
   });
 });
 
@@ -234,10 +268,10 @@ describe('the screens', () => {
   it('has a way from the brief to the look, when the frame gives it one', () => {
     const tabs: string[] = [];
     const sc = scenarioById(LEVEL)!;
-    const { container } = render(h(BriefStrip, { state: start(), actionsLeft: 1, objectives: sc.objectives as never, secondary: [], onJump: (t: string) => tabs.push(t) }));
+    const { container } = render(h(BriefStrip, { state: start(), actionsLeft: 1, objectives: sc.objectives as never, secondary: [], onJump: (t: string, s?: string) => tabs.push(`${t}/${s}`) }));
     fireEvent.click(container.querySelector('.brief-strip')!);
     fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${en.image.sortOut}`) }));
-    expect(tabs).toEqual(['band']);
+    expect(tabs).toEqual(['band/look']);
   });
 
   it('explains Image and Hype in the brief, on this level only', () => {

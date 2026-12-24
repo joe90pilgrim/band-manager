@@ -10,7 +10,6 @@ import {
 } from './objectives';
 import type { GameState } from '../state/types';
 import { FeudBlocks, ImageHypePair, feudView } from '../screens/Band';
-import { requestSection } from './Section';
 import { countdownFor, levelWord, raceFor } from './race';
 import { RELEASE_RULES } from '../sim/release';
 import { rulesForState } from '../sim/difficulty';
@@ -137,7 +136,7 @@ export function BriefStrip(props: {
               <p class="frame-sub">{en.image.howYoureDoing}</p>
               <ImageHypePair state={state} rules={image} />
               {props.onJump && state.band.members.length > 0 && (
-                <button type="button" class="btn brief-image__go" onClick={() => { setOpen(false); requestSection('look'); props.onJump!('band'); }}>
+                <button type="button" class="btn brief-image__go" onClick={() => { setOpen(false); props.onJump!('band', 'look'); }}>
                   {en.image.sortOut} ›
                 </button>
               )}

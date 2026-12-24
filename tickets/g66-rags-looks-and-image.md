@@ -1,7 +1,7 @@
 # Ticket: Rags to Riches: the band's look and Image
 
 ## Summary
-- **Status:** Built 24 Dec 2026, with two gaps that need two files outside the Target Files (see the status note at the end)
+- **Status:** Done 24 Dec 2026 (see the status note at the end); the words need Joe’s edit pass
 - **Ceiling:** Sonnet · Medium
 - **Worker:** Claude Code (Claude drafts the writing, Joe edits)
 - **Depends on:** g63 (approved, with the six looks), g65
@@ -68,9 +68,9 @@ These are also in `design/g63-notes.md` under "Joe's decisions". They override a
 ## Status note (24 Dec 2026)
 Built: `sim/image.ts`, screens 10 to 15, the six pictures, the "Something new" card, the "New" tag, the bot move, `test/image.test.ts` and the look in `test/ui/rags.spec.ts`.
 
-**Not done: each needs a file outside the Target Files.**
-- **Hype can end a week above the limit.** The hold is in step 4 (`mediaAndHype`), but magazine reviews and the rival are worked out in step 5. Fix, at the end of `sim/steps/salesAndChart.ts`: when `ctx.rules?.image` is set, run `holdHype(state, ctx.rules.image)` from `sim/image.ts` and add its events.
-- **The brief sheet has no "Sort out the look" button (screen 11).** `BriefStrip` shows it once it is given `onJump`. Fix, in `app/App.tsx`: pass `<BriefStrip onJump={(to, section) => { setTab(to as TabId); if (section) requestSection(section); }} />`, the same as the status bar gets.
+**Two files outside the Target Files, approved by Joe on 24 Dec 2026** (both gaps are now closed):
+- `sim/steps/salesAndChart.ts` holds hype again at the end of step 5, because magazine reviews and the rival are worked out after the hold in step 4. A test covers it.
+- `app/App.tsx` gives `BriefStrip` its `onJump`, so "Sort out the look" (screen 11) opens the Band tab at the Look section.
 
 Every other level is unchanged: levels 1 to 5, on all three difficulties, with four bots and five seeds (300 runs), have the same state as main at the end of every week.
 

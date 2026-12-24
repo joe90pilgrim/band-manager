@@ -350,6 +350,7 @@ export function App() {
       <StatusBar state={state} turnLimit={scenarioOf(state).turnLimitWeeks} onMenu={() => setMenu('menu')} onEndWeek={startAdvance}
         onJump={(to, section) => { setTab(to as TabId); if (section) requestSection(section); }} />
       <BriefStrip state={state} actionsLeft={unused} onTitle={() => setPhase('title')}
+        onJump={(to, section) => { setTab(to as TabId); if (section) requestSection(section); }}
         objectives={scenarioOf(state).objectives as ObjectiveShape[]}
         secondary={((scenarioOf(state) as { secondaryObjectives?: ObjectiveShape[] }).secondaryObjectives ?? [])} />
       <main class="screen" role="tabpanel">

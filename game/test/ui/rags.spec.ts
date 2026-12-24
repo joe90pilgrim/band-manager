@@ -184,9 +184,17 @@ for (const width of [375, 430]) {
     const brief = page.getByRole('dialog');
     await expect(brief.getByText(IM.howYoureDoing)).toBeVisible();
     expect(await brief.locator('.sheet-body').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-    await brief.getByRole('meter').last().scrollIntoViewIfNeeded();
+    const sortOut = brief.getByRole('button', { name: new RegExp(`^${IM.sortOut}`) });
+    await sortOut.scrollIntoViewIfNeeded();
     await shot(page, `11-brief-${width}`);
     await brief.getByRole('button', { name: 'Close' }).click();
+
+    // from another tab, the brief's button opens the Band tab at the look
+    await page.getByRole('tab', { name: 'Studio' }).click();
+    await page.locator('.brief-strip').click();
+    await sortOut.click();
+    await expect(page.getByRole('button', { name: IM.change })).toBeInViewport();
+    await expect(page.getByRole('tab', { name: 'Band' })).toHaveAttribute('aria-selected', 'true');
     await page.locator('.jump-chip', { hasText: 'Lineup' }).click();
 
     // an empty place's own button opens the sheet with that job picked

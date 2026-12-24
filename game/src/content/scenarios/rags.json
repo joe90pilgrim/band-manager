@@ -24,9 +24,33 @@
     { "id": "rags-hippodrome", "tier": "theatre", "capacity": 900, "demand": 0.6, "baseFee": 900, "ticketSplit": 0.6, "openness": 0.55, "crowdStyleWeights": { "pop": 0.45, "rock": 0.25, "indie": 0.15, "punk": 0.1, "metal": 0.05 } }
   ],
   "tuningOverrides": {
-    "adverts": { "on": true },
-    "image": { "on": true },
+    "adverts": {
+      "on": true,
+      "places": [
+        { "id": "newsagent", "price": 5, "chance": 0.8, "skill": [10, 35] },
+        { "id": "localPaper", "price": 40, "chance": 0.65, "skill": [25, 55] },
+        { "id": "musicPaper", "price": 400, "chance": 0.5, "skill": [45, 75] }
+      ]
+    },
+    "image": { "on": true, "diy": { "suits": [45, 65] } },
     "videos": { "on": true },
+    "week": { "hypeDecayPerWeek": 1, "bandCollapseWeeks": 4 },
+    "wages": {
+      "bySkill": [
+        { "upToSkill": 25, "weekly": 10 },
+        { "upToSkill": 40, "weekly": 18 },
+        { "upToSkill": 55, "weekly": 40 },
+        { "upToSkill": 70, "weekly": 128 },
+        { "upToSkill": 85, "weekly": 195 },
+        { "upToSkill": 100, "weekly": 300 }
+      ]
+    },
+    "gigRules": { "hype": { "neutralScore": 3, "min": -3, "max": 3 } },
+    "chart": { "rivalUnitsPerPopularity": 16.9, "rivalQualityMin": 0.5, "rivalQualityMax": 1.7, "labelMarketingPerPoint": 0.02 },
+    "difficulty": {
+      "easy": { "gigPay": 1, "salesUnits": 1 },
+      "hard": { "wages": 1.1, "salesUnits": 0.875 }
+    },
     "eventsDeck": {
       "extra": [
         { "id": "ragsMum", "weight": 3, "member": true, "when": [{ "kind": "weeks", "from": 3 }], "answerWeeks": 1, "default": "ignore",

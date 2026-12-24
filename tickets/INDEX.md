@@ -90,7 +90,7 @@ Win with a number one single and a video at the top of HmmTv's chart. Starts wit
 | g65 | [Rags to Riches: adverts and applicants](g65-rags-adverts-and-applicants.md) | Opus · High | g63 approved, g64 | Done 24 Dec 2026; the letters and other words need Joe’s edit pass (see the ticket) |
 | g66 | [Rags to Riches: the band's look and Image](g66-rags-looks-and-image.md) | Sonnet · Medium | g63 approved, g65 | Done 24 Dec 2026; the looks and lines need Joe’s edit pass (see the ticket) |
 | g67 | [Rags to Riches: music videos and HmmTv](g67-rags-music-videos-and-hmmtv.md) | Opus · High | g63 approved, g66 | Done 24 Dec 2026, with the end of the campaign; the video words need Joe’s edit pass (see the ticket) |
-| g68 | [Rags to Riches: balance and playtest](g68-rags-balance-and-playtest.md) | Opus · High | g64–g67 | Joe playtests |
+| g68 | [Rags to Riches: balance and playtest](g68-rags-balance-and-playtest.md) | Opus · High | g64–g67 | Done 24 Dec 2026, every target met; Joe playtests (one plan still beats Balanced by about 12 points, see the ticket) |
 
 Screen work follows `design/` (see CLAUDE.md, hard rule 10).
 

@@ -23,7 +23,8 @@ import { advanceWeek, type ObjectiveDef, type WeekContext, type WeekTuning } fro
 import { checkObjectives } from '../src/sim/steps/checkObjectives';
 import { answerDecision } from '../src/sim/decisions';
 import { feudOf, feudSetupFor, peaceTalks } from '../src/sim/feud';
-import { BAND_RULES, giftMember, hireMember, restMember, startBand, trainMember, type ActionResult } from '../src/sim/band';
+import { openApplicants, placeAdvert, roleRefusal, runningAdverts, takeOn, turnDown, withoutMarket } from '../src/sim/adverts';
+import { BAND_RULES, ROLES, giftMember, hireMember, restMember, startBand, trainMember, type ActionResult } from '../src/sim/band';
 import {
   STUDIO_RULES, bestTake, bookSession, hitPotential, licenseSong, masterSession, openSession, originalHook,
   startOriginal, studioActionsAvailable, type StudioResult,
@@ -81,7 +82,8 @@ export function startingGame(seed: number, difficulty: Difficulty = 'normal', le
   const base = newGame({ seed, scenarioId: sc.id, bandName: 'Bot Band', style: 'rock', cash: startingCashFor(levelTuning(level), difficulty, sc.startingCash), actionsPerHub: 0 });
   const roster = { roles: sc.startingRoster.roles as BandRole[], skillRange: sc.startingRoster.skillRange, ...(FULL_ROSTER.has(sc.id) ? rosterExtras(level) : {}) };
   const rules = rulesForLevel(sc, level.text, difficulty);
-  const cast = startBand({ ...base, actionsLeft: { ...tuning.week.actionsPerHub } }, roster, rules.band);
+  const hired = startBand({ ...base, actionsLeft: { ...tuning.week.actionsPerHub } }, roster, rules.band);
+  const cast = rules.adverts ? withoutMarket(hired) : hired;   // g65
   const seeded = rules.catalogue ? startCatalogue(cast, rules.catalogue) : cast;   // g62: the old hits, on the level that has them
   const started = sc.startingHype > 0 ? { ...seeded, band: { ...seeded.band, hype: sc.startingHype } } : seeded;
   return difficulty === 'normal' ? started : { ...started, difficulty };
@@ -320,6 +322,35 @@ function hire(s: GameState, p: Policy, e: Env): GameState {
     const next = take(state, hireMember(state, { candidateId: pick.id }, e.rules.band));
     if (next === state) break;
     state = next;
+  }
+  return state;
+}
+
+/**
+ * g65: on a level that hires by advert: answers whoever wrote in, then advertises for the places it still wants filled.
+ * Who is good enough is the same as on the hire market. The cheap bot uses the cheapest place, the balanced one the
+ * middle one it can afford and keep its reserve, and the reckless one the dearest it can pay for.
+ */
+function adverts(s: GameState, p: Policy, e: Env): GameState {
+  const rules = e.rules.adverts;
+  if (!rules) return s;
+  const want = Math.min(Math.max(p.bandSize, BAND_RULES.band.minMembers), BAND_RULES.band.maxMembers);
+  let state = s;
+  for (const { member: m } of openApplicants(s)) {
+    const size = state.band.members.length;
+    const desperate = size < BAND_RULES.band.minMembers;
+    const good = size < want && (desperate || (m.weeklyWage <= p.maxWage && m.ego <= p.maxEgo));
+    const afford = p.reserveWeeks === 0 || state.cash >= (upkeep(state, e) + m.weeklyWage) * p.reserveWeeks;
+    state = good && afford ? takeOn(state, { applicantId: m.id }, e.rules.band).state : turnDown(state, { applicantId: m.id }).state;
+  }
+  const byPrice = [...rules.places].sort((a, b) => a.price - b.price);
+  const upTo = p.hirePick === 'cheapest' ? 1 : p.hirePick === 'bestValue' ? 2 : byPrice.length;
+  for (const role of ROLES) {
+    if (state.band.members.length + runningAdverts(state).length >= want || state.actionsLeft.band < rules.actions) break;
+    if (roleRefusal(state, role)) continue;
+    const canPay = byPrice.slice(0, upTo).filter((x) => state.cash - x.price >= upkeep(state, e) * p.reserveWeeks);
+    const place = canPay[canPay.length - 1] ?? byPrice[0];
+    state = placeAdvert(state, { role, placeId: place.id }, rules).state;
   }
   return state;
 }
@@ -858,7 +889,7 @@ function tour(s: GameState, p: Policy, e: Env): GameState {
 /** Everything a bot does in one week, before it presses Advance Week. */
 export function botWeek(s: GameState, p: Policy, e: Env): GameState {
   if (p.idle) return s;
-  let state = hire(s, p, e);
+  let state = e.rules.adverts ? adverts(s, p, e) : hire(s, p, e);
   // g62: on a level with a tour, Reckless books its leg before it spends the travel money on anything else, and the careful ones leave the studio alone: a single earns nothing in the tour's accounts, and a session tires the band
   if (e.rules.tour && p.tour === 'big') state = tour(crewUp(state, p, e), p, e);
   const studio = !(e.rules.tour && p.care);

@@ -355,13 +355,47 @@
 .rm-card.band-lead { margin: var(--space-3) 0; box-shadow: var(--shadow-card-lg); }
 .band-lead h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-headline); line-height: 1; text-transform: uppercase; }
 .band-lead p { margin: 0; font-size: var(--fs-small); line-height: 1.4; }
-.places-head { padding-bottom: var(--space-2); border-bottom: var(--border); }
-.places { display: grid; gap: var(--space-2); margin: var(--space-3) 0; padding: 0; list-style: none; }
+.places { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .place { display: flex; align-items: center; gap: var(--space-3); min-height: 60px; padding: var(--space-2) var(--space-3); border: var(--border); border-style: dashed; border-color: var(--ink-soft); background: var(--paper-dark); }
 .place-ico { flex: none; width: 36px; height: 36px; color: var(--ink-soft); }
 .place-body { flex: 1; min-width: 0; display: grid; gap: var(--space-1); }
 .place-body h3 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-title); line-height: 1.1; text-transform: uppercase; }
 .place-body p { margin: 0; font-size: var(--fs-note); line-height: 1.3; color: var(--ink-soft); }
-.places-market { width: 100%; }
+
+/* g65: hiring by advert (design/g63 screens 01 and 03 to 06, and the week review's screen 09) */
+.band-lead .btn { width: 100%; }
+.band-lead .band-lead__cost { font-size: var(--fs-note); line-height: 1.35; color: var(--ink-soft); }
+.band-screen--adverts .lineup { margin-top: 0; }
+.band-screen--adverts .section-group { gap: 0; }
+.band-screen--adverts .section-body { gap: var(--space-2); }
+.band-screen--adverts .section-summary { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-tape); line-height: 1.2; letter-spacing: 0.04em; color: var(--ink); }
+.band-screen--adverts .member-actions--wide { grid-template-columns: minmax(0, 1fr) auto auto; }
+.advert-boxes { margin: var(--space-3) 0 var(--space-4); }
+.place--ad { align-items: flex-start; border-style: solid; border-color: var(--ink); background: var(--card); }
+.place--ad .place-ico { color: var(--ink); }
+.place-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-1) var(--space-2); }
+.place-top .rm-tape { transform: none; }
+.place-body .place-where { font-size: var(--fs-small); line-height: 1.4; color: var(--ink); }
+.place-weeks { display: flex; align-items: center; gap: var(--space-2); }
+.place-weeks .rm-label { color: var(--ink); }
+.weeks { display: flex; gap: var(--space-1); width: 84px; }
+.weeks span { flex: 1; height: 10px; border: var(--border-thin); background: var(--paper); }
+.weeks .on { background: var(--ink); }
+.advert-q { display: grid; gap: var(--space-2); }
+.advert-ask { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-tab); line-height: 1.1; text-transform: uppercase; }
+.advert-roles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.advert-role {
+  min-width: 0; min-height: var(--tap); padding: 0 2px; border: var(--border-thin); border-radius: 0; background: var(--card); color: var(--ink);
+  font-family: var(--font-display); font-weight: 700; font-size: var(--fs-tab); line-height: 1; text-transform: uppercase;
+}
+.advert-role[aria-checked='true'] { background: var(--ink); color: var(--paper); }
+.advert-role:disabled { background: var(--paper-dark); border-style: dashed; border-color: var(--ink-soft); color: var(--ink-soft); cursor: not-allowed; }
+.advert-review { display: grid; gap: var(--space-3); }
+.advert-review p { margin: 0; }
+.advert-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) 0; font-size: var(--fs-small); }
+.advert-row + .advert-row { border-top: var(--border-thin); border-top-style: dashed; border-top-color: var(--ink-soft); }
+.advert-row p { display: grid; gap: 2px; min-width: 0; }
+.advert-row span, .advert-review .note-line { font-size: var(--fs-note); line-height: 1.35; color: var(--ink-soft); }
+.advert-row b { flex: none; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-section); line-height: 1; }
 .rm-closed.no-band { justify-items: start; }
 .no-band p { margin: 0; font-size: var(--fs-small); line-height: 1.4; }

@@ -48,5 +48,6 @@ describe('level select cards', () => {
     expect(levelTitle('level-6')).toBe('Rags to Riches');
     expect(levelPitch('level-6')).toContain('No band, no money');
     expect(newTagsFor('level-6')).not.toContain('???');
+    expect(newTagsFor('level-6')).toContain('Adverts');   // g65
   });
 });

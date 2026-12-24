@@ -18,6 +18,7 @@ import { troubleRulesFrom, type TroubleRules } from './trouble';
 import { rehabRulesFrom, type RehabRules } from './rehab';
 import type { CatalogueRules, LiftTuning } from './catalogue';
 import { lessonRulesFrom, type LessonRules } from './lessons';
+import { advertRulesFrom, type AdvertRules, type AdvertTuning } from './adverts';
 import type { CrewRules } from './crew';
 import { tourGigRules, tourRulesFrom, type TourRules, type TourTuning, type TourWords } from './tour';
 
@@ -84,6 +85,8 @@ export interface LevelRules {
   tour?: TourRules;
   /** g61: the tour crew, on a level that switches on `crew` (the tour rules carry the same) */
   crew?: CrewRules;
+  /** g65: hiring by advert, on a level that switches on `adverts` */
+  adverts?: AdvertRules;
   /** g58: the old hits and what lifts them, on a level with a back catalogue */
   catalogue?: CatalogueRules;
 }
@@ -150,6 +153,7 @@ export function rulesForLevel(scenario: ScenarioDefinition, text: Record<string,
   // The level's own venue words come first, so a level can add venues that en.json has never heard of.
   const ownWords = Array.isArray(text.venues) ? (text.venues as typeof enJson.venues) : [];
   const words = { ...enJson, venues: [...ownWords, ...enJson.venues] };
+  const adverts = advertRulesFrom(t as unknown as { adverts: AdvertTuning }, (text.adverts as { letters?: Lines } | undefined)?.letters);
   const titleOf = (key: string) => key.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], text) as string | undefined;
   // g60: a tour: its legs with their words, and the venues they play (the gig rules carry those)
   const tourTuning = (t as unknown as { tour: TourTuning }).tour;
@@ -167,6 +171,7 @@ export function rulesForLevel(scenario: ScenarioDefinition, text: Record<string,
     ...((t as unknown as { trouble: { on: boolean } }).trouble.on ? { trouble: troubleRulesFrom(t as unknown as Parameters<typeof troubleRulesFrom>[0]) } : {}),
     ...((t as unknown as { rehab: { on: boolean } }).rehab.on ? { rehab: rehabRulesFrom(t as unknown as Parameters<typeof rehabRulesFrom>[0]) } : {}),
     ...((t as unknown as { lessons: { on: boolean } }).lessons.on ? { lessons: lessonRulesFrom(t as unknown as Parameters<typeof lessonRulesFrom>[0]) } : {}),
+    ...(adverts.on ? { adverts } : {}),
     ...(scenario.backCatalogue ? {
       catalogue: {
         hits: scenario.backCatalogue.map(({ titleKey, ...h }) => ({ ...h, title: titleOf(titleKey) ?? h.id })),

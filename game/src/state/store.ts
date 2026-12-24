@@ -6,7 +6,7 @@
 
 import { signal, type ReadonlySignal } from '@preact/signals';
 import { HUBS, SAVE_SCHEMA } from './types';
-import type { BandMember, FestivalSlotId, GameState, Hub, PromoKind, RecordingRecord, SongRecord, GenreStyle, TourRoomId } from './types';
+import type { BandMember, BandRole, FestivalSlotId, GameState, Hub, PromoKind, RecordingRecord, SongRecord, GenreStyle, TourRoomId } from './types';
 import { intIn, streamFor } from './rng';
 import { bookPromo as bookPromoRules } from '../sim/promo';
 import { answerDecision as answerDecisionRules } from '../sim/decisions';
@@ -21,6 +21,7 @@ import { bookLesson as bookLessonRules } from '../sim/lessons';
 import { cancelGig as cancelGigRules } from '../sim/gigs';
 import { bookLeg as bookLegRules, pullShow as pullShowRules } from '../sim/tour';
 import { hireCrew as hireCrewRules, letCrewGo as letCrewGoRules, type CrewJob } from '../sim/crew';
+import { placeAdvert as placeAdvertRules, takeOn as takeOnRules, turnDown as turnDownRules } from '../sim/adverts';
 import { rulesForState } from '../sim/difficulty';
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
@@ -171,6 +172,21 @@ export function letCrewGo(s: GameState, a: { job: CrewJob }): GameState {
   return letCrewGoRules(s, a, rulesForState(s).crew).state;
 }
 
+/** g65: advertises one job in one place, on a level that hires by advert: a Band action and the price. Unchanged if it can't be done. */
+export function placeAdvert(s: GameState, a: { role: BandRole; placeId: string }): GameState {
+  return placeAdvertRules(s, a, rulesForState(s).adverts).state;
+}
+
+/** g65: takes on somebody who wrote in: free, and at once. Unchanged if it can't be done. */
+export function takeOn(s: GameState, a: { applicantId: string }): GameState {
+  return takeOnRules(s, a, rulesForState(s).band).state;
+}
+
+/** g65: turns down somebody who wrote in. Unchanged if they aren't there. */
+export function turnDown(s: GameState, a: { applicantId: string }): GameState {
+  return turnDownRules(s, a).state;
+}
+
 /** g60: cancels a home gig that hasn't been played. Free. Unchanged if it can't be done. */
 export function cancelGig(s: GameState, a: { bookingId: string }): GameState {
   return cancelGigRules(s, a);
@@ -241,6 +257,9 @@ export const ACTIONS = {
   pullShow,
   hireCrew,
   letCrewGo,
+  placeAdvert,
+  takeOn,
+  turnDown,
   cancelGig,
   keepPlaying,
   advanceWeek,

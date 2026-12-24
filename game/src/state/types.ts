@@ -589,6 +589,37 @@ export interface CatalogueState {
   liftedBy?: { place: string; score: number; week: number };
 }
 
+/** g65: an advert for one job, in one place. It runs until weeksLeft is 0 or the job is filled. */
+export interface Advert {
+  id: string;
+  role: BandRole;
+  /** where it went: a place in tuning.json "adverts" */
+  placeId: string;
+  /** the week it was placed */
+  week: number;
+  weeksLeft: number;
+  /** nobody wrote in last week */
+  quiet?: true;
+}
+
+/** g65: somebody who answered an advert. They can be taken on in `week`; after that they've joined another band. */
+export interface Applicant {
+  /** exactly who joins if they're taken on (the member's id is the applicant's id too) */
+  member: BandMember;
+  placeId: string;
+  week: number;
+  /** id of their letter, from the level's text file */
+  letter?: string;
+}
+
+/** g65: adverts and who has answered them, on levels that hire by advert. Only written once one has been placed. */
+export interface AdvertsState {
+  running: Advert[];
+  applicants: Applicant[];
+  /** ids of the letters already sent, so nobody sends the same one twice until they run out */
+  seen: string[];
+}
+
 /** How forgiving the game is. Picked on the new-game screen; a missing value means normal. */
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
@@ -664,4 +695,6 @@ export interface GameState {
   tour?: TourState;
   // Added by g61, optional for the same reason: who is on the crew, on levels with one.
   crew?: CrewJob[];
+  // Added by g65, optional for the same reason: adverts and applicants, on levels that hire by advert.
+  adverts?: AdvertsState;
 }

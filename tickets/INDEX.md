@@ -79,17 +79,18 @@ Win by finishing the tour in profit with every original member still in the band
 | g61 | [Final World Tour: hiring the crew](g61-world-tour-hiring-the-crew.md) | Sonnet · High | g57 approved, g60 | Done 22 Dec 2026; the draft words are waiting for Joe's edit pass |
 | g62 | [Final World Tour: balance and playtest](g62-world-tour-balance-and-playtest.md) | Opus · High | g58–g61 | Done 22 Dec 2026; waiting on Joe's playtest, and small rooms twice a week need a rule fix (see the report) |
 
-### Level 6: Rags to Riches (agreed 22 Dec 2026, tickets not written yet)
+### Level 6: Rags to Riches
 
-Win with a number one single and a video at the top of HmmTv's chart. Starts with no band and next to no money.
+Win with a number one single and a video at the top of HmmTv's chart. Starts with no band and next to no money. The look is one quick decision for the whole band, not a mini game (Joe, 24 Dec 2026).
 
-- g63 Claude Design: Rags to Riches screens
-- g64 Rags to Riches: the level, its words and starting with no band
-- g65 Rags to Riches: adverts and applicants (replies come to the inbox; turn them down and hope for better next week)
-- g66 Rags to Riches: the 2D figure and wardrobe from Hue-drobe
-- g67 Rags to Riches: outfits, the stylist and Image
-- g68 Rags to Riches: music videos and HmmTv (these replace the YouTube promo on this level)
-- g69 Rags to Riches: balance and playtest
+| # | Ticket | Model | Depends on | Notes |
+|---|---|---|---|---|
+| g63 | [**Claude Design:** Rags to Riches screens and the six looks](g63-claude-design-rags-to-riches-screens.md) | Claude Design | – | Done. Approved by Joe 24 Dec 2026; see `design/g63-notes.md` |
+| g64 | [Rags to Riches: the level, its words and starting with no band](g64-rags-scenario-words-and-empty-start.md) | Sonnet · High | g62 | Level 6 starts |
+| g65 | [Rags to Riches: adverts and applicants](g65-rags-adverts-and-applicants.md) | Opus · High | g63 approved, g64 | |
+| g66 | [Rags to Riches: the band's look and Image](g66-rags-looks-and-image.md) | Sonnet · Medium | g63 approved, g65 | Uses pictures from g63, no code from Hue-drobe |
+| g67 | [Rags to Riches: music videos and HmmTv](g67-rags-music-videos-and-hmmtv.md) | Opus · High | g63 approved, g66 | Also the end of the campaign |
+| g68 | [Rags to Riches: balance and playtest](g68-rags-balance-and-playtest.md) | Opus · High | g64–g67 | Joe playtests |
 
 Screen work follows `design/` (see CLAUDE.md, hard rule 10).
 
@@ -161,7 +162,7 @@ Order: g13, then g13a; g14 and g16 in any order, then g15, then g18. g17 can run
 - Edit the Talent Show writing (g26–g29) and playtest it (g30).
 
 ## Later (not ticketed yet)
-Level 6 (g63 to g69 above). The Fixer and cover designer come in where a level needs them. Licensing songs to TV and adverts, and albums, are dropped.
+Every level now has its tickets. The Fixer and cover designer come in where a level needs them. Licensing songs to TV and adverts, and albums, are dropped.
 
 **At the very end (not level dependent):**
 - Shared balance fix: the Pro studio's producer bonus plus the major label make the Reckless route far too strong (about 97% wins on Talent Show, Normal). Fix it in the shared numbers, then re-run every level's balance report and replay First Steps.

@@ -19,6 +19,7 @@ import { rulesForState } from '../sim/difficulty';
 import type { WeekEvent, WeekSummary as Summary } from '../sim/events';
 import type { GameState } from '../state/types';
 import { FeudBlocks, noBandYet } from './Band';
+import { advertWords, placeWords } from '../components/ApplicantCard';
 import { ignoreCost, isTroubleScandal } from '../sim/trouble';
 import { rustStage } from '../sim/band';
 import { legDefById, legsDone, tourOver, tourTotal } from '../sim/tour';
@@ -55,6 +56,35 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
 
   // g64: a week with nobody in the band says so first
   const nobody = noBandYet(after);
+
+  // g65 (design/g63 screen 09): did anybody answer the adverts? It comes first: it's what the player is waiting to hear.
+  const replies = of('advertReply');
+  if (replies.length > 0) {
+    const r = en.adverts.review;
+    const wrote = replies.some((e) => e.wrote);
+    const lines = advertWords(after).nobodyWrote;
+    cards.push({
+      id: 'adverts', title: r.title,
+      body: (
+        <div class="advert-review">
+          <h3 class="decision-headline">{wrote ? r.post : r.nobody}</h3>
+          <p class="rm-read">{wrote ? r.postLine : lines[sum.week % Math.max(1, lines.length)]}</p>
+          <div>
+            {replies.map((e) => (
+              <div class="advert-row" key={e.role}>
+                <p>
+                  {(en.trouble.who as Record<string, string>)[e.role]}
+                  <span>{placeWords(after, e.placeId).short}{wrote ? `. ${e.wrote ? r.wrote : r.quiet}.` : ''}</span>
+                </p>
+                <b>{e.weeksLeft === 0 ? r.over : e.weeksLeft === 1 ? r.week : fmt(r.weeks, { n: e.weeksLeft })}</b>
+              </div>
+            ))}
+          </div>
+          {replies.some((e) => e.weeksLeft === 0) && <p class="note-line">{r.again}</p>}
+        </div>
+      ),
+    });
+  }
   if (nobody) cards.push({ id: 'noBand', title: en.noBand.review.title, body: <p class="rm-read">{en.noBand.review.line}</p> });
 
   // g53: on a level with trouble the review opens with the paper: this week's scandals, or a clean week

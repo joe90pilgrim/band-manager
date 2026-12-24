@@ -128,6 +128,7 @@
       "prFixer": { "name": "Press", "text": "Scandals to put out and interviews to survive. Say the wrong thing and it's in the paper.", "tab": "prFixer", "section": "scandals" },
       "lessons": { "name": "Lessons", "text": "They've forgotten how to play. Book them a teacher on the Band tab: it comes back quickly at first, then slowly.", "tab": "band", "section": "lineup" },
       "crew": { "name": "Crew", "text": "A tour manager, a sound engineer and a roadie. They can't go without at least one, and each one wants paying every week.", "tab": "band", "section": "crew" },
+      "adverts": { "name": "Adverts", "text": "Nobody works here yet, so advertise. Pick the job, pick where it goes, and see who writes in. They only wait a week.", "tab": "band", "section": "lineup" },
       "rehab": { "name": "Rehab", "text": "The strongest way to keep someone out of the paper. Two beds, a fee up front, and the effect wears off, so choose who goes.", "tab": "band", "section": "rehab" }
     }
   },
@@ -1428,6 +1429,95 @@
       "text": "Dangerous, glorious, and probably illegal in two counties."
     }
   ],
+  "adverts": {
+    "heading": "Adverts",
+    "place": "Place an advert",
+    "another": "Place another advert",
+    "advertise": "Advertise",
+    "advertiseLabel": "Advertise for {who}",
+    "from": "From {price}. Uses {n} Band action.",
+    "fromMany": "From {price}. Uses {n} Band actions.",
+    "summaryOne": "{n} of {total} · 1 advert",
+    "summaryMany": "{n} of {total} · {adverts} adverts",
+    "boxes": {
+      "chemistry": "Chemistry",
+      "wages": "Wages",
+      "members": "Members"
+    },
+    "who": {
+      "vocals": "a singer",
+      "guitar": "a guitarist",
+      "bass": "a bassist",
+      "drums": "a drummer",
+      "keys": "a keyboard player"
+    },
+    "and": " and ",
+    "train": "Train ({cost})",
+    "trainLabel": "Train {name} ({cost})",
+    "rest": "Rest",
+    "restLabel": "Rest week for {name}",
+    "running": {
+      "tag": "Advert running",
+      "weeks": "{n} weeks left",
+      "week": "1 week left",
+      "fresh": "Replies come to your inbox when the week ends.",
+      "quiet": "Nobody wrote in last week."
+    },
+    "sheet": {
+      "title": "Place an advert",
+      "who": "Who are you after?",
+      "where": "Where does it go?",
+      "isRunning": "There’s already an advert out for {who}.",
+      "isFilled": "You’ve already got {who}.",
+      "allDone": "Every job is filled or has an advert out.",
+      "short": "{amount} short",
+      "have": "You have {cash}.",
+      "haveNone": "That won’t buy a card in a window.",
+      "note": "Runs for {weeks} weeks, or until you take somebody on. One reply a week at most.",
+      "noteOne": "Runs for one week, or until you take somebody on.",
+      "foot": "{n} Band action",
+      "footMany": "{n} Band actions",
+      "noActions": "No Band actions left this week",
+      "button": "Place it",
+      "slip": "Placed",
+      "slipDetail": "{who} wanted, in {place}. See who writes in next week."
+    },
+    "applicant": {
+      "tag": "Applicant",
+      "deadline": "Answer this week",
+      "saw": "Saw your advert: {place}",
+      "wants": "Wants",
+      "known": "Known for",
+      "knownNothing": "Nothing yet",
+      "answer": "Your answer",
+      "takeOn": "Take them on",
+      "takeOnHint": "They join today, wages start this week and the advert comes down.",
+      "takeOnHintOver": "They join today and wages start this week.",
+      "filled": "You’ve already got {who}.",
+      "letGo": "Let {name} go first, on the Band tab.",
+      "tooFew": "You can’t let {name} go until there are more of you.",
+      "turnDown": "Turn them down",
+      "turnDownHint": "Gone for good. Somebody better might write next week.",
+      "turnDownHintOver": "Gone for good, and the advert’s over.",
+      "turnDownHintFilled": "Gone for good. They’ll find another band.",
+      "swipeFor": "swipe for {who}",
+      "hired": "{name} starts today. So do the complaints.",
+      "turnedDown": "{name}’s gone. The advert’s still up.",
+      "turnedDownOver": "{name}’s gone, and the advert’s over."
+    },
+    "review": {
+      "title": "Adverts",
+      "nobody": "Nobody wrote in",
+      "post": "The post",
+      "postLine": "Somebody’s written in. They want an answer this week, and it’s in your inbox.",
+      "wrote": "Somebody wrote in",
+      "quiet": "Nobody wrote in",
+      "weeks": "{n} weeks left",
+      "week": "1 week left",
+      "over": "Advert’s over",
+      "again": "Place another from the Band tab."
+    }
+  },
   "noBand": {
     "tag": "No band",
     "aside": "No band yet",
@@ -2574,7 +2664,8 @@
         { "id": "festivals", "name": "Festivals", "systems": ["festivals"] },
         { "id": "rehab", "name": "Rehab", "systems": ["rehab"] },
         { "id": "lessons", "name": "Lessons", "systems": ["lessons"] },
-        { "id": "crew", "name": "Crew", "systems": ["crew"] }
+        { "id": "crew", "name": "Crew", "systems": ["crew"] },
+        { "id": "adverts", "name": "Adverts", "systems": ["adverts"] }
       ],
       "newUnknown": "???",
       "levels": [

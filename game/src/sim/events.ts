@@ -3,7 +3,7 @@
 // Events carry numbers and ids, plus content keys for any words. The words themselves live in
 // content/en.json (CLAUDE.md rule 8), never here.
 
-import type { GameOutcome, GigReviewResult, PromoKind } from '../state/types';
+import type { BandRole, GameOutcome, GigReviewResult, PromoKind } from '../state/types';
 import type { TourAccounts } from './tour';
 
 /** Step 1: wages, loan interest and overheads, all as positive amounts paid out. */
@@ -276,6 +276,15 @@ export interface LessonEvent {
   moodDrop: boolean;
 }
 
+/** g65: an advert's week is over (levels that hire by advert): did anybody write in, and how long has it got left (0: it's over). */
+export interface AdvertReplyEvent {
+  type: 'advertReply';
+  role: BandRole;
+  placeId: string;
+  weeksLeft: number;
+  wrote: boolean;
+}
+
 /** g59: what a show brought back for the people on stage (levels with lessons). */
 export interface ShowPracticeEvent {
   type: 'showPractice';
@@ -333,6 +342,7 @@ export type WeekEvent =
   | SaleEvent
   | MerchSaleEvent
   | RoyaltiesEvent
+  | AdvertReplyEvent
   | ChartMoveEvent
   | MagazineReviewEvent
   | MoodChangeEvent

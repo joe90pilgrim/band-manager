@@ -12,6 +12,7 @@ import { Inbox } from '../components/Inbox';
 import { unreadLetterCount } from '../components/LetterCard';
 import { unansweredCount } from '../sim/decisions';
 import { openOffers } from '../sim/labels';
+import { openApplicants } from '../sim/adverts';
 import { scenarioById } from '../content/scenarios';
 import { dateForWeek, formatDate } from '../sim/calendar';
 
@@ -36,7 +37,7 @@ export function StatusBar({ state, turnLimit, onMenu, onEndWeek, onJump, store =
   // g52: a level on a real calendar shows the date big and the week small (design/g51-notes.md section 5); no year, and no "/20"
   const calendar = scenarioById(state.scenarioId)?.calendar;
   const date = calendar ? formatDate(dateForWeek(calendar, state.week), en.status.months) : null;
-  const waiting = unansweredCount(state) + unreadLetterCount(state.letters) + openOffers(state).length;   // g48: offers wait in the inbox too
+  const waiting = unansweredCount(state) + unreadLetterCount(state.letters) + openOffers(state).length + openApplicants(state).length;   // g48: offers wait in the inbox too; g65: and applicants
   return (
     <header class={`status-bar${date ? ' status-bar--dated' : ''}`}>
       <button type="button" class="menu-icon" aria-label={en.status.menu} onClick={onMenu}>

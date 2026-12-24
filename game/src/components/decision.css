@@ -182,3 +182,11 @@
 
 /* g56 (design/g51 screen 11): two scandals in one week: the total above the stack */
 .inbox-total { margin: 0 0 var(--space-3); font-size: var(--fs-body); line-height: 1.45; }
+
+/* g65 (design/g63 screens 07 and 08): somebody who answered an advert, and their letter */
+.applicant-who { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
+.applicant-who .role-stamp { flex: none; }
+.applicant-saw { margin: var(--space-1) 0 0; font-size: var(--fs-note); line-height: 1.35; color: var(--ink-soft); }
+.applicant-meters { display: grid; gap: 6px; }
+.applicant-letter { margin: 0; padding: var(--space-3) 14px; border: var(--border-thin); background: var(--paper); font-size: var(--fs-read); line-height: var(--lh-read); font-style: italic; overflow-wrap: anywhere; }
+.choice-hint b { font-weight: 600; }

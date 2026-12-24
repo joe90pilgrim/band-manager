@@ -19,6 +19,7 @@ import { comingBack, isAway, rehabWeek } from '../rehab';
 import { finishLessons, lessonMood, lessonsThisWeek } from '../lessons';
 import { awayLeg, backIsOut, legDefById, tourStamina, tourWeek, travelTired } from '../tour';
 import { lessTired } from '../crew';
+import { advertsWeek } from '../adverts';
 import { bluesFor, signedTier } from '../labels';
 import { BAND_RULES, chemistryOf, clashPairs, generateHirePool, type BandRules, type GossipTuning } from '../band';
 
@@ -209,6 +210,11 @@ export function makeMoodsAndEvents(rules: BandRules): WeekStep {
     // 6. g32: a backstage event, on the levels that have switched the deck on
     const deck = deckFor(state);
     const drawn = deck ? drawEvent(next, deck, { gigPlayed: reviews.length > 0 }).state : next;
+    // 7. g65: replies to the adverts, on the levels that hire by advert. There's no hire market on those.
+    if (ctx.rules?.adverts) {
+      const post = advertsWeek(drawn, ctx.rules.adverts, rules);
+      return { state: post.state, events: [...events, ...post.events] };
+    }
     return {
       state: refresh ? { ...drawn, market: { ...drawn.market, hirePool: generateHirePool(next, rules, state.week + 1) } } : drawn,
       events,

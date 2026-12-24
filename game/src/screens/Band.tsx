@@ -1,4 +1,5 @@
 // Band.tsx -- the Band tab: the lineup, the hire market, and what you can do for each member.
+// g65: on a level that hires by advert, the adverts take the market's place (sim/adverts.ts).
 // Hire, fire, rest, train and gifts all live in sim/band.ts; this screen only asks for them.
 //
 // The screen reads one shared game store. Until the new-game flow (g10) exists it starts its own
@@ -17,7 +18,7 @@ import { Sections, type SectionDef } from '../components/Section';
 import { MemberCard, Meter, RustBar, bioText, fmt, money, quirkText, roleName } from '../components/MemberCard';
 import { createStore, newGame, type Store } from '../state/store';
 import { gameStream, intIn } from '../state/rng';
-import type { Difficulty, GameState } from '../state/types';
+import type { BandRole, Difficulty, GameState } from '../state/types';
 import { difficultyOf, rulesFor, rulesForState, startingCashFor } from '../sim/difficulty';
 import {
   fireMember, giftMember, hireMember, restMember, rustStage, severanceFor, startBand, trainMember,
@@ -33,6 +34,8 @@ import { venueById } from '../sim/gigs';
 import {
   closeGap, lessonOf, lessonRefusal, lessonsThisWeek, memberLessonRefusal, teacherById, type LessonRules,
 } from '../sim/lessons';
+import { advertFor, advertRefusal, placeById, roleRefusal, runningAdverts, withoutMarket, type AdvertRules } from '../sim/adverts';
+import { advertWords, placeWords, whoFor } from '../components/ApplicantCard';
 import { startCatalogue } from '../sim/catalogue';
 import { dateForWeek, formatDate } from '../sim/calendar';
 import './band.css';
@@ -78,7 +81,8 @@ export function startingGame(seed: number = DEV_SEED, options: { name?: string; 
     ...(fixedMembers ? { fixedMembers } : {}),
   };
   const rules = rulesFor(scenario.id, difficulty);
-  const cast = startBand({ ...base, actionsLeft: { ...tuning.week.actionsPerHub } }, roster, rules.band);
+  const hired = startBand({ ...base, actionsLeft: { ...tuning.week.actionsPerHub } }, roster, rules.band);
+  const cast = rules.adverts ? withoutMarket(hired) : hired;   // g65
   const seeded = rules.catalogue ? startCatalogue(cast, rules.catalogue) : cast;   // g58: the old hits
   const started = scenario.startingHype > 0 ? { ...seeded, band: { ...seeded.band, hype: scenario.startingHype } } : seeded;
   // Normal is stored as "no difficulty" so a Normal game is byte-for-byte the game it always was.
@@ -92,14 +96,8 @@ export const defaultStore = createStore(startingGame());
 
 const nb = en.noBand;
 
-/** A level that starts with nobody. From g65 these hire by advert, so they have no hire market. */
-const advertsLevel = (scenarioId: string): boolean => {
-  const sc = scenarioById(scenarioId) ?? FIRST_SCENARIO;
-  return sc.unlockedSystems.includes('adverts') || sc.startingRoster.size === 0;
-};
-
-/** True while such a level has nobody in the band: each tab says what's missing instead of its usual contents. */
-export const noBandYet = (s: GameState): boolean => s.band.members.length === 0 && advertsLevel(s.scenarioId);
+/** True while a level that hires by advert has nobody in the band: each tab says what's missing instead of its usual contents. */
+export const noBandYet = (s: GameState): boolean => s.band.members.length === 0 && !!rulesForState(s).adverts;
 
 /** The closed note on the other tabs: what's missing, and the way to the Band tab. */
 export function NoBandNote({ tab, onJump }: { tab: 'studio' | 'release' | 'gigs' | 'prFixer'; onJump?: (tab: string) => void }) {
@@ -122,16 +120,119 @@ const PLACES: readonly (readonly [string, preact.JSX.Element])[] = [
   ['keys', <path d="M3 11h30v15H3zM10 11v8M16 11v8M23 11v8M29 11v8M6 26v6M30 26v6" />],
 ];
 
-function EmptyPlaces() {
+// ---- g65: adverts (design/g63 screens 01 and 03 to 06) ----
+
+const at = en.adverts;
+const weeksLeft = (n: number): string => (n === 1 ? at.running.week : fmt(at.running.weeks, { n }));
+
+/**
+ * The places nobody has filled. One with an advert running is solid, with where it went and how long it has left. Once
+ * somebody has joined, running adverts come first and every empty place gets its own Advertise button.
+ */
+function Places({ state, rules, onAdvertise }: { state: GameState; rules: AdvertRules; onAdvertise: (role: string) => void }) {
+  const started = state.band.members.length > 0;
+  const open = PLACES.filter(([role]) => !state.band.members.some((m) => m.role === role));
+  const shown = started ? [...open.filter(([r]) => advertFor(state, r)), ...open.filter(([r]) => !advertFor(state, r))] : open;
+  if (shown.length === 0) return null;
   return (
     <ul class="places">
-      {PLACES.map(([role, icon]) => (
-        <li class="place" key={role}>
-          <svg class="place-ico" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">{icon}</svg>
-          <div class="place-body"><h3>{roleName(role as BandMember['role'])}</h3><p>{nb.nobody}</p></div>
-        </li>
-      ))}
+      {shown.map(([role, icon]) => {
+        const ad = advertFor(state, role);
+        return (
+          <li class={`place${ad ? ' place--ad' : ''}`} key={role}>
+            <svg class="place-ico" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">{icon}</svg>
+            {ad ? (
+              <div class="place-body">
+                <div class="place-top"><h3>{roleName(role)}</h3><span class="rm-tape rm-tape--outline">{at.running.tag}</span></div>
+                <p class="place-where">{placeWords(state, ad.placeId).name}</p>
+                <div class="place-weeks">
+                  <span class="weeks" aria-hidden="true">{Array.from({ length: rules.weeks }, (_, i) => <span key={i} class={i < ad.weeksLeft ? 'on' : ''} />)}</span>
+                  <span class="rm-label">{weeksLeft(ad.weeksLeft)}</span>
+                </div>
+                {ad.week === state.week ? <p>{at.running.fresh}</p> : ad.quiet && <p>{at.running.quiet}</p>}
+              </div>
+            ) : (
+              <>
+                <div class="place-body"><h3>{roleName(role)}</h3><p>{nb.nobody}</p></div>
+                {started && <button type="button" class="btn" aria-label={fmt(at.advertiseLabel, { who: whoFor(role) })} onClick={() => onAdvertise(role)}>{at.advertise}</button>}
+              </>
+            )}
+          </li>
+        );
+      })}
     </ul>
+  );
+}
+
+/** "a singer", "a singer and a drummer", "a singer, a bassist and a drummer" */
+const listOf = (roles: readonly string[]): string => {
+  const w = roles.map(whoFor);
+  return w.length < 2 ? w.join('') : `${w.slice(0, -1).join(', ')}${at.and}${w[w.length - 1]}`;
+};
+
+/** "Place an advert": who you're after, where it goes with what each place costs, and Place it in a footer that stays put. */
+function AdvertSheet({ state, store, rules, start, onClose }: { state: GameState; store: Store; rules: AdvertRules; start: string; onClose: () => void }) {
+  const s = at.sheet;
+  const roles = PLACES.map(([role]) => role);
+  const offBy = (why: string) => roles.filter((r) => roleRefusal(state, r) === why);
+  const [role, setRole] = useState<string | null>([start, ...roles].find((r) => roleRefusal(state, r) === null) ?? null);
+  const dear = rules.places.filter((p) => p.price > state.cash);
+  const [placeId, setPlaceId] = useState<string | null>(rules.places.find((p) => p.price <= state.cash)?.id ?? null);
+  const place = placeId === null ? undefined : placeById(rules, placeId);
+  const why = role === null || !place ? 'none' : advertRefusal(state, { role, placeId: place.id }, rules);
+  const numbers = en.rehab.numbers;
+
+  function put() {
+    if (why || role === null || !place) return;
+    const before = store.get();
+    if (store.dispatch({ type: 'placeAdvert', args: { role: role as BandRole, placeId: place.id } }) === before) return;
+    onClose();
+    toast(store, s.slip, fmt(s.slipDetail, { who: (en.trouble.who as Record<string, string>)[role], place: placeWords(state, place.id).inside }));
+  }
+
+  return (
+    <Sheet title={s.title} onClose={onClose}>
+      <div class="advert-q" role="radiogroup" aria-label={s.who}>
+        <p class="advert-ask">{s.who}</p>
+        <div class="advert-roles">
+          {roles.map((r) => {
+            const off = roleRefusal(state, r) !== null;
+            return <button type="button" key={r} class="advert-role" role="radio" aria-checked={role === r} disabled={off} onClick={() => setRole(r)}>{roleName(r)}</button>;
+          })}
+        </div>
+        {offBy('running').length > 0 && <p class="lesson-note">{fmt(s.isRunning, { who: listOf(offBy('running')) })}</p>}
+        {offBy('roleTaken').length > 0 && <p class="lesson-note">{fmt(s.isFilled, { who: listOf(offBy('roleTaken')) })}</p>}
+      </div>
+      <div class="advert-q lesson-choices" role="radiogroup" aria-label={s.where}>
+        <p class="advert-ask">{s.where}</p>
+        {rules.places.map((p) => {
+          const words = placeWords(state, p.id);
+          const short = p.price - state.cash;
+          return (
+            <button type="button" key={p.id} class="choice-row rm-choice--cost" role="radio" aria-checked={placeId === p.id} aria-disabled={short > 0}
+              onClick={() => { if (short <= 0) setPlaceId(p.id); }}>
+              <span class="lesson-radio" aria-hidden="true" />
+              <span class="choice-title">{words.name}</span>
+              <span class="rm-choice__cost">{short > 0 ? <span class="lesson-short">{fmt(s.short, { amount: money(short) })}</span> : money(p.price)}</span>
+              <span class="choice-hint">{words.hint}</span>
+            </button>
+          );
+        })}
+      </div>
+      {dear.length > 0 && (
+        <p class="lesson-note">
+          <b>{fmt(s.have, { cash: money(state.cash) })}</b> {dear.length === rules.places.length ? s.haveNone : dear.length === rules.places.length - 1 ? advertWords(state).onlyOne : ''}
+        </p>
+      )}
+      <p class="lesson-note">{rules.weeks === 1 ? s.noteOne : fmt(s.note, { weeks: numbers[rules.weeks] ?? rules.weeks })}</p>
+      <div class="rm-sheet__foot">
+        <span class="lesson-sum">
+          <span class="rm-label">{role === null ? s.allDone : why === 'noActions' ? s.noActions : fmt(rules.actions === 1 ? s.foot : s.footMany, { n: rules.actions })}</span>
+          {place && <b>{money(place.price)}</b>}
+        </span>
+        <button type="button" class="btn primary rm-sheet__main" disabled={why !== null} onClick={put}>{s.button}</button>
+      </div>
+    </Sheet>
   );
 }
 
@@ -142,6 +243,7 @@ export { Sheet };
 
 type SheetState =
   | { kind: 'market' }
+  | { kind: 'advert'; role: string }
   | { kind: 'member'; id: string }
   | { kind: 'gift'; id: string }
   | { kind: 'fire'; id: string }
@@ -828,9 +930,8 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
   const crew = levelRules.crew;   // g61: the tour crew, a section of its own
   const booked = lessons ? lessonsThisWeek(state).length : 0;
   const outNow = state.band.members.filter((m) => backIsOut(state, m.id)).length;   // g60: bad backs on tour
-  // g64: a level that hires by advert has no market. Until g65 builds the adverts, debug mode keeps it so the level can be played.
-  const canHire = (scenarioById(state.scenarioId) ?? FIRST_SCENARIO).unlockedSystems.includes('hiring')
-    && (!advertsLevel(state.scenarioId) || new URLSearchParams(window.location.search).get('debug') === '1');
+  const adverts = levelRules.adverts;   // g65: hiring by advert, so no hire market
+  const canHire = !adverts && (scenarioById(state.scenarioId) ?? FIRST_SCENARIO).unlockedSystems.includes('hiring');
   const empty = noBandYet(state);
   const [sheet, setSheet] = useState<SheetState | null>(null);
   const [note, setNote] = useState('');
@@ -892,6 +993,26 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
       </>
     );
   };
+  /** g65: Train (wide), Rest and Manage, with the reason underneath when one is off (design/g63 screen 06). */
+  const quickActions = (m: BandMember) => {
+    const train = trainMember(state, { memberId: m.id }, rules).error;
+    const rest = restMember(state, { memberId: m.id }, rules).error;
+    const why = rest ?? train;
+    return (
+      <>
+        <button type="button" class="btn" disabled={train !== null} aria-label={fmt(at.trainLabel, { name: m.name, cost: money(rules.band.training.cost) })}
+          onClick={() => run(trainMember(state, { memberId: m.id }, rules), (r) => fmt(en.band.done.trained, { name: m.name, gain: r.gain ?? 0 }), undefined, en.slip.verbs.trained)}>
+          {fmt(at.train, { cost: money(rules.band.training.cost) })}
+        </button>
+        <button type="button" class="btn" disabled={rest !== null} aria-label={fmt(at.restLabel, { name: m.name })}
+          onClick={() => run(restMember(state, { memberId: m.id }, rules), () => fmt(en.band.done.resting, { name: m.name }), undefined, en.slip.verbs.resting)}>
+          {at.rest}
+        </button>
+        {manage(m)}
+        {why && <p class="why">{refusalText(why)}</p>}
+      </>
+    );
+  };
   const card = (m: BandMember, sibling: boolean) => backIsOut(state, m.id) ? <BackOutCard key={m.id} state={state} m={m} /> : rehab && isAway(state, m.id) ? (
     <RehabAwayCard key={m.id} state={state} m={m} untilWeek={state.rehab!.stays.find((x) => x.memberId === m.id)!.untilWeek} />
   ) : (
@@ -903,8 +1024,8 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
       rust={rust}
       risk={trouble && views ? <RiskBox m={m} v={views.get(m.id)!} rules={trouble} /> : undefined}
       tape={lessons && lessonOf(state, m.id) ? lt.tape : undefined}
-      wideActions={!!trouble || !!lessons}
-      actions={trouble ? busyActions(m, trouble) : lessons ? lessonActions(m, lessons) : (
+      wideActions={!!trouble || !!lessons || !!adverts}
+      actions={trouble ? busyActions(m, trouble) : lessons ? lessonActions(m, lessons) : adverts ? quickActions(m) : (
         <>
           {sibling && <span class="feud-tape">{ft.sibling}</span>}
           {manage(m)}
@@ -935,7 +1056,20 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
       ? (outNow > 0 ? fmt(en.tour.band.out, { n: outNow }) : booked > 0 ? fmt(booked === 1 ? lt.summaryOne : lt.summaryMany, { n: booked }) : rustSummary(members, rust.halfwayFrom))
       : null;
   // g61: with a crew the tab has Lineup and Crew, the same way
-  const sections: SectionDef[] = crew ? [
+  // g65: with adverts it's one section: whoever has joined, then the places still to fill
+  const advertise = (role: string) => { setNote(''); setSheet({ kind: 'advert', role }); };
+  const adsOut = runningAdverts(state).length;
+  const sections: SectionDef[] = adverts ? [{
+    id: 'lineup', system: 'band', title: en.band.lineupHeading,
+    summary: fmt(adsOut === 0 ? nb.count : adsOut === 1 ? at.summaryOne : at.summaryMany, { n: members.length, total: PLACES.length, adverts: adsOut }),
+    body: (
+      <>
+        {!empty && <div class="lineup">{others.map((m) => card(m, false))}</div>}
+        <Places state={state} rules={adverts} onAdvertise={advertise} />
+        {empty && adsOut > 0 && adsOut < PLACES.length && <button type="button" class="btn primary" onClick={() => advertise('')}>{at.another}</button>}
+      </>
+    ),
+  }] : crew ? [
     { id: 'lineup', system: 'band', title: en.band.lineupHeading, summary: lineupAside ?? undefined, body: lineup },
     {
       id: 'crew', system: 'band', title: ct.title, summary: crewSummary(state),
@@ -951,27 +1085,29 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
   ] : [];
 
   return (
-    <section class="band-screen">
+    <section class={`band-screen${adverts ? ' band-screen--adverts' : ''}`}>
       <TabTitle title={en.screens.band.title} state={state}
-        aside={empty ? <span class="rm-label">{state.actionsLeft.band === 1 ? nb.actionsOne : fmt(nb.actionsMany, { n: state.actionsLeft.band })}</span> : undefined} />
+        aside={adverts ? <span class="rm-label">{state.actionsLeft.band === 1 ? nb.actionsOne : fmt(nb.actionsMany, { n: state.actionsLeft.band })}</span> : undefined} />
 
-      {empty ? (
+      {adverts ? (
         <>
-          <div class="rm-card band-lead">
-            <h2>{nb.heading}</h2>
-            <p>{nb.blurb}</p>
-          </div>
-          <div class="row places-head">
-            <h2 class="section">{en.band.lineupHeading}</h2>
-            <span class="lineup-aside">{fmt(nb.count, { n: 0, total: PLACES.length })}</span>
-          </div>
-          {!sheet && noteLine}
-          <EmptyPlaces />
-          {canHire && (
-            <button type="button" class="btn places-market" onClick={() => { setNote(''); setSheet({ kind: 'market' }); }}>
-              {en.band.openMarket}
-            </button>
+          {empty && adsOut === 0 && (
+            <div class="rm-card band-lead">
+              <h2>{nb.heading}</h2>
+              <p>{nb.blurb}</p>
+              <button type="button" class="btn primary" onClick={() => advertise('')}>{at.place}</button>
+              <p class="band-lead__cost">{fmt(adverts.actions === 1 ? at.from : at.fromMany, { price: money(Math.min(...adverts.places.map((p) => p.price))), n: adverts.actions })}</p>
+            </div>
           )}
+          {!empty && (
+            <dl class="rm-boxes advert-boxes">
+              <div class="rm-box"><dt class="rm-label">{at.boxes.chemistry}</dt><dd>{Math.round(state.band.chemistry * 100)}</dd></div>
+              <div class="rm-box"><dt class="rm-label">{at.boxes.wages}</dt><dd>{money(members.reduce((n, m) => n + m.weeklyWage, 0))}{en.band.perWeek}</dd></div>
+              <div class="rm-box"><dt class="rm-label">{at.boxes.members}</dt><dd>{fmt(nb.count, { n: members.length, total: PLACES.length })}</dd></div>
+            </dl>
+          )}
+          {!sheet && noteLine}
+          <Sections defs={sections} unlocked={['band']} />
         </>
       ) : (<>
       <div class="band-summary">
@@ -1004,6 +1140,8 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
         </>
       )}
       </>)}
+
+      {sheet?.kind === 'advert' && adverts && <AdvertSheet state={state} store={store} rules={adverts} start={sheet.role} onClose={close} />}
 
       {sheet?.kind === 'market' && (
         <Sheet title={en.band.marketTitle} onClose={close}>

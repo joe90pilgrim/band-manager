@@ -1,7 +1,7 @@
 # Ticket: Rags to Riches: adverts and applicants
 
 ## Summary
-- **Status:** Ready once g64 is done (g63 approved by Joe on 24 Dec 2026)
+- **Status:** Done 24 Dec 2026 (see the status note at the end); the words need Joe’s edit pass
 - **Ceiling:** Opus · High
 - **Worker:** Claude Code (Claude drafts the writing, Joe edits)
 - **Depends on:** g63 (approved), g64
@@ -64,3 +64,17 @@ These are also in `design/g63-notes.md` under "Joe's decisions". They override a
 ## Execution Rules
 - Read only the Target Files first. If you need another file, stop and say why.
 - Run builds and tests in a subagent. Report only pass or fail, key numbers and the first error.
+
+## Status note (24 Dec 2026)
+Built: `sim/adverts.ts`, screens 03 to 09 and the button on 01, `ApplicantCard.tsx`, the "Something new" card, the "New" tag, bot moves, `test/adverts.test.ts` and a full advert-to-hire run in `test/ui/rags.spec.ts`. The debug-only hire market is gone, and level 6 no longer makes a hire pool at all.
+
+Every other level is unchanged: levels 1 to 5, on all three difficulties, with four bots and five seeds (300 runs), have the same state as main at the end of every week.
+
+Words for Joe's edit pass: `adverts` in `rags.en.json` (30 letters, the three places, four "nobody wrote" lines), and `adverts`, `unlock.systems.adverts` and the "Adverts" tag in `en.json`.
+
+Worth knowing:
+- **Letting people go:** the old rule stands, so nobody can go while the band has three or fewer. Replacing a poor early hire means finding a fourth member first. If a filled job's applicant turns up then, the card says you can't let that member go yet, instead of telling you to. g68 should check this feels fair.
+- **Train and Rest on the member cards** come from screen 06, on this level only. The Train button also shows its price, because it spends money straight away; the picture doesn't.
+- **An advert in its last week** can leave an applicant behind, so their card and pop-ups have versions that don't promise the advert is still up.
+- **Reply odds and skill are described in fixed words** ("Better than even odds"). If g68 changes those numbers, check the words still fit.
+- The level is very hard for the bots on the placeholder numbers (50 seeds on Normal: no wins, every run bankrupt). That's for g68.

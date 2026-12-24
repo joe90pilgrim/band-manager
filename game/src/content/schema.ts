@@ -305,6 +305,7 @@ export function validateScenarioText(x: unknown): Problems {
   }
   if (x.letter !== undefined) p.push(...validateLetter(x.letter));
   if (x.tour !== undefined) p.push(...validateTourText(x.tour));
+  if (x.adverts !== undefined) p.push(...validateAdvertText(x.adverts));
   if (x.venues !== undefined && arr(p, 'venues', x.venues, 0)) x.venues.forEach((v, i) => { if (!isObj(v)) p.push(`venues[${i}]: not an object`); else for (const f of ['id', 'name', 'blurb']) str(p, `venues[${i}].${f}`, v[f]); });
   return p;
 }
@@ -332,6 +333,23 @@ export function validateTourText(x: unknown): Problems {
   if (!isObj(x.backs)) p.push('tour.backs: missing');
   else for (const [id, b] of Object.entries(x.backs)) { if (!isObj(b)) p.push(`tour.backs.${id}: not an object`); else for (const k of ['review', 'card', 'without', 'plays']) str(p, `tour.backs.${id}.${k}`, b[k]); }
   strList(p, 'tour.refundQuotes', x.refundQuotes, 1);
+  return p;
+}
+
+/** g65: a level's words for its adverts: each place, the letters people send and what the week review says when nobody does. */
+export function validateAdvertText(x: unknown): Problems {
+  const p: Problems = [];
+  if (!isObj(x) || !isObj(x.places)) return ['adverts text: places missing'];
+  for (const [id, v] of Object.entries(x.places)) {
+    if (!isObj(v)) p.push(`adverts.places.${id}: not an object`);
+    else for (const k of ['name', 'inside', 'short', 'hint']) str(p, `adverts.places.${id}.${k}`, v[k]);
+  }
+  if (arr(p, 'adverts.letters', x.letters, 1)) x.letters.forEach((l, i) => {
+    if (!isObj(l)) return void p.push(`adverts.letters[${i}]: not an object`);
+    for (const k of ['id', 'tag', 'text']) str(p, `adverts.letters[${i}].${k}`, l[k]);
+  });
+  str(p, 'adverts.onlyOne', x.onlyOne);
+  strList(p, 'adverts.nobodyWrote', x.nobodyWrote, 1);
   return p;
 }
 
@@ -551,6 +569,7 @@ export function validateTuning(x: unknown): Problems {
   p.push(...validateLessons((x as Record<string, unknown>).lessons));
   p.push(...validateTour((x as Record<string, unknown>).tour));
   p.push(...validateCrew((x as Record<string, unknown>).crew));
+  p.push(...validateAdverts((x as Record<string, unknown>).adverts));
   return p;
 }
 
@@ -593,6 +612,23 @@ export function validateCrew(x: unknown): string[] {
     num(p, `crew.${job}.wage`, o.wage, 0);
     num(p, `crew.${job}.${field}`, o[field], 0, hi);
   }
+  return p;
+}
+
+/** tuning.json "adverts" (g65): what an advert costs, how long it runs and what each place brings in. */
+export function validateAdverts(x: unknown): Problems {
+  const p: Problems = [];
+  if (!isObj(x)) return ['adverts: missing'];
+  if (typeof x.on !== 'boolean') p.push('adverts.on: expected true or false');
+  num(p, 'adverts.actions', x.actions, 0, 5); num(p, 'adverts.weeks', x.weeks, 1, 10);
+  if (arr(p, 'adverts.places', x.places, 1)) x.places.forEach((a, i) => {
+    const w = `adverts.places[${i}]`;
+    if (!isObj(a)) return void p.push(`${w}: not an object`);
+    str(p, `${w}.id`, a.id); num(p, `${w}.price`, a.price, 0); num(p, `${w}.chance`, a.chance, 0, 1);
+    if (!Array.isArray(a.skill) || a.skill.length !== 2) return void p.push(`${w}.skill: expected the lowest and the highest`);
+    a.skill.forEach((n, k) => num(p, `${w}.skill[${k}]`, n, 0, 100));
+    if (a.skill[0] > a.skill[1]) p.push(`${w}.skill: the lowest is above the highest`);
+  });
   return p;
 }
 

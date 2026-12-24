@@ -1530,6 +1530,16 @@
       { "id": "kid", "price": 50, "share": 0.25, "mood": -8 }
     ]
   },
+  "adverts": {
+    "on": false,
+    "actions": 1,
+    "weeks": 3,
+    "places": [
+      { "id": "newsagent", "price": 5, "chance": 0.8, "skill": [10, 35] },
+      { "id": "localPaper", "price": 40, "chance": 0.65, "skill": [25, 55] },
+      { "id": "musicPaper", "price": 150, "chance": 0.5, "skill": [45, 75] }
+    ]
+  },
   "crew": {
     "on": false,
     "actions": 1,

@@ -2,6 +2,7 @@
 // behind). Swipe, or tap the edge, to move between them. Answering shows a ResultSlip and the card leaves the inbox;
 // it is carried out when the week ends. Unanswered cards take their "If ignored" choice once their week ends.
 // g48: label offers arrive here too, as a DecisionCard-style card (design 17) with Sign or Turn down. Signing takes
+// g65: and so does anybody who answered an advert (ApplicantCard); taking them on or turning them down happens at once.
 // effect at once (the same signOffer the Release tab used); an ignored offer runs out at its week's end, as before.
 
 import { useRef, useState } from 'preact/hooks';
@@ -10,7 +11,9 @@ import type { Store } from '../state/store';
 import { waitingDecisions } from '../sim/decisions';
 import { DecisionCard, decisionText } from './DecisionCard';
 import { LetterCard, knownLetters } from './LetterCard';
-import type { Decision, LabelOffer, Letter } from '../state/types';
+import { ApplicantCard, firstName, whoFor } from './ApplicantCard';
+import { advertFor, openApplicants } from '../sim/adverts';
+import type { Applicant, Decision, LabelOffer, Letter } from '../state/types';
 import { LABEL_RULES, declineOffer, openOffers, signOffer, signRefusal } from '../sim/labels';
 import { percent } from './OfferCard';
 import { songById } from '../sim/studio';
@@ -21,7 +24,7 @@ import { hypeCostOf, ignoreCost, isTroubleScandal } from '../sim/trouble';
 const t = en.decisions;
 const SWIPE_PX = 40;
 
-type Card = { kind: 'letter'; letter: Letter } | { kind: 'decision'; d: Decision } | { kind: 'offer'; o: LabelOffer };
+type Card = { kind: 'letter'; letter: Letter } | { kind: 'decision'; d: Decision } | { kind: 'offer'; o: LabelOffer } | { kind: 'applicant'; a: Applicant };
 const o = t.offer;
 const labelName = (id: string): string => LABEL_RULES.names[id] ?? id;
 
@@ -98,10 +101,11 @@ export function inboxCards(s: ReturnType<Store['get']>): Card[] {
   const letters = knownLetters(s.letters);
   return [
     ...letters.filter((l) => !l.read).map((letter): Card => ({ kind: 'letter', letter })),
-    // decisions and offers together, the nearest deadline first
+    // decisions, offers and applicants together, the nearest deadline first
     ...[
       ...waitingDecisions(s).filter((d) => d.answer === undefined).map((d): [number, Card] => [d.answerBy, { kind: 'decision', d }]),
       ...openOffers(s).map((x): [number, Card] => [x.expiresWeek, { kind: 'offer', o: x }]),
+      ...openApplicants(s).map((x): [number, Card] => [x.week, { kind: 'applicant', a: x }]),   // g65
     ].sort((a, b) => a[0] - b[0]).map(([, c]) => c),
     ...letters.filter((l) => l.read).map((letter): Card => ({ kind: 'letter', letter })),
   ];
@@ -124,7 +128,12 @@ export function Inbox({ store, onClose, onJump }: { store: Store; onClose: () =>
     store.announce({ verb: t.answerSlip, detail: fmt(t.answered, { choice: decisionText(d, `choices.${choice}.title`) }) });
     if (needAttention <= 1) onClose();
   };
-  const kindOf = (c: Card): string => (c.kind === 'letter' ? en.letters.kind : c.kind === 'offer' ? o.kind : decisionText(c.d, 'tag').toLowerCase());
+  /** What the line under the cards says is next. */
+  const swipeFor = (c: Card, same: boolean): string => {
+    if (c.kind === 'applicant') return fmt(en.adverts.applicant.swipeFor, { who: whoFor(c.a.member.role) });
+    const kind = c.kind === 'letter' ? en.letters.kind : c.kind === 'offer' ? o.kind : decisionText(c.d, 'tag').toLowerCase();
+    return fmt(same ? t.swipeForOther : t.swipeFor, { kind });
+  };
   /** g48: sign or turn down an offer. It happens at once; the pop-up says so. */
   const settle = (offer: LabelOffer, sign: boolean) => {
     const s = store.get();
@@ -135,6 +144,17 @@ export function Inbox({ store, onClose, onJump }: { store: Store; onClose: () =>
     store.announce(sign
       ? { verb: en.slip.verbs.signed, detail: fmt(en.release.done.signed, { label: name, advance: money(offer.advanceCash) }) }
       : { verb: en.slip.verbs.turnedDown, detail: fmt(o.turnedDown, { label: name }) });
+    if (needAttention <= 1) onClose();
+  };
+  /** g65: take an applicant on, or turn them down. It happens at once; the pop-up says so. */
+  const reply = (a: Applicant, join: boolean) => {
+    const before = store.get();
+    if (store.dispatch({ type: join ? 'takeOn' : 'turnDown', args: { applicantId: a.member.id } }) === before) return;
+    const w = en.adverts.applicant;
+    store.announce({
+      verb: join ? en.slip.verbs.hired : en.slip.verbs.turnedDown,
+      detail: fmt(join ? w.hired : advertFor(before, a.member.role) ? w.turnedDown : w.turnedDownOver, { name: firstName(a.member.name) }),
+    });
     if (needAttention <= 1) onClose();
   };
   const readLetter = (id: string) => store.dispatch({ type: 'readLetter', args: { id } });
@@ -164,6 +184,8 @@ export function Inbox({ store, onClose, onJump }: { store: Store; onClose: () =>
             ? <DecisionCard key={card.d.id} decision={card.d} onAnswer={answer} hype={hype.from.get(card.d.id)} />
             : card.kind === 'offer'
             ? <OfferInboxCard key={card.o.id} state={store.state.value} offer={card.o} onSign={() => settle(card.o, true)} onTurnDown={() => settle(card.o, false)} />
+            : card.kind === 'applicant'
+            ? <ApplicantCard key={card.a.member.id} state={store.state.value} applicant={card.a} onTakeOn={() => reply(card.a, true)} onTurnDown={() => reply(card.a, false)} />
             : <LetterCard key={card.letter.id} letter={card.letter}
                 onGotIt={() => { readLetter(card.letter.id); if (needAttention <= 1) onClose(); }}
                 onShowMe={(tab, section) => { readLetter(card.letter.id); onClose(); onJump?.(tab, section); }} />}
@@ -174,7 +196,7 @@ export function Inbox({ store, onClose, onJump }: { store: Store; onClose: () =>
           <button type="button" class="btn" aria-label={t.prev} disabled={i === 0} onClick={() => go(i - 1)}>‹</button>
           <p class="inbox-position">
             {fmt(t.position, { n: i + 1, total: cards.length })}
-            {next && ` · ${fmt(sameKind(card, next) ? t.swipeForOther : t.swipeFor, { kind: kindOf(next) })}`}
+            {next && ` · ${swipeFor(next, sameKind(card, next))}`}
           </p>
           <button type="button" class="btn" aria-label={t.next} disabled={!next} onClick={() => go(i + 1)}>›</button>
         </div>

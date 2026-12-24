@@ -573,6 +573,187 @@
       }
     }
   },
+  "adverts": {
+    "places": {
+      "newsagent": {
+        "name": "A card in the newsagent’s window",
+        "inside": "the newsagent’s window",
+        "short": "The newsagent’s window",
+        "hint": "Read by people waiting for milk. Somebody nearly always writes. Beginners, mostly."
+      },
+      "localPaper": {
+        "name": "The local paper",
+        "inside": "the local paper",
+        "short": "The local paper",
+        "hint": "Read by people who gig at weddings. Better than even odds. Decent, on a good day."
+      },
+      "musicPaper": {
+        "name": "The music paper",
+        "inside": "the music paper",
+        "short": "The music paper",
+        "hint": "Read by people who own a cape. A coin toss. The good ones, and they know it."
+      }
+    },
+    "onlyOne": "The newsagent will have to do.",
+    "letters": [
+      {
+        "id": "rags-letter-01",
+        "tag": "any",
+        "text": "I have read your advert eleven times. The bus was late."
+      },
+      {
+        "id": "rags-letter-02",
+        "tag": "any",
+        "text": "Please find enclosed a photograph of me with my instrument. I’m the one on the left."
+      },
+      {
+        "id": "rags-letter-03",
+        "tag": "any",
+        "text": "I can start on Monday, or now. I’m outside."
+      },
+      {
+        "id": "rags-letter-04",
+        "tag": "any",
+        "text": "My mum says I can do it as long as it isn’t for ever."
+      },
+      {
+        "id": "rags-letter-05",
+        "tag": "any",
+        "text": "A teacher once told me I had potential. She has since retired."
+      },
+      {
+        "id": "rags-letter-06",
+        "tag": "any",
+        "text": "I’ve never been in a band, so I’ve never been asked to leave one."
+      },
+      {
+        "id": "rags-letter-07",
+        "tag": "any",
+        "text": "References available. Please don’t ring the second one."
+      },
+      {
+        "id": "rags-letter-08",
+        "tag": "any",
+        "text": "I’m writing this at work. If it stops suddenly, the manager has"
+      },
+      {
+        "id": "rags-letter-09",
+        "tag": "any",
+        "text": "I would like to be famous or, failing that, out on Thursdays."
+      },
+      {
+        "id": "rags-letter-10",
+        "tag": "any",
+        "text": "I enclose a stamped addressed envelope, so there’s no excuse."
+      },
+      {
+        "id": "rags-letter-11",
+        "tag": "any",
+        "text": "You didn’t say what it pays. I noticed that."
+      },
+      {
+        "id": "rags-letter-12",
+        "tag": "any",
+        "text": "I’ve told everyone I’ve already got it, so this is mostly a formality."
+      },
+      {
+        "id": "rags-letter-13",
+        "tag": "vocals",
+        "text": "I sing in the bath. The people downstairs have started making requests."
+      },
+      {
+        "id": "rags-letter-14",
+        "tag": "vocals",
+        "text": "I’ve done weddings, christenings and one divorce. I can cry on demand."
+      },
+      {
+        "id": "rags-letter-15",
+        "tag": "guitar",
+        "text": "I know five chords. I’m told most people stop at three."
+      },
+      {
+        "id": "rags-letter-16",
+        "tag": "guitar",
+        "text": "I have my own guitar. The shop would like it back, but I have it."
+      },
+      {
+        "id": "rags-letter-17",
+        "tag": "bass",
+        "text": "I play the bass. Somebody has to, and I’ve made my peace with it."
+      },
+      {
+        "id": "rags-letter-18",
+        "tag": "bass",
+        "text": "I was a guitarist until I counted the strings. Four is plenty."
+      },
+      {
+        "id": "rags-letter-19",
+        "tag": "drums",
+        "text": "I have my own drums. My neighbours have asked me to join something."
+      },
+      {
+        "id": "rags-letter-20",
+        "tag": "drums",
+        "text": "I’ve been hitting things since I was two. This seemed the legal way."
+      },
+      {
+        "id": "rags-letter-21",
+        "tag": "keys",
+        "text": "I learned on the church organ. The vicar and I no longer speak."
+      },
+      {
+        "id": "rags-letter-22",
+        "tag": "keys",
+        "text": "I own a synthesiser. It has forty buttons and I understand nine."
+      },
+      {
+        "id": "rags-letter-23",
+        "tag": "party_animal",
+        "text": "I’m free most evenings, and most mornings, as I won’t have been to bed."
+      },
+      {
+        "id": "rags-letter-24",
+        "tag": "perfectionist",
+        "text": "This is the ninth draft of this letter. I’m still not happy with the comma."
+      },
+      {
+        "id": "rags-letter-25",
+        "tag": "sellout",
+        "text": "I’ll play anything, for anyone, wearing any logo. Rates on the back."
+      },
+      {
+        "id": "rags-letter-26",
+        "tag": "purist",
+        "text": "I should say now that I don’t believe in hits. I believe in the song. Is there a wage?"
+      },
+      {
+        "id": "rags-letter-27",
+        "tag": "reliable",
+        "text": "I’ve never missed a bus, a shift or a birthday. I’ll be early."
+      },
+      {
+        "id": "rags-letter-28",
+        "tag": "unpredictable",
+        "text": "Some nights I’m a genius. Some nights there are complaints. We’ll find out together."
+      },
+      {
+        "id": "rags-letter-29",
+        "tag": "betterLive",
+        "text": "Don’t judge me on the tape. I need a crowd, even if it’s four people and a dog."
+      },
+      {
+        "id": "rags-letter-30",
+        "tag": "betterStudio",
+        "text": "I’m at my best in a small room with nobody looking."
+      }
+    ],
+    "nobodyWrote": [
+      "The postman did stop. He wanted to know if you were all right.",
+      "One envelope came. It was the gas bill, and it doesn’t play anything.",
+      "The phone box rang twice. Both times it was for the lady.",
+      "Morrie says silence is a kind of reply. It is. It’s no."
+    ]
+  },
   "letter": {
     "from": "Morrie Glass",
     "who": "Promoter · First week on the job",

@@ -1,7 +1,7 @@
 # Ticket: Rags to Riches: balance and playtest
 
 ## Summary
-- **Status:** Ready once g64 to g67 are done
+- **Status:** Done 24 Dec 2026, apart from Joe's playtest (see the status note at the end)
 - **Ceiling:** Opus · High
 - **Worker:** Claude Code
 - **Depends on:** g64, g65, g66, g67
@@ -53,3 +53,16 @@
 ## Execution Rules
 - Read only the Target Files first.
 - Run every bot sweep in a subagent. Report the summary table only.
+
+## Status note (24 Dec 2026)
+Every target is met on all three difficulties, on the tuning seeds (2001 to 2300), the report's seeds (1 to 300) and the checking seeds (1001 to 1300). `game/reports/balance-rags.md` has the results, every number before and after, the one-trick plans and the rule problems.
+
+- **One plan beats Balanced by more than 10 points on Normal:** start with one good musician, then sign the biggest advance (12.7 points better in the report, 8.7 and 13.3 on the other two sets). Starting with one good musician is also 12.3 better on the checking seeds, though under 10 on the other two.
+- **A band of one won 99% on Normal on the old numbers.** It now wins about as often as Balanced.
+- **Nothing outside the level moved:** the other five reports, regenerated outside the repo, have the same numbers as before, so they weren't rewritten.
+- **No words changed.** The cash and the length are the same, and the advert hints are still true.
+
+For Joe, besides the three questions above:
+- Should you be able to let somebody go from a band of three on this level? It doesn't feel fair as it is. It needs a rule change.
+- Tinderby Hippodrome is in the level's venues but can never be booked, because theatres are closed on every level.
+- Balanced and Cautious now use the Pro studio when they can afford it, as a player would.

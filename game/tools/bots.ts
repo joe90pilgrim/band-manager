@@ -24,9 +24,9 @@ import { checkObjectives } from '../src/sim/steps/checkObjectives';
 import { answerDecision } from '../src/sim/decisions';
 import { feudOf, feudSetupFor, peaceTalks } from '../src/sim/feud';
 import { changeLook, hypeLimit, imageOf, lookRefusal, soundOf, suitsSound, type LookChoice } from '../src/sim/image';
-import { VIDEO_IDEAS, canHaveVideo, makeVideo, videoRefusal, type VideoOrder } from '../src/sim/videos';
+import { VIDEO_IDEAS, canHaveVideo, makeVideo, videoRefusal, videosOf, type VideoOrder } from '../src/sim/videos';
 import { openApplicants, placeAdvert, roleRefusal, runningAdverts, takeOn, turnDown, withoutMarket } from '../src/sim/adverts';
-import { BAND_RULES, ROLES, giftMember, hireMember, restMember, startBand, trainMember, type ActionResult } from '../src/sim/band';
+import { BAND_RULES, ROLES, fireMember, giftMember, hireMember, restMember, startBand, trainMember, type ActionResult } from '../src/sim/band';
 import {
   STUDIO_RULES, bestTake, bookSession, hitPotential, licenseSong, masterSession, openSession, originalHook,
   startOriginal, studioActionsAvailable, type StudioResult,
@@ -151,10 +151,47 @@ export function envFor(level: Level, difficulty: Difficulty): Env {
 
 // ---- Policies ----
 
-export type BotId = 'balanced' | 'cautious' | 'reckless' | 'idle' | 'peacemaker' | 'allRehab' | 'tasksOnly' | TourBotId;
+export type BotId = 'balanced' | 'cautious' | 'reckless' | 'idle' | 'peacemaker' | 'allRehab' | 'tasksOnly' | TourBotId | RagsBotId;
 /** g62: Balanced with one thing changed, to test a tour level's choices (only for levels with a tour; not in BOT_IDS) */
 export type TourBotId = 'noLessons' | 'managerOnly' | 'soundOnly' | 'roadieOnly' | 'fullCrew' | 'straightRound';
 export const TOUR_BOT_IDS: TourBotId[] = ['noLessons', 'managerOnly', 'soundOnly', 'roadieOnly', 'fullCrew', 'straightRound'];
+
+/** g68: for the level that starts with no band: Balanced with one thing changed (feel targets), then the one-trick plans */
+export const RAGS_FEEL_BOT_IDS = ['stylistOnly', 'diyOnly', 'noLook', 'noVideo'] as const;
+export const RAGS_TRICK_BOT_IDS = [
+  'cheapAds', 'musicPaperOnly', 'threePiece', 'solo', 'startWithOne', 'oneThenBigLabel', 'oneBigVideo', 'cousinOnly', 'selfOnly', 'bigLabel', 'gigsUntil20', 'pubsOnly',
+  'noGigs', 'garageOnly', 'indieOnly', 'proOnly', 'coversOnly', 'pickyLocal', 'lookSpam', 'tvEveryTime',
+] as const;
+export type RagsBotId = (typeof RAGS_FEEL_BOT_IDS)[number] | (typeof RAGS_TRICK_BOT_IDS)[number];
+
+/** g68: how a bot plays a level that starts with no band (adverts, looks and videos). Ignored on every other level. */
+export interface RagsPlan {
+  /** members it wants before anything else, and in the end */
+  first: number;
+  size: number;
+  /** the lowest skill it takes on for the first places, and after that */
+  bar: number;
+  laterBar: number;
+  /** where it advertises for the first places, and after that: 0 is the cheapest place, 2 the dearest (cheaper if it can't pay) */
+  place: number;
+  laterPlace: number;
+  /** lets the weakest go, once there's a spare member and the cash, and advertises for somebody better */
+  replace: boolean;
+  look: 'best' | 'stylist' | 'diy' | 'never' | 'spam';
+  /** a video for every single it can afford, the big one kept for its best song; only ever the cousin; the dearest once and nothing else; or none */
+  video: 'best' | 'any' | 'cousin' | 'oneBig' | 'never';
+  /** the weeks of costs it keeps back before its first single is out (its own reserve after that) */
+  earlyReserve: number;
+  /** the dearest studio it will pay for once there's money coming in, and whether it always waits for that one */
+  studio: StudioTier;
+  onlyThatStudio?: boolean;
+  /** nothing but gigs before this week */
+  gigsOnlyUntil?: number;
+  /** no gigs once a single is out */
+  noGigs?: boolean;
+  /** writes nothing after its first single: every later one is the dearest song going */
+  coversOnly?: boolean;
+}
 
 export interface Policy {
   /** does nothing at all */
@@ -210,23 +247,29 @@ export interface Policy {
   noLessons?: boolean;
   /** g62: on a level with a tour: once the first leg is under way it never goes home until they're all done */
   straightRound?: boolean;
+  /** g68: on a level that starts with no band */
+  rags?: RagsPlan;
 }
 
-const BASE_POLICIES: Record<Exclude<BotId, TourBotId>, Policy> = {
+const RAGS_BALANCED: RagsPlan = { first: 3, size: 4, bar: 18, laterBar: 45, place: 1, laterPlace: 2, replace: true, look: 'best', video: 'best', earlyReserve: 0.5, studio: 'pro' };
+const RAGS_CAUTIOUS: RagsPlan = { first: 3, size: 4, bar: 35, laterBar: 40, place: 1, laterPlace: 1, replace: true, look: 'best', video: 'best', earlyReserve: 6, studio: 'pro' };
+const RAGS_RECKLESS: RagsPlan = { first: 3, size: 5, bar: 0, laterBar: 0, place: 2, laterPlace: 2, replace: false, look: 'stylist', video: 'any', earlyReserve: 0, studio: 'pro' };
+
+const BASE_POLICIES: Record<Exclude<BotId, TourBotId | RagsBotId>, Policy> = {
   cautious: {
     bandSize: 3, hirePick: 'cheapest', maxWage: 140, maxEgo: 100, studio: 'garage', licence: 'never', label: 'never',
     gigTiers: ['pub'], clubsFromHype: Infinity, venuePick: 'bestFit', priceFactor: 1, gigsPerWeek: 2, reserveWeeks: 6, care: true, trainAbove: Infinity,
-    promo: 'radio', decisions: 'safest', interviews: 'safe', merch: 'tat', tour: 'small', crew: ['manager'],
+    promo: 'radio', decisions: 'safest', interviews: 'safe', merch: 'tat', tour: 'small', crew: ['manager'], rags: RAGS_CAUTIOUS,
   },
   balanced: {
     bandSize: 4, hirePick: 'bestValue', maxWage: 180, maxEgo: 60, studio: 'indie', licence: 'whenBetter', label: 'preferMid',
     gigTiers: ['pub', 'club'], clubsFromHype: 15, venuePick: 'bestFit', priceFactor: 1, gigsPerWeek: 2, reserveWeeks: 3, care: true, trainAbove: 3500,
-    promo: 'radioOrVideo', decisions: 'best', interviews: 'safe', merch: 'shirt',
+    promo: 'radioOrVideo', decisions: 'best', interviews: 'safe', merch: 'shirt', rags: RAGS_BALANCED,
   },
   reckless: {
     bandSize: 5, hirePick: 'bigEgo', maxWage: Infinity, maxEgo: 100, studio: 'pro', licence: 'priciest', label: 'biggestAdvance',
     gigTiers: ['club'], clubsFromHype: 0, venuePick: 'biggest', priceFactor: 1.6, gigsPerWeek: 2, reserveWeeks: 0, care: false, trainAbove: Infinity,
-    promo: 'video', decisions: 'riskiest', interviews: 'big', merch: 'boxset', tour: 'big', crew: ['roadie'],
+    promo: 'video', decisions: 'riskiest', interviews: 'big', merch: 'boxset', tour: 'big', crew: ['roadie'], rags: RAGS_RECKLESS,
   },
   // g37: Balanced, but it holds peace talks every week (only for levels with a feud; not in BOT_IDS)
   peacemaker: {
@@ -254,8 +297,35 @@ const BASE_POLICIES: Record<Exclude<BotId, TourBotId>, Policy> = {
   },
 };
 
+/** g68: Balanced on a level that starts with no band, with some of its plan changed */
+const ragsBot = (plan: Partial<RagsPlan>, rest: Partial<Policy> = {}): Policy => ({ ...BASE_POLICIES.balanced, ...rest, rags: { ...RAGS_BALANCED, ...plan } });
+
 export const POLICIES: Record<BotId, Policy> = {
   ...BASE_POLICIES,
+  stylistOnly: ragsBot({ look: 'stylist' }),
+  diyOnly: ragsBot({ look: 'diy' }),
+  noLook: ragsBot({ look: 'never' }),
+  noVideo: ragsBot({ video: 'never' }),
+  cheapAds: ragsBot({ place: 0, laterPlace: 0, laterBar: 18, replace: false }),
+  musicPaperOnly: ragsBot({ place: 2, bar: 45 }),
+  threePiece: ragsBot({ size: 3, replace: false }),
+  solo: ragsBot({ first: 1, size: 1, replace: false, bar: 35 }),
+  startWithOne: ragsBot({ first: 1, bar: 45 }),
+  oneThenBigLabel: ragsBot({ first: 1, bar: 45 }, { label: 'biggestAdvance' }),
+  oneBigVideo: ragsBot({ video: 'oneBig' }),
+  cousinOnly: ragsBot({ video: 'cousin' }),
+  selfOnly: ragsBot({}, { label: 'never' }),
+  bigLabel: ragsBot({}, { label: 'biggestAdvance' }),
+  gigsUntil20: ragsBot({ gigsOnlyUntil: 20 }),
+  pubsOnly: ragsBot({}, { gigTiers: ['pub'] }),
+  noGigs: ragsBot({ noGigs: true }),
+  garageOnly: ragsBot({ studio: 'garage' }),
+  proOnly: ragsBot({ studio: 'pro', onlyThatStudio: true }),
+  indieOnly: ragsBot({ studio: 'indie' }),
+  coversOnly: ragsBot({ coversOnly: true }, { licence: 'priciest' }),
+  pickyLocal: ragsBot({ bar: 45 }),
+  lookSpam: ragsBot({ look: 'spam' }),
+  tvEveryTime: ragsBot({}, { interviews: 'big' }),
   noLessons: { ...BASE_POLICIES.balanced, noLessons: true },
   managerOnly: { ...BASE_POLICIES.balanced, crew: ['manager'] },
   soundOnly: { ...BASE_POLICIES.balanced, crew: ['sound'] },
@@ -328,52 +398,108 @@ function hire(s: GameState, p: Policy, e: Env): GameState {
   return state;
 }
 
+// ---- g65 to g68: a level that starts with no band ----
+
+/** g68: people a bot has turned down, and new looks it has had, in the current run (reset by playRun) */
+let turnedDown = 0;
+let looksHad = 0;
+
+const ragsPlan = (p: Policy): RagsPlan => p.rags ?? RAGS_BALANCED;
+
+/** g68: has a single gone on sale yet? Until one has, there's no money but the gigs'. */
+const singleOut = (s: GameState): boolean => s.releases.some((r) => releasePhase(r, s.week) !== 'scheduled');
+
 /**
- * g65: on a level that hires by advert: answers whoever wrote in, then advertises for the places it still wants filled.
- * Who is good enough is the same as on the hire market. The cheap bot uses the cheapest place, the balanced one the
- * middle one it can afford and keep its reserve, and the reckless one the dearest it can pay for.
+ * g68: a bot's policy for this week on a level that starts with no band. Before the first single is out it keeps its early
+ * reserve, records in the garage and buys no songs; after that its own reserve, and the best studio it can pay for.
  */
-function adverts(s: GameState, p: Policy, e: Env): GameState {
-  const rules = e.rules.adverts;
-  if (!rules) return s;
-  const want = Math.min(Math.max(p.bandSize, BAND_RULES.band.minMembers), BAND_RULES.band.maxMembers);
+function ragsPolicy(s: GameState, p: Policy, e: Env): Policy {
+  const plan = ragsPlan(p);
+  const early = !singleOut(s);
+  const reserveWeeks = early ? plan.earlyReserve : p.reserveWeeks;
+  const kept = upkeep(s, e) * reserveWeeks;
+  const tiers: StudioTier[] = ['garage', 'indie', 'pro'];
+  const upTo = tiers.slice(0, tiers.indexOf(plan.studio) + 1);
+  const studio = plan.onlyThatStudio ? plan.studio : [...upTo].reverse().find((t) => s.cash - STUDIO_RULES.tiers[t].price >= kept) ?? 'garage';
+  return { ...p, reserveWeeks, studio, bandSize: plan.size, licence: early ? 'never' : p.licence };
+}
+
+/** Answers whoever wrote in: the first places go to anybody who clears the bar, the rest only to somebody good that the bot can keep paying. */
+function applicants(s: GameState, p: Policy, e: Env): GameState {
+  const plan = ragsPlan(p);
   let state = s;
   for (const { member: m } of openApplicants(s)) {
     const size = state.band.members.length;
-    const desperate = size < BAND_RULES.band.minMembers;
-    const good = size < want && (desperate || (m.weeklyWage <= p.maxWage && m.ego <= p.maxEgo));
-    const afford = p.reserveWeeks === 0 || state.cash >= (upkeep(state, e) + m.weeklyWage) * p.reserveWeeks;
-    state = good && afford ? takeOn(state, { applicantId: m.id }, e.rules.band).state : turnDown(state, { applicantId: m.id }).state;
+    const early = size < plan.first;
+    const good = early ? m.skill >= plan.bar : size < plan.size && m.skill >= plan.laterBar && m.weeklyWage <= p.maxWage && m.ego <= p.maxEgo
+      && state.cash >= (upkeep(state, e) + m.weeklyWage) * p.reserveWeeks;
+    const r = good ? takeOn(state, { applicantId: m.id }, e.rules.band) : turnDown(state, { applicantId: m.id });
+    if (!good && !r.error) turnedDown++;
+    state = r.state;
   }
+  return state;
+}
+
+/** Advertises for the places it still wants filled, up to `want` members: in the place its plan names, or a cheaper one if it can't pay. */
+function advertise(s: GameState, p: Policy, e: Env, want: number, wantedPlace: number): GameState {
+  const rules = e.rules.adverts!;
   const byPrice = [...rules.places].sort((a, b) => a.price - b.price);
-  const upTo = p.hirePick === 'cheapest' ? 1 : p.hirePick === 'bestValue' ? 2 : byPrice.length;
+  let state = s;
   for (const role of ROLES) {
     if (state.band.members.length + runningAdverts(state).length >= want || state.actionsLeft.band < rules.actions) break;
     if (roleRefusal(state, role)) continue;
-    const canPay = byPrice.slice(0, upTo).filter((x) => state.cash - x.price >= upkeep(state, e) * p.reserveWeeks);
+    const canPay = byPrice.slice(0, wantedPlace + 1).filter((x) => state.cash - x.price >= upkeep(state, e) * p.reserveWeeks);
     const place = canPay[canPay.length - 1] ?? byPrice[0];
     state = placeAdvert(state, { role, placeId: place.id }, rules).state;
   }
   return state;
 }
 
+/** g68: once the first places are filled: lets the weakest go if they're under the later bar and there's a spare member, then advertises for the rest. */
+function later(s: GameState, p: Policy, e: Env): GameState {
+  const plan = ragsPlan(p);
+  const dear = Math.max(...e.rules.adverts!.places.map((x) => x.price));
+  if (s.band.members.length < plan.first || !singleOut(s) || !canSpend(s, p, e, dear)) return s;
+  let state = s;
+  if (plan.replace && state.band.members.length >= plan.size && state.actionsLeft.band >= e.rules.adverts!.actions) {
+    const weakest = state.band.members.reduce((a, b) => (b.skill < a.skill ? b : a));
+    if (weakest.skill < plan.laterBar) state = take(state, fireMember(state, { memberId: weakest.id }, e.rules.band));
+  }
+  return advertise(state, p, e, plan.size, plan.laterPlace);
+}
+
+/** g68: a single that could still have a video this week, newest first. */
+const wantsVideo = (s: GameState): GameState['releases'][number] | undefined =>
+  s.releases.filter((r) => canHaveVideo(s, r)).sort((a, b) => b.releaseWeek - a.releaseWeek)[0];
+
+/** g68: the Image a bot wants before it pays for a proper video. */
+const VIDEO_IMAGE = 45;
+
 /**
- * g66: on a level with Image: a look as soon as there's a band, and another whenever hype has hit what this one allows.
- * The cheap bot always does it itself; the others pay a stylist when they can and keep their reserve.
+ * g66: on a level with Image: a look once there's a first line-up with a song, and another when hype has hit what this one
+ * allows, or when it has gone stale and a single is waiting for its video. A stylist when the bot can pay one and keep its
+ * reserve, otherwise it does it itself, unless its plan says only one of the two.
  */
 function look(s: GameState, p: Policy, e: Env): GameState {
   const rules = e.rules.image;
-  if (!rules || s.band.members.length === 0) return s;
-  const limit = hypeLimit(imageOf(s, rules), rules);
-  if (s.image && (limit === null || s.band.hype < limit)) return s;
+  const plan = ragsPlan(p);
+  if (!rules || plan.look === 'never' || s.band.members.length < Math.min(plan.first, 3) || s.songs.length === 0) return s;
+  const image = imageOf(s, rules);
+  const limit = hypeLimit(image, rules);
+  const held = limit !== null && s.band.hype >= limit;
+  const forVideo = plan.video !== 'never' && image < VIDEO_IMAGE && wantsVideo(s) !== undefined;
+  const spam = plan.look === 'spam' && image < rules.noLimitFrom;
+  const wanted = plan.look === 'stylist' && p.reserveWeeks === 0 ? !s.image || held || forVideo : held || forVideo;
+  if (!wanted && !spam) return s;
   const sound = soundOf(s);
   const own = rules.looks.find((l) => suitsSound(l, sound)) ?? rules.looks[0];
-  const choices: LookChoice[] = [{ how: 'diy', lookId: own.id }];
-  if (p.hirePick !== 'cheapest') choices.unshift({ how: 'stylist' });
+  const choices: LookChoice[] = plan.look === 'stylist' ? [{ how: 'stylist' }] : plan.look === 'best' ? [{ how: 'stylist' }, { how: 'diy', lookId: own.id }] : [{ how: 'diy', lookId: own.id }];
   for (const c of choices) {
     const price = c.how === 'stylist' ? rules.stylist.price : rules.diy.price;
     if (lookRefusal(s, c, rules) || s.cash - price < upkeep(s, e) * p.reserveWeeks) continue;
-    return changeLook(s, c, rules).state;
+    looksHad++;
+    const next = changeLook(s, c, rules).state;
+    return plan.look === 'spam' ? look(next, p, e) : next;
   }
   return s;
 }
@@ -478,7 +604,7 @@ function songs(s: GameState, p: Policy, e: Env): GameState {
   }
 
   // keep writing: originals are free, they only take a Studio action
-  if ((state.writing?.length ?? 0) === 0 && studioActionsAvailable(state) > 0) {
+  if ((state.writing?.length ?? 0) === 0 && studioActionsAvailable(state) > 0 && !(e.rules.adverts && p.rags?.coversOnly && state.songs.length > 0)) {
     state = take(state, startOriginal(state));
   }
   return state;
@@ -557,15 +683,22 @@ function christmasSingle(s: GameState, p: Policy, e: Env, rec: GameState['record
 
 /**
  * g67: on a level with videos: one for the newest single that hasn't got one. The best that leaves the bot its reserve,
- * except the cheap bot, which always asks the cousin; the safe one just plays the song and the reckless one goes odd.
+ * but the dearest is kept for its best song so far (g68), except the cheap plan, which always asks the cousin. The safe bot
+ * just plays the song and the reckless one goes odd.
  */
 function video(s: GameState, p: Policy, e: Env): GameState {
   const rules = e.rules.videos;
-  if (!rules || p.promo === 'none') return s;
-  const single = s.releases.filter((r) => canHaveVideo(s, r)).sort((a, b) => b.releaseWeek - a.releaseWeek)[0];
+  const plan = ragsPlan(p);
+  if (!rules || plan.video === 'never') return s;
+  const single = wantsVideo(s);
   if (!single) return s;
   const idea = VIDEO_IDEAS[p.promo === 'radio' ? 0 : p.promo === 'video' ? 2 : 1];
-  const budgets = p.hirePick === 'cheapest' ? rules.budgets.slice(0, 1) : [...rules.budgets].reverse();
+  const hit = (r: GameState['releases'][number]): number => s.recordingInfo?.[r.recordingIds[0]]?.hitPotential ?? 0;
+  const best = s.releases.every((r) => hit(r) <= hit(single));
+  const dear = [...rules.budgets].reverse();
+  const budgets = plan.video === 'cousin' ? rules.budgets.slice(0, 1)
+    : plan.video === 'oneBig' ? (videosOf(s).length === 0 ? dear.slice(0, 1) : [])
+      : plan.video === 'any' || best ? dear : dear.slice(1);
   for (const b of budgets) {
     const order: VideoOrder = { releaseId: single.id, budget: b.id, idea };
     if (videoRefusal(s, order, rules) || !canSpend(s, p, e, b.price)) continue;
@@ -646,7 +779,7 @@ function gigs(s: GameState, p: Policy, e: Env): GameState {
   const lead = leadSong(state);
   if (!lead) return state;
   const playing = state.band.members.filter((m) => !m.resting);
-  if (playing.length < 2) return state;
+  if (playing.length < (p.rags?.first === 1 && e.rules.adverts ? 1 : 2)) return state;
   // a care bot plays one gig, not two, when the band is running on empty
   const worn = p.care && playing.some((m) => m.stamina < 40);
   const want = homeGigs(state, p, e) ?? (worn ? Math.min(1, p.gigsPerWeek) : p.gigsPerWeek);
@@ -928,11 +1061,22 @@ function tour(s: GameState, p: Policy, e: Env): GameState {
 
 // ---- One week, and one whole run ----
 
+/** g68: on a level that starts with no band: who wrote in, the first places, the look, and only then anybody better. */
+function ragsBand(s: GameState, p: Policy, e: Env): GameState {
+  const plan = ragsPlan(p);
+  let state = applicants(s, p, e);
+  if (state.band.members.length < plan.first) state = advertise(state, { ...p, reserveWeeks: 0 }, e, plan.first, plan.place);
+  return later(look(state, p, e), p, e);
+}
+
 /** Everything a bot does in one week, before it presses Advance Week. */
-export function botWeek(s: GameState, p: Policy, e: Env): GameState {
-  if (p.idle) return s;
-  let state = e.rules.adverts ? adverts(s, p, e) : hire(s, p, e);
-  state = look(state, p, e);   // g66
+export function botWeek(s: GameState, policy: Policy, e: Env): GameState {
+  if (policy.idle) return s;
+  const p = e.rules.adverts ? ragsPolicy(s, policy, e) : policy;
+  const plan = e.rules.adverts ? ragsPlan(p) : null;
+  let state = e.rules.adverts ? ragsBand(s, p, e) : hire(s, p, e);
+  // g68: the "gigs only" plan writes one song to play, then does nothing in the studio or for a single until its week
+  const gigsOnly = plan?.gigsOnlyUntil !== undefined && s.week < plan.gigsOnlyUntil;
   // g62: on a level with a tour, Reckless books its leg before it spends the travel money on anything else, and the careful ones leave the studio alone: a single earns nothing in the tour's accounts, and a session tires the band
   if (e.rules.tour && p.tour === 'big') state = tour(crewUp(state, p, e), p, e);
   const studio = !(e.rules.tour && p.care);
@@ -941,7 +1085,8 @@ export function botWeek(s: GameState, p: Policy, e: Env): GameState {
   state = care(state, p, e);
   state = crewUp(state, p, e);   // g61: before the lessons, so there's a Band action for it
   state = lessons(state, p, e);   // g59: after rest, so nobody resting is booked
-  if (studio) state = songs(state, p, e);
+  if (gigsOnly) state = state.songs.length === 0 ? take(state, startOriginal(state)) : state;
+  else if (studio) state = songs(state, p, e);
   // answered after the band is looked after, so the mood it sees is this week's
   state = answer(state, p, e);
   state = release(state, p, e);
@@ -951,7 +1096,7 @@ export function botWeek(s: GameState, p: Policy, e: Env): GameState {
   state = merch(state, p, e);   // first, so it keeps its Live action
   state = tour(state, p, e);   // g60: and so does booking a leg
   state = festivals(state, p, e);   // a festival slot is worth a Live action; the rest go on gigs
-  state = gigs(state, p, e);
+  if (!(plan?.noGigs && singleOut(state))) state = gigs(state, p, e);
   state = spareRest(state, p, e);   // g62
   state = rehab(state, p, e);   // g54: the worst of them goes to the clinic, if there's a bed
   state = busy(state, p, e);   // g53: after the gigs, so it knows who a gig already half covers
@@ -1007,6 +1152,22 @@ export interface RunResult {
   topAtEnd: 'band' | 'favourite' | 'other' | null;
   /** g62: on a level with a tour, how it went; null on other levels */
   tour: TourRun | null;
+  /** g68: on a level that starts with no band, how it went; null on other levels */
+  rags: RagsRun | null;
+}
+
+export interface RagsRun {
+  /** the first week that began with three members, the week of the first gig, and of the first single on sale (null: never) */
+  threeWeek: number | null;
+  firstGig: number | null;
+  firstSingle: number | null;
+  turnedDown: number;
+  looks: number;
+  /** videos made, by budget */
+  videos: Record<string, number>;
+  /** the first week at number one in the singles chart, and on HmmTv */
+  numberOne: number | null;
+  videoOne: number | null;
 }
 
 export interface TourRun {
@@ -1045,6 +1206,9 @@ export function playRun(bot: BotId, seed: number, difficulty: Difficulty = 'norm
   talksHeld = 0;
   stays = 0;
   tasksSet = 0;
+  turnedDown = 0;
+  looksHad = 0;
+  let threeWeek: number | null = null;   // g68
   let scandals = 0, scandalWeeks = 0, troubleWeeks = 0;
   const hypeStart: number[] = [];
   const troubleRules = e.rules.trouble;
@@ -1056,6 +1220,7 @@ export function playRun(bot: BotId, seed: number, difficulty: Difficulty = 'norm
     hypeStart[s.week] = s.band.hype;
     const lastOrder = s.merch;
     s = botWeek(s, p, e);
+    if (threeWeek === null && s.band.members.length >= 3) threeWeek = s.week;
     if (s.merch && s.merch !== lastOrder && s.merch.sold === 0 && s.merch.stock === s.merch.ordered && s.merch.orderedWeek === s.week) {
       merchEarned += lastOrder?.earned ?? 0;
       merchSpent += orderCost(rangeById(s.merch.rangeId)!, s.merch.ordered);
@@ -1122,6 +1287,19 @@ export function playRun(bot: BotId, seed: number, difficulty: Difficulty = 'norm
     hypeStart,
     topAtEnd: topOf(s, level),
     tour: e.rules.tour ? tourRun(s, { backs, lessons: taught, royalties, income }) : null,
+    rags: e.rules.adverts ? ragsRun(s, { threeWeek, turnedDown, looks: looksHad, numberOne: doneWeek['number-one'] ?? null, videoOne: doneWeek['number-one-video'] ?? null }) : null,
+  };
+}
+
+/** g68: how a level that starts with no band went, from the state the run ended in and what was counted along the way. */
+function ragsRun(s: GameState, counted: Omit<RagsRun, 'firstGig' | 'firstSingle' | 'videos'>): RagsRun {
+  const first = (weeks: number[]): number | null => (weeks.length > 0 ? Math.min(...weeks) : null);
+  const videos: Record<string, number> = {};
+  for (const v of videosOf(s)) videos[v.budget] = (videos[v.budget] ?? 0) + 1;
+  return {
+    ...counted, videos,
+    firstGig: first(s.bookings.filter((b) => b.kind === 'gig' && b.result).map((b) => b.week)),
+    firstSingle: first(s.releases.map((r) => r.releaseWeek).filter((w) => w <= s.outcome!.week)),
   };
 }
 

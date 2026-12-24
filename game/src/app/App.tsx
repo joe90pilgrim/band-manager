@@ -25,7 +25,7 @@ import { LevelSelect } from '../screens/LevelSelect';
 import { bestScore, createCampaign, emptyProgress, hasStarted, type Campaign } from '../state/campaign';
 import { tuningFor, mergeTuning, difficultyOf, rulesFor, type Tunable } from '../sim/difficulty';
 import { WeekSummary } from '../screens/WeekSummary';
-import { Ending } from '../screens/Ending';
+import { Ending, type LevelScore } from '../screens/Ending';
 import { Saves } from '../screens/Saves';
 import { levelTitle } from '../screens/LevelSelect';
 import { ActionBar } from '../components/ActionBar';
@@ -156,6 +156,8 @@ export function App() {
   /** g44: the run that just ended beat the stored best score for its level and difficulty */
   const [newBest, setNewBest] = useState(false);
   const [oldBest, setOldBest] = useState<number | null>(null);
+  /** g67: every level's best score at any difficulty, for the end of the campaign */
+  const [levelScores, setLevelScores] = useState<LevelScore[]>([]);
   const state = store.state.value;
 
   useEffect(() => { if (holdTab !== null && tab !== holdTab) setHoldTab(null); }, [tab, holdTab]);
@@ -175,6 +177,17 @@ export function App() {
   useEffect(() => {
     void getCampaign().then((c) => c.load()).then((p) => setStarted(hasStarted(p))).catch(() => undefined);
   }, []);
+
+  // g67: winning the last level ends the campaign: the score screen adds up the best from each level
+  const finished = phase === 'ending' && state.outcome?.result === 'won' && nextLevelId(state.scenarioId) === null;
+  useEffect(() => {
+    if (!finished) return;
+    void getCampaign().then((c) => c.load()).catch(emptyProgress).then((p) => setLevelScores(SCENARIOS.map(({ id }) => {
+      const scores = Object.values(p.bests?.[id] ?? {});
+      if (id === state.scenarioId && state.score) scores.push(state.score.total);   // debug mode doesn't file this run's
+      return { id, best: scores.length > 0 ? Math.max(...scores) : null };
+    })));
+  }, [finished]);
 
   function begin(s: GameState) {
     store.replace(s);
@@ -336,7 +349,7 @@ export function App() {
   if (phase === 'ending') {
     return (
       <div class="shell"><main class="screen">
-        <Ending state={state} newBest={newBest} oldBest={oldBest} onRetry={() => { store.replace(startingGame(state.seed, { name: state.band.name, difficulty: difficultyOf(state), levelId: state.scenarioId })); setSeed(state.seed); begin(store.get()); }}
+        <Ending state={state} newBest={newBest} oldBest={oldBest} allSix={finished ? levelScores : undefined} onRetry={() => { store.replace(startingGame(state.seed, { name: state.band.name, difficulty: difficultyOf(state), levelId: state.scenarioId })); setSeed(state.seed); begin(store.get()); }}
           onNext={state.outcome?.result === 'won' && nextLevelId(state.scenarioId) ? () => { setSeed(pickSeed()); setLevelId(nextLevelId(state.scenarioId)!); setPhase('setup'); } : undefined}
           onKeep={canKeepPlaying(state) ? keepPlaying : undefined}
           onTitle={() => setPhase('title')} />

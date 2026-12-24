@@ -3,15 +3,20 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/preact';
+import { h } from 'preact';
 import en from '../src/content/en.json';
 import tuning from '../src/content/tuning.json';
 import ragsText from '../src/content/scenarios/rags.en.json';
 import { SCENARIOS, scenarioById } from '../src/content/scenarios';
 import { validateVideos, validateVideoText } from '../src/content/schema';
 import { startingGame } from '../src/screens/Band';
+import { Release as ReleaseTab } from '../src/screens/Release';
+import { Ending } from '../src/screens/Ending';
+import { buildCards } from '../src/screens/WeekSummary';
 import { pendingIntros } from '../src/components/UnlockCard';
-import { applyAction } from '../src/state/store';
+import { applyAction, createStore } from '../src/state/store';
 import { createSaves, memoryBackend } from '../src/state/save';
 import type { BandMember, GameState, Release, SingleVideo, VideoIdea } from '../src/state/types';
 import { advanceWeek, type ObjectiveDef } from '../src/sim/advanceWeek';
@@ -27,6 +32,7 @@ import { levelById, weekContextFor } from '../tools/bots';
 
 const LEVEL = 'level-6';
 const real = rulesFor(LEVEL, 'normal');
+const V = en.videos;
 const ctx = weekContextFor('normal', levelById(LEVEL));
 
 const RULES: VideoRules = {
@@ -282,6 +288,83 @@ describe('saving', () => {
     if (!back.ok) throw new Error('did not load');
     expect(back.state.videos).toEqual(s.videos);
     expect(advanceWeek(back.state, ctx).state).toEqual(advanceWeek(s, ctx).state);
+  });
+});
+
+describe('on screen', () => {
+  afterEach(cleanup);
+  const fmtTitle = (t: string) => t.replace('{title}', 'Kiosk Romance');
+  const show = (s: GameState) => {
+    cleanup();
+    const store = createStore(s);
+    const { container } = render(h(ReleaseTab, { store }));
+    const text = (q: string) => container.querySelector(q)?.textContent ?? '';
+    return { store, container, strip: text('.vid'), best: text('.hmm-best'), off: text('.hmm-off'), rows: container.querySelectorAll('.hrow').length };
+  };
+
+  it('tells a video’s whole story: none, filming, finished, on air, had its run', () => {
+    const none = show(start());
+    expect(none.strip).toContain(V.strip.noneLine);
+    expect(none.off).toContain(V.off.never);
+    const filming = show(shown({ madeWeek: 10, quality: undefined, strength: undefined }));
+    expect(filming.strip).toContain(V.strip.filmingTape);
+    expect(filming.off).toContain('is being filmed');
+    const ready = show(shown({ madeWeek: 9 }));
+    expect(ready.strip).toContain(V.strip.readyTape);
+    expect(ready.off).toContain('is finished');
+    const onAir = show(shown({ madeWeek: 7, strength: 100, peak: 1 }));
+    expect(onAir.strip).toContain('#1 on HmmTv');
+    expect(onAir.best).toContain('#1');
+    const outside = show(shown({ madeWeek: 7, strength: 0 }));
+    expect(outside.strip).toContain(V.strip.onAirOutLine);
+    expect(outside.best).toContain('–');
+    const old = show(shown({ madeWeek: 1, peak: 4 }, { week: 25 }));
+    expect(old.strip).toContain('Best place: #4');
+    expect(old.off).toContain(V.off.faded);
+    expect([none, filming, ready, onAir, outside, old].map((x) => x.rows)).toEqual([10, 10, 10, 10, 10, 10]);
+  });
+
+  it('has something to press even with nothing out', () => {
+    const { off } = show(start({ releases: [] }));
+    expect(off).toContain(V.off.seeReady);
+  });
+
+  it('makes the video that was picked, and won’t offer one that can’t be paid for', () => {
+    const [cheap, , dear] = real.videos!.budgets;
+    const { store } = show(start({ cash: dear.price - 1 }));
+    fireEvent.click(screen.getByRole('button', { name: fmtTitle(V.makeLabel) }));
+    const radio = (name: string) => screen.getByRole('radio', { name: new RegExp(`^${name}`) });
+    expect(radio(ragsText.videos.budgets.director.name).getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(radio(ragsText.videos.budgets.director.name));
+    fireEvent.click(radio(ragsText.videos.ideas.odd.name));
+    fireEvent.click(screen.getByRole('button', { name: V.sheet.go }));
+    expect(store.get().videos!.made).toMatchObject([{ releaseId: 'r1', budget: cheap.id, idea: 'odd' }]);
+  });
+
+  it('isn’t there at all on another level', () => {
+    const { container } = show({ ...start(), scenarioId: 'level-5' });
+    expect(container.querySelector('.vid, .hmm, .hmm-off')).toBeNull();
+    expect(container.textContent).not.toContain('HmmTv');
+  });
+
+  it('a first night before the single is out says when it’s out, and has no sales yet', () => {
+    const before = shown({}, { releases: [single({ releaseWeek: 14 })] });
+    const { state, summary } = advanceWeek(before, ctx);
+    const card = buildCards(summary, before, state).find((c) => c.id === 'video-r1')!;
+    const { container } = render(h('div', null, card.body));
+    expect(container.textContent).toContain('Out in week 14');
+    expect(container.textContent).not.toContain(V.review.copies);
+  });
+
+  it('the end of the campaign shows a dash for a level with no score, and leaves it out of the total', () => {
+    const won = { ...start(), outcome: { result: 'won' as const, cause: 'objective' as const, week: 20 } };
+    const s = { ...won, score: computeScore(won, 'won', 20, 30, scenarioById(LEVEL)!.objectives as ObjectiveDef[]) };
+    const allSix = SCENARIOS.map(({ id }, i) => ({ id, best: i === 1 ? null : 100 }));
+    const { container } = render(h(Ending, { state: s, allSix, onRetry: () => {}, onTitle: () => {}, onKeep: () => {} } as never));
+    expect(container.querySelectorAll('.six li b')[1].textContent).toBe('–');
+    expect(container.querySelector('.six__total b')!.textContent).toBe('500');
+    expect(container.textContent).not.toContain(en.frame.ending.scoreMargin);
+    expect(container.textContent).toContain(en.frame.ending.subtotal);
   });
 });
 

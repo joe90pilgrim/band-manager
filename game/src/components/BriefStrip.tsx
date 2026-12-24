@@ -6,27 +6,32 @@ import en from '../content/en.json';
 import { Sheet } from './Sheet';
 import { fmt, money } from './MemberCard';
 import {
-  bestChartPosition, bestSales, isDone, objectiveFraction, objectiveLabel, objectiveLines, objectiveMissed, weeksLeft, type ObjectiveShape,
+  bestChartPosition, bestSales, isDone, objectiveFraction, objectiveLabel, objectiveLines, objectiveMissed, weeksLeft, withHmmTv, type ObjectiveShape,
 } from './objectives';
 import type { GameState } from '../state/types';
 import { FeudBlocks, ImageHypePair, feudView } from '../screens/Band';
 import { countdownFor, levelWord, raceFor } from './race';
 import { RELEASE_RULES } from '../sim/release';
 import { rulesForState } from '../sim/difficulty';
+import { bestVideoPlace } from '../sim/videos';
 
 function Objective({ state, o, main }: { state: GameState; o: ObjectiveShape; main: boolean }) {
   const t = en.frame.objectives;
   const frac = objectiveFraction(state, o);
   const best = bestChartPosition(state);
+  const video = bestVideoPlace(state);
   const lines = objectiveLines(state, o);
   const missed = objectiveMissed(state, o);
   const done = state.objectives[o.id]?.done === true || (!lines && !missed && frac >= 1 && (o.kind !== 'CASH_TARGET' || (o.target ?? 0) > 0));
   return (
     <li class="objective" data-main={main}>
-      <h3>{objectiveLabel(o)}</h3>
+      <h3>{withHmmTv(objectiveLabel(o))}</h3>
       <dl class="objective-facts">
         {o.kind === 'CHART_PEAK' && (
-          <div><dt>{t.best}</dt><dd>{best === null ? t.none : `#${best}`}</dd></div>
+          <div><dt>{rulesForState(state).videos ? t.bestSoFar : t.best}</dt><dd>{best === null ? t.none : `#${best}`}</dd></div>
+        )}
+        {o.kind === 'VIDEO_PEAK' && (
+          <div><dt>{t.bestSoFar}</dt><dd>{video !== null ? `#${video}` : state.videos ? t.none : t.noVideo}</dd></div>
         )}
         {o.kind === 'SALES_TARGET' && (
           <div><dt>{t.sales}</dt><dd>{bestSales(state).toLocaleString('en-GB')}</dd></div>
@@ -66,8 +71,12 @@ export function BriefStrip(props: {
   // then "· now #4" once the race is on and a single is charting
   const count = state.freePlay === true ? null : countdownFor(state);
   // g60: so does a level with a tour: its goal in its own words, "Farewell tour · in profit, all four"
-  const tourGoal = state.freePlay !== true && rulesForState(state).tour ? levelWord(state, 'briefGoal') : null;
-  if (tourGoal) parts.push(tourGoal);
+  // g67: and one with videos, with how many are done: "No. 1 single, No. 1 video · 0 of 2"
+  const videos = rulesForState(state).videos;
+  const word = state.freePlay !== true && (rulesForState(state).tour || videos) ? levelWord(state, 'briefGoal') : null;
+  const doneOf = word && videos && first ? objectiveLines(state, first)?.short : undefined;
+  const ownGoal = word && doneOf ? `${word} · ${doneOf}` : word;
+  if (ownGoal) parts.push(ownGoal);
   else if (first && count) {
     const pos = raceFor(state, RELEASE_RULES.lead.min)?.mine?.pos ?? null;
     parts.push(levelWord(state, 'briefGoal') ?? objectiveLabel(first));
@@ -85,14 +94,14 @@ export function BriefStrip(props: {
   // g34: on a level with a feud the strip carries the compact meter, and the actions count gets shorter to make room
   const feud = feudView(state);
   const feudName = feud ? (en.feud.states as Record<string, string>)[feud.id] ?? feud.id : '';
-  const left = feud ? fmt(en.feud.briefLeft, { n: actionsLeft }) : count || tourGoal ? fmt(en.brief.left, { n: actionsLeft }) : actionsLeft === 0 ? en.brief.actionsNone : actionsLeft === 1 ? en.brief.actionOne : fmt(en.brief.actionsLeft, { n: actionsLeft });
+  const left = feud ? fmt(en.feud.briefLeft, { n: actionsLeft }) : count || ownGoal ? fmt(en.brief.left, { n: actionsLeft }) : actionsLeft === 0 ? en.brief.actionsNone : actionsLeft === 1 ? en.brief.actionOne : fmt(en.brief.actionsLeft, { n: actionsLeft });
   const t = en.frame.objectives;
   const image = rulesForState(state).image;   // g66: Image and Hype are explained in the brief
   const free = state.freePlay === true;   // g45: the level is over; the strip says so
   const longLeft = actionsLeft === 0 ? en.brief.actionsNone : actionsLeft === 1 ? en.brief.actionOne : fmt(en.brief.actionsLeft, { n: actionsLeft });
   const aria = feud ? `${en.status.objectivesLabel} ${fmt(en.feud.compactAria, { state: feudName })}`
     : count && first ? fmt(en.brief.datedAria, { goal: objectiveLabel(first), count: count.text, left: longLeft, open: en.status.objectivesLabel })
-    : tourGoal ? fmt(en.brief.goalAria, { goal: tourGoal, left: longLeft, open: en.status.objectivesLabel })
+    : ownGoal ? fmt(en.brief.goalAria, { goal: ownGoal, left: longLeft, open: en.status.objectivesLabel })
     : en.status.objectivesLabel;
   return (
     <>
@@ -125,7 +134,7 @@ export function BriefStrip(props: {
         <Sheet title={t.title} onClose={() => setOpen(false)}>
           <p class="frame-sub">{t.main}</p>
           <ul class="objective-list">
-            {objectives.map((o) => <Objective key={o.id} state={state} o={o} main />)}
+            {(videos ? objectives.flatMap((o) => o.objectives ?? [o]) : objectives).map((o) => <Objective key={o.id} state={state} o={o} main />)}
           </ul>
           <p class="frame-sub">{t.also}</p>
           <ul class="objective-list">

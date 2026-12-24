@@ -1596,9 +1596,8 @@
       "off": "Off HmmTv",
       "offLine": "It has had its run. Best place: #{n}.",
       "offLineNone": "It has had its run, and never made the Top 10.",
-      "peakLine": "Best place: #{n}.",
-      "never": "Never had a video",
-      "neverLine": "It's too late to make one now."
+      "onAirLine": "{moved}. Fades after about {fade} weeks.",
+      "moved": { "up": "Up {n} this week", "down": "Down {n} this week", "same": "No change this week", "new": "New this week" }
     },
     "move": { "up": "▲ {n}", "down": "▼ {n}", "same": "=", "new": "New", "upLabel": "Up {n}", "downLabel": "Down {n}", "sameLabel": "No change", "newLabel": "New" },
     "off": {

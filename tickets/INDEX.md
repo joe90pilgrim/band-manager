@@ -92,6 +92,18 @@ Win with a number one single and a video at the top of HmmTv's chart. Starts wit
 | g67 | [Rags to Riches: music videos and HmmTv](g67-rags-music-videos-and-hmmtv.md) | Opus · High | g63 approved, g66 | Done 24 Dec 2026, with the end of the campaign; the video words need Joe’s edit pass (see the ticket) |
 | g68 | [Rags to Riches: balance and playtest](g68-rags-balance-and-playtest.md) | Opus · High | g64–g67 | Done 24 Dec 2026, every target met; Joe playtests (one plan still beats Balanced by about 12 points, see the ticket) |
 
+### Snagging list, 26 Dec 2026
+
+From Joe's playtest of the finished campaign.
+
+| # | Ticket | Model | Depends on | Notes |
+|---|---|---|---|---|
+| g69 | [Title buttons, difficulty cards and the briefing box](g69-title-difficulty-and-briefing-fit.md) | Sonnet · Medium | g68 | Joe checks the installed app on his phone |
+| g70 | [Rags to Riches: several applicants per advert](g70-rags-several-applicants-per-advert.md) | Opus · High | g69 | |
+| g71 | [Rags to Riches: faster training](g71-rags-faster-training.md) | Sonnet · Medium | g70 | |
+| g72 | [Rags to Riches: the world tour, as many legs as you like](g72-rags-short-tours.md) | Opus · High | g71 | |
+| g73 | [Rags to Riches: rebalance after the snags](g73-rags-rebalance-after-snags.md) | Opus · High | g70–g72 | Joe playtests |
+
 Screen work follows `design/` (see CLAUDE.md, hard rule 10).
 
 Run one ticket per fresh session: `/clear`, then `/run-ticket tickets/<file>.md`. Each ticket lists its model and thinking level, the only files to touch, and what "done" means.

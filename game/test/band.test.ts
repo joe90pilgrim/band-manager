@@ -3,6 +3,8 @@
 import { describe, it, expect } from 'vitest';
 import tuning from '../src/content/tuning.json';
 import en from '../src/content/en.json';
+import { SCENARIOS, scenarioById, scenarioTextById } from '../src/content/scenarios';
+import { rulesForLevel } from '../src/sim/difficulty';
 import { bioText, quirkText, quoteText } from '../src/components/MemberCard';
 import { newGame } from '../src/state/store';
 import type { BandMember, GameState } from '../src/state/types';
@@ -309,6 +311,33 @@ describe('training', () => {
     const s = game(trio());
     expect(trainMember({ ...s, actionsLeft: { ...s.actionsLeft, band: 0 } }, { memberId: 'a' }, R).error).toBe('noActions');
     expect(trainMember(restMember(s, { memberId: 'a' }, R).state, { memberId: 'a' }, R).error).toBe('resting');
+  });
+});
+
+describe('g71: quicker training on Rags to Riches', () => {
+  const rulesOf = (id: string, difficulty: 'easy' | 'normal' | 'hard') => rulesForLevel(scenarioById(id)!, scenarioTextById(id)!, difficulty).band;
+  const difficulties = ['easy', 'normal', 'hard'] as const;
+
+  it.each(difficulties)('gains four to seven, and only the gain changes (%s)', (difficulty) => {
+    const rags = rulesOf('level-6', difficulty);
+    expect(rags.band.training).toEqual({ ...tuning.band.training, skillMin: 4, skillMax: 7 });
+    expect({ ...rags.band, training: null }).toEqual({ ...R.band, training: null });
+    const gains = new Set<number>();
+    for (let seed = 1; seed <= 80; seed++) {
+      const out = trainMember({ ...game(trio({ skill: 20 })), seed }, { memberId: 'a' }, rags);
+      // The result slip is filled with this gain, so it has to be what the member really went up by.
+      expect(out.state.band.members[0].skill).toBe(20 + out.gain!);
+      gains.add(out.gain!);
+    }
+    expect([...gains].sort()).toEqual([4, 5, 6, 7]);
+  });
+
+  it('leaves every other level on the shared numbers', () => {
+    const others = SCENARIOS.filter((s) => s.id !== 'level-6');
+    expect(others).toHaveLength(5);
+    for (const s of others) for (const difficulty of difficulties) {
+      expect(rulesOf(s.id, difficulty).band.training).toEqual(tuning.band.training);
+    }
   });
 });
 

@@ -2846,6 +2846,7 @@
       "back": "Back"
     },
     "briefing": {
+      "letterLabel": "The letter",
       "heading": "Your orders",
       "from": "From",
       "goals": "What you're after",

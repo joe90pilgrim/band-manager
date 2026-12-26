@@ -1,11 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
 
 // g49: every screen fits the phone. The page never scrolls, the bottom bar sits fully inside the window,
-// and the status bar stays at the top. Run at three real phone sizes.
+// and the status bar stays at the top. Run at four real phone sizes.
 
 const SIZES = [
   { width: 375, height: 667 },
   { width: 390, height: 844 },
+  { width: 412, height: 780 },
   { width: 412, height: 914 },
 ];
 
@@ -132,5 +133,108 @@ for (const size of SIZES) {
     await page.getByRole('button', { name: /^(On to week|See how it ended)/ }).click();
     await expect(page.getByRole('heading', { name: 'Your score', level: 1 })).toBeVisible();
     await fits(page, 'ending');
+  });
+}
+
+// g69: without viewport-fit=cover the phone keeps the page above its own buttons; don't let it creep back in
+test('viewport meta: the page does not ask to draw behind the phone buttons', async ({ page }) => {
+  await page.goto('/?seed=2001');
+  const content = await page.locator('meta[name="viewport"]').getAttribute('content');
+  expect(content).not.toContain('viewport-fit=cover');
+});
+
+// g69: the difficulty cards have room round their words, and all three show above the action bar
+for (const size of SIZES) {
+  test(`difficulty cards at ${size.width} x ${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto('/?seed=2001');
+    await page.getByRole('button', { name: 'New game' }).click();
+    await page.getByRole('button', { name: 'Play First Steps' }).click();
+    await expect(page.getByRole('radio', { name: /Normal/ })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const r = await page.evaluate(() => {
+      const barTop = document.querySelector('.rm-actionbar')!.getBoundingClientRect().top;
+      const screen = document.querySelector('.screen')!;
+      const cards = Array.from(document.querySelectorAll<HTMLElement>('[role="radio"]')).map((card) => {
+        const box = card.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(card);
+        const rects = Array.from(range.getClientRects());
+        return {
+          gap: Math.min(...rects.flatMap((t) => [t.left - box.left, box.right - t.right, t.top - box.top, box.bottom - t.bottom])),
+          textTop: Math.round(rects[0].top - box.top),
+          height: Math.round(box.height),
+          bottom: box.bottom,
+        };
+      });
+      return { barTop, cards, scroll: screen.scrollHeight - screen.clientHeight };
+    });
+    expect(r.cards).toHaveLength(3);
+    for (const c of r.cards) expect(c.gap, 'text to card edge').toBeGreaterThanOrEqual(16);
+    expect(new Set(r.cards.map((c) => c.height)).size, 'same height').toBe(1);
+    expect(new Set(r.cards.map((c) => c.textTop)).size, 'text starts in the same place').toBe(1);
+    console.log(`difficulty ${size.width}x${size.height}: card ${r.cards[0].height}px, last bottom ${Math.round(r.cards[2].bottom)}, bar top ${Math.round(r.barTop)}, scroll ${r.scroll}`);
+    for (const c of r.cards) expect(c.bottom, 'above the action bar').toBeLessThanOrEqual(r.barTop);
+  });
+}
+
+// g69: every level's briefing fits one screen; only the letter scrolls, and all of it can be read
+const BRIEFING_SIZES = [
+  { width: 375, height: 667 },
+  { width: 390, height: 844 },
+  { width: 412, height: 780 },
+  { width: 412, height: 914 },
+];
+
+for (const size of BRIEFING_SIZES) {
+  test(`briefings: all six levels at ${size.width} x ${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    for (let level = 0; level < 6; level++) {
+      await page.goto('/?seed=2001&debug=1');
+      await page.getByRole('button', { name: /^(New game|Levels)$/ }).click();
+      await expect(page.getByRole('button', { name: /^Play / })).toHaveCount(6);
+      await page.getByRole('button', { name: /^Play / }).nth(level).click();
+      await page.getByRole('button', { name: 'Next' }).click();
+      const letter = page.getByRole('region', { name: 'The letter' });
+      await expect(letter).toHaveAttribute('tabindex', '0');
+      await page.evaluate(() => document.fonts.ready);
+      const what = await page.getByRole('heading', { level: 1 }).innerText();
+
+      const screen = await page.locator('.screen').evaluate((e) => e.scrollHeight - e.clientHeight);
+      expect(screen, `${what}: .screen scrolls`).toBeLessThanOrEqual(0);
+      const barTop = (await page.locator('.rm-actionbar').boundingBox())!.y;
+      const goals = (await page.locator('.goal-list').boundingBox())!;
+      expect(goals.y, `${what}: goals top`).toBeGreaterThanOrEqual(0);
+      expect(goals.y + goals.height, `${what}: goals bottom`).toBeLessThanOrEqual(barTop);
+      await inWindow(page, 'Back');
+      await inWindow(page, 'Start the band');
+
+      const hidden = await letter.evaluate((e) => e.scrollHeight - e.clientHeight);
+      const fade = page.locator('.letter-scroll');
+      await expect(fade, `${what}: fade at the start`).toHaveAttribute('data-more', String(hidden > 1));
+      if (hidden <= 1) {
+        // a short letter gets a box its own size
+        const spare = await page.locator('.briefing .letter').evaluate((e) => e.getBoundingClientRect().bottom - e.querySelector('.rm-read')!.getBoundingClientRect().bottom);
+        expect(spare, `${what}: empty space under a short letter`).toBeLessThanOrEqual(24);
+      }
+      console.log(`briefing ${size.width}x${size.height} ${what.replace(/\s+/g, ' ')}: letter hides ${hidden}px`);
+
+      // the keyboard reaches the end, the "From" line stays put and the fade goes
+      const fromY = (await page.locator('.letter-from').boundingBox())!.y;
+      await letter.focus();
+      await page.keyboard.press('End');
+      await expect.poll(() => letter.evaluate((e) => e.scrollHeight - e.clientHeight - e.scrollTop), { message: `${what}: reaches the end` }).toBeLessThanOrEqual(1);
+      await expect(fade).toHaveAttribute('data-more', 'false');
+      expect((await page.locator('.letter-from').boundingBox())!.y, `${what}: From line moved`).toBeCloseTo(fromY, 0);
+      const lastLineSeen = await letter.evaluate((e) => {
+        const range = document.createRange();
+        range.selectNodeContents(e.querySelector('.rm-read')!);
+        const rects = Array.from(range.getClientRects());
+        const last = rects[rects.length - 1];
+        const box = e.getBoundingClientRect();
+        return last.top >= box.top && last.bottom <= box.bottom + 0.5;
+      });
+      expect(lastLineSeen, `${what}: last line visible`).toBe(true);
+    }
   });
 }

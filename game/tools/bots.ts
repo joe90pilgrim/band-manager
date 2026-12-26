@@ -157,13 +157,14 @@ export type TourBotId = 'noLessons' | 'managerOnly' | 'soundOnly' | 'roadieOnly'
 export const TOUR_BOT_IDS: TourBotId[] = ['noLessons', 'managerOnly', 'soundOnly', 'roadieOnly', 'fullCrew', 'straightRound'];
 
 /** g68: for the level that starts with no band: Balanced with one thing changed (feel targets), then the one-trick plans */
-export const RAGS_FEEL_BOT_IDS = ['stylistOnly', 'diyOnly', 'noLook', 'noVideo'] as const;
+export const RAGS_FEEL_BOT_IDS = ['stylistOnly', 'diyOnly', 'noLook', 'noVideo', 'halfTurnedDown', 'trainer', 'replacer'] as const;   // the last three: g73
 export const RAGS_TRICK_BOT_IDS = [
   'cheapAds', 'musicPaperOnly', 'threePiece', 'solo', 'startWithOne', 'oneThenBigLabel', 'oneBigVideo', 'cousinOnly', 'selfOnly', 'bigLabel', 'gigsUntil20', 'pubsOnly',
   'noGigs', 'garageOnly', 'indieOnly', 'proOnly', 'coversOnly', 'pickyLocal', 'lookSpam', 'tvEveryTime',
+  'trainSolo', 'newsagentTrained', 'tourFirst',   // g73
 ] as const;
-/** g72: Balanced on the same level, going on tour: for one leg, or for as many as it can fit in and pay for (not in the reports yet) */
-export const RAGS_TOUR_BOT_IDS = ['oneLeg', 'everyLeg'] as const;
+/** g72: Balanced on the same level, going on tour: for one leg, two (g73), or as many as it can fit in and pay for; the early ones (g73) go as soon as they can pay (as tourFirst does, for all four) */
+export const RAGS_TOUR_BOT_IDS = ['oneLeg', 'twoLegs', 'everyLeg', 'oneLegEarly', 'twoLegsEarly'] as const;
 export type RagsBotId = (typeof RAGS_FEEL_BOT_IDS)[number] | (typeof RAGS_TRICK_BOT_IDS)[number] | (typeof RAGS_TOUR_BOT_IDS)[number];
 
 /** g68: how a bot plays a level that starts with no band (adverts, looks and videos). Ignored on every other level. */
@@ -195,6 +196,12 @@ export interface RagsPlan {
   coversOnly?: boolean;
   /** g72: how many legs of the tour it wants to do (none if left out) */
   legs?: number;
+  /** g73: takes a leg as soon as it has the travel money and the leg's bills, however tired, and straight on from the one before */
+  legsAtOnce?: boolean;
+  /** g73: trains with every spare Band action, always keeping back this many weeks of costs (Infinity: never; if left out, only when it's well off) */
+  trainKeeping?: number;
+  /** g73: says no to every other applicant, however good, starting with the first */
+  turnsDownHalf?: boolean;
 }
 
 export interface Policy {
@@ -330,7 +337,16 @@ export const POLICIES: Record<BotId, Policy> = {
   pickyLocal: ragsBot({ bar: 45 }),
   lookSpam: ragsBot({ look: 'spam' }),
   tvEveryTime: ragsBot({}, { interviews: 'big' }),
+  halfTurnedDown: ragsBot({ turnsDownHalf: true }),
+  trainer: ragsBot({ replace: false, trainKeeping: 3 }),
+  replacer: ragsBot({ trainKeeping: Infinity }),
+  trainSolo: ragsBot({ first: 1, size: 1, bar: 0, place: 0, replace: false, trainKeeping: 3 }),
+  newsagentTrained: ragsBot({ size: 3, bar: 0, place: 0, laterPlace: 0, replace: false, trainKeeping: 3 }),
+  tourFirst: ragsBot({ legs: Infinity, legsAtOnce: true }),
   oneLeg: ragsBot({ legs: 1 }),
+  twoLegs: ragsBot({ legs: 2 }),
+  oneLegEarly: ragsBot({ legs: 1, legsAtOnce: true }),
+  twoLegsEarly: ragsBot({ legs: 2, legsAtOnce: true }),
   everyLeg: ragsBot({ legs: Infinity }),
   noLessons: { ...BASE_POLICIES.balanced, noLessons: true },
   managerOnly: { ...BASE_POLICIES.balanced, crew: ['manager'] },
@@ -412,6 +428,8 @@ function hire(s: GameState, p: Policy, e: Env): GameState {
 
 /** g68: people a bot has turned down, and new looks it has had, in the current run (reset by playRun) */
 let turnedDown = 0;
+/** g73: applicants a bot has looked at in the current run */
+let lookedAt = 0;
 let looksHad = 0;
 
 const ragsPlan = (p: Policy): RagsPlan => p.rags ?? RAGS_BALANCED;
@@ -444,8 +462,9 @@ function applicants(s: GameState, p: Policy, e: Env): GameState {
     const early = size < plan.first;
     const good = early ? m.skill >= plan.bar : size < plan.size && m.skill >= plan.laterBar && m.weeklyWage <= p.maxWage && m.ego <= p.maxEgo
       && state.cash >= (upkeep(state, e) + m.weeklyWage) * p.reserveWeeks;
-    const r = good ? takeOn(state, { applicantId: m.id }, e.rules.band) : turnDown(state, { applicantId: m.id });
-    if (!good && !r.error) turnedDown++;
+    const refused = plan.turnsDownHalf === true && lookedAt++ % 2 === 0;
+    const r = good && !refused ? takeOn(state, { applicantId: m.id }, e.rules.band) : turnDown(state, { applicantId: m.id });
+    if ((!good || refused) && !r.error) turnedDown++;
     state = r.state;
   }
   return state;
@@ -546,8 +565,17 @@ function care(s: GameState, p: Policy, e: Env): GameState {
     if (!gift || gift.cost > 120 || !canSpend(state, p, e, gift.cost)) continue;
     state = take(state, giftMember(state, { memberId: m.id, giftId: gift.id }, e.rules.band));
   }
+  // g73: a plan that trains does it with every spare action, always the weakest who's up to it
+  const keeping = e.rules.adverts ? p.rags?.trainKeeping : undefined;
+  while (keeping !== undefined && state.actionsLeft.band > 0 && canSpend(state, { ...p, reserveWeeks: keeping }, e, e.rules.band.band.training.cost)) {
+    const fit = state.band.members.filter((m) => !m.resting && m.mood >= 55 && m.stamina >= 50 && m.skill < 100);
+    if (fit.length === 0) break;
+    const next = take(state, trainMember(state, { memberId: fit.reduce((a, b) => (b.skill < a.skill ? b : a)).id }, e.rules.band));
+    if (next === state) break;
+    state = next;
+  }
   // spare cash and a spare action: train the weakest happy member
-  if (!e.rules.lessons && state.cash > p.trainAbove && state.actionsLeft.band > 0) {   // g59: lessons replace training
+  if (!e.rules.lessons && keeping === undefined && state.cash > p.trainAbove && state.actionsLeft.band > 0) {   // g59: lessons replace training
     const happy = state.band.members.filter((m) => !m.resting && m.mood >= 55 && m.stamina >= 50);
     if (happy.length > 0) {
       const weakest = happy.reduce((a, b) => (b.skill < a.skill ? b : a));
@@ -1020,8 +1048,17 @@ function spareLeg(s: GameState, p: Policy, e: Env): BotLeg | null {
   const fits = roomForecasts(s, { tour: rules, gigs: e.rules.gigs }).filter((r) => r.fit !== 'no').sort((a, b) => b.night - a.night);
   if (fits.length === 0 || fits[0].night <= 0) return null;
   const plan = { start: s.week + 1, pace: 2 };
-  const paid = s.cash - travelCost(s, def, rules) >= upkeep(s, e) * (p.reserveWeeks + def.weeks);
-  return { ...plan, room: fits[0].room.id, good: true, ready: paid && !wornOut(s, e, plan, rules.back.below + SPARE_STAMINA) };
+  const atOnce = ragsPlan(p).legsAtOnce === true;
+  const paid = s.cash - travelCost(s, def, rules) >= upkeep(s, e) * ((atOnce ? 0 : p.reserveWeeks) + def.weeks);
+  return { ...plan, room: fits[0].room.id, good: true, ready: paid && (atOnce || !wornOut(s, e, plan, rules.back.below + SPARE_STAMINA)) };
+}
+
+/** g73: whether there's a band to send on the first leg of a tour it can stop anywhere, and the money for its travel and wages. */
+function canPayFirstLeg(s: GameState, e: Env): boolean {
+  const rules = e.rules.tour;
+  if (!rules?.stopAnywhere || s.band.members.length < rules.minMembers) return false;
+  const leg = rules.legs[0];
+  return s.cash >= travelCost(s, leg, rules) + upkeep(s, e) * leg.weeks;
 }
 
 const wornOut = (s: GameState, e: Env, a: { start: number; pace: number }, below = e.rules.tour!.back.below): boolean =>
@@ -1107,6 +1144,7 @@ export function botWeek(s: GameState, policy: Policy, e: Env): GameState {
   if (mustTour(e) && p.tour === 'big') state = tour(crewUp(state, p, e), p, e);
   const studio = !(mustTour(e) && p.care);
   if (p.rehab === 'always') state = rehab(state, p, e);   // g55: beds first, before rest and training use the Band actions
+  if (plan?.legsAtOnce) state = tour(state, p, e);   // g73: before it spends the travel money on anything else
   state = restUp(state, p, e);   // g62: a rest week before a leg
   state = care(state, p, e);
   state = crewUp(state, p, e);   // g61: before the lessons, so there's a Band action for it
@@ -1194,6 +1232,8 @@ export interface RagsRun {
   /** the first week at number one in the singles chart, and on HmmTv */
   numberOne: number | null;
   videoOne: number | null;
+  /** g73: the first week that began with a band big enough to tour and the money for the first leg's travel and wages (null: never) */
+  affordLeg: number | null;
 }
 
 export interface TourRun {
@@ -1233,8 +1273,10 @@ export function playRun(bot: BotId, seed: number, difficulty: Difficulty = 'norm
   stays = 0;
   tasksSet = 0;
   turnedDown = 0;
+  lookedAt = 0;
   looksHad = 0;
   let threeWeek: number | null = null;   // g68
+  let affordLeg: number | null = null;   // g73
   let scandals = 0, scandalWeeks = 0, troubleWeeks = 0;
   const hypeStart: number[] = [];
   const troubleRules = e.rules.trouble;
@@ -1245,6 +1287,7 @@ export function playRun(bot: BotId, seed: number, difficulty: Difficulty = 'norm
   while (!s.outcome) {
     hypeStart[s.week] = s.band.hype;
     const lastOrder = s.merch;
+    if (affordLeg === null && canPayFirstLeg(s, e)) affordLeg = s.week;
     s = botWeek(s, p, e);
     if (threeWeek === null && s.band.members.length >= 3) threeWeek = s.week;
     if (s.merch && s.merch !== lastOrder && s.merch.sold === 0 && s.merch.stock === s.merch.ordered && s.merch.orderedWeek === s.week) {
@@ -1313,7 +1356,7 @@ export function playRun(bot: BotId, seed: number, difficulty: Difficulty = 'norm
     hypeStart,
     topAtEnd: topOf(s, level),
     tour: e.rules.tour ? tourRun(s, { backs, lessons: taught, royalties, income }) : null,
-    rags: e.rules.adverts ? ragsRun(s, { threeWeek, turnedDown, looks: looksHad, numberOne: doneWeek['number-one'] ?? null, videoOne: doneWeek['number-one-video'] ?? null }) : null,
+    rags: e.rules.adverts ? ragsRun(s, { threeWeek, affordLeg, turnedDown, looks: looksHad, numberOne: doneWeek['number-one'] ?? null, videoOne: doneWeek['number-one-video'] ?? null }) : null,
   };
 }
 

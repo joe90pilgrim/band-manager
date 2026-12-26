@@ -1,7 +1,7 @@
 # Ticket: Rags to Riches: rebalance after the snags
 
 ## Summary
-- **Status:** Ready once g70 to g72 are done
+- **Status:** Done 26 Dec 2026, apart from Joe’s playtest (see the status note at the end)
 - **Ceiling:** Opus · High
 - **Worker:** Claude Code
 - **Depends on:** g70, g71, g72
@@ -41,3 +41,17 @@ g70, g71 and g72 all make the level easier, and g68 tuned it without them. Tunin
 ## Execution Rules
 - Read only the Target Files first.
 - Run every bot sweep in a subagent. Report the summary table only.
+
+## Status note (26 Dec 2026)
+Every target is met on all three difficulties, on the report's seeds (1 to 300) and on fresh checking seeds (from 10001, 600 or 1,000 games a cell). `game/reports/balance-rags.md` has the results, before and after.
+
+- **One number moved:** other acts' singles sell more (`chart.rivalUnitsPerPopularity`, 16.9 to 17.5). Hiring, training, the tour and the starting cash are as g70 to g72 left them, and no words changed.
+- **Balanced wins** 54.3% on Easy, 47.7% on Normal and 22.7% on Hard (it was 68%, 57.7% and 27%). Cautious wins 19% on Normal (it was 27.3%).
+- **The tightest two** are Balanced on Easy (52.2% on the checking seeds) and Cautious on Normal (17.6%), both near the bottom of their bands.
+- **Training or replacing** the first three wins about the same. **Touring** makes money but doesn't win more: no touring plan beats Balanced on the report's or the checking seeds.
+- **Still open from g68:** start with one good musician, then sign the biggest advance. It's 7.6 points better than Balanced in the report, 11.4 on the checking seeds and 16.7 on the tuning seeds. One musician plays as well as three, so closing it needs a rule change.
+- **New bots:** halfTurnedDown, trainer, replacer, trainSolo, newsagentTrained, tourFirst, twoLegs, oneLegEarly and twoLegsEarly. The touring bots are in the report now.
+
+For Joe:
+- Play it on Normal. Does the start still drag?
+- Should a band of one or two be worse on stage or in the studio?

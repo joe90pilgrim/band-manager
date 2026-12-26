@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import tuning from '../src/content/tuning.json';
 import type { Difficulty } from '../src/state/types';
 import type { ObjectiveDef } from '../src/sim/advanceWeek';
-import { BOT_IDS, RAGS_FEEL_BOT_IDS, RAGS_TRICK_BOT_IDS, TOUR_BOT_IDS, levelById, playRun, type BotId, type RunResult } from './bots';
+import { BOT_IDS, RAGS_FEEL_BOT_IDS, RAGS_TOUR_BOT_IDS, RAGS_TRICK_BOT_IDS, TOUR_BOT_IDS, levelById, playRun, type BotId, type RunResult } from './bots';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const GAME = resolve(HERE, '..');
@@ -51,9 +51,9 @@ const REHAB = overrides.rehab?.on === true;
 const TOUR = overrides.tour?.on === true && !overrides.tour.stopAnywhere;
 /** g68: a level that starts with no band and hires by advert */
 const RAGS = overrides.adverts?.on === true;
-// g37: a feud level also runs the always-peace-talks bot; g55: a rehab level runs the all-rehab and tasks-only bots; g62: a tour level runs Balanced with one thing changed at a time; g68: so does the level that starts with no band, and then the one-trick plans
+// g37: a feud level also runs the always-peace-talks bot; g55: a rehab level runs the all-rehab and tasks-only bots; g62: a tour level runs Balanced with one thing changed at a time; g68: so does the level that starts with no band, and then the one-trick plans; g73: and the ones that go on tour
 const ONLY = (arg('--bots')?.split(',') as BotId[] | undefined)
-  ?? ((LEVEL.scenario as { feud?: unknown }).feud ? [...BOT_IDS, 'peacemaker'] : REHAB ? [...BOT_IDS, 'allRehab', 'tasksOnly'] : TOUR ? [...BOT_IDS, ...TOUR_BOT_IDS] : RAGS ? [...BOT_IDS, ...RAGS_FEEL_BOT_IDS, ...RAGS_TRICK_BOT_IDS] : BOT_IDS);
+  ?? ((LEVEL.scenario as { feud?: unknown }).feud ? [...BOT_IDS, 'peacemaker'] : REHAB ? [...BOT_IDS, 'allRehab', 'tasksOnly'] : TOUR ? [...BOT_IDS, ...TOUR_BOT_IDS] : RAGS ? [...BOT_IDS, ...RAGS_FEEL_BOT_IDS, ...RAGS_TRICK_BOT_IDS, ...RAGS_TOUR_BOT_IDS] : BOT_IDS);
 const ALL_LEVELS: Difficulty[] = ['easy', 'normal', 'hard'];
 const LEVELS = (arg('--levels')?.split(',') as Difficulty[] | undefined) ?? ALL_LEVELS;
 
@@ -360,7 +360,24 @@ const brokeByTen = (r: RunResult): boolean => r.cause === 'bankrupt' && r.endWee
 /** the two number ones came at least two weeks apart (wins only) */
 const apart = (r: RunResult): boolean => Math.abs(r.rags!.numberOne! - r.rags!.videoOne!) >= 2;
 
-/** g68: the ticket's feel targets for Rags to Riches, checked on Normal. */
+/** g73: legs of the tour finished, and the plans that play them, by how many each wants. The early ones and tourFirst go as soon as they can pay. */
+const legsPlayed = (r: RunResult): number => r.tour?.legs ?? 0;
+const LEG_PLANS: [string, BotId[]][] = [['one leg', ['oneLeg', 'oneLegEarly']], ['two', ['twoLegs', 'twoLegsEarly']], ['all four', ['everyLeg', 'tourFirst']]];
+
+/** g73: how the touring plans went: how many legs each really finished, and how many of those games it won. */
+function ragsTourTable(level: Difficulty, all: Record<string, RunResult[]>): string {
+  const n = LEVEL.scenario.tour!.legs.length;
+  const counts = Array.from({ length: n + 1 }, (_, i) => i);
+  const rows = (['balanced', ...LEG_PLANS.flatMap(([, bots]) => bots)] as BotId[]).filter((b) => ONLY.includes(b)).map((bot) => {
+    const runs = all[key(level, bot)];
+    const off = runs.map((r) => r.tour!.firstLeg).filter((x): x is number => x !== null);
+    const went = runs.filter((r) => r.tour!.firstLeg !== null);
+    return `| ${bot} | ${pct(shareOf(runs, (r) => r.won) ?? 0)} | ${num(median(runs.map((r) => r.rags!.affordLeg).filter((x): x is number => x !== null)))} | ${num(median(off))} | ${cash(median(went.map((r) => r.tour!.profit)))} | ${counts.map((k) => { const x = runs.filter((r) => legsPlayed(r) === k); return `${x.length} / ${x.filter((r) => r.won).length}`; }).join(' | ')} |`;
+  });
+  return [`| Bot | Win | Could pay for the first leg (median week) | Set off (median week) | The tour's profit (median, games that set off) | ${counts.map((k) => `${k === 0 ? 'No legs' : k === 1 ? '1 leg' : `${k} legs`}: games / won`).join(' | ')} |`, `|${'---|'.repeat(5 + counts.length)}`, ...rows].join('\n');
+}
+
+/** g68, g73: the tickets' feel targets for Rags to Riches, checked on Normal. */
 function ragsFeelChecks(all: Record<string, RunResult[]>): FeelCheck[] {
   if (LEVEL_ID !== 'level-6' || !LEVELS.includes('normal')) return [];
   const runs = (bot: BotId): RunResult[] => all[key('normal', bot)] ?? [];
@@ -386,6 +403,24 @@ function ragsFeelChecks(all: Record<string, RunResult[]>): FeelCheck[] {
   if (ONLY.includes('noLook')) checks.push({ what: 'Never changing the look wins under 5%', value: pct(win('noLook')), ok: win('noLook') < 0.05 });
   if (ONLY.includes('noVideo')) checks.push({ what: 'Never making a video wins under 5%', value: pct(win('noVideo')), ok: win('noVideo') < 0.05 });
   checks.push({ what: 'In most wins the two number ones are at least two weeks apart', value: `${pct(share(apart, won))} of wins`, ok: share(apart, won) > 0.5 });
+  // g73
+  const points = (x: number): number => Math.round(x * 1000) / 10;
+  if (ONLY.includes('halfTurnedDown')) {
+    const half = share(bandByFive, runs('halfTurnedDown'));
+    checks.push({ what: 'Turning down half the applicants still gets three members by week 5 in at least 70% of games', value: pct(half), ok: half >= 0.7 });
+  }
+  if (ONLY.includes('trainer') && ONLY.includes('replacer')) {
+    const gap = points(Math.abs(win('trainer') - win('replacer')));
+    checks.push({ what: 'Training the first three wins within 10 points of replacing them', value: `${pct(win('trainer'))} and ${pct(win('replacer'))} (${gap} apart)`, ok: gap <= 10 });
+  }
+  if (LEG_PLANS.every(([, bots]) => bots.every((b) => ONLY.includes(b)))) {
+    const wonWith = LEG_PLANS.map(([, bots], i) => bots.reduce((t, b) => t + runs(b).filter((r) => r.won && legsPlayed(r) === [1, 2, 4][i]).length, 0));
+    checks.push({ what: 'Playing no legs, one, two and all four can all win', value: `none ${pct(win('balanced'))}; ${LEG_PLANS.map(([name, bots], i) => `${name} ${bots.map((b) => pct(win(b))).join(' or ')} (${wonWith[i]} wins after exactly that many)`).join('; ')}`, ok: win('balanced') > 0 && wonWith.every((n) => n > 0) });
+    const [best, gap] = LEG_PLANS.flatMap(([, bots]) => bots).map((b): [BotId, number] => [b, points(win(b) - win('balanced'))]).sort((a, b) => b[1] - a[1])[0];
+    checks.push({ what: 'The best number of legs is no more than 10 points ahead of Balanced', value: `${best}, ${gap > 0 ? '+' : ''}${gap}`, ok: gap <= 10 });
+  }
+  const paid = share((r) => r.rags!.affordLeg !== null && r.rags!.affordLeg <= 15);
+  checks.push({ what: 'Balanced can pay for its first leg by week 15 in most games', value: `${pct(paid)} (median week ${num(median(bal.map((r) => r.rags!.affordLeg).filter((x): x is number => x !== null)))})`, ok: paid > 0.5 });
   return checks;
 }
 
@@ -411,6 +446,9 @@ const TRICKS: Record<(typeof RAGS_TRICK_BOT_IDS)[number], string> = {
   coversOnly: 'one song of its own, then only the dearest songs going',
   lookSpam: 'does its own look again and again until Image reaches the no-limit line',
   tvEveryTime: 'Saturday night TV every time it can, instead of the safe magazine',
+  trainSolo: 'one cheap musician from the newsagent, trained with every spare action, and nobody else, all game',
+  newsagentTrained: 'the best three from the newsagent, trained with every spare action and never replaced',
+  tourFirst: 'sets off as soon as it can pay for the first leg, and plays all four back to back, however tired',
 };
 function trickTable(level: Difficulty, all: Record<string, RunResult[]>): string {
   const win = (bot: BotId): number => shareOf(all[key(level, bot)] ?? [], (r) => r.won) ?? 0;
@@ -712,7 +750,72 @@ One word of the briefing changed to match: \`game/src/content/scenarios/world-to
 - Try small rooms twice a week. If it's as easy as the bots say, it needs a rule change in a new ticket.
 - Is it fair that a show under 7.5 out of 10 gives some ticket money back? It was 5.
 `,
-  'level-6': `## Changes to rags.json (g68)
+  'level-6': `## Changes to rags.json (g73)
+
+One number moved. tuning.json, the sim and the other levels are untouched.
+
+| Number | Before | After |
+|---|---|---|
+| chart.rivalUnitsPerPopularity (how much other acts' singles sell) | 16.9 | 17.5 |
+
+The numbers from g70 to g72 stay as they were: the adverts, 4 to 7 skill a training session, the legs, their costs and the rooms. So does the £600 to start. No words quote the number that moved.
+
+## How it was tuned and checked (g73)
+
+- **Before** is the same bots on the numbers as g72 left them, on this report's seeds (1 to 300). 17.5 was picked on tuning seeds only (from 2001: 600 games a cell at 16.9, 17.3 and 17.7, then 300 at 17.5). Seeds 10001 on were only run once it was set, and nothing was changed afterwards.
+- **How sure:** a win rate is good to about 6 points either way with 300 games, 4 with 600 and 3 with 1,000 (95 times in 100).
+
+| | Target | Before (seeds 1 on, 300 games) | This report (seeds 1 on, 300 games) | Checking seeds (10001 on) |
+|---|---|---|---|---|
+| Balanced, Easy | 50–65% | **68%** | 54.3% | 52.2% (1,000 games) |
+| Balanced, Normal | 35–50% | **57.7%** | 47.7% | 45% (1,000) |
+| Balanced, Hard | 10–25% | **27%** | 22.7% | 16.8% (1,000) |
+| Cautious, Normal | 15–30% | 27.3% | 19% | 17.6% (1,000) |
+| Idle, all three | 0% | 0% | 0% | 0% (1,000) |
+| Reckless, Easy / Normal / Hard | none | 4.3% / 6% / 0% | 3.7% / 5.7% / 0% | not run |
+| Three members by week 5 | at least 80% | 90.7% | 90.7% | 92.6% (1,000) |
+| First gig by week 6 | at least 80% | 99.7% | 99.7% | 99.7% (1,000) |
+| Balanced's losses: bankrupt by week 10 | under 30% | 11.8% | 9.6% | 13.1% (1,000) |
+| Turned somebody down | most games | 75% | 75.3% | 69.4% (1,000) |
+| New looks a game (median) | 2 or 3 | 2 | 2 | 2 (1,000) |
+| Stylist only / do it yourself only | within 10 points | 58% / 55.3% | 47.3% / 46.7% | 45.7% / 43% (600) |
+| Never changes the look | under 5% | 1% | 0.3% | 1.2% (600) |
+| Never makes a video | under 5% | 0% | 0% | 0% (600) |
+| Number ones two weeks apart or more | most wins | 93.1% | 92.3% | 87.6% (1,000) |
+| Turns down half: three members by week 5 | at least 70% | 75.7% | 75.7% | 76.2% (1,000) |
+| Training the first three / replacing them | within 10 points | 50% / 51.7% | 40.7% / 41.3% | 39.6% / 39.9% (1,000) |
+| Up to one leg: when fit / as early as possible | can win | 53.7% / 53% | 43.7% / 44% | 44.2% / 39.8% (600) |
+| Up to two legs: when fit / as early as possible | can win | 52% / 48% | 40.7% / 38% | 42.8% / 37.8% (600) |
+| All four, as early as possible | can win | 33.7% | 28% | 29% (600) |
+| Best touring plan against Balanced | at most 10 points ahead | 4 behind | 3.7 behind | 0.7 behind (600) |
+| Balanced can pay for its first leg by week 15 | most games | 86.7% (median week 10) | 86.7% (median week 10) | 85.4% (1,000, median week 10) |
+
+- **The tightest two** are Balanced on Easy and Cautious on Normal, both near the bottom of their bands: on the checking seeds they're 2.2 and 2.6 points inside, which is less than the margin of error. Balanced on Easy was 56.2% at 17.3 and 49.7% at 17.7 on the tuning seeds, so there isn't much room to go harder.
+- "Can pay for its first leg" means the week begins with three members, the £2,000 and two weeks of wages. The bot that waits until its reserve is safe and nobody would come home worn out usually sets off in week 16.
+
+## The easy ways out (g73)
+
+- **Still open: start with one good musician, then sign the biggest advance** (oneThenBigLabel). It beats Balanced on Normal by 7.6 points here, but by 16.7 on the tuning seeds and 11.4 on the checking seeds, so it counts as more than 10. Starting with one good musician alone is 4, 13.7 and 8.4 points better. Both were open after g68. On Hard, here, they're 13.3 and 8.3 points better.
+- **Why:** three wages are a lot for a band with no single out, and one musician plays as well as three. Several people now write in for each advert (g70), so holding out for a good one is quicker.
+- **The new plans don't beat Balanced.** One cheap musician trained to the top wins 36.7% on the checking seeds (8.1 behind Balanced), all four legs back to back 29% (15.8 behind), and three trained newsagent recruits 5.7% (39.1 behind).
+- **Touring is worth money, not number ones.** A touring bot ends richer and wins about as often as Balanced, or less the longer it's away. The bot that wants as many legs as it can fit in while fit never got past two, so it plays the same games as twoLegs. Only tourFirst really does all four.
+
+## Choices made for the bots (g73)
+
+- **The old bots play as they did.** Balanced still trains only when it has more than £3,500, though training is worth more now.
+- **The trainer keeps back three weeks of costs.** One that trained down to its last half-week of costs went bankrupt in 43% of games. That's bad play, so it tells us nothing about training.
+
+## Rule problems (g73, not changed here)
+
+- **One musician still plays as well as three.** It's the g68 problem below, and it's what keeps the plan above open. The level's own numbers can't fix it without making a normal start harder too. It needs a rule, such as smaller gigs or duller recordings for a band under three.
+- **A trained beginner's wage never goes up** (noted in g71). It isn't too strong at 4 to 7 skill a session: training and replacing come out level.
+
+## Decisions needed from Joe (g73)
+
+- Play it on Normal. Does the start still drag? For the bots, the first single comes out around week 6, the first leg is affordable around week 10 and a win comes around week 23.
+- Should a band of one or two be worse on stage or in the studio? That would close the plan above, and it needs a rule change in its own ticket.
+
+## Changes to rags.json (g68)
 
 Only the level's own numbers moved; tuning.json, the sim and the other levels are untouched. "Shared" means the number came from tuning.json before.
 
@@ -733,7 +836,7 @@ Only the level's own numbers moved; tuning.json, the sim and the other levels ar
 
 Starting cash (£600), length (30 weeks), the six venues, the rival, the other wages, the other two adverts, how often people write in and how good they are, the stylist, and everything about videos and HmmTv are unchanged. The briefing quotes only the cash and the weeks, so no words changed.
 
-## How it was tuned and checked
+## How it was tuned and checked (g68)
 
 - The numbers were tuned on seeds 2001 to 2300. This report's seeds (1 to 300) and seeds 1001 to 1300 were first swept once the numbers were final, and nothing was changed afterwards.
 
@@ -758,7 +861,7 @@ Starting cash (£600), length (30 weeks), the six venues, the rival, the other w
 - With 300 seeds a win rate is good to about 3 points either way, so Balanced's 48% on Normal here and 52% on Easy on the checking seeds are nearer the edges than they look. Over the three sets together it wins 44.4% on Normal and 55.9% on Easy.
 - Before this pass, the old bots went bankrupt in every run on Normal and Hard. The new bots on the old numbers (seeds 1 to 300) won 24% on Normal for Balanced (74% of its losses were bankruptcies by week 10), 86% on Easy and 3% on Hard. But a band of one won **99%** on Normal.
 
-## The easy ways out
+## The easy ways out (g68)
 
 - **Before: a band of one.** One decent musician costs a third of a band and plays gigs just as well, so on the old numbers going solo won 99% of the time on Normal and 82% on Hard. The smaller swing in hype from each gig, lower wages for beginners and a harder chart have closed most of that: it now wins 41 to 45% on Normal, about the same as Balanced.
 - **Still open: start with one good musician, then sign the biggest advance** (oneThenBigLabel). It beats Balanced on Normal by 8.7, 12.7 and 13.3 points on the three sets of seeds. Its two halves are smaller alone: starting with one good musician is 6.7, 4.3 and 12.3 points better, and always taking the biggest advance 4, 1.3 and 4.3. On Hard the pair is worth 14 to 18 points, starting with one good musician 8 to 14, and a band of one up to 10 (all against Balanced's 17 to 20%).
@@ -770,7 +873,7 @@ Starting cash (£600), length (30 weeks), the six venues, the rival, the other w
 - **Balanced and Cautious use the best studio they can pay for**, the Pro studio included, instead of the Indie and the garage. With Balanced held to the Indie studio and the level set to suit, simply using the Pro studio when it could be afforded won 21 points more. That is the shared Pro studio problem already on the list, and a level can't change studio prices. A player will use it, so the level is set against bots that do. Never using it (indieOnly) now wins about 6%.
 - **Cautious** also ends up with four members and swaps out weak ones. With three it won too rarely next to Balanced.
 
-## Rule problems (not changed here)
+## Rule problems (g68, not changed here)
 
 - **You can't let anyone go while the band has three members or fewer.** It doesn't feel fair on this level. You take on whoever writes in, and if one of the first three is hopeless, you have to fill a fourth job before you can drop them, because a job that's taken can't be advertised. A bot with four can swap freely, so it costs time rather than the game. The message makes it worse: "You need at least three members. Hire someone first." doesn't say it has to be a different job. Letting this level drop below three, now that the band has four weeks to recover, would be the simplest fix.
 - **Two weeks below three members used to end the game,** and an advert takes at least that long to bring somebody in, so one walkout from a band of three was nearly always the end. This level now gives four weeks.
@@ -783,7 +886,7 @@ Starting cash (£600), length (30 weeks), the six venues, the rival, the other w
 
 The advert hints still tell the truth: how often people write in and how good they are didn't move ("Better than even odds" is 65%, "A coin toss" is 50%). Prices, wages, Image ranges and the hype limit on screen are read from the numbers. The two that don't are above: six hundred pounds on Easy and Hard, and "Hire someone first".
 
-## Decisions needed from Joe
+## Decisions needed from Joe (g68)
 
 - Play it on Normal. Is starting from nothing tense or just slow? For the bots, the first single comes out around week 6, the first Top 20 around week 13 and a win around week 23.
 - Does the look feel like a quick, worthwhile decision? Balanced makes it twice a game.
@@ -849,7 +952,7 @@ const results: Summary[] = LEVELS.flatMap((level) => ONLY.map((bot) => summarise
 const { changes, error } = tuningChanges();
 const checks = [...feelChecks(all), ...tourFeelChecks(all), ...ragsFeelChecks(all)];
 const allMet = results.every((s) => verdict(s)?.ok ?? true) && checks.every((c) => c.ok !== false);
-const sections = LEVELS.map((level) => `### ${LEVEL_NAME[level]}\n\n${table(results.filter((s) => s.level === level))}\n\nEach objective: the share of runs that met it.\n\n${objectiveTable(level, all)}${FIRST_STEPS ? '' : `\n\nHow the level feels (g30).\n\n${feelTable(level, all)}`}${all[key(level, ONLY[0])].some((r) => r.feudMax !== null) ? `\n\nThe sibling feud (g37).\n\n${feudTable(level, all)}` : ''}${TROUBLE ? `\n\nScandals, hype and rehab (g55). "Hype in week N" is the hype as week N starts, so week 1 is the starting hype.\n\n${troubleTable(level, all)}` : ''}${TOUR ? `\n\nThe tour (g62).\n\n${tourTable(level, all)}` : ''}${RAGS ? `\n\nFrom nothing to number one (g68).\n\n${ragsTable(level, all)}` : ''}${level === 'normal' && checks.length > 0 ? `\n\nThe feel targets (${RAGS ? 'g68' : TOUR ? 'g62' : 'g55'}).\n\n${feelCheckTable(checks)}` : ''}${RAGS && ONLY.includes('balanced') && RAGS_TRICK_BOT_IDS.some((b) => ONLY.includes(b)) ? `\n\nThe one-trick plans (g68), each Balanced with one thing changed.\n\n${trickTable(level, all)}` : ''}`).join('\n\n');
+const sections = LEVELS.map((level) => `### ${LEVEL_NAME[level]}\n\n${table(results.filter((s) => s.level === level))}\n\nEach objective: the share of runs that met it.\n\n${objectiveTable(level, all)}${FIRST_STEPS ? '' : `\n\nHow the level feels (g30).\n\n${feelTable(level, all)}`}${all[key(level, ONLY[0])].some((r) => r.feudMax !== null) ? `\n\nThe sibling feud (g37).\n\n${feudTable(level, all)}` : ''}${TROUBLE ? `\n\nScandals, hype and rehab (g55). "Hype in week N" is the hype as week N starts, so week 1 is the starting hype.\n\n${troubleTable(level, all)}` : ''}${TOUR ? `\n\nThe tour (g62).\n\n${tourTable(level, all)}` : ''}${RAGS ? `\n\nFrom nothing to number one (g68).\n\n${ragsTable(level, all)}` : ''}${level === 'normal' && checks.length > 0 ? `\n\nThe feel targets (${RAGS ? 'g68 and g73' : TOUR ? 'g62' : 'g55'}).\n\n${feelCheckTable(checks)}` : ''}${RAGS && ONLY.includes('balanced') && RAGS_TRICK_BOT_IDS.some((b) => ONLY.includes(b)) ? `\n\nThe one-trick plans (g68 and g73), each Balanced with one thing changed.\n\n${trickTable(level, all)}` : ''}${RAGS && RAGS_TOUR_BOT_IDS.some((b) => ONLY.includes(b)) ? `\n\nGoing on tour (g73). Only finished legs are counted, so a game won in the middle of a leg counts the ones before it.\n\n${ragsTourTable(level, all)}` : ''}`).join('\n\n');
 
 console.log(sections);
 console.log(`\n${LEVEL_ID}: ${ONLY.length} bots x ${LEVELS.length} levels x ${SEEDS} seeds (from ${FROM}) in ${total.toFixed(1)} s. Targets ${allMet ? 'all met' : 'NOT all met'}. ${changes.length} tuning changes.`);
@@ -900,6 +1003,9 @@ On the level that starts with no band (g68) the bots play differently from the l
 - **Cautious** does the same, but waits for a skill of 35 or more, never spends below six weeks of costs once it has its first three, uses the local paper throughout, replaces only people under 40, self-releases, and plays only small rooms.
 - **Reckless** uses the music paper from week 1, takes anyone, keeps nothing back and hires a stylist as soon as it can.
 - **stylistOnly, diyOnly, noLook, noVideo:** Balanced, but it only ever uses a stylist, only ever does the look itself, never changes the look, or never makes a video. The one-trick plans are also Balanced with one thing changed (two, for oneThenBigLabel); each is described in its table.
+- **halfTurnedDown** (g73): Balanced, but it says no to every other applicant, however good, starting with the first.
+- **trainer, replacer** (g73): Balanced, but the trainer never lets anybody go and trains with every spare Band action (always keeping three weeks of costs back), and the replacer never trains. trainSolo and newsagentTrained train the same way.
+- **oneLeg, twoLegs, everyLeg** (g72, g73): Balanced, but it goes on tour for up to that many legs, once the travel money leaves its reserve and the leg's bills in the bank and nobody would come home worn out. **oneLegEarly, twoLegsEarly and tourFirst** (all four) go as soon as they can pay for the leg's travel and wages, before spending on anything else and tired or not, and go straight on to the next. No other bot tours.
 ` : ''}${TROUBLE ? `
 On a level with scandals (g53, g54), every bot but Idle sends whoever is in Trouble to rehab when a bed and the cash are free, and spends spare Band actions on the cheapest task for whoever is Restless or worse. On a level won by a number one in one week (g55), Balanced, Cautious and Reckless keep their best recording back and put it out the week before (on sale in week 19), pitching it to the labels first if they have no deal; the others go out as usual.
 ` : ''}

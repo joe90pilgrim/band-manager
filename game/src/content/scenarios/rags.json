@@ -69,7 +69,7 @@
       ],
       "refund": { "from": 7.5, "all": 2 }
     },
-    "chart": { "rivalUnitsPerPopularity": 16.9, "rivalQualityMin": 0.5, "rivalQualityMax": 1.7, "labelMarketingPerPoint": 0.02 },
+    "chart": { "rivalUnitsPerPopularity": 17.5, "rivalQualityMin": 0.5, "rivalQualityMax": 1.7, "labelMarketingPerPoint": 0.02 },
     "difficulty": {
       "easy": { "gigPay": 1, "salesUnits": 1 },
       "hard": { "wages": 1.1, "salesUnits": 0.875 }

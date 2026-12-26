@@ -25,7 +25,7 @@ import { answerDecision } from '../src/sim/decisions';
 import { feudOf, feudSetupFor, peaceTalks } from '../src/sim/feud';
 import { changeLook, hypeLimit, imageOf, lookRefusal, soundOf, suitsSound, type LookChoice } from '../src/sim/image';
 import { VIDEO_IDEAS, canHaveVideo, makeVideo, videoRefusal, videosOf, type VideoOrder } from '../src/sim/videos';
-import { openApplicants, placeAdvert, roleRefusal, runningAdverts, takeOn, takeOnRefusal, turnDown, withoutMarket } from '../src/sim/adverts';
+import { joiningMembers, openApplicants, placeAdvert, roleRefusal, runningAdverts, takeOn, takeOnRefusal, turnDown, withoutMarket } from '../src/sim/adverts';
 import { BAND_RULES, ROLES, fireMember, giftMember, hireMember, restMember, startBand, trainMember, type ActionResult } from '../src/sim/band';
 import {
   STUDIO_RULES, bestTake, bookSession, hitPotential, licenseSong, masterSession, openSession, originalHook,
@@ -35,7 +35,7 @@ import { canReleaseThroughLabel, openOffers, pitchRecording, signOffer, type Lab
 import { isSelfRelease, releasePhase, scheduleRelease, weekOnSale, type ReleaseResult } from '../src/sim/release';
 import { isTroubleScandal, keepBusy, riskOf, type KeepBusyResult } from '../src/sim/trouble';
 import { bookLesson } from '../src/sim/lessons';
-import { awayLeg, bookLeg, isOnTour, latestStart, legClosed, legEnd, nextLeg, pullShow, roomFit, tiredForecast, tourSkill, tourTotal, travelCost } from '../src/sim/tour';
+import { awayLeg, bookLeg, isOnTour, latestStart, legClosed, legEnd, nextLeg, pullShow, roomFit, roomForecasts, tiredForecast, tourSkill, tourTotal, travelCost, type TourRules } from '../src/sim/tour';
 import { crewWages, hireCrew, type CrewJob } from '../src/sim/crew';
 import { royaltiesTotal, startCatalogue } from '../src/sim/catalogue';
 import { bedsFree, sendRefusal, sendToRehab, type SendResult } from '../src/sim/rehab';
@@ -162,7 +162,9 @@ export const RAGS_TRICK_BOT_IDS = [
   'cheapAds', 'musicPaperOnly', 'threePiece', 'solo', 'startWithOne', 'oneThenBigLabel', 'oneBigVideo', 'cousinOnly', 'selfOnly', 'bigLabel', 'gigsUntil20', 'pubsOnly',
   'noGigs', 'garageOnly', 'indieOnly', 'proOnly', 'coversOnly', 'pickyLocal', 'lookSpam', 'tvEveryTime',
 ] as const;
-export type RagsBotId = (typeof RAGS_FEEL_BOT_IDS)[number] | (typeof RAGS_TRICK_BOT_IDS)[number];
+/** g72: Balanced on the same level, going on tour: for one leg, or for as many as it can fit in and pay for (not in the reports yet) */
+export const RAGS_TOUR_BOT_IDS = ['oneLeg', 'everyLeg'] as const;
+export type RagsBotId = (typeof RAGS_FEEL_BOT_IDS)[number] | (typeof RAGS_TRICK_BOT_IDS)[number] | (typeof RAGS_TOUR_BOT_IDS)[number];
 
 /** g68: how a bot plays a level that starts with no band (adverts, looks and videos). Ignored on every other level. */
 export interface RagsPlan {
@@ -191,6 +193,8 @@ export interface RagsPlan {
   noGigs?: boolean;
   /** writes nothing after its first single: every later one is the dearest song going */
   coversOnly?: boolean;
+  /** g72: how many legs of the tour it wants to do (none if left out) */
+  legs?: number;
 }
 
 export interface Policy {
@@ -326,6 +330,8 @@ export const POLICIES: Record<BotId, Policy> = {
   pickyLocal: ragsBot({ bar: 45 }),
   lookSpam: ragsBot({ look: 'spam' }),
   tvEveryTime: ragsBot({}, { interviews: 'big' }),
+  oneLeg: ragsBot({ legs: 1 }),
+  everyLeg: ragsBot({ legs: Infinity }),
   noLessons: { ...BASE_POLICIES.balanced, noLessons: true },
   managerOnly: { ...BASE_POLICIES.balanced, crew: ['manager'] },
   soundOnly: { ...BASE_POLICIES.balanced, crew: ['sound'] },
@@ -347,10 +353,14 @@ const upkeep = (s: GameState, e: Env): number =>
   Math.max(0, s.band.members.reduce((sum, m) => sum + m.weeklyWage, 0) + e.tuning.week.overheadsPerWeek + crewWages(s, e.rules.crew)
     - (e.rules.catalogue ? royaltiesTotal(e.rules.catalogue, 1) : 0));
 
+/** The tour, on a level that has to be won by finishing it. g72: one the player can stop anywhere doesn't change how a bot plays at home. */
+const mustTour = (e: Env): TourRules | undefined => (e.rules.tour?.stopAnywhere ? undefined : e.rules.tour);
+
 /** g62: on a level with a tour, a careful bot also keeps back the travel money for the next leg. */
 const travelSavings = (s: GameState, p: Policy, e: Env): number => {
-  const leg = e.rules.tour && p.care ? nextLeg(s, e.rules.tour) : undefined;
-  return leg ? travelCost(s, leg, e.rules.tour!) : 0;
+  const rules = mustTour(e);
+  const leg = rules && p.care ? nextLeg(s, rules) : undefined;
+  return leg ? travelCost(s, leg, rules!) : 0;
 };
 
 const canSpend = (s: GameState, p: Policy, e: Env, cost: number): boolean => s.cash - cost >= upkeep(s, e) * p.reserveWeeks + travelSavings(s, p, e);
@@ -430,7 +440,7 @@ function applicants(s: GameState, p: Policy, e: Env): GameState {
   let state = s;
   for (const { member: m } of [...openApplicants(s)].sort((a, b) => b.member.skill - a.member.skill)) {
     if (takeOnRefusal(state, m.id) === 'noApplicant') continue;
-    const size = state.band.members.length;
+    const size = state.band.members.length + joiningMembers(state).length;   // g72: anybody waiting for them to come home counts
     const early = size < plan.first;
     const good = early ? m.skill >= plan.bar : size < plan.size && m.skill >= plan.laterBar && m.weeklyWage <= p.maxWage && m.ego <= p.maxEgo
       && state.cash >= (upkeep(state, e) + m.weeklyWage) * p.reserveWeeks;
@@ -447,7 +457,7 @@ function advertise(s: GameState, p: Policy, e: Env, want: number, wantedPlace: n
   const byPrice = [...rules.places].sort((a, b) => a.price - b.price);
   let state = s;
   for (const role of ROLES) {
-    if (state.band.members.length + runningAdverts(state).length >= want || state.actionsLeft.band < rules.actions) break;
+    if (state.band.members.length + joiningMembers(state).length + runningAdverts(state).length >= want || state.actionsLeft.band < rules.actions) break;
     if (roleRefusal(state, role)) continue;
     const canPay = byPrice.slice(0, wantedPlace + 1).filter((x) => state.cash - x.price >= upkeep(state, e) * p.reserveWeeks);
     const place = canPay[canPay.length - 1] ?? byPrice[0];
@@ -762,7 +772,7 @@ const HOME_GIG_STAMINA = 45;
 
 /** g62: on a level with a tour, how many home gigs a careful bot has the legs for: with everybody up, and nobody left tired for the tour. Null on other levels. */
 function homeGigs(s: GameState, p: Policy, e: Env): number | null {
-  if (!e.rules.tour || !p.care) return null;
+  if (!mustTour(e) || !p.care) return null;
   if (s.band.members.some((m) => m.resting)) return 0;
   const w = e.rules.band.band.weekly;
   const spare = Math.min(...s.band.members.map((m) => m.stamina)) + w.staminaRecoverPerWeek - HOME_GIG_STAMINA;
@@ -771,7 +781,7 @@ function homeGigs(s: GameState, p: Policy, e: Env): number | null {
 
 /** g62: on a level with a tour, a careful bot leaves alone the home rooms the rusty band would only be booed in. */
 const notTooTough = (s: GameState, p: Policy, e: Env, v: GigVenue): boolean =>
-  !e.rules.tour || !p.care || v.demand * 100 <= s.band.members.reduce((n, m) => n + m.skill, 0) / Math.max(1, s.band.members.length) + 5;
+  !mustTour(e) || !p.care || v.demand * 100 <= s.band.members.reduce((n, m) => n + m.skill, 0) / Math.max(1, s.band.members.length) + 5;
 
 function gigs(s: GameState, p: Policy, e: Env): GameState {
   if (!e.unlocked.has('localGigs')) return s;
@@ -999,6 +1009,21 @@ function legPlan(s: GameState, p: Policy, e: Env): BotLeg | null {
   return { start, room: room.id, pace: last && wornOut(s, e, { start, pace }) ? 1 : pace, good, ready: last };
 }
 
+/**
+ * g72: the next leg of a tour it can stop anywhere, if its plan wants another one: in the room that pays best of those the band
+ * is good enough for, once the travel money leaves its reserve and the leg's bills in the bank and nobody would end it worn out.
+ */
+function spareLeg(s: GameState, p: Policy, e: Env): BotLeg | null {
+  const rules = e.rules.tour!;
+  if ((s.tour?.legs.length ?? 0) >= (ragsPlan(p).legs ?? 0) || legClosed(s, rules) !== null) return null;
+  const def = nextLeg(s, rules)!;
+  const fits = roomForecasts(s, { tour: rules, gigs: e.rules.gigs }).filter((r) => r.fit !== 'no').sort((a, b) => b.night - a.night);
+  if (fits.length === 0 || fits[0].night <= 0) return null;
+  const plan = { start: s.week + 1, pace: 2 };
+  const paid = s.cash - travelCost(s, def, rules) >= upkeep(s, e) * (p.reserveWeeks + def.weeks);
+  return { ...plan, room: fits[0].room.id, good: true, ready: paid && !wornOut(s, e, plan, rules.back.below + SPARE_STAMINA) };
+}
+
 const wornOut = (s: GameState, e: Env, a: { start: number; pace: number }, below = e.rules.tour!.back.below): boolean =>
   tiredForecast(s, { tour: e.rules.tour!, band: e.rules.band }, a).some((r) => !r.out && r.to < below);
 
@@ -1015,7 +1040,7 @@ const wantedCrew = (p: Policy): CrewJob[] => p.crew ?? ['manager', 'sound'];
 
 /** g62: at home, when the band is good enough to go but too tired, the Band actions go on rest weeks for whoever would end the leg in the worst state. */
 function restUp(s: GameState, p: Policy, e: Env): GameState {
-  const rules = e.rules.tour;
+  const rules = mustTour(e);
   if (!rules || !p.care || isOnTour(s)) return s;
   const crewed = { ...s, crew: wantedCrew(p) };
   const plan = legPlan(crewed, p, e);
@@ -1026,7 +1051,7 @@ function restUp(s: GameState, p: Policy, e: Env): GameState {
 
 /** g62: at home with no gig this week, Band actions nobody else wanted go on rest weeks for whoever is in the worst state (nobody who is already fresh and happy). */
 function spareRest(s: GameState, p: Policy, e: Env): GameState {
-  if (!e.rules.tour || !p.care || isOnTour(s) || s.bookings.some((b) => b.week === s.week)) return s;
+  if (!mustTour(e) || !p.care || isOnTour(s) || s.bookings.some((b) => b.week === s.week)) return s;
   return [...s.band.members].filter((m) => m.stamina < 75 || m.mood < 50).sort((a, b) => a.mood + a.stamina - (b.mood + b.stamina))
     .reduce((state, m) => take(state, restMember(state, { memberId: m.id }, e.rules.band)), s);
 }
@@ -1055,7 +1080,7 @@ function tour(s: GameState, p: Policy, e: Env): GameState {
     const show = state.bookings.find((b) => b.tour && !b.result && b.week === state.week);
     if (show) state = take(state, pullShow(state, { bookingId: show.id }, rules));
   }
-  const plan = legPlan(state, p, e);
+  const plan = rules.stopAnywhere ? spareLeg(state, p, e) : legPlan(state, p, e);
   if (!plan?.ready) return state;
   return take(state, bookLeg(state, { start: plan.start, room: plan.room, pace: plan.pace }, { tour: rules, gigs: e.rules.gigs }));
 }
@@ -1079,8 +1104,8 @@ export function botWeek(s: GameState, policy: Policy, e: Env): GameState {
   // g68: the "gigs only" plan writes one song to play, then does nothing in the studio or for a single until its week
   const gigsOnly = plan?.gigsOnlyUntil !== undefined && s.week < plan.gigsOnlyUntil;
   // g62: on a level with a tour, Reckless books its leg before it spends the travel money on anything else, and the careful ones leave the studio alone: a single earns nothing in the tour's accounts, and a session tires the band
-  if (e.rules.tour && p.tour === 'big') state = tour(crewUp(state, p, e), p, e);
-  const studio = !(e.rules.tour && p.care);
+  if (mustTour(e) && p.tour === 'big') state = tour(crewUp(state, p, e), p, e);
+  const studio = !(mustTour(e) && p.care);
   if (p.rehab === 'always') state = rehab(state, p, e);   // g55: beds first, before rest and training use the Band actions
   state = restUp(state, p, e);   // g62: a rest week before a leg
   state = care(state, p, e);

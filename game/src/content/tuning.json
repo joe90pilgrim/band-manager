@@ -1588,6 +1588,8 @@
     "actions": 1,
     "aheadWeeks": 4,
     "paces": [1, 2],
+    "stopAnywhere": false,
+    "minMembers": 0,
     "rooms": [
       { "id": "club", "capacity": 400, "demand": 0.3, "fee": 900, "split": 0.8, "needs": 35 },
       { "id": "theatre", "capacity": 2000, "demand": 0.5, "fee": 1500, "split": 0.5, "needs": 45 },

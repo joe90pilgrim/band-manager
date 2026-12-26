@@ -1,7 +1,7 @@
 # Ticket: Rags to Riches: faster training
 
 ## Summary
-- **Status:** Ready
+- **Status:** Done 26 Dec 2026 (Joe’s feel check to come)
 - **Ceiling:** Sonnet · Medium
 - **Worker:** Claude Code
 - **Depends on:** g70
@@ -47,3 +47,13 @@ The two levels use different systems. Final World Tour has lessons (g59), which 
 ## Execution Rules
 - Read only the Target Files first. If you need another file, stop and say why.
 - Run builds and tests in a subagent. Report only pass or fail, key numbers and the first error.
+
+## Status note (26 Dec 2026)
+- **The change:** one line in `rags.json` (`band.training`: `skillMin` 4, `skillMax` 7). The price, mood and stamina costs and every other shared `band` number carry over; a test checks that on all three difficulties.
+- **Result slip:** checked in the browser at 375px: "Skill +7", and the card went from 28 to 35 (mood 60 to 52, stamina 94 to 88).
+- **Other levels:** the number is in this level’s own file, which no other level reads, and a test checks all five others still have the shared 1 to 3.
+- **Checks:** `npm test` 923 passed, `npm run test:ui` 68 passed, `npm run build` passed. `reports/balance-rags.md` hasn’t been re-run.
+
+**For g73:**
+- Training doesn’t change a member’s wage, so a trained beginner stays cheap. A session now averages 5.5 skill (it was 2), so this could be too strong. Not changed here.
+- Older rule, easier to notice now: skill stops at 100, but the slip still shows the full roll, so somebody on 97 can be told "Skill +7". It can only happen from 94 up. The fix would be in `sim/band.ts`, outside this ticket.

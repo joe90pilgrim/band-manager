@@ -34,6 +34,7 @@
     },
     "image": { "on": true, "diy": { "suits": [45, 65] } },
     "videos": { "on": true },
+    "band": { "training": { "skillMin": 4, "skillMax": 7 } },
     "week": { "hypeDecayPerWeek": 1, "bandCollapseWeeks": 4 },
     "wages": {
       "bySkill": [

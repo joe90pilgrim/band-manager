@@ -25,7 +25,7 @@ import { rulesForState } from '../sim/difficulty';
 import type { WeekEvent, WeekSummary as Summary } from '../sim/events';
 import type { GameState } from '../state/types';
 import { FeudBlocks, HeldBackLine, noBandYet } from './Band';
-import { advertWords, placeWords } from '../components/ApplicantCard';
+import { advertWords, numberWord, placeWords } from '../components/ApplicantCard';
 import { ignoreCost, isTroubleScandal } from '../sim/trouble';
 import { rustStage } from '../sim/band';
 import { legDefById, legsDone, tourOver, tourTotal } from '../sim/tour';
@@ -67,20 +67,20 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
   const replies = of('advertReply');
   if (replies.length > 0) {
     const r = en.adverts.review;
-    const wrote = replies.some((e) => e.wrote);
+    const wrote = replies.reduce((n, e) => n + e.replies, 0);   // g70: an advert can bring several
     const lines = advertWords(after).nobodyWrote;
     cards.push({
       id: 'adverts', title: r.title,
       body: (
         <div class="advert-review">
           <h3 class="decision-headline">{wrote ? r.post : r.nobody}</h3>
-          <p class="rm-read">{wrote ? r.postLine : lines[sum.week % Math.max(1, lines.length)]}</p>
+          <p class="rm-read">{wrote > 1 ? fmt(r.postLineMany, { n: numberWord(wrote) }) : wrote === 1 ? r.postLine : lines[sum.week % Math.max(1, lines.length)]}</p>
           <div>
             {replies.map((e) => (
               <div class="advert-row" key={e.role}>
                 <p>
                   {(en.trouble.who as Record<string, string>)[e.role]}
-                  <span>{placeWords(after, e.placeId).short}{wrote ? `. ${e.wrote ? r.wrote : r.quiet}.` : ''}</span>
+                  <span>{placeWords(after, e.placeId).short}{wrote ? `. ${e.replies > 1 ? fmt(r.wroteMany, { n: numberWord(e.replies) }) : e.replies === 1 ? r.wrote : r.quiet}.` : ''}</span>
                 </p>
                 <b>{e.weeksLeft === 0 ? r.over : e.weeksLeft === 1 ? r.week : fmt(r.weeks, { n: e.weeksLeft })}</b>
               </div>

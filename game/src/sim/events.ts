@@ -296,13 +296,14 @@ export interface LessonEvent {
   moodDrop: boolean;
 }
 
-/** g65: an advert's week is over (levels that hire by advert): did anybody write in, and how long has it got left (0: it's over). */
+/** g65: an advert's week is over (levels that hire by advert): how many wrote in, and how long has it got left (0: it's over). */
 export interface AdvertReplyEvent {
   type: 'advertReply';
   role: BandRole;
   placeId: string;
   weeksLeft: number;
-  wrote: boolean;
+  /** g70: 0 is nobody */
+  replies: number;
 }
 
 /** g59: what a show brought back for the people on stage (levels with lessons). */

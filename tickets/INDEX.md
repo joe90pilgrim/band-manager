@@ -98,7 +98,7 @@ From Joe's playtest of the finished campaign.
 
 | # | Ticket | Model | Depends on | Notes |
 |---|---|---|---|---|
-| g69 | [Title buttons, difficulty cards and the briefing box](g69-title-difficulty-and-briefing-fit.md) | Sonnet · Medium | g68 | Joe checks the installed app on his phone |
+| g69 | [Title buttons, difficulty cards and the briefing box](g69-title-difficulty-and-briefing-fit.md) | Sonnet · Medium | g68 | Done 26 Dec 2026; Joe still checks the installed app on his phone (not confirmed there yet) |
 | g70 | [Rags to Riches: several applicants per advert](g70-rags-several-applicants-per-advert.md) | Opus · High | g69 | |
 | g71 | [Rags to Riches: faster training](g71-rags-faster-training.md) | Sonnet · Medium | g70 | |
 | g72 | [Rags to Riches: the world tour, as many legs as you like](g72-rags-short-tours.md) | Opus · High | g71 | |

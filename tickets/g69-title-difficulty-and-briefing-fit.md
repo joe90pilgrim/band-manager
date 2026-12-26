@@ -1,7 +1,7 @@
 # Ticket: Title buttons, difficulty cards and the briefing box
 
 ## Summary
-- **Status:** Ready
+- **Status:** Done 26 Dec 2026, apart from the phone check for part 1 (see the status note)
 - **Ceiling:** Sonnet · Medium
 - **Worker:** Claude Code
 - **Depends on:** g68
@@ -56,3 +56,10 @@
 ## Execution Rules
 - Read only the Target Files first. If you need another file, stop and say why.
 - Run builds, tests and headless browsers in a subagent. Report only pass or fail, key numbers and the first error.
+
+## Status note (26 Dec 2026)
+- **Android's buttons:** `viewport-fit=cover` is out of `game/index.html` and nothing else relied on it. **Not confirmed on a phone:** Joe's check (above) is still outstanding.
+- **Difficulty cards:** `--space-4` padding all round, bigger words, all three the same height (107px). At 375 x 667 the gaps and the screen's top padding close up, and all three fit without scrolling.
+- **Briefing:** one screen on all six levels; only the letter scrolls, with a fade while there's more. At 375 x 667 it hides about 200 to 310px of the letter; at 412 x 914 nearly every letter shows in full.
+- **New words:** "The letter", read out by screen readers as the name of the scrolling box (`frame.briefing.letterLabel`).
+- **Checks:** `npm test` 911 passed, `npm run test:ui` 66 passed, `npm run build` passed.

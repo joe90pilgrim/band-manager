@@ -1,7 +1,7 @@
 // Tour.tsx -- g60: the tour's screens (design/g57 screens 12 to 16, 18 to 20 and 22): the tour card and its legs, booking a
 // leg, the dates while they're on the road, pulling a show, how tired everybody will be, and the note that says what's shut
 // while they're away. Rules live in sim/tour.ts; these only ask for them. Words come from en.json "tour", and the places
-// and people from the level's text file.
+// and people from the level's text file. g72: a tour that can be stopped after any leg has words of its own ("stopAnywhere").
 
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
@@ -19,10 +19,12 @@ import {
 import { hasCrew } from '../sim/crew';
 import { ActionBar } from './ActionBar';
 import { Sheet } from './Sheet';
+import { firstName } from './ApplicantCard';
 import { fmt, money } from './MemberCard';
 import { weeksLeft } from './objectives';
 
 const tt = en.tour;
+const own = tt.stopAnywhere;
 
 // ---- Small words ----
 
@@ -35,6 +37,8 @@ const short = (n: number): string => (Math.abs(n) < 1000 ? money(n) : `${n < 0 ?
 const roundly = (n: number): number => { const to = Math.abs(n) >= 10000 ? 1000 : 100; return Math.round(n / to) * to; };
 const word = (n: number): string => (tt.numbers as string[])[n] ?? String(n);
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+/** "2 weeks", in figures */
+const WEEKS = { one: tt.weeks.one.replace('{word}', '{n}'), many: tt.weeks.many.replace('{word}', '{n}') };
 const count = (n: number, w: { one: string; many: string }): string => fmt(n === 1 ? w.one : w.many, { n, word: word(n) });
 
 /** What a member is called, and their pronouns, from the level's text file. */
@@ -44,8 +48,14 @@ type LevelTour = TourWords & { backs?: Record<string, Back>; refundQuotes?: stri
 export const tourText = (s: Pick<GameState, 'scenarioId'>): LevelTour | undefined => (scenarioTextById(s.scenarioId) as { tour?: LevelTour } | undefined)?.tour;
 export const memberWords = (s: Pick<GameState, 'scenarioId'>, m: Pick<BandMember, 'id' | 'name'>): MemberWords =>
   (scenarioTextById(s.scenarioId) as { lessons?: { members?: Record<string, MemberWords> } } | undefined)?.lessons?.members?.[m.id]
-  ?? { short: m.name, subject: 'they', object: 'them', possessive: 'their' };
-export const backWords = (s: Pick<GameState, 'scenarioId'>, id: string): Back | undefined => tourText(s)?.backs?.[id];
+  ?? { short: firstName(m.name), subject: firstName(m.name), object: 'them', possessive: 'their' };   // g72: a name, so "Kev misses the rest" reads right
+/** How somebody put their back out: their own line or (g72, where anybody can be in the band) the one for their job, with their name in it. */
+export function backWords(s: Pick<GameState, 'scenarioId' | 'band'>, id: string): Back | undefined {
+  const backs = tourText(s)?.backs;
+  const m = s.band.members.find((x) => x.id === id);
+  const b = backs?.[id] ?? (m && backs?.[m.role]);
+  return b && m ? { ...b, review: fmt(b.review, { name: firstName(m.name) }) } : b;
+}
 
 // ---- Being away ----
 
@@ -103,6 +113,11 @@ function Boxes({ rows }: { rows: [string, string][] }) {
 
 /** The line beside the tour money. */
 function moneyNote(s: GameState, rules: TourRules, total: number): string {
+  if (rules.stopAnywhere) {
+    const o = own.note;
+    if (tourOver(s, rules)) return total > 0 ? o.overUp : o.overDown;
+    return legsDone(s) === 0 ? o.before : total > 0 ? o.up : o.down;
+  }
   const n = tt.note;
   if (tourOver(s, rules)) {
     const legs = s.tour!.legs;
@@ -118,6 +133,29 @@ function moneyNote(s: GameState, rules: TourRules, total: number): string {
   return `${total > 0 ? n.up : n.down} ${capital(count(left, n.legsLeft))}${long ? n.longNext : ''}.`;
 }
 
+/** g72: the three boxes on a tour that can be stopped anywhere: how many legs they've done, and the last week the next one could set off. */
+function ownBoxes(s: GameState, rules: TourRules): [string, string][] {
+  const b = own.boxes;
+  const open = openLeg(s);
+  const def = open ? legDefById(rules, open.id)! : nextLeg(s, rules)!;
+  const latest = latestStart(s, rules);
+  return [
+    [b.legs, String(legsDone(s))],
+    [open ? b.away : b.next, count(def.weeks, WEEKS)],
+    open ? [b.off, fmt(tt.boxes.week, { week: open.start })]
+      : [b.setOffBy, legClosed(s, rules) === 'tooLate' ? b.tooLate : Number.isFinite(latest) ? fmt(tt.boxes.week, { week: latest }) : tt.boxes.noLimit],
+  ];
+}
+
+/** g72: why the tour's shut while they're home, in the box used for everything that's off: too few of them, or no time for the next leg. */
+function TourShut({ state, rules, why }: { state: GameState; rules: TourRules; why: 'fewMembers' | 'tooLate' }) {
+  const leg = nextLeg(state, rules)!;
+  const [w, vars] = why === 'fewMembers'
+    ? [own.few, { word: word(rules.minMembers), has: word(state.band.members.length) }]
+    : [own.late, { leg: leg.name, weeks: count(leg.weeks, WEEKS), last: rules.lastWeek }];
+  return <div class="rm-closed" role="note"><h3>{fmt(w.title, vars)}</h3><p class="tour-small">{fmt(w.line, vars)}</p></div>;
+}
+
 /** Home: the money, the legs in order, and booking the next one. */
 export function TourHome({ state, rules, onBook }: { state: GameState; rules: TourRules; onBook: () => void }) {
   const a = tourAccounts(state);
@@ -129,6 +167,9 @@ export function TourHome({ state, rules, onBook }: { state: GameState; rules: To
   const limited = Number.isFinite(latest);
   const refunds = state.bookings.filter((b) => b.tour && (b.result?.refund ?? 0) > 0).length;
   const legs = fmt(tt.boxes.of, { n: done, of: rules.legs.length });
+  const any = rules.stopAnywhere;   // g72
+  const closed = legClosed(state, rules);
+  const shut = closed === 'fewMembers' || closed === 'tooLate' ? closed : null;
   return (
     <div class="tour-home">
       <article class="rm-card">
@@ -138,7 +179,7 @@ export function TourHome({ state, rules, onBook }: { state: GameState; rules: To
         </div>
         <Boxes rows={over
           ? [[tt.boxes.legs, legs], [tt.boxes.shows, String(a.shows)], [tt.boxes.refunds, String(refunds)]]
-          : [
+          : any ? ownBoxes(state, rules) : [
             [tt.boxes.legs, legs],
             done === 0 ? [tt.boxes.weeksAway, String(rules.legs.reduce((n, l) => n + l.weeks, 0))] : [tt.boxes.weeksLeft, limited ? String(weeksLeft(state)) : tt.boxes.noLimit],
             [tt.boxes.finishBy, limited ? fmt(tt.boxes.week, { week: rules.lastWeek }) : tt.boxes.noLimit],
@@ -146,17 +187,19 @@ export function TourHome({ state, rules, onBook }: { state: GameState; rules: To
       </article>
 
       {open ? (
-        <p class="tour-small"><b>{fmt(tt.booked.lead, { leg: legDefById(rules, open.id)?.name ?? '' })}</b> {fmt(tt.booked.text, { week: open.start, home: legEnd(open) + 1 })}</p>
+        <p class="tour-small"><b>{fmt(tt.booked.lead, { leg: legDefById(rules, open.id)?.name ?? '' })}</b> {fmt(any ? own.booked : tt.booked.text, { week: open.start, home: legEnd(open) + 1 })}</p>
+      ) : shut ? (
+        <TourShut state={state} rules={rules} why={shut} />
       ) : !over && done === 0 && limited ? (
-        <p class="tour-small"><b>{tt.latest.lead}</b> {fmt(tt.latest.text, { week: latest })}</p>
+        <p class="tour-small"><b>{(any ? own : tt).latest.lead}</b> {fmt((any ? own : tt).latest.text, { week: latest })}</p>
       ) : !over && done > 0 ? (
-        <p class="tour-small"><b>{tt.between.lead}</b> {tt.between.text}</p>
+        <p class="tour-small"><b>{(any ? own : tt).between.lead}</b> {(any ? own : tt).between.text}</p>
       ) : null}
 
       <ol class="legs" aria-label={fmt(tt.legsLabel, { word: word(rules.legs.length) })}>
         {rules.legs.map((l, i) => {
           const leg = state.tour?.legs[i];
-          const kind = leg?.done ? 'done' : leg || (l === next && !open) ? 'next' : 'todo';
+          const kind = leg?.done ? 'done' : leg || (l === next && !open && closed !== 'tooLate') ? 'next' : 'todo';
           const total = leg?.done ? legAccounts(state, leg).total : 0;
           return [
             i > 0 && <li class="hop" key={`${l.id}-hop`} aria-hidden="true" />,
@@ -165,19 +208,19 @@ export function TourHome({ state, rules, onBook }: { state: GameState; rules: To
               <div class="leg__body">
                 <h3>{l.name}</h3>
                 <p class="tour-note">{fmt(tt.legLine, { weeks: fmt(l.weeks === 1 ? tt.weeks.one : tt.weeks.many, { word: l.weeks }), travel: tt.travel[l.travel] })}</p>
-                {l === next && !open && done > 0 && limited && <p class="tour-small">{tt.setOff.before} <b>{fmt(tt.setOff.week, { week: latest })}</b> {tt.setOff.after}</p>}
+                {l === next && !open && !shut && done > 0 && limited && <p class="tour-small">{tt.setOff.before} <b>{fmt(tt.setOff.week, { week: latest })}</b> {any ? own.setOffAfter : tt.setOff.after}</p>}
               </div>
               <div class="leg__right">
                 {leg?.done ? <><span class="rm-tag">{tt.states.done}</span><span class={`leg__money${total < 0 ? ' loss' : ''}`}>{signedMoney(total)}</span></>
                   : leg ? <span class="rm-tape">{tt.states.booked}</span>
-                    : l === next && !open ? <span class="rm-tape">{tt.states.next}</span>
-                      : <span class="rm-label">{tt.states.toCome}</span>}
+                    : l === next && !open ? closed === 'tooLate' ? <span class="rm-label">{own.noTime}</span> : <span class="rm-tape">{tt.states.next}</span>
+                      : <span class="rm-label">{!any ? tt.states.toCome : closed === 'tooLate' ? '' : own.toCome}</span>}
               </div>
             </li>,
           ];
         })}
       </ol>
-      {next && !open && <button type="button" class="btn primary big tour-wide" onClick={onBook}>{fmt(tt.bookLeg, { leg: next.name })}</button>}
+      {next && !open && !shut && <button type="button" class="btn primary big tour-wide" onClick={onBook}>{fmt(tt.bookLeg, { leg: next.name })}</button>}
     </div>
   );
 }
@@ -187,13 +230,18 @@ export function tourSummary(s: GameState, rules: TourRules): string {
   const away = awayLeg(s);
   if (away) return fmt(tt.summary.week, { n: s.week - away.start + 1, of: away.weeks });
   if (tourOver(s, rules)) return fmt(tt.summary.all, { n: rules.legs.length });
+  if (rules.stopAnywhere && legsDone(s) > 0) return fmt(legsDone(s) === 1 ? own.summary.one : own.summary.many, { n: legsDone(s) });
   return legsDone(s) === 0 ? (s.tour ? tt.states.booked : tt.summary.none) : fmt(tt.summary.some, { n: legsDone(s), of: rules.legs.length });
 }
+
+/** "Europe · leg 2 of 4" or, on a tour that can be stopped anywhere (g72), "Europe · leg 2" */
+export const legTitle = (rules: TourRules, id: string): string =>
+  fmt((rules.stopAnywhere ? own : tt).legOf, { leg: legDefById(rules, id)?.name ?? '', n: rules.legs.findIndex((l) => l.id === id) + 1, of: rules.legs.length });
 
 /** The section's heading: the tour at home, the leg while they're on it. */
 export function tourHeading(s: GameState, rules: TourRules): string {
   const away = awayLeg(s);
-  return away ? fmt(tt.legOf, { leg: legDefById(rules, away.id)?.name ?? '', n: rules.legs.findIndex((l) => l.id === away.id) + 1, of: rules.legs.length }) : tt.title;
+  return away ? legTitle(rules, away.id) : (rules.stopAnywhere ? own : tt).title;
 }
 
 /** Where the band is, for the Live tab's title row. */
@@ -354,7 +402,7 @@ export function BookLeg({ state, store, rules, onClose, onHireCrew }: { state: G
   const [low, high] = [roundly(chosen.low * shows), roundly(chosen.high * shows)];
   const range = low === high ? money(low) : fmt(b.range, { low: money(low), high: money(high) });
   const place = (x: Booking): string => venueById(level.gigs, x.venueId ?? '')?.name ?? '';
-  const reason = why === 'clash' ? fmt(b.why.clash, { venue: place(clashes[0]) }) : why ? fmt((b.why as Record<string, string>)[why] ?? why, { cash: money(state.cash), cost, week: latest }) : '';
+  const reason = why === 'clash' ? fmt(b.why.clash, { venue: place(clashes[0]) }) : why ? fmt((rules.stopAnywhere ? (own.why as Record<string, string>)[why] : undefined) ?? (b.why as Record<string, string>)[why] ?? why, { cash: money(state.cash), cost, week: latest }) : '';
 
   const cancel = (x: Booking) => {
     store.dispatch({ type: 'cancelGig', args: { bookingId: x.id } });
@@ -375,7 +423,7 @@ export function BookLeg({ state, store, rules, onClose, onHireCrew }: { state: G
   return (
     <section class="gigs-screen band-screen book-leg" ref={top}>
       <div>
-        <p class="rm-label">{fmt(rules.actions === 1 ? b.leg : b.legMany, { n: rules.legs.indexOf(def) + 1, of: rules.legs.length, actions: rules.actions })}</p>
+        <p class="rm-label">{fmt(rules.stopAnywhere ? (rules.actions === 1 ? own.book : own.bookMany) : rules.actions === 1 ? b.leg : b.legMany, { n: rules.legs.indexOf(def) + 1, of: rules.legs.length, actions: rules.actions })}</p>
         <h1 class="stamp book-leg__title">{fmt(tt.bookLeg, { leg: def.name })}</h1>
       </div>
 

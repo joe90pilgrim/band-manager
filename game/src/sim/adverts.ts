@@ -5,7 +5,7 @@
 // the job is filled. When a week ends (step 6), each advert draws whether it was a good week and, if it was, how many wrote
 // in (g70: the place's `replies`), and who. They wait in the inbox for one week: take one on (free, at once: the advert
 // stops and everybody else who wrote for that job goes), turn them down one by one, or say nothing, which is the same as
-// turning them all down.
+// turning them all down. g72: somebody taken on while the band is away on tour joins, and is paid, from the week it's home.
 //
 // Numbers come from tuning.json "adverts" and the letters from the level's text file. Every draw comes from streamFor.
 // Pure functions only. Levels without adverts never call any of this and nothing is written to their saves.
@@ -13,6 +13,7 @@
 import type { Advert, AdvertsState, Applicant, BandMember, BandRole, GameState } from '../state/types';
 import { intIn, streamFor } from '../state/rng';
 import type { AdvertReplyEvent } from './events';
+import { isOnTour } from './tour';
 import { ROLES, chemistryOf, makeCandidate, type BandRules, type TaggedLine } from './band';
 
 export interface AdvertPlace {
@@ -57,6 +58,12 @@ export const advertFor = (s: Pick<GameState, 'adverts'>, role: string): Advert |
 /** Applicants waiting for an answer this week: those for the same job together, the best skill first. */
 export const openApplicants = (s: Pick<GameState, 'adverts' | 'week'>): Applicant[] => advertsOf(s).applicants.filter((a) => a.week === s.week);
 
+/** g72: members taken on while the band is away, who join when it's home. */
+export const joiningMembers = (s: Pick<GameState, 'adverts'>): BandMember[] => advertsOf(s).joining ?? [];
+
+/** Whether somebody has this job: in the band, or (g72) waiting for it to come home. */
+const hasJob = (s: GameState, role: string): boolean => s.band.members.some((m) => m.role === role) || joiningMembers(s).some((m) => m.role === role);
+
 /** g70: everybody waiting for the same job as this applicant, them included, in the order they're shown. */
 export const pileFor = (s: Pick<GameState, 'adverts' | 'week'>, a: Applicant): Applicant[] => openApplicants(s).filter((x) => x.member.role === a.member.role);
 
@@ -70,7 +77,7 @@ export type AdvertRefusal = 'gameOver' | 'notAdverts' | 'noRole' | 'noPlace' | '
 /** Why this job can't be advertised at all, wherever it goes: it's filled, or there's already an advert out for it. */
 export function roleRefusal(s: GameState, role: string): 'noRole' | 'roleTaken' | 'running' | null {
   if (!(ROLES as readonly string[]).includes(role)) return 'noRole';
-  if (s.band.members.some((m) => m.role === role)) return 'roleTaken';
+  if (hasJob(s, role)) return 'roleTaken';
   return advertFor(s, role) ? 'running' : null;
 }
 
@@ -111,22 +118,32 @@ export function takeOnRefusal(s: GameState, applicantId: string): ApplicantRefus
   if (s.outcome) return 'gameOver';
   const who = openApplicants(s).find((a) => a.member.id === applicantId);
   if (!who) return 'noApplicant';
-  return s.band.members.some((m) => m.role === who.member.role) ? 'roleTaken' : null;
+  return hasJob(s, who.member.role) ? 'roleTaken' : null;
 }
 
-/** Takes an applicant on: free and at once. They're paid from this week, any advert for their job stops and the others who wrote for it go. */
+/** The band with these people in it. */
+function withMember(s: GameState, joiners: readonly BandMember[], bandRules: BandRules): GameState['band'] {
+  const members = [...s.band.members, ...joiners];
+  return { ...s.band, members, chemistry: chemistryOf(members, bandRules) };
+}
+
+/**
+ * Takes an applicant on: free and at once. They're paid from this week, any advert for their job stops and the others who
+ * wrote for it go. g72: with the band away on tour the job is theirs, but they join (and are paid) once it's home.
+ */
 export function takeOn(s: GameState, a: { applicantId: string }, bandRules: BandRules): { state: GameState; error: ApplicantRefusal | null; member?: BandMember } {
   const error = takeOnRefusal(s, a.applicantId);
   if (error) return { state: s, error };
   const now = advertsOf(s);
   const { member } = now.applicants.find((x) => x.member.id === a.applicantId)!;
-  const members = [...s.band.members, member];
+  const away = isOnTour(s);
   return {
     state: {
       ...s,
-      band: { ...s.band, members, chemistry: chemistryOf(members, bandRules) },
+      band: away ? s.band : withMember(s, [member], bandRules),
       adverts: {
         ...now,
+        ...(away ? { joining: [...(now.joining ?? []), member] } : {}),
         running: now.running.filter((x) => x.role !== member.role),
         applicants: now.applicants.filter((x) => x.member.role !== member.role),
       },
@@ -146,6 +163,12 @@ export function turnDown(s: GameState, a: { applicantId: string }): { state: Gam
 
 // ---- The week step ----
 
+/** g72: whoever was taken on during a tour joins at the end of the last week away. */
+function joinBand(s: GameState, bandRules: BandRules): GameState {
+  const { joining, ...rest } = advertsOf(s);
+  return joining && !isOnTour(s, s.week + 1) ? { ...s, band: withMember(s, joining, bandRules), adverts: rest } : s;
+}
+
 /**
  * A letter that fits them (their job, one of their traits, or anybody): one nobody has sent yet if there is one, or else
  * one that nobody waiting with them has sent.
@@ -159,17 +182,19 @@ function pickLetter(s: GameState, m: BandMember, letters: readonly TaggedLine[],
 }
 
 /**
- * The end of the week (step 6, with the band as it now stands): applicants nobody answered join another band, then every
- * advert draws how many write in, to be answered next week, and loses a week. Unchanged if there's nothing to do.
+ * The end of the week (step 6, with the band as it now stands): anybody taken on during a tour joins if the band is home
+ * next week (g72), applicants nobody answered join another band, then every advert draws how many write in, to be answered
+ * next week, and loses a week. Unchanged if there's nothing to do.
  */
-export function advertsWeek(s: GameState, rules: AdvertRules, bandRules: BandRules): { state: GameState; events: AdvertReplyEvent[] } {
+export function advertsWeek(start: GameState, rules: AdvertRules, bandRules: BandRules): { state: GameState; events: AdvertReplyEvent[] } {
+  const s = joinBand(start, bandRules);
   const now = advertsOf(s);
   if (now.running.length === 0 && now.applicants.length === 0) return { state: s, events: [] };
   const events: AdvertReplyEvent[] = [];
   const running: Advert[] = [];
   const applicants: Applicant[] = [];
   const seen = [...now.seen];
-  const taken = new Set(s.band.members.map((m) => m.name));
+  const taken = new Set([...s.band.members, ...joiningMembers(s)].map((m) => m.name));
 
   for (const { quiet: _last, ...ad } of now.running) {
     const place = placeById(rules, ad.placeId);
@@ -190,5 +215,5 @@ export function advertsWeek(s: GameState, rules: AdvertRules, bandRules: BandRul
     if (weeksLeft > 0) running.push({ ...ad, weeksLeft, ...(replies > 0 ? {} : { quiet: true as const }) });
     events.push({ type: 'advertReply', role: ad.role, placeId: ad.placeId, weeksLeft, replies });
   }
-  return { state: { ...s, adverts: { running, applicants, seen } }, events };
+  return { state: { ...s, adverts: { running, applicants, seen, ...(now.joining ? { joining: now.joining } : {}) } }, events };
 }

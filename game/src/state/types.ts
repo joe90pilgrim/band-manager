@@ -618,6 +618,8 @@ export interface AdvertsState {
   applicants: Applicant[];
   /** ids of the letters already sent, so nobody sends the same one twice until they run out */
   seen: string[];
+  /** g72: taken on while the band was away on tour: they join, and are paid, once it's home. Only written when there is somebody. */
+  joining?: BandMember[];
 }
 
 /** g66: the band's look, on levels with Image. */

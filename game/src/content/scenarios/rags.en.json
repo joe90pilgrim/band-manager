@@ -780,6 +780,12 @@
         "section": "gigs"
       },
       {
+        "title": "Round the world, if you like",
+        "text": "Once three of you can play, you can tour. Book one leg at a time on the Live tab, and stop whenever you’ve had enough. There’s money in it, but there’s no studio on a coach.",
+        "tab": "gigs",
+        "section": "tours"
+      },
+      {
         "title": "Velvet Cheekbone",
         "text": "HmmTv’s favourite act. All cheekbones, no tunes, and already on the telly. Keep an eye on them on the Press tab.",
         "tab": "prFixer",
@@ -910,6 +916,242 @@
       "A horse on a staircase.",
       "A scarf blows away. It takes four minutes.",
       "Cheekbones by candlelight. The candle looks jealous."
+    ]
+  },
+  "tour": {
+    "legs": {
+      "britain": {
+        "name": "Britain and Ireland",
+        "stops": [
+          {
+            "city": "Cardiff",
+            "venue": "The Tidal Rooms",
+            "hop": ""
+          },
+          {
+            "city": "Glasgow",
+            "venue": "Rivet Hall",
+            "hop": "Coach · 390 miles"
+          },
+          {
+            "city": "Belfast",
+            "venue": "The Long Ropeworks",
+            "hop": "Ferry · 140 miles",
+            "skip": "Coach and ferry · 330 miles"
+          },
+          {
+            "city": "Dublin",
+            "venue": "The Barrel Loft",
+            "hop": "Train · 105 miles"
+          }
+        ]
+      },
+      "europe": {
+        "name": "Europe",
+        "stops": [
+          {
+            "city": "Rotterdam",
+            "venue": "The Old Gasworks",
+            "hop": ""
+          },
+          {
+            "city": "Lyon",
+            "venue": "Le Grand Hangar",
+            "hop": "Overnight coach · 380 miles"
+          },
+          {
+            "city": "Düsseldorf",
+            "venue": "Halle Nord",
+            "hop": "Train · 470 miles",
+            "skip": "Train · 140 miles"
+          },
+          {
+            "city": "Copenhagen",
+            "venue": "The Harbour Shed",
+            "hop": "Ferry · 520 miles"
+          }
+        ]
+      },
+      "north-america": {
+        "name": "North America",
+        "stops": [
+          {
+            "city": "Toronto",
+            "venue": "The Lantern Works",
+            "hop": ""
+          },
+          {
+            "city": "Chicago",
+            "venue": "The Cold Store",
+            "hop": "Overnight coach · 520 miles"
+          },
+          {
+            "city": "Cleveland",
+            "venue": "Ore Dock Hall",
+            "hop": "Coach · 345 miles",
+            "skip": "Coach · 290 miles"
+          },
+          {
+            "city": "Nashville",
+            "venue": "The Boot Warehouse",
+            "hop": "Overnight coach · 530 miles"
+          },
+          {
+            "city": "Austin",
+            "venue": "Dry Goods Hall",
+            "hop": "Overnight coach · 860 miles",
+            "skip": "Flight · 1,180 miles"
+          },
+          {
+            "city": "Los Angeles",
+            "venue": "The Orange Crate",
+            "hop": "Flight · 1,240 miles"
+          }
+        ]
+      },
+      "japan-australia": {
+        "name": "Japan and Australia",
+        "stops": [
+          {
+            "city": "Tokyo",
+            "venue": "Kumo Hall",
+            "hop": ""
+          },
+          {
+            "city": "Osaka",
+            "venue": "Umbrella Hall",
+            "hop": "Bullet train · 320 miles"
+          },
+          {
+            "city": "Sydney",
+            "venue": "The Ferry Shed",
+            "hop": "Overnight flight · 4,850 miles",
+            "skip": "Overnight flight · 4,860 miles"
+          },
+          {
+            "city": "Melbourne",
+            "venue": "The Tram Barn",
+            "hop": "Coach · 545 miles"
+          }
+        ]
+      }
+    },
+    "reports": [
+      {
+        "id": "rags-tour-report-01",
+        "band": "bomb",
+        "text": "They came all this way. Somebody should have rung ahead."
+      },
+      {
+        "id": "rags-tour-report-02",
+        "band": "bomb",
+        "text": "The support act went on twice, by popular demand."
+      },
+      {
+        "id": "rags-tour-report-03",
+        "band": "bomb",
+        "text": "They were loud, and that’s the good news."
+      },
+      {
+        "id": "rags-tour-report-04",
+        "band": "poor",
+        "text": "There may be a good band in there somewhere. It didn’t come out."
+      },
+      {
+        "id": "rags-tour-report-05",
+        "band": "poor",
+        "text": "They thanked the wrong city twice. It was the best bit."
+      },
+      {
+        "id": "rags-tour-report-06",
+        "band": "poor",
+        "text": "The haircuts arrived on time. The songs were still on the coach."
+      },
+      {
+        "id": "rags-tour-report-07",
+        "band": "decent",
+        "text": "Nobody here had heard of them. A few of us now have."
+      },
+      {
+        "id": "rags-tour-report-08",
+        "band": "decent",
+        "text": "A short set, with no mistakes worth writing down. I’d brought a pen."
+      },
+      {
+        "id": "rags-tour-report-09",
+        "band": "decent",
+        "text": "They looked surprised to be here. By the end, we were pleased they were."
+      },
+      {
+        "id": "rags-tour-report-10",
+        "band": "great",
+        "text": "The back row stood up, and not to leave."
+      },
+      {
+        "id": "rags-tour-report-11",
+        "band": "great",
+        "text": "I went in for the bar and came out with a badge."
+      },
+      {
+        "id": "rags-tour-report-12",
+        "band": "great",
+        "text": "Everyone under twenty screamed. Everyone over twenty asked who they were, and wrote it down."
+      },
+      {
+        "id": "rags-tour-report-13",
+        "band": "legend",
+        "text": "Remember the name. I’ve written it on my hand."
+      },
+      {
+        "id": "rags-tour-report-14",
+        "band": "legend",
+        "text": "By the last song the door staff were dancing, which is against the rules."
+      },
+      {
+        "id": "rags-tour-report-15",
+        "band": "legend",
+        "text": "They came in a hired van. They’ll need a bigger one."
+      }
+    ],
+    "backs": {
+      "vocals": {
+        "review": "{name}’s put their back out. Jumped off a speaker that was higher than it looked.",
+        "card": "Jumped off a speaker that was higher than it looked.",
+        "without": "no singer",
+        "plays": "The band plays without a singer. The crowd is handed the words."
+      },
+      "guitar": {
+        "review": "{name}’s put their back out. Slept on the coach, curled round a guitar case.",
+        "card": "Slept on the coach, curled round a guitar case.",
+        "without": "no guitar",
+        "plays": "The band plays without a guitar. The songs are over sooner."
+      },
+      "bass": {
+        "review": "{name}’s put their back out. Carried everybody’s bags up four floors, to be liked.",
+        "card": "Carried everybody’s bags up four floors, to be liked.",
+        "without": "no bass",
+        "plays": "The band plays without a bass. Two people notice."
+      },
+      "drums": {
+        "review": "{name}’s put their back out. Slept in the luggage rack, for a bet.",
+        "card": "Slept in the luggage rack, for a bet.",
+        "without": "no drums",
+        "plays": "The band plays without drums. Everybody claps, roughly together."
+      },
+      "keys": {
+        "review": "{name}’s put their back out. Took the keyboard up the fire escape. There was a lift.",
+        "card": "Took the keyboard up the fire escape. There was a lift.",
+        "without": "no keys",
+        "plays": "The band plays without keys. There’s a lot more room on stage."
+      }
+    },
+    "refundQuotes": [
+      "I thought they were testing the microphones. That was the set.",
+      "I only came in because it was raining. I’d like to go back to the rain.",
+      "The ticket said eight o’clock. They found the right chord at ten.",
+      "They asked if we were having a good time, and we told them.",
+      "The haircuts were excellent. You can’t hear a haircut.",
+      "I’ve kept the ticket stub, as evidence."
     ]
   }
 }

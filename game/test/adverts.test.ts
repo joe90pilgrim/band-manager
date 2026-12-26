@@ -22,7 +22,7 @@ import { advanceWeek } from '../src/sim/advanceWeek';
 import { rulesFor } from '../src/sim/difficulty';
 import { ROLES, allTraitIds, fireMember, severanceFor, wageFor } from '../src/sim/band';
 import {
-  advertFor, advertRefusal, advertsWeek, openApplicants, pileFor, placeAdvert, roleRefusal, runningAdverts, takeOn, takeOnRefusal, turnDown,
+  advertFor, advertRefusal, advertsWeek, joiningMembers, openApplicants, pileFor, placeAdvert, roleRefusal, runningAdverts, takeOn, takeOnRefusal, turnDown,
   type AdvertRules,
 } from '../src/sim/adverts';
 import { levelById, startingGame as botStart, weekContextFor } from '../tools/bots';
@@ -277,6 +277,55 @@ describe('answering an applicant', () => {
     const over: GameState = { ...s, outcome: { result: 'lost', cause: 'timeout', week: 1 } };
     expect(takeOn(over, { applicantId: m.id }, band).error).toBe('gameOver');
     expect(turnDown(over, { applicantId: m.id }).error).toBe('gameOver');
+  });
+});
+
+describe('taking somebody on while the band is away (g72)', () => {
+  /** three in the band, away on a leg until the end of week 3, with two applicants for the drums */
+  const away = (over: Partial<GameState> = {}): GameState => ({
+    ...withBand(piles(['drums']), ['vocals', 'guitar', 'bass']),
+    tour: { legs: [{ id: real.tour!.legs[0].id, start: 2, weeks: 2, room: 'club', pace: 1, travel: 0, wages: 0 }] }, ...over,
+  });
+  it('gives them the job at once, but they join, and are paid, once it’s home', () => {
+    const s = away();
+    const who = openApplicants(s)[0].member;
+    const taken = takeOn(s, { applicantId: who.id }, band);
+    expect([taken.error, taken.member]).toEqual([null, who]);
+    expect(taken.state.band).toEqual(s.band);
+    expect(joiningMembers(taken.state)).toEqual([who]);
+    // the advert and the others go now, and nobody else can have the job
+    expect([openApplicants(taken.state), runningAdverts(taken.state)]).toEqual([[], []]);
+    expect(roleRefusal(taken.state, 'drums')).toBe('roleTaken');
+
+    const w3 = advanceWeek(taken.state, testCtx);
+    expect(w3.state.week).toBe(3);
+    expect(w3.state.band.members.map((m) => m.role)).toEqual(['vocals', 'guitar', 'bass']);
+    expect(joiningMembers(w3.state)).toEqual([who]);
+    expect(w3.summary.events.find((e) => e.type === 'wage')).toMatchObject({ wages: 150 });
+
+    const w4 = advanceWeek(w3.state, testCtx);
+    expect(w4.summary.events.find((e) => e.type === 'wage')).toMatchObject({ wages: 150 });
+    expect(w4.state.band.members[3]).toEqual(who);
+    expect('joining' in w4.state.adverts!).toBe(false);
+    expect(advanceWeek(w4.state, testCtx).summary.events.find((e) => e.type === 'wage')).toMatchObject({ wages: 150 + who.weeklyWage });
+  });
+  it('waits for the next leg too, if they go straight on', () => {
+    const s = away();
+    const taken = takeOn(s, { applicantId: openApplicants(s)[0].member.id }, band).state;
+    const on: GameState = { ...taken, tour: { legs: [...taken.tour!.legs, { id: real.tour!.legs[1].id, start: 4, weeks: 1, room: 'club', pace: 1, travel: 0, wages: 0 }] } };
+    const w4 = week(week(on));
+    expect([w4.week, w4.band.members.length, joiningMembers(w4).length]).toEqual([4, 3, 1]);
+    expect(week(w4).band.members).toHaveLength(4);
+  });
+  it('with a leg booked but not started, they join at once and go too', () => {
+    const s = away();
+    const home = { ...s, tour: { legs: [{ ...s.tour!.legs[0], start: 3 }] } };
+    const taken = takeOn(home, { applicantId: openApplicants(home)[0].member.id }, band).state;
+    expect([taken.band.members.length, joiningMembers(taken)]).toEqual([4, []]);
+  });
+  it('and adverts can still be placed on the road, and bring people in', () => {
+    const s = place({ ...away(), actionsLeft: { ...away().actionsLeft, band: 1 } }, 'keys');
+    expect(openApplicants(week(s)).map((a) => a.member.role)).toContain('keys');
   });
 });
 

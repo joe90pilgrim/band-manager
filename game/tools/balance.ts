@@ -47,7 +47,8 @@ const overrides = (LEVEL.scenario.tuningOverrides ?? {}) as { trouble?: { on?: b
 const TROUBLE = overrides.trouble?.on === true;
 const REHAB = overrides.rehab?.on === true;
 /** g62: a level with a tour */
-const TOUR = overrides.tour?.on === true;
+// g72: not the level whose tour can be stopped anywhere: that one is still played and reported on as the level that hires by advert
+const TOUR = overrides.tour?.on === true && !overrides.tour.stopAnywhere;
 /** g68: a level that starts with no band and hires by advert */
 const RAGS = overrides.adverts?.on === true;
 // g37: a feud level also runs the always-peace-talks bot; g55: a rehab level runs the all-rehab and tasks-only bots; g62: a tour level runs Balanced with one thing changed at a time; g68: so does the level that starts with no band, and then the one-trick plans

@@ -12,6 +12,9 @@
 // The tour's accounts are worked out from the shows played plus what each leg has cost, so nothing is counted twice.
 // Only tour money is in them: no royalties, singles, lessons or home gigs.
 //
+// g72: a level with `stopAnywhere` doesn't ask for the whole tour (Rags to Riches): each leg only has to fit in on its own,
+// the player can stop after any of them, and nothing about the level depends on it. `minMembers` is the smallest band that can go.
+//
 // Numbers come from tuning.json "tour" and the level's legs, words from the level's text file. Every draw comes from
 // streamFor. Pure functions only. A level without a tour never gets anything written to its saves.
 
@@ -66,6 +69,10 @@ export interface TourTuning {
   aheadWeeks: number;
   /** shows a week the player can choose from */
   paces: number[];
+  /** g72: the player does as many legs as they like: each one has to fit before the level ends, not all the ones after it too */
+  stopAnywhere: boolean;
+  /** g72: a band smaller than this can't book a leg */
+  minMembers: number;
   rooms: TourRoom[];
   /** this far above what a room wants, it's easy for them */
   easyFrom: number;
@@ -166,9 +173,9 @@ export const tourOver = (s: Pick<GameState, 'tour'>, rules: TourRules): boolean 
 export const weeksToBook = (s: Pick<GameState, 'tour'>, rules: TourRules): number =>
   rules.legs.slice(s.tour?.legs.length ?? 0).reduce((n, l) => n + l.weeks, 0);
 
-/** The last week the next leg can set off with every leg after it going straight on. No limit in free play. */
+/** The last week the next leg can set off: with every leg after it going straight on or, where they can stop anywhere (g72), just to be home in time. No limit in free play. */
 export const latestStart = (s: Pick<GameState, 'tour' | 'freePlay'>, rules: TourRules): number =>
-  s.freePlay ? Infinity : rules.lastWeek - weeksToBook(s, rules) + 1;
+  s.freePlay ? Infinity : rules.lastWeek - (rules.stopAnywhere ? nextLeg(s, rules)?.weeks ?? 0 : weeksToBook(s, rules)) + 1;
 
 /** The soonest the next leg could set off, asked in `week`: next week, or the week after the leg that is booked. */
 export function soonestStart(s: Pick<GameState, 'tour'>, week: number): number {
@@ -355,7 +362,7 @@ export function roomForecasts(s: GameState, rules: { tour: TourRules; gigs: GigR
 export interface LegPlan { start: number; room: TourRoomId; pace: number }
 
 export type LegRefusal =
-  | 'gameOver' | 'notTour' | 'allBooked' | 'legBooked' | 'noCrew' | 'badWeek' | 'tooLate' | 'badRoom' | 'badPace' | 'clash' | 'noSong' | 'noActions' | 'noCash';
+  | 'gameOver' | 'notTour' | 'allBooked' | 'legBooked' | 'fewMembers' | 'noCrew' | 'badWeek' | 'tooLate' | 'badRoom' | 'badPace' | 'clash' | 'noSong' | 'noActions' | 'noCash';
 
 /** Home gigs booked in the weeks the next leg would take. They have to be cancelled first. */
 export function legClashes(s: GameState, start: number, rules: TourRules): Booking[] {
@@ -364,13 +371,16 @@ export function legClashes(s: GameState, start: number, rules: TourRules): Booki
 }
 
 /** Why the next leg can't be booked at all this week, whatever the plan; null if it can. */
-export function legClosed(s: GameState, rules: TourRules | undefined): 'gameOver' | 'notTour' | 'allBooked' | 'legBooked' | null {
+export function legClosed(s: GameState, rules: TourRules | undefined): 'gameOver' | 'notTour' | 'allBooked' | 'legBooked' | 'fewMembers' | 'tooLate' | null {
   if (s.outcome) return 'gameOver';
   if (!rules?.on) return 'notTour';
   if (!nextLeg(s, rules)) return 'allBooked';
   // one at a time: the next can only be booked once they're home, or in the last week of the one before
   const open = openLeg(s);
-  return open && legEnd(open) !== s.week ? 'legBooked' : null;
+  if (open && legEnd(open) !== s.week) return 'legBooked';
+  if (s.band.members.length < rules.minMembers) return 'fewMembers';   // g72
+  // g72: with legs that stand alone, running out of time for one just means no more touring
+  return rules.stopAnywhere && soonestStart(s, s.week) > latestStart(s, rules) ? 'tooLate' : null;
 }
 
 /** Why this plan can't be booked, or null. */

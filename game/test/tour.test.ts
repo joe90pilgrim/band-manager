@@ -1,4 +1,4 @@
-// tour.test.ts -- g60: the tour on Final World Tour. The tests check the rules; the numbers they need are made up here or
+// tour.test.ts -- g60: the tour on Final World Tour; g72: and the one on Rags to Riches, which can be stopped after any leg. The tests check the rules; the numbers they need are made up here or
 // read from the rules, never copied from tuning.json.
 
 import { describe, it, expect } from 'vitest';
@@ -8,6 +8,8 @@ import { buildCards } from '../src/screens/WeekSummary';
 import tuning from '../src/content/tuning.json';
 import level from '../src/content/scenarios/world-tour.json';
 import text from '../src/content/scenarios/world-tour.en.json';
+import rags from '../src/content/scenarios/rags.json';
+import ragsText from '../src/content/scenarios/rags.en.json';
 import { validateScenario, validateTour, validateTourText } from '../src/content/schema';
 import { advanceWeek, type WeekContext } from '../src/sim/advanceWeek';
 import { availableMembers, giftMember, restMember, trainMember } from '../src/sim/band';
@@ -17,14 +19,14 @@ import { bookGig, bookRefusal, cancelGig, playGig } from '../src/sim/gigs';
 import { bookLesson } from '../src/sim/lessons';
 import { bookSession } from '../src/sim/studio';
 import {
-  awayLeg, bookLeg, canStillFinish, homeWeek, isOnTour, latestStart, legAccounts, legDates, legEnd, legRefusal, nextLeg, pullRefusal, pullShow,
+  awayLeg, bookLeg, canStillFinish, homeWeek, isOnTour, latestStart, legAccounts, legClosed, legDates, legsDone, legEnd, legRefusal, nextLeg, pullRefusal, pullShow,
   refundShare, roomForecasts, roomFit, startWeeks, tiredForecast, tourAccounts, tourOver, tourTotal, tourVenueId, weeksToBook,
   type LegPlan, type TourRules,
 } from '../src/sim/tour';
 import { applyAction } from '../src/state/store';
 import { createSaves, memoryBackend } from '../src/state/save';
-import type { GameState, TourLeg } from '../src/state/types';
-import { levelById, playRun, weekContextFor } from '../tools/bots';
+import type { BandMember, GameState, TourLeg } from '../src/state/types';
+import { POLICIES, botWeek, envFor, levelById, playRun, weekContextFor } from '../tools/bots';
 
 const LEVEL = 'level-5';
 const withCrew = weekContextFor('normal', levelById(LEVEL));
@@ -355,6 +357,149 @@ describe('saving', () => {
     const loaded = (got as { state: GameState }).state;
     expect(loaded).toEqual(s);
     expect(play(loaded, 3).s).toEqual(play(s, 3).s);
+  });
+});
+
+describe('a tour they can stop anywhere (g72, Rags to Riches)', () => {
+  const RAGS = 'level-6';
+  const LAST = rags.turnLimitWeeks;
+  const own = rulesFor(RAGS, 'normal');
+  const tour = own.tour!;
+  const lvl = weekContextFor('normal', levelById(RAGS));
+  /** the level as it is, with nobody putting their back out */
+  const calm: WeekContext = { ...lvl, rules: { ...lvl.rules!, tour: { ...tour, back: { ...tour.back, chance: 0 } } } };
+  const JOBS = ['vocals', 'guitar', 'bass', 'drums', 'keys'] as const;
+  const person = (role: (typeof JOBS)[number]): BandMember => ({
+    id: `m-${role}`, name: `Test ${role}`, role, primaryStyle: 'rock', skill: 60, starQuality: 40, ego: 20, stamina: 95, mood: 70, weeklyWage: 50, traits: [], favoriteGift: 'x',
+  });
+  /** a band of `size` with one of World Tour's songs, and money */
+  const band = (over: Partial<GameState> = {}, size = 4): GameState => {
+    const s = startingGame(7, { levelId: RAGS });
+    const { songs, songInfo, recordings, recordingInfo } = start();
+    return { ...s, cash: 200000, songs, songInfo, recordings, recordingInfo, band: { ...s.band, hype: 30, members: JOBS.slice(0, size).map(person) }, ...over } as GameState;
+  };
+  const why = (s: GameState, over: Partial<LegPlan> = {}) => legRefusal(s, plan({ start: s.week + 1, ...over }), tour);
+  const go = (s: GameState, over: Partial<LegPlan> = {}): GameState => {
+    const r = bookLeg(s, plan({ start: s.week + 1, ...over }), { tour, gigs: own.gigs });
+    expect(r.error).toBeNull();
+    return r.state;
+  };
+  const on = (s: GameState, weeks: number) => play(s, weeks, calm);
+  /** the first `n` legs played, home at the start of `week` */
+  const done = (n: number, week: number): Pick<GameState, 'week' | 'tour'> => ({ week, tour: { legs: legsPlayed(n, week - 1) } });
+  const longest = (n: number) => tour.legs.slice(0, n).reduce((w, l) => w + l.weeks, 0);
+
+  it.each([0, 1, 2, 3, 4])('%i leg(s) and no more, and the level carries on to its last week', (legs) => {
+    let s = band();
+    for (let i = 0; i < legs; i++) s = on(go(s), 1 + tour.legs[i].weeks).s;
+    expect([legsDone(s), s.week, s.outcome]).toEqual([legs, 1 + legs + longest(legs), undefined]);
+    expect(isOnTour(s)).toBe(false);
+    if (legs === 0) expect(s.tour).toBeUndefined();
+    // at home everything's open again, and with all four done there's nothing more to book
+    expect(restMember(s, { memberId: s.band.members[0].id }, own.band).error).toBeNull();
+    expect(why(s)).toBe(legs === 4 ? 'allBooked' : null);
+    const end = on({ ...s, week: LAST }, 1).s;
+    expect(end.outcome).toMatchObject({ result: 'lost', cause: 'timeout', week: LAST });
+  });
+  it('a leg can be booked when the later ones no longer fit, up to the last week it fits itself', () => {
+    for (let i = 0; i < tour.legs.length; i++) {
+      const last = LAST - tour.legs[i].weeks + 1;
+      const s = band(done(i, last - 1));
+      expect(latestStart(s, tour), tour.legs[i].id).toBe(last);
+      expect(why(s, { start: last }), tour.legs[i].id).toBeNull();
+      expect(why(s, { start: last + 1 }), tour.legs[i].id).toBe('tooLate');
+      expect(legEnd(go(s).tour!.legs[i])).toBe(LAST);
+      // a week later there's no week it could go in
+      expect(legClosed({ ...s, week: last }, tour), tour.legs[i].id).toBe('tooLate');
+    }
+    // the first leg on its own goes far later than all four would
+    expect(latestStart(band(), tour)).toBeGreaterThan(latestStart(band(), { ...tour, stopAnywhere: false }));
+    // no limit in free play
+    expect(latestStart({ ...band(), freePlay: true }, tour)).toBe(Infinity);
+  });
+  it('running out of time for a leg doesn\'t end the level, and one that ends in the last week is played out', () => {
+    expect(on(band({ week: LAST - 1 }), 1).s.outcome).toBeUndefined();
+    expect(on(band(done(2, LAST - 1)), 1).s.outcome).toBeUndefined();
+    const s = on(go(band({ week: LAST - 2 })), 3).s;
+    expect(legsDone(s)).toBe(1);
+    expect(s.outcome).toMatchObject({ cause: 'timeout', week: LAST });
+  });
+  it('a tour that loses money only costs money', () => {
+    const s = on({ ...go(band()), cash: 5e6 }, 1).s;
+    const dear = { ...s, tour: { legs: [{ ...s.tour!.legs[0], travel: 1e6 }] } };
+    const { s: home, events } = on(dear, 2);
+    expect(of(events, 'tourMoney')[0].tourTotal).toBeLessThan(0);
+    expect(home.outcome).toBeUndefined();
+    // nor does losing money on all four
+    let all = band(done(3, 12));
+    all.tour!.legs[0].travel = 1e6;
+    all = on(go(all), 1 + tour.legs[3].weeks).s;
+    expect([tourOver(all, tour), tourTotal(all) < 0, all.outcome]).toEqual([true, true, undefined]);
+    // and a profit doesn't win it
+    const rich = band(done(3, 12));
+    rich.tour!.legs[0].travel = -1e6;
+    expect(on(go(rich), 1 + tour.legs[3].weeks).s.outcome).toBeUndefined();
+  });
+  it('running out of cash on the road still ends the game', () => {
+    const s = on(go(band()), 1).s;
+    expect(on({ ...s, cash: -1e6 }, 1).s.outcome).toMatchObject({ result: 'lost', cause: 'bankrupt', week: s.week });
+  });
+  it('needs a band of three to book, at home or going straight on', () => {
+    for (const n of [1, 2]) { expect(why(band({}, n)), `${n}`).toBe('fewMembers'); expect(legClosed(band({}, n), tour)).toBe('fewMembers'); }
+    expect(why(band({}, 3))).toBeNull();
+    const lastWeek = on(go(band({}, 3)), 2).s;
+    expect(why(lastWeek)).toBeNull();
+    expect(why({ ...lastWeek, band: { ...lastWeek.band, members: lastWeek.band.members.slice(1) } })).toBe('fewMembers');
+    expect(bookLeg(band({}, 2), plan(), { tour, gigs: own.gigs }).state.tour).toBeUndefined();
+  });
+  it('needs no crew, and shuts the studio, training, rest and home gigs while they\'re away', () => {
+    expect(own.crew).toBeUndefined();
+    const s = on(go(band()), 1).s;
+    const m = s.band.members[0];
+    const at = own.gigs.venues[0].id;
+    expect(restMember(s, { memberId: m.id }, own.band).error).toBe('onTour');
+    expect(trainMember(s, { memberId: m.id }, own.band).error).toBe('onTour');
+    expect(bookSession(s, { songId: s.songs[0].id, tier: 'garage' }, undefined, own.band).error).toBe('onTour');
+    expect(bookRefusal(s, { venueId: at, week: s.week, price: 5 }, own.gigs)).toBe('onTour');
+    expect(of(on(s, 1).events, 'gigReview').length).toBe(2);
+  });
+  it('saves mid-leg, with somebody waiting for them to come home, and plays on the same', async () => {
+    const away = { ...on(go(band()), 1).s, adverts: { running: [], applicants: [], seen: [], joining: [person('keys')] } };
+    const saves = createSaves(memoryBackend());
+    await saves.save('slot1', away);
+    const loaded = ((await saves.load('slot1')) as { state: GameState }).state;
+    expect(loaded).toEqual(away);
+    const next = on(loaded, 3).s;
+    expect(next).toEqual(on(away, 3).s);
+    expect(next.band.members.map((m) => m.role)).toEqual(['vocals', 'guitar', 'bass', 'drums', 'keys']);
+  });
+  it('has the same legs as World Tour, words of its own, and no way to lose on the money', () => {
+    expect(rags.tour.legs.map((l) => [l.id, l.weeks])).toEqual(level.tour.legs.map((l) => [l.id, l.weeks]));
+    expect(validateScenario(rags)).toEqual([]);
+    expect('tourLoss' in rags.loseKeys).toBe(false);
+    expect(validateTour({ ...tuning.tour, stopAnywhere: undefined }).length).toBe(1);
+    expect(validateTourText(ragsText.tour)).toEqual([]);
+    for (const role of JOBS) expect(ragsText.tour.backs[role], role).toBeTruthy();
+    const used = [...text.tour.reports.map((r) => r.text), ...text.tour.refundQuotes];
+    for (const line of [...ragsText.tour.reports.map((r) => r.text), ...ragsText.tour.refundQuotes]) expect(used).not.toContain(line);
+    expect(JSON.stringify(ragsText.tour)).not.toMatch(/farewell/i);
+  });
+  it('the bots can go for one leg, for more, or not at all', () => {
+    const env = envFor(levelById(RAGS), 'normal');
+    /** legs played by the end, with money and rest never the reason not to go */
+    const legs = (bot: 'balanced' | 'oneLeg' | 'everyLeg'): number => {
+      let s = band();
+      while (!s.outcome) {
+        s = { ...s, cash: 200000, band: { ...s.band, members: s.band.members.map((m) => ({ ...m, stamina: 95, mood: 75 })) } };
+        s = advanceWeek(botWeek(s, POLICIES[bot], env), calm).state;
+      }
+      return legsDone(s);
+    };
+    expect(legs('balanced')).toBe(0);
+    expect(legs('oneLeg')).toBe(1);
+    expect(legs('everyLeg')).toBeGreaterThan(1);
+    // and one plays the real level through
+    expect(playRun('oneLeg', 1, 'normal', RAGS).tour!.legs).toBeLessThanOrEqual(1);
   });
 });
 

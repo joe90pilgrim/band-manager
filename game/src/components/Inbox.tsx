@@ -13,6 +13,7 @@ import { DecisionCard, decisionText } from './DecisionCard';
 import { LetterCard, knownLetters } from './LetterCard';
 import { ApplicantCard, firstName, jobName, numberWord, whoFor } from './ApplicantCard';
 import { advertFor, openApplicants, pileFor } from '../sim/adverts';
+import { homeWeek } from '../sim/tour';
 import type { Applicant, Decision, LabelOffer, Letter } from '../state/types';
 import { LABEL_RULES, declineOffer, openOffers, signOffer, signRefusal } from '../sim/labels';
 import { percent } from './OfferCard';
@@ -154,11 +155,12 @@ export function Inbox({ store, onClose, onJump }: { store: Store; onClose: () =>
     if (store.dispatch({ type: join ? 'takeOn' : 'turnDown', args: { applicantId: a.member.id } }) === before) return;
     const w = en.adverts.applicant;
     const others = pileFor(before, a).length - 1;
-    const words = join ? [w.hired, w.hiredOthersOne, w.hiredOthersMany]
+    const home = homeWeek(before);   // g72: with the band away, they join when it's home
+    const words = join ? (home === null ? [w.hired, w.hiredOthersOne, w.hiredOthersMany] : [w.hiredAway, w.hiredAwayOthersOne, w.hiredAwayOthersMany])
       : [advertFor(before, a.member.role) ? w.turnedDown : w.turnedDownOver, w.turnedDownOthersOne, w.turnedDownOthersMany];
     store.announce({
       verb: join ? en.slip.verbs.hired : en.slip.verbs.turnedDown,
-      detail: fmt(words[Math.min(others, 2)], { name: firstName(a.member.name), n: numberWord(others) }),
+      detail: fmt(words[Math.min(others, 2)], { name: firstName(a.member.name), n: numberWord(others), week: home ?? before.week }),
     });
     // their whole pile has gone, so what followed it comes up next
     if (join) go(cards.findIndex((c) => c.kind === 'applicant' && c.a.member.role === a.member.role));

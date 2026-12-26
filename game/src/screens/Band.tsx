@@ -11,7 +11,7 @@ import { toast } from '../components/Toast';
 import tuning from '../content/tuning.json';
 import { scenarioById, scenarioTextById, FIRST_SCENARIO } from '../content/scenarios';
 import { Sheet } from '../components/Sheet';
-import { TabTitle, backWords } from '../components/Tour';
+import { TabTitle, backWords, memberWords as tourMemberWords } from '../components/Tour';
 import { awayLeg, backIsOut, homeWeek, legEnd } from '../sim/tour';
 import { CREW_JOBS, crewWages, hasCrew, hireCrewRefusal, letGoRefusal, type CrewJob, type CrewRules } from '../sim/crew';
 import { Sections, type SectionDef } from '../components/Section';
@@ -34,8 +34,8 @@ import { venueById } from '../sim/gigs';
 import {
   closeGap, lessonOf, lessonRefusal, lessonsThisWeek, memberLessonRefusal, teacherById, type LessonRules,
 } from '../sim/lessons';
-import { advertFor, advertRefusal, placeById, roleRefusal, runningAdverts, withoutMarket, type AdvertRules } from '../sim/adverts';
-import { advertWords, placeWords, whoFor } from '../components/ApplicantCard';
+import { advertFor, advertRefusal, joiningMembers, placeById, roleRefusal, runningAdverts, withoutMarket, type AdvertRules } from '../sim/adverts';
+import { advertWords, firstName, placeWords, whoFor } from '../components/ApplicantCard';
 import {
   changeLook, hypeLimit, imageOf, imageWord, lookPrice, lookRefusal, soundOf, suitsSound, type ImageRules, type LookChoice,
 } from '../sim/image';
@@ -147,6 +147,7 @@ function Places({ state, rules, onAdvertise }: { state: GameState; rules: Advert
     <ul class="places">
       {shown.map(([role, icon]) => {
         const ad = advertFor(state, role);
+        const joining = joiningMembers(state).find((m) => m.role === role);   // g72: taken on while the band is away
         return (
           <li class={`place${ad ? ' place--ad' : ''}`} key={role}>
             <svg class="place-ico" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">{icon}</svg>
@@ -162,8 +163,8 @@ function Places({ state, rules, onAdvertise }: { state: GameState; rules: Advert
               </div>
             ) : (
               <>
-                <div class="place-body"><h3>{roleName(role)}</h3><p>{nb.nobody}</p></div>
-                {started && <button type="button" class="btn" aria-label={fmt(at.advertiseLabel, { who: whoFor(role) })} onClick={() => onAdvertise(role)}>{at.advertise}</button>}
+                <div class="place-body"><h3>{roleName(role)}</h3><p>{joining ? fmt(at.applicant.joining, { name: firstName(joining.name), week: homeWeek(state) ?? state.week }) : nb.nobody}</p></div>
+                {started && !joining && <button type="button" class="btn" aria-label={fmt(at.advertiseLabel, { who: whoFor(role) })} onClick={() => onAdvertise(role)}>{at.advertise}</button>}
               </>
             )}
           </li>
@@ -882,7 +883,7 @@ function lessonWhy(s: GameState, m: BandMember, rules: LessonRules): { lead: str
 /** g60 (design/g57 screen 21): a member who has put their back out: how, how many shows they miss, and when they're fine. */
 function BackOutCard({ state, m }: { state: GameState; m: BandMember }) {
   const b = en.tour.band;
-  const w = memberWords(state, m);
+  const w = tourMemberWords(state, m);
   const words = backWords(state, m.id);
   const leg = awayLeg(state)!;
   const left = state.bookings.filter((x) => x.tour?.leg === leg.id && !x.result).length;
@@ -1192,7 +1193,9 @@ export function Band({ store = defaultStore }: { store?: Store } = {}) {
           {at.rest}
         </button>
         {manage(m)}
-        {why && <p class="why">{refusalText(why)}</p>}
+        {why === 'onTour'
+          ? <p class="why"><b>{en.tour.stopAnywhere.off.lead}</b> {fmt(en.tour.stopAnywhere.off.text, { week: homeWeek(state) ?? state.week })}</p>
+          : why && <p class="why">{refusalText(why)}</p>}
       </>
     );
   };

@@ -205,40 +205,50 @@ for (const width of [375, 430]) {
   });
 }
 
-/** g70: a save from the real rules, on a week when three people wrote in for each of two jobs. */
-async function sixWaiting(): Promise<Record<string, any>> {
+type Save = Record<string, any>;
+
+/** Runs something with the game's own code, to make a save by the real rules. */
+async function withRules<T>(make: (load: (path: string) => Promise<any>) => Promise<T>): Promise<T> {
   const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
-  try {
-    const bots = await vite.ssrLoadModule('/tools/bots.ts');
-    const { advertsWeek, placeAdvert } = await vite.ssrLoadModule('/src/sim/adverts.ts');
-    const level = bots.levelById('level-6');
-    const { rules } = bots.envFor(level, 'normal');
-    const crowd = { ...rules.adverts, places: rules.adverts.places.map((p: object) => ({ ...p, chance: 1, replies: [3, 3] })) };
-    let s = bots.startingGame(2001, 'normal', level);
-    for (const role of ['drums', 'keys']) s = placeAdvert(s, { role, placeId: crowd.places[0].id }, crowd).state;   // keys: the longest job name
-    return { ...advertsWeek(s, crowd, rules.band).state, week: s.week + 1 };
-  } finally { await vite.close(); }
+  try { return await make((path) => vite.ssrLoadModule(path)); } finally { await vite.close(); }
 }
+
+/** Puts a save in the autosave slot and carries on from it. */
+async function openSave(page: Page, state: Save) {
+  await page.goto('/?debug=1');
+  await expect(page.getByRole('button', { name: /^(New game|Levels)$/ })).toBeVisible();
+  const meta = { slot: 'auto', name: state.band.name, scenarioId: state.scenarioId, week: state.week, cash: state.cash, savedAt: '2026-12-26T12:00:00.000Z' };
+  await page.evaluate((file) => new Promise<void>((done, fail) => {
+    const req = indexedDB.open('rock-manager', 1);
+    req.onerror = () => fail(req.error);
+    req.onsuccess = () => {
+      const tx = req.result.transaction('saves', 'readwrite');
+      tx.objectStore('saves').put(file, 'save:auto');
+      tx.oncomplete = () => { req.result.close(); done(); };
+      tx.onerror = () => fail(tx.error);
+    };
+  }), JSON.stringify({ format: 'rock-manager-save', schema: state.saveSchema, meta, state }));
+  await page.reload();
+  await page.getByRole('button', { name: /^Continue/ }).click();
+}
+
+/** g70: a save from the real rules, on a week when three people wrote in for each of two jobs. */
+const sixWaiting = (): Promise<Save> => withRules(async (load) => {
+  const bots = await load('/tools/bots.ts');
+  const { advertsWeek, placeAdvert } = await load('/src/sim/adverts.ts');
+  const level = bots.levelById('level-6');
+  const { rules } = bots.envFor(level, 'normal');
+  const crowd = { ...rules.adverts, places: rules.adverts.places.map((p: object) => ({ ...p, chance: 1, replies: [3, 3] })) };
+  let s = bots.startingGame(2001, 'normal', level);
+  for (const role of ['drums', 'keys']) s = placeAdvert(s, { role, placeId: crowd.places[0].id }, crowd).state;   // keys: the longest job name
+  return { ...advertsWeek(s, crowd, rules.band).state, week: s.week + 1 };
+});
 
 for (const width of [375, 430]) {
   test(`the inbox copes with six applicants, three each for two jobs (${width}px)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     const state = await sixWaiting();
-    await page.goto('/?debug=1');
-    await expect(page.getByRole('button', { name: /^(New game|Levels)$/ })).toBeVisible();
-    const meta = { slot: 'auto', name: state.band.name, scenarioId: state.scenarioId, week: state.week, cash: state.cash, savedAt: '2026-12-26T12:00:00.000Z' };
-    await page.evaluate((file) => new Promise<void>((done, fail) => {
-      const req = indexedDB.open('rock-manager', 1);
-      req.onerror = () => fail(req.error);
-      req.onsuccess = () => {
-        const tx = req.result.transaction('saves', 'readwrite');
-        tx.objectStore('saves').put(file, 'save:auto');
-        tx.oncomplete = () => { req.result.close(); done(); };
-        tx.onerror = () => fail(tx.error);
-      };
-    }), JSON.stringify({ format: 'rock-manager-save', schema: state.saveSchema, meta, state }));
-    await page.reload();
-    await page.getByRole('button', { name: /^Continue/ }).click();
+    await openSave(page, state);
     await page.getByRole('button', { name: /^Inbox/ }).click();
 
     const box = inbox(page);
@@ -269,6 +279,147 @@ for (const width of [375, 430]) {
     await expect(card.locator('.applicant-pile')).toHaveText(/^Keyboard player · 1 of 2$/);
     expect(await waiting()).toBe(before - 4);
     expect(await card.locator('h3').innerText()).not.toBe(last);
+  });
+}
+
+/** g72: saves around the tour, all by the real rules: a band of four that could go, one of two, one with no time, one home after a leg, and the two weeks of the next. */
+const tourSaves = (): Promise<Record<'before' | 'two' | 'late' | 'home' | 'away' | 'road', Save>> => withRules(async (load) => {
+  const bots = await load('/tools/bots.ts');
+  const { advertsWeek, openApplicants, placeAdvert, takeOn } = await load('/src/sim/adverts.ts');
+  const { advanceWeek: endWeek } = await load('/src/sim/advanceWeek.ts');
+  const { bookLeg } = await load('/src/sim/tour.ts');
+  const { startOriginal } = await load('/src/sim/studio.ts');
+  const level = bots.levelById('level-6');
+  const { rules } = bots.envFor(level, 'normal');
+  const ctx = bots.weekContextFor('normal', level);
+  const sore = { ...ctx, rules: { ...ctx.rules, tour: { ...rules.tour, back: { ...rules.tour.back, chance: 1 } } } };   // a back that's due to go, goes
+  const crowd = { ...rules.adverts, places: rules.adverts.places.map((p: object) => ({ ...p, chance: 1, replies: [2, 2] })) };
+  const free = (s: Save) => ({ ...s, actionsLeft: { ...s.actionsLeft, band: 2, gigs: 2 } });
+  let s: Save = { ...bots.startingGame(2001, 'normal', level), cash: 12400 };
+  for (const role of ['vocals', 'guitar', 'bass', 'drums']) s = placeAdvert(free(s), { role, placeId: crowd.places[1].id }, crowd).state;
+  s = { ...advertsWeek(s, crowd, rules.band).state, week: 2 };
+  for (const role of ['vocals', 'guitar', 'bass', 'drums']) s = takeOn(s, { applicantId: openApplicants(s).find((a: Save) => a.member.role === role).member.id }, rules.band).state;
+  const end = (x: Save, c = ctx): Save => ({ ...endWeek({ ...x, letters: [], decisions: [] }, c).state, decisions: [], letters: [] });
+  s = startOriginal(s).state;
+  while (s.songs.length === 0) s = end(s);
+  s = free({ ...s, week: 9, letters: [], decisions: [], band: { ...s.band, hype: 34, members: s.band.members.map((m: Save, i: number) => ({ ...m, skill: 44 + 3 * i, stamina: 62 - 9 * i, mood: 60 })) } });
+  const leg = (x: Save): Save => {
+    const r = bookLeg(free(x), { start: x.week + 1, room: 'club', pace: 2 }, { tour: rules.tour, gigs: rules.gigs });
+    if (r.error) throw new Error(`leg refused: ${r.error}`);
+    return r.state;
+  };
+  const members = (x: Save, stamina: (i: number) => number) => ({ ...x, band: { ...x.band, members: x.band.members.map((m: Save, i: number) => ({ ...m, stamina: stamina(i) })) } });
+  const home = free(members(end(end(end(leg(s)))), () => 70));
+  // away in Europe, with two people answering an advert for keys; and a week later, with the drummer's back out
+  const first = placeAdvert(free(leg(home)), { role: 'keys', placeId: crowd.places[1].id }, crowd).state;
+  const posted = end(first);
+  const away = { ...posted, adverts: advertsWeek(first, crowd, rules.band).state.adverts };
+  const road = end(members({ ...away, adverts: undefined }, (i) => (i === 3 ? 12 : 60)), sore);
+  return { before: s, two: { ...s, band: { ...s.band, members: s.band.members.slice(0, 2) } }, late: { ...home, week: 30 }, home, away, road };
+});
+
+const TOUR = read('en.json').tour;
+const OWN = TOUR.stopAnywhere;
+const LEGS = Object.values(read('scenarios/rags.en.json').tour.legs) as { name: string }[];
+
+for (const width of [375, 430]) {
+  test(`the world tour, a leg at a time (${width}px)`, async ({ page }) => {
+    test.setTimeout(120000);
+    await page.setViewportSize({ width, height: 844 });
+    const saves = await tourSaves();
+    const main = page.locator('main');
+    /** the whole tab, however long: it scrolls inside the page, so a tall window shows all of it */
+    const look = async (name: string) => {
+      await fits(page);
+      expect(await main.innerText()).not.toMatch(/farewell|must end above|to come|legs? left/i);
+      if (!SHOTS) return;
+      await page.setViewportSize({ width, height: 1500 });
+      await page.waitForTimeout(400);
+      await shot(page, `g72-${name}-${width}`);
+      await page.setViewportSize({ width, height: 844 });
+    };
+    const live = async (state: Save) => { await openSave(page, state); await page.getByRole('tab', { name: 'Live' }).click(); };
+    const bookButton = (i: number) => main.getByRole('button', { name: TOUR.bookLeg.replace('{leg}', LEGS[i].name), exact: true });
+
+    // too few of them, and too late: the section says why it's shut, and there's nothing to book
+    await live(saves.two);
+    await expect(main.getByRole('heading', { name: OWN.few.title.replace('{word}', 'three') })).toBeVisible();
+    await expect(bookButton(0)).toHaveCount(0);
+    await look('two');
+    await live(saves.late);
+    await expect(main.getByRole('heading', { name: OWN.late.title })).toBeVisible();
+    await expect(bookButton(1)).toHaveCount(0);
+    await look('late');
+
+    // home after a leg: the next one, and the last week it could go
+    await live(saves.home);
+    await expect(main.getByText(OWN.between.text)).toBeVisible();
+    await expect(main.locator('.leg--done')).toHaveCount(1);
+    await expect(main.locator('.leg--next')).toContainText(`week ${LAST_WEEK - 1}`);
+    await expect(bookButton(1)).toBeVisible();
+    await look('home');
+
+    // before the first: book it
+    await live(saves.before);
+    await expect(main.getByRole('heading', { name: OWN.title })).toBeVisible();
+    await expect(main.locator('.rm-box').filter({ hasText: OWN.boxes.setOffBy })).toContainText(`Wk ${LAST_WEEK - 1}`);
+    await look('before');
+    await bookButton(0).click();
+    await look('book');
+    await page.getByRole('radio', { name: /^Arenas/ }).click();
+    await page.getByRole('button', { name: '2 shows a week' }).click();
+    await look('book-warnings');
+    await page.getByRole('radio', { name: /^Clubs/ }).click();
+    await page.getByRole('button', { name: new RegExp(`^Book ${LEGS[0].name} · £`) }).click();
+    await expect(main.locator('.leg--next')).toContainText(TOUR.states.booked);
+    await look('booked');
+
+    // away: everything that's shut, a show that could be pulled, and an applicant who joins when they're home
+    await live(saves.away);
+    await expect(main.getByRole('heading', { name: OWN.legOf.replace('{leg}', LEGS[1].name).replace('{n}', '2') })).toBeVisible();
+    await look('away');
+    await main.getByRole('button', { name: /^Pull the/ }).first().click();
+    await shot(page, `g72-pull-${width}`);
+    await page.getByRole('button', { name: TOUR.pull.keep }).click();
+    await page.getByRole('tab', { name: 'Studio' }).click();
+    await expect(main.getByRole('heading', { name: TOUR.studio.shut })).toBeVisible();
+    await look('studio');
+    await page.getByRole('button', { name: /^Inbox/ }).click();
+    const card = inbox(page).locator('.applicant');
+    const back = saves.away.tour.legs[1].start + saves.away.tour.legs[1].weeks;
+    await expect(card).toContainText(`in week ${back}`);
+    await card.scrollIntoViewIfNeeded();
+    await shot(page, `g72-applicant-${width}`);
+    await card.getByRole('radio', { name: new RegExp(`^${AD.applicant.takeOn}`) }).click();
+    const close = page.getByRole('button', { name: 'Close' });
+    if (await close.isVisible().catch(() => false)) await close.click();
+    await page.getByRole('tab', { name: 'Band' }).click();
+    await expect(main.locator('.member-card')).toHaveCount(4);
+    await expect(main.locator('.place')).toHaveCount(1);
+    await expect(main.locator('.place')).toContainText(`in week ${back}`);
+    await expect(main.locator('.place').getByRole('button')).toHaveCount(0);
+    await expect(main.getByText(OWN.off.text.replace('{week}', String(back))).first()).toBeVisible();
+    await look('band-joining');
+
+    // the drummer's back is out; then the leg ends, and the money's in the review
+    await live(saves.road);
+    await expect(main.getByText(/^Without .*: no drums$/)).toHaveCount(2);
+    await look('road');
+    await page.getByRole('tab', { name: 'Band' }).click();
+    await expect(main.locator('.rm-card--away')).toContainText('misses the rest of this leg');
+    await look('band-out');
+    await page.getByRole('button', { name: 'End week' }).click();
+    const sure = page.getByRole('button', { name: 'End it anyway' });
+    if (await sure.isVisible().catch(() => false)) await sure.click();
+    const money = page.locator('[data-card="tour"]');
+    await expect(money).toContainText(OWN.noTarget);
+    await expect(money).not.toContainText(/must end/i);
+    await page.setViewportSize({ width, height: 1100 });
+    await shot(page, `g72-review-${width}`);
+    await page.setViewportSize({ width, height: 844 });
+    await finishSummary(page);
+    await page.getByRole('tab', { name: 'Live' }).click();
+    await expect(bookButton(2)).toBeVisible();
   });
 }
 

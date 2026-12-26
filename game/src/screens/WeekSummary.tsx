@@ -31,7 +31,7 @@ import { rustStage } from '../sim/band';
 import { legDefById, legsDone, tourOver, tourTotal } from '../sim/tour';
 import { tourGoal } from '../sim/steps/checkObjectives';
 import type { ObjectiveDef } from '../sim/advanceWeek';
-import { backWords, memberWords, signedMoney, tourText } from '../components/Tour';
+import { backWords, legTitle, memberWords, signedMoney, tourText } from '../components/Tour';
 
 const t = en.frame.summary;
 const t2 = en.decisions;
@@ -149,7 +149,7 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
     const row = (name: string, n: number, note?: string, loss = false) => (
       <div class="receipt-row"><p>{name}{note && <span class="tour-note">{note}</span>}</p><b class={loss ? 'loss' : undefined}>{signedMoney(n)}</b></div>
     );
-    const target = tourGoal((scenarioById(after.scenarioId)?.objectives ?? []) as ObjectiveDef[])?.target ?? 0;
+    const goal = tourGoal((scenarioById(after.scenarioId)?.objectives ?? []) as ObjectiveDef[]);   // g72: not every tour has one
     const worst = [...legMoney.refunds].sort((x, y) => y.amount - x.amount)[0];
     const quotes = tourText(after)?.refundQuotes ?? [];
     cards.push({
@@ -157,7 +157,7 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
       body: (
         <div class="tour-review">
           <article class="receipt">
-            <div class="tour-row"><span class="rm-tag" aria-hidden="true">{r.tag}</span><p class="rm-label">{fmt(en.tour.legOf, { leg: def.name, n: tour.legs.indexOf(def) + 1, of: tour.legs.length })}</p></div>
+            <div class="tour-row"><span class="rm-tag" aria-hidden="true">{r.tag}</span><p class="rm-label">{legTitle(tour, def.id)}</p></div>
             {row(r.tickets, a.tickets, a.shows === 1 ? r.showOne : fmt(r.shows, { n: a.shows }))}
             {row(r.merch, a.merch)}
             {a.refunds > 0 && row(r.refunds, -a.refunds, fmt(r.refundNote, { list: list(legMoney.refunds.map((x) => fmt(r.refundItem, { city: city(x.stop), score: x.score.toFixed(1) }))) }), true)}
@@ -166,7 +166,7 @@ export function buildCards(sum: Summary, before: GameState, after: GameState): C
             {row(r.bandWages, -a.wages, legMoney.weeks === 1 ? r.weekOne : fmt(r.weeks, { n: legMoney.weeks }))}
             {a.pulled > 0 && row(legMoney.pulled.length === 1 ? r.pulledOne : r.pulled, -a.pulled, list(legMoney.pulled.map(city)))}
             <div class="receipt-total"><span>{r.thisLeg}</span><b class={a.total < 0 ? 'loss' : undefined}>{signedMoney(a.total)}</b></div>
-            <div class="receipt-row receipt-after"><p>{r.soFar}<span class="tour-note">{fmt(r.must, { target: money(target) })}</span></p><b class={legMoney.tourTotal < 0 ? 'loss' : undefined}>{signedMoney(legMoney.tourTotal)}</b></div>
+            <div class="receipt-row receipt-after"><p>{r.soFar}<span class="tour-note">{goal ? fmt(r.must, { target: money(goal.target) }) : en.tour.stopAnywhere.noTarget}</span></p><b class={legMoney.tourTotal < 0 ? 'loss' : undefined}>{signedMoney(legMoney.tourTotal)}</b></div>
           </article>
           {worst && (
             <article class="rm-card refund-card">

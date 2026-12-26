@@ -101,7 +101,7 @@ From Joe's playtest of the finished campaign.
 | g69 | [Title buttons, difficulty cards and the briefing box](g69-title-difficulty-and-briefing-fit.md) | Sonnet · Medium | g68 | Done 26 Dec 2026; Joe still checks the installed app on his phone (not confirmed there yet) |
 | g70 | [Rags to Riches: several applicants per advert](g70-rags-several-applicants-per-advert.md) | Opus · High | g69 | Done 26 Dec 2026; Joe still edits the new words and says whether it’s quick enough |
 | g71 | [Rags to Riches: faster training](g71-rags-faster-training.md) | Sonnet · Medium | g70 | Done 26 Dec 2026; Joe still says whether it feels as quick as World Tour |
-| g72 | [Rags to Riches: the world tour, as many legs as you like](g72-rags-short-tours.md) | Opus · High | g71 | |
+| g72 | [Rags to Riches: the world tour, as many legs as you like](g72-rags-short-tours.md) | Opus · High | g71 | Done 26 Dec 2026; Joe still edits the new words, and g73 looks at how well it pays |
 | g73 | [Rags to Riches: rebalance after the snags](g73-rags-rebalance-after-snags.md) | Opus · High | g70–g72 | Joe playtests |
 
 Screen work follows `design/` (see CLAUDE.md, hard rule 10).

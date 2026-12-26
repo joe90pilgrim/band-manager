@@ -123,7 +123,7 @@
     "systems": {
       "merch": { "name": "Merch", "text": "Sell tat at gigs and online. Order too much and you're stuck with a garage full of lunchboxes.", "tab": "gigs", "section": "merch" },
       "festivals": { "name": "Festivals", "text": "Big fields, big crowds and a very small tent for you. Invites come and go, so answer them.", "tab": "gigs", "section": "festivals" },
-      "tours": { "name": "Tours", "text": "Book a leg at a time: which week, what size of room, and how hard. Travel is paid up front, and nobody gets a lesson or a lie-in on the road.", "tab": "gigs", "section": "tours" },
+      "tours": { "name": "Tours", "text": "Book a leg at a time: which week, what size of room, and how hard. Travel is paid up front, and nobody gets a lesson, any training or a lie-in on the road.", "tab": "gigs", "section": "tours" },
       "rival": { "name": "Rival band", "text": "Another act in the chart has got you in its sights. Beat them to the better place, and watch what they get up to.", "tab": "prFixer", "section": "rival" },
       "prFixer": { "name": "Press", "text": "Scandals to put out and interviews to survive. Say the wrong thing and it's in the paper.", "tab": "prFixer", "section": "scandals" },
       "lessons": { "name": "Lessons", "text": "They've forgotten how to play. Book them a teacher on the Band tab: it comes back quickly at first, then slowly.", "tab": "band", "section": "lineup" },
@@ -1496,6 +1496,8 @@
       "takeOn": "Take them on",
       "takeOnHint": "They join today, wages start this week and the advert comes down.",
       "takeOnHintOver": "They join today and wages start this week.",
+      "takeOnHintAway": "The band’s away. They join when it’s home, in week {week}, and the wages wait till then. The advert comes down.",
+      "takeOnHintAwayOver": "The band’s away. They join when it’s home, in week {week}, and the wages wait till then.",
       "pile": "{job} · {n} of {total}",
       "othersOne": "The other one gets a no.",
       "othersMany": "The other {n} get a no.",
@@ -1513,6 +1515,10 @@
       "hired": "{name} starts today. So do the complaints.",
       "hiredOthersOne": "{name} starts today. The other one’s been told no.",
       "hiredOthersMany": "{name} starts today. The other {n} have been told no.",
+      "hiredAway": "{name} joins when the band’s home, in week {week}.",
+      "hiredAwayOthersOne": "{name} joins when the band’s home, in week {week}. The other one’s been told no.",
+      "hiredAwayOthersMany": "{name} joins when the band’s home, in week {week}. The other {n} have been told no.",
+      "joining": "{name} joins when the band’s home, in week {week}.",
       "turnedDown": "{name}’s gone. The advert’s still up.",
       "turnedDownOver": "{name}’s gone, and the advert’s over.",
       "turnedDownOthersOne": "{name}’s gone. That leaves one.",
@@ -4051,6 +4057,47 @@
       "go": "Pull the show",
       "slip": "Pulled",
       "slipDetail": "{city} is off. Everybody gets a night in."
+    },
+    "stopAnywhere": {
+      "title": "The world tour",
+      "legOf": "{leg} · leg {n}",
+      "book": "Leg {n} · {actions} Live action",
+      "bookMany": "Leg {n} · {actions} Live actions",
+      "summary": { "one": "1 leg done", "many": "{n} legs done" },
+      "note": {
+        "before": "Tour shows only, after refunds, travel and wages.",
+        "up": "In profit so far.",
+        "down": "Down so far. It only costs you money.",
+        "overUp": "Right round the world, and in profit.",
+        "overDown": "Right round the world, and out of pocket."
+      },
+      "boxes": { "legs": "Legs done", "next": "Next leg", "away": "Away for", "setOffBy": "Set off by", "off": "They’re off", "tooLate": "Too late" },
+      "latest": {
+        "lead": "Go, or don’t.",
+        "text": "The first leg can set off as late as week {week}. Do one, or a few, or none. Every week away is a week without the studio."
+      },
+      "between": {
+        "lead": "Home again.",
+        "text": "Book the next leg, stay home a while, or leave it there. You can stop whenever you like."
+      },
+      "booked": "They set off in week {week} and are home in week {home}. Until then there’s time for the studio and a rest.",
+      "toCome": "If you like",
+      "noTime": "No time",
+      "setOffAfter": "to be home in time.",
+      "few": {
+        "title": "It takes {word} to tour",
+        "line": "The band has {has} so far. Advertise on the Band tab, and come back when there are {word} of you."
+      },
+      "late": {
+        "title": "No time for another leg",
+        "line": "{leg} takes {weeks}, and the level ends in week {last}."
+      },
+      "why": {
+        "tooLate": "set off by week {week}, to be home in time.",
+        "fewMembers": "there aren’t enough of you to tour."
+      },
+      "noTarget": "No target to reach",
+      "off": { "lead": "On tour:", "text": "training and rest are off until they’re home in week {week}." }
     },
     "homeGigs": {
       "title": "Home gigs",

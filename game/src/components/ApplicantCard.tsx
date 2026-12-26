@@ -1,6 +1,6 @@
 // ApplicantCard.tsx -- g65 (design/g63 screens 07 and 08): somebody who answered an advert, as an inbox card. Who they are,
 // what they want, their letter, then Take them on or Turn them down (which is also what happens if they're ignored).
-// g70: several can write for one job, so the card says where this one is in the pile and what an answer does to the others.
+// g72: while the band is away on tour, that they join when it's home. g70: several can write for one job, so the card says where this one is in the pile and what an answer does to the others.
 
 import en from '../content/en.json';
 import { scenarioTextById } from '../content/scenarios';
@@ -8,6 +8,7 @@ import type { Applicant, GameState } from '../state/types';
 import { advertFor, pileFor, takeOnRefusal } from '../sim/adverts';
 import { fireMember } from '../sim/band';
 import { rulesForState } from '../sim/difficulty';
+import { homeWeek } from '../sim/tour';
 import { Meter, fmt, money, roleName, traitName } from './MemberCard';
 
 const t = en.adverts.applicant;
@@ -41,6 +42,7 @@ export function ApplicantCard({ state, applicant: a, onTakeOn, onTurnDown }: {
   const why = takeOnRefusal(state, m.id);
   const holder = why === 'roleTaken' ? state.band.members.find((x) => x.role === m.role) : undefined;
   const stuck = !!holder && fireMember(state, { memberId: holder.id }, rulesForState(state).band).error === 'tooFewMembers';
+  const home = homeWeek(state);   // g72: null unless they're away
   const pile = pileFor(state, a);
   const others = pile.length - 1;
   const letter = advertWords(state).letters.find((l) => l.id === a.letter)?.text;
@@ -73,7 +75,7 @@ export function ApplicantCard({ state, applicant: a, onTakeOn, onTurnDown }: {
           <span class="choice-hint">
             {holder
               ? <><b>{fmt(t.filled, { who: whoFor(m.role) })}</b> {fmt(stuck ? t.tooFew : t.letGo, { name: firstName(holder.name) })}</>
-              : <>{over ? t.takeOnHintOver : t.takeOnHint}{others > 0 && ` ${others === 1 ? t.othersOne : fmt(t.othersMany, { n: numberWord(others) })}`}</>}
+              : <>{home !== null ? fmt(over ? t.takeOnHintAwayOver : t.takeOnHintAway, { week: home }) : over ? t.takeOnHintOver : t.takeOnHint}{others > 0 && ` ${others === 1 ? t.othersOne : fmt(t.othersMany, { n: numberWord(others) })}`}</>}
           </span>
         </button>
         <button type="button" class="choice-row" role="radio" aria-checked={false} onClick={onTurnDown}>

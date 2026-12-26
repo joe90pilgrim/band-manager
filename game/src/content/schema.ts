@@ -252,7 +252,8 @@ export function validateScenario(x: unknown): Problems {
         if (isNum(l.weeks) && l.days.length !== l.weeks * 2) p.push(`${w}.days: expected two nights for each week`);
       }
     });
-    if (isObj(x.loseKeys)) str(p, 'loseKeys.tourLoss', x.loseKeys.tourLoss);
+    // g72: only a tour the level is judged on can lose it
+    if (isObj(x.loseKeys) && needsTourProfit(x.objectives)) str(p, 'loseKeys.tourLoss', x.loseKeys.tourLoss);
   }
   if (x.festivals !== undefined && arr(p, 'festivals', x.festivals, 1)) x.festivals.forEach((f, i) => {
     const w = `festivals[${i}]`;
@@ -577,11 +578,17 @@ export function validateTuning(x: unknown): Problems {
   return p;
 }
 
+/** Whether any of a level's objectives, at any depth, is about the tour's money. */
+const needsTourProfit = (os: unknown): boolean =>
+  Array.isArray(os) && os.some((o) => isObj(o) && (o.kind === 'TOUR_PROFIT' || needsTourProfit(o.objectives)));
+
 /** tuning.json "tour" (g60): what a leg can be, what a bad show gives back, tiredness, bad backs and pulled shows. */
 export function validateTour(x: unknown): Problems {
   const p: Problems = [];
   if (!isObj(x)) return ['tour: missing'];
   if (typeof x.on !== 'boolean') p.push('tour.on: expected true or false');
+  if (typeof x.stopAnywhere !== 'boolean') p.push('tour.stopAnywhere: expected true or false');
+  num(p, 'tour.minMembers', x.minMembers, 0, 5);
   num(p, 'tour.actions', x.actions, 0, 5); num(p, 'tour.aheadWeeks', x.aheadWeeks, 1, 10);
   num(p, 'tour.easyFrom', x.easyFrom, 0, 100); num(p, 'tour.poundsPerPoint', x.poundsPerPoint, 1);
   if (arr(p, 'tour.paces', x.paces, 1)) x.paces.forEach((n, i) => num(p, `tour.paces[${i}]`, n, 1, 2));

@@ -629,6 +629,8 @@ export function validateAdverts(x: unknown): Problems {
     const w = `adverts.places[${i}]`;
     if (!isObj(a)) return void p.push(`${w}: not an object`);
     str(p, `${w}.id`, a.id); num(p, `${w}.price`, a.price, 0); num(p, `${w}.chance`, a.chance, 0, 1);
+    if (!Array.isArray(a.replies) || a.replies.length !== 2) p.push(`${w}.replies: expected the fewest and the most`);
+    else if (!a.replies.every(Number.isInteger) || a.replies[0] < 1 || a.replies[0] > a.replies[1]) p.push(`${w}.replies: expected whole numbers from 1 up, the fewest first`);
     if (!Array.isArray(a.skill) || a.skill.length !== 2) return void p.push(`${w}.skill: expected the lowest and the highest`);
     a.skill.forEach((n, k) => num(p, `${w}.skill[${k}]`, n, 0, 100));
     if (a.skill[0] > a.skill[1]) p.push(`${w}.skill: the lowest is above the highest`);

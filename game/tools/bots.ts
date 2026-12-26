@@ -25,7 +25,7 @@ import { answerDecision } from '../src/sim/decisions';
 import { feudOf, feudSetupFor, peaceTalks } from '../src/sim/feud';
 import { changeLook, hypeLimit, imageOf, lookRefusal, soundOf, suitsSound, type LookChoice } from '../src/sim/image';
 import { VIDEO_IDEAS, canHaveVideo, makeVideo, videoRefusal, videosOf, type VideoOrder } from '../src/sim/videos';
-import { openApplicants, placeAdvert, roleRefusal, runningAdverts, takeOn, turnDown, withoutMarket } from '../src/sim/adverts';
+import { openApplicants, placeAdvert, roleRefusal, runningAdverts, takeOn, takeOnRefusal, turnDown, withoutMarket } from '../src/sim/adverts';
 import { BAND_RULES, ROLES, fireMember, giftMember, hireMember, restMember, startBand, trainMember, type ActionResult } from '../src/sim/band';
 import {
   STUDIO_RULES, bestTake, bookSession, hitPotential, licenseSong, masterSession, openSession, originalHook,
@@ -424,11 +424,12 @@ function ragsPolicy(s: GameState, p: Policy, e: Env): Policy {
   return { ...p, reserveWeeks, studio, bandSize: plan.size, licence: early ? 'never' : p.licence };
 }
 
-/** Answers whoever wrote in: the first places go to anybody who clears the bar, the rest only to somebody good that the bot can keep paying. */
+/** Answers whoever wrote in, the most skilled first (g70: several can write for one job, and taking one on sends the rest away): the first places go to anybody who clears the bar, the rest only to somebody good that the bot can keep paying. */
 function applicants(s: GameState, p: Policy, e: Env): GameState {
   const plan = ragsPlan(p);
   let state = s;
-  for (const { member: m } of openApplicants(s)) {
+  for (const { member: m } of [...openApplicants(s)].sort((a, b) => b.member.skill - a.member.skill)) {
+    if (takeOnRefusal(state, m.id) === 'noApplicant') continue;
     const size = state.band.members.length;
     const early = size < plan.first;
     const good = early ? m.skill >= plan.bar : size < plan.size && m.skill >= plan.laterBar && m.weeklyWage <= p.maxWage && m.ego <= p.maxEgo

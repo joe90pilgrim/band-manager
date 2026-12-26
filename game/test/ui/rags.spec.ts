@@ -4,6 +4,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { advanceWeek, finishSummary } from './helpers';
 import { readFileSync } from 'node:fs';
+import { createServer } from 'vite';
 
 const read = (path: string) => JSON.parse(readFileSync(new URL(`../../src/content/${path}`, import.meta.url), 'utf8'));
 const LAST_WEEK: number = read('scenarios/rags.json').turnLimitWeeks;
@@ -201,6 +202,73 @@ for (const width of [375, 430]) {
     await page.getByRole('button', { name: AD.advertiseLabel.replace('{who}', AD.who.keys) }).click();
     await expect(page.getByRole('radio', { name: 'Keys', exact: true })).toHaveAttribute('aria-checked', 'true');
     await shot(page, `06b-sheet-filled-${width}`);
+  });
+}
+
+/** g70: a save from the real rules, on a week when three people wrote in for each of two jobs. */
+async function sixWaiting(): Promise<Record<string, any>> {
+  const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
+  try {
+    const bots = await vite.ssrLoadModule('/tools/bots.ts');
+    const { advertsWeek, placeAdvert } = await vite.ssrLoadModule('/src/sim/adverts.ts');
+    const level = bots.levelById('level-6');
+    const { rules } = bots.envFor(level, 'normal');
+    const crowd = { ...rules.adverts, places: rules.adverts.places.map((p: object) => ({ ...p, chance: 1, replies: [3, 3] })) };
+    let s = bots.startingGame(2001, 'normal', level);
+    for (const role of ['drums', 'keys']) s = placeAdvert(s, { role, placeId: crowd.places[0].id }, crowd).state;   // keys: the longest job name
+    return { ...advertsWeek(s, crowd, rules.band).state, week: s.week + 1 };
+  } finally { await vite.close(); }
+}
+
+for (const width of [375, 430]) {
+  test(`the inbox copes with six applicants, three each for two jobs (${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const state = await sixWaiting();
+    await page.goto('/?debug=1');
+    await expect(page.getByRole('button', { name: /^(New game|Levels)$/ })).toBeVisible();
+    const meta = { slot: 'auto', name: state.band.name, scenarioId: state.scenarioId, week: state.week, cash: state.cash, savedAt: '2026-12-26T12:00:00.000Z' };
+    await page.evaluate((file) => new Promise<void>((done, fail) => {
+      const req = indexedDB.open('rock-manager', 1);
+      req.onerror = () => fail(req.error);
+      req.onsuccess = () => {
+        const tx = req.result.transaction('saves', 'readwrite');
+        tx.objectStore('saves').put(file, 'save:auto');
+        tx.oncomplete = () => { req.result.close(); done(); };
+        tx.onerror = () => fail(tx.error);
+      };
+    }), JSON.stringify({ format: 'rock-manager-save', schema: state.saveSchema, meta, state }));
+    await page.reload();
+    await page.getByRole('button', { name: /^Continue/ }).click();
+    await page.getByRole('button', { name: /^Inbox/ }).click();
+
+    const box = inbox(page);
+    const card = box.locator('.applicant');
+    const next = box.getByRole('button', { name: 'Next card' }).last();
+    while (!(await card.isVisible())) await next.click();
+    const waiting = async () => Number((await box.getByRole('heading', { name: /^Inbox/ }).innerText()).match(/\d+/)![0]);
+    const before = await waiting();
+    expect(before).toBeGreaterThanOrEqual(6);
+    for (const [who, n] of [['Drummer', 1], ['Drummer', 2], ['Drummer', 3], ['Keyboard player', 1], ['Keyboard player', 2], ['Keyboard player', 3]] as const) {
+      await expect(card.locator('.applicant-pile')).toHaveText(AD.applicant.pile.replace('{job}', who).replace('{n}', n).replace('{total}', 3));
+      expect(await box.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+      expect(await box.locator('button').evaluateAll((els) => els.filter((el) => el.getBoundingClientRect().height < 44).map((el) => el.textContent))).toEqual([]);
+      await shot(page, `07c-pile-${who === 'Drummer' ? 'drums' : 'keys'}-${n}-${width}`);
+      if (await next.isEnabled()) await next.click();
+    }
+
+    // back to the best drummer: taking them on sends the other two away, and the best keyboard player comes up
+    const last = await box.locator('.applicant h3').innerText();
+    while (!(await card.locator('.applicant-pile').innerText()).match(/^drummer · 1 /i)) await box.getByRole('button', { name: 'Previous card' }).click();
+    await card.getByRole('radio', { name: new RegExp(`^${AD.applicant.takeOn}`) }).click();
+    await expect(page.getByText(/The other two have been told no/)).toBeVisible();
+    await shot(page, `07d-taken-on-${width}`);
+    await expect(card.locator('.applicant-pile')).toHaveText(/^Keyboard player · 1 of 3$/);
+    expect(await waiting()).toBe(before - 3);
+    // turning one down leaves the other two
+    await card.getByRole('radio', { name: new RegExp(`^${AD.applicant.turnDown}`) }).click();
+    await expect(card.locator('.applicant-pile')).toHaveText(/^Keyboard player · 1 of 2$/);
+    expect(await waiting()).toBe(before - 4);
+    expect(await card.locator('h3').innerText()).not.toBe(last);
   });
 }
 

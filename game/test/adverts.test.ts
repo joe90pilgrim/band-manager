@@ -11,10 +11,10 @@ import { SCENARIOS, scenarioById } from '../src/content/scenarios';
 import { validateAdvertText, validateAdverts } from '../src/content/schema';
 import { Band, startingGame } from '../src/screens/Band';
 import { buildCards } from '../src/screens/WeekSummary';
-import { inboxCards } from '../src/components/Inbox';
+import { Inbox, inboxCards } from '../src/components/Inbox';
 import { pendingIntros } from '../src/components/UnlockCard';
-import { ApplicantCard } from '../src/components/ApplicantCard';
-import { fmt, money, traitName } from '../src/components/MemberCard';
+import { ApplicantCard, firstName, jobName, numberWord } from '../src/components/ApplicantCard';
+import { fmt, money, roleName, traitName } from '../src/components/MemberCard';
 import { applyAction, createStore } from '../src/state/store';
 import { createSaves, memoryBackend } from '../src/state/save';
 import type { BandMember, BandRole, GameState } from '../src/state/types';
@@ -22,7 +22,7 @@ import { advanceWeek } from '../src/sim/advanceWeek';
 import { rulesFor } from '../src/sim/difficulty';
 import { ROLES, allTraitIds, fireMember, severanceFor, wageFor } from '../src/sim/band';
 import {
-  advertFor, advertRefusal, advertsWeek, openApplicants, placeAdvert, roleRefusal, runningAdverts, takeOn, takeOnRefusal, turnDown,
+  advertFor, advertRefusal, advertsWeek, openApplicants, pileFor, placeAdvert, roleRefusal, runningAdverts, takeOn, takeOnRefusal, turnDown,
   type AdvertRules,
 } from '../src/sim/adverts';
 import { levelById, startingGame as botStart, weekContextFor } from '../tools/bots';
@@ -35,9 +35,10 @@ const ctx = weekContextFor('normal', levelById(LEVEL));
 const RULES: AdvertRules = {
   on: true, actions: 1, weeks: 3,
   places: [
-    { id: 'never', price: 5, chance: 0, skill: [10, 20] },
-    { id: 'half', price: 40, chance: 0.5, skill: [30, 50] },
-    { id: 'always', price: 100, chance: 1, skill: [60, 60] },
+    { id: 'never', price: 5, chance: 0, replies: [1, 3], skill: [10, 20] },
+    { id: 'half', price: 40, chance: 0.5, replies: [1, 1], skill: [30, 50] },
+    { id: 'always', price: 100, chance: 1, replies: [1, 1], skill: [60, 60] },
+    { id: 'three', price: 100, chance: 1, replies: [3, 3], skill: [5, 95] },
   ],
   letters: real.adverts!.letters,
 };
@@ -53,6 +54,10 @@ const place = (s: GameState, role: BandRole, placeId = 'always'): GameState => {
 const post = (s: GameState): GameState => ({ ...advertsWeek(s, RULES, band).state, week: s.week + 1 });
 const week = (s: GameState): GameState => advanceWeek(s, testCtx).state;
 const only = (s: GameState) => { expect(openApplicants(s)).toHaveLength(1); return openApplicants(s)[0]; };
+/** g70: a week in which three people wrote in for each job. */
+const piles = (roles: BandRole[], seed = 7): GameState =>
+  post(roles.reduce((s, r) => place({ ...s, actionsLeft: { ...s.actionsLeft, band: 1 } }, r, 'three'), start(1, { seed })));
+const idsOf = (s: GameState): string[] => openApplicants(s).map((a) => a.member.id);
 /** Somebody of a job, already in the band. */
 const member = (role: BandRole, id = role): BandMember => ({
   id, name: `${id} "Test"`, role, primaryStyle: 'rock', skill: 40, starQuality: 40, ego: 20, stamina: 80, mood: 60, weeklyWage: 50, traits: [], favoriteGift: 'x',
@@ -97,18 +102,20 @@ describe('placing an advert', () => {
 });
 
 describe('replies', () => {
-  it('come at each place’s chance over many seeds, one a week at most', () => {
+  it('come at each place’s chance over many seeds, and as many at once as the place allows', () => {
     for (const p of real.adverts!.places) {
       const N = 1500;
       let wrote = 0;
+      const counts = new Set<number>();
       for (let seed = 1; seed <= N; seed++) {
         const s = placeAdvert({ ...start(1), seed }, { role: 'keys', placeId: p.id }, real.adverts).state;
         const r = advertsWeek(s, real.adverts!, band);
         const n = openApplicants({ ...r.state, week: s.week + 1 }).length;
-        expect(n).toBeLessThanOrEqual(1);
-        expect(r.events).toEqual([{ type: 'advertReply', role: 'keys', placeId: p.id, weeksLeft: real.adverts!.weeks - 1, wrote: n === 1 }]);
-        wrote += n;
+        expect(r.events).toEqual([{ type: 'advertReply', role: 'keys', placeId: p.id, weeksLeft: real.adverts!.weeks - 1, replies: n }]);
+        if (n > 0) { wrote++; counts.add(n); }
       }
+      const [lo, hi] = p.replies;
+      expect([...counts].sort((a, b) => a - b), p.id).toEqual(Array.from({ length: hi - lo + 1 }, (_, i) => lo + i));   // all of the range, nothing outside it
       expect(Math.abs(wrote / N - p.chance), p.id).toBeLessThan(0.05);
     }
   });
@@ -156,6 +163,33 @@ describe('replies', () => {
     }
     expect(new Set(ids).size).toBe(9);
     expect(new Set(letters).size).toBe(9);
+  });
+
+  it('are all different people, the same every time, each job together with the best first', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const s = piles([...ROLES] as BandRole[], seed);
+      const all = openApplicants(s);
+      expect(all.map((a) => a.member.role)).toEqual(ROLES.flatMap((r) => [r, r, r]));
+      expect(new Set(all.map((a) => a.member.id)).size).toBe(15);
+      expect(new Set(all.map((a) => a.member.name)).size).toBe(15);
+      for (const a of all) {
+        const skills = pileFor(s, a).map((x) => x.member.skill);
+        expect(skills).toEqual([...skills].sort((x, y) => y - x));
+      }
+      expect(piles([...ROLES] as BandRole[], seed)).toEqual(s);
+    }
+  });
+
+  it('never bring the same letter twice while there are enough, nor twice in a week after that', () => {
+    let s = place(place(start(), 'drums', 'three'), 'keys', 'three');
+    const sent: string[] = [];
+    for (let i = 0; i < 12; i++) {
+      s = post({ ...s, adverts: { ...s.adverts!, running: s.adverts!.running.map((a) => ({ ...a, weeksLeft: 3 })) } });
+      const now = openApplicants(s).map((a) => a.letter!);
+      expect(new Set(now).size).toBe(6);
+      if (i < 2) for (const l of now) expect(sent).not.toContain(l);
+      sent.push(...now);
+    }
   });
 
   it('never come while nobody has advertised, and nothing is written to the save', () => {
@@ -206,6 +240,33 @@ describe('answering an applicant', () => {
     expect(takeOnRefusal(ignored, m.id)).toBe('noApplicant');
   });
 
+  it('taking one on clears the others for that job, and nobody else', () => {
+    const s = piles(['drums', 'bass']);
+    const [, second] = openApplicants(s);
+    const r = takeOn(s, { applicantId: second.member.id }, band);
+    expect(r.error).toBeNull();
+    expect(r.state.band.members).toEqual([second.member]);
+    expect(openApplicants(r.state)).toEqual(openApplicants(s).filter((a) => a.member.role === 'bass'));
+    expect(runningAdverts(r.state).map((a) => a.role)).toEqual(['bass']);
+    expect(takeOnRefusal(r.state, openApplicants(s)[0].member.id)).toBe('noApplicant');
+  });
+
+  it('turning one down leaves the rest, and the advert', () => {
+    const s = piles(['drums', 'bass']);
+    const [first, ...rest] = openApplicants(s);
+    const r = turnDown(s, { applicantId: first.member.id }).state;
+    expect(openApplicants(r)).toEqual(rest);
+    expect(runningAdverts(r)).toEqual(runningAdverts(s));
+    expect(takeOn(r, { applicantId: rest[0].member.id }, band).error).toBeNull();
+  });
+
+  it('ignoring them all comes to the same as turning them all down', () => {
+    const s = piles(['drums', 'bass']);
+    const ignored = post(s);
+    expect(ignored).toEqual(post(idsOf(s).reduce((x, id) => turnDown(x, { applicantId: id }).state, s)));
+    for (const id of idsOf(s)) expect(takeOnRefusal(ignored, id)).toBe('noApplicant');
+  });
+
   it('is refused once the job is filled, nobody is there, or the game is over', () => {
     const s = post(place(start(), 'drums'));
     const { member: m } = only(s);
@@ -227,7 +288,7 @@ describe('an advert running out', () => {
       expect(advertFor(s, 'keys')).toMatchObject({ weeksLeft: left, quiet: true });
     }
     const last = advertsWeek(s, RULES, band);
-    expect(last.events).toEqual([{ type: 'advertReply', role: 'keys', placeId: 'never', weeksLeft: 0, wrote: false }]);
+    expect(last.events).toEqual([{ type: 'advertReply', role: 'keys', placeId: 'never', weeksLeft: 0, replies: 0 }]);
     s = post(s);
     expect(runningAdverts(s)).toEqual([]);
     expect(advertsWeek(s, RULES, band)).toEqual({ state: s, events: [] });
@@ -275,6 +336,27 @@ describe('saving, the store and the week review', () => {
     expect(week(back.state)).toEqual(week(s));
   });
 
+  it('loads and plays a game saved before several could write (g65)', async () => {
+    // as g65 wrote it: one applicant a job, with the week and the job as their id
+    const now = week(place(place(start(), 'drums'), 'bass'));
+    const old: GameState = {
+      ...now,
+      adverts: { ...now.adverts!, applicants: now.adverts!.applicants.map((a) => ({ ...a, member: { ...a.member, id: `app-w1-${a.member.role}` } })) },
+    };
+    const saves = createSaves(memoryBackend());
+    await saves.save('auto', old);
+    const back = await saves.load('auto');
+    expect(back.ok).toBe(true);
+    if (!back.ok) return;
+    expect(idsOf(back.state)).toEqual(['app-w1-drums', 'app-w1-bass']);
+    const r = takeOn(back.state, { applicantId: 'app-w1-drums' }, band);
+    expect(r.state.band.members.map((m) => m.id)).toEqual(['app-w1-drums']);
+    expect(idsOf(r.state)).toEqual(['app-w1-bass']);
+    const next = week(r.state);
+    expect(openApplicants(next).map((a) => a.member.role)).toEqual(['bass']);
+    expect(idsOf(next)).not.toContain('app-w1-bass');
+  });
+
   it('works through the store’s actions', () => {
     const p = real.adverts!.places[0];
     let s = applyAction(start(), { type: 'placeAdvert', args: { role: 'drums', placeId: p.id } });
@@ -286,11 +368,15 @@ describe('saving, the store and the week review', () => {
     expect(applyAction(s, { type: 'takeOn', args: { applicantId: 'nobody' } })).toBe(s);
   });
 
-  it('tells the player whether anybody wrote in', () => {
+  it('tells the player whether anybody wrote in, and how many', () => {
     const card = (s: GameState) => { const r = advanceWeek(s, testCtx); return buildCards(r.summary, s, r.state).find((c) => c.id === 'adverts'); };
     expect(card(start())).toBeUndefined();
     expect(JSON.stringify(card(place(start(), 'drums', 'never'))!.body)).toContain(en.adverts.review.nobody);
-    expect(JSON.stringify(card(place(start(), 'drums'))!.body)).toContain(en.adverts.review.post);
+    expect(JSON.stringify(card(place(start(), 'drums'))!.body)).toContain(en.adverts.review.postLine);
+    const many = JSON.stringify(card(place(place(start(), 'drums', 'three'), 'bass'))!.body);
+    expect(many).toContain(fmt(en.adverts.review.postLineMany, { n: numberWord(4) }));
+    expect(many).toContain(fmt(en.adverts.review.wroteMany, { n: numberWord(3) }));
+    expect(many).toContain(en.adverts.review.wrote);
   });
 });
 
@@ -315,7 +401,10 @@ describe('the level and the others', () => {
 
   it('has words for everything', () => {
     expect(validateAdverts(tuning.adverts)).toEqual([]);
-    expect(validateAdverts({ ...tuning.adverts, places: [{ id: 'x', price: 1, chance: 2, skill: [9, 1] }] })).toHaveLength(2);
+    expect(validateAdverts({ ...tuning.adverts, places: [{ id: 'x', price: 1, chance: 2, replies: [1, 1], skill: [9, 1] }] })).toHaveLength(2);
+    for (const replies of [undefined, [1], [0, 2], [3, 1], [1, 1.5]]) {
+      expect(validateAdverts({ ...tuning.adverts, places: [{ ...tuning.adverts.places[0], replies }] }), String(replies)).toHaveLength(1);
+    }
     expect(tuning.adverts.on).toBe(false);
     expect(validateAdvertText(ragsText.adverts)).toEqual([]);
     expect(Object.keys(ragsText.adverts.places)).toEqual(tuning.adverts.places.map((p) => p.id));
@@ -358,6 +447,53 @@ describe('the screens', () => {
     const small = draw(['vocals', 'drums']);
     expect(small.calls).toEqual(['down']);
     expect(small.on.textContent).toContain(text(t.tooFew, { name: 'drums' }));
+  });
+
+  it('each card says where it is in its pile, and what an answer does to the others', () => {
+    const t = en.adverts.applicant;
+    const s = piles(['drums']);
+    const draw = (state: GameState, at: number) => {
+      cleanup();
+      const { container } = render(h(ApplicantCard, { state, applicant: openApplicants(state)[at], onTakeOn: () => {}, onTurnDown: () => {} }));
+      return container.textContent!;
+    };
+    for (const at of [0, 1, 2]) {
+      const words = draw(s, at);
+      expect(words).toContain(text(t.pile, { job: jobName('drums'), n: String(at + 1), total: '3' }));
+      expect(words).toContain(text(t.othersMany, { n: numberWord(2) }));
+      expect(words).toContain(text(t.turnDownHintOthersMany, { n: numberWord(2) }));
+    }
+    const two = turnDown(s, { applicantId: idsOf(s)[0] }).state;
+    expect(draw(two, 0)).toContain(t.turnDownHintOthersOne);
+    const one = turnDown(two, { applicantId: idsOf(two)[0] }).state;
+    expect(draw(one, 0)).toContain(t.turnDownHint);
+    expect(draw(one, 0)).not.toContain(jobName('drums'));   // nobody to compare them with: the card as it was
+  });
+
+  it('the inbox counts everybody waiting, and moves on to the next job once one is filled', () => {
+    const store = createStore(piles(['drums', 'bass']));
+    const people = openApplicants(store.get());
+    let closed = false;
+    const waiting = inboxCards(store.get()).length;   // the six, and any letters
+    render(h(Inbox, { store, onClose: () => { closed = true; } }));
+    const heading = () => document.querySelector('.applicant h3')?.textContent;
+    while (heading() !== people[2].member.name) fireEvent.click(screen.getAllByRole('button', { name: en.decisions.next }).at(-1)!);
+    expect(screen.getByText(text(en.decisions.inboxTitle, { n: String(waiting) }))).toBeTruthy();
+    const t = en.adverts.applicant;
+    const press = (title: string) => fireEvent.click(screen.getByRole('radio', { name: new RegExp(`^${title}`) }));
+    press(t.takeOn);   // the last of the drummers, so the two before them go too
+    expect(store.result.value).toMatchObject({ verb: en.slip.verbs.hired, detail: text(t.hiredOthersMany, { name: firstName(people[2].member.name), n: numberWord(2) }) });
+    expect(screen.getByText(text(en.decisions.inboxTitle, { n: String(waiting - 3) }))).toBeTruthy();
+    expect(heading()).toBe(people[3].member.name);
+    expect(screen.getByText(roleName('bass'))).toBeTruthy();
+    press(t.turnDown);
+    expect(store.result.value).toMatchObject({ verb: en.slip.verbs.turnedDown, detail: text(t.turnedDownOthersMany, { name: firstName(people[3].member.name), n: numberWord(2) }) });
+    expect(heading()).toBe(people[4].member.name);
+    expect(closed).toBe(false);
+    press(t.takeOn);
+    expect(store.result.value!.detail).toBe(text(t.hiredOthersOne, { name: firstName(people[4].member.name) }));
+    expect(openApplicants(store.get())).toEqual([]);
+    expect(closed).toBe(waiting === 6);
   });
 
   it('the sheet says how much you’re short for what you can’t afford', () => {

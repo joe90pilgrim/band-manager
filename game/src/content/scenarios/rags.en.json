@@ -580,19 +580,19 @@
         "name": "A card in the newsagent’s window",
         "inside": "the newsagent’s window",
         "short": "The newsagent’s window",
-        "hint": "Read by people waiting for milk. Somebody nearly always writes. Beginners, mostly."
+        "hint": "Read by people waiting for milk. Somebody nearly always writes, often several. Beginners, mostly."
       },
       "localPaper": {
         "name": "The local paper",
         "inside": "the local paper",
         "short": "The local paper",
-        "hint": "Read by people who gig at weddings. Better than even odds. Decent, on a good day."
+        "hint": "Read by people who gig at weddings. Better than even odds, often several. Decent, on a good day."
       },
       "musicPaper": {
         "name": "The music paper",
         "inside": "the music paper",
         "short": "The music paper",
-        "hint": "Read by people who own a cape. A coin toss. The good ones, and they know it."
+        "hint": "Read by people who own a cape. A coin toss, and never a crowd. The good ones, and they know it."
       }
     },
     "onlyOne": "The newsagent will have to do.",

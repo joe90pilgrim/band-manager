@@ -1,7 +1,7 @@
 # Ticket: Rags to Riches: several applicants per advert
 
 ## Summary
-- **Status:** Ready
+- **Status:** Done 26 Dec 2026 (Joe’s edit pass and feel check to come)
 - **Ceiling:** Opus · High
 - **Worker:** Claude Code
 - **Depends on:** g69
@@ -58,3 +58,24 @@ So this makes being choosy affordable. It doesn't speed up a player who takes th
 ## Execution Rules
 - Read only the Target Files first. If you need another file, stop and say why.
 - Run builds and tests in a subagent. Report only pass or fail, key numbers and the first error.
+
+## Status note (26 Dec 2026)
+- **How many write:** each place has a `replies` range (newsagent and local paper 1 to 3, music paper 1 to 2). The chance of a good week is the same as before. Everybody is a different person with their own id, and no letter repeats until the ones that fit have run out; after that, not within the same week.
+- **In the inbox:** people after the same job sit together, best skill first, with "Drummer · 1 of 3" in small capitals above the name. Somebody who wrote alone gets the card exactly as it was. Taking one on clears the rest for that job, and the inbox moves on to the next job. Turning one down removes only them.
+- **Bots** now look at the most skilled first. They're no fussier than before; that and the win targets are for g73. `reports/balance-rags.md` hasn't been re-run.
+- **Other levels:** the same final state before and after, over four bots, two difficulties and four seeds on each of levels 1 to 5.
+- **Checks:** `npm test` 919 passed, `npm run test:ui` 68 passed, `npm run build` passed.
+
+**New words for Joe's edit pass:**
+- Advert sheet: "Runs for three weeks, or until you take somebody on. **Several can write at once.**"
+- Newsagent: "Read by people waiting for milk. Somebody nearly always writes**, often several**. Beginners, mostly."
+- Local paper: "Read by people who gig at weddings. Better than even odds**, often several**. Decent, on a good day."
+- Music paper: "Read by people who own a cape. A coin toss**, and never a crowd**. The good ones, and they know it."
+- Take them on, added at the end: "The other one gets a no." / "The other two get a no."
+- Turn them down: "Gone for good. You’ve one more to choose from." / "Gone for good. You’ve two more to choose from."
+- Slip, Hired: "Dot starts today. The other one’s been told no." / "Dot starts today. The other two have been told no."
+- Slip, Turned down: "Dot’s gone. That leaves one." / "Dot’s gone. That leaves two to choose from."
+- Under the card: "swipe for another drummer"
+- Week review: "There are letters from three people. They want an answer this week, and they’re in your inbox." and, on an advert's row, "Letters from three people". One letter still says "Somebody’s written in" and "Somebody wrote in".
+
+**For Joe when he plays it:** the arrows under the card keep your place on the page, as they do for every inbox card, so on a small phone you may have to scroll up to see the next person's name. Say if that gets in the way of comparing them.

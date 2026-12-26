@@ -11,8 +11,8 @@ import type { Store } from '../state/store';
 import { waitingDecisions } from '../sim/decisions';
 import { DecisionCard, decisionText } from './DecisionCard';
 import { LetterCard, knownLetters } from './LetterCard';
-import { ApplicantCard, firstName, whoFor } from './ApplicantCard';
-import { advertFor, openApplicants } from '../sim/adverts';
+import { ApplicantCard, firstName, jobName, numberWord, whoFor } from './ApplicantCard';
+import { advertFor, openApplicants, pileFor } from '../sim/adverts';
 import type { Applicant, Decision, LabelOffer, Letter } from '../state/types';
 import { LABEL_RULES, declineOffer, openOffers, signOffer, signRefusal } from '../sim/labels';
 import { percent } from './OfferCard';
@@ -113,7 +113,8 @@ export function inboxCards(s: ReturnType<Store['get']>): Card[] {
 
 export function Inbox({ store, onClose, onJump }: { store: Store; onClose: () => void; onJump?: (tab: string, section?: string) => void }) {
   const cards = inboxCards(store.state.value);
-  const needAttention = cards.filter((c) => c.kind !== 'letter' || !c.letter.read).length;
+  const unanswered = (cs: readonly Card[]): number => cs.filter((c) => c.kind !== 'letter' || !c.letter.read).length;
+  const needAttention = unanswered(cards);
   const [at, setAt] = useState(0);
   const touchX = useRef<number | null>(null);
   const i = Math.min(at, Math.max(0, cards.length - 1));
@@ -130,6 +131,7 @@ export function Inbox({ store, onClose, onJump }: { store: Store; onClose: () =>
   };
   /** What the line under the cards says is next. */
   const swipeFor = (c: Card, same: boolean): string => {
+    if (c.kind === 'applicant' && card?.kind === 'applicant' && card.a.member.role === c.a.member.role) return fmt(en.adverts.applicant.swipeForSame, { job: jobName(c.a.member.role).toLowerCase() });
     if (c.kind === 'applicant') return fmt(en.adverts.applicant.swipeFor, { who: whoFor(c.a.member.role) });
     const kind = c.kind === 'letter' ? en.letters.kind : c.kind === 'offer' ? o.kind : decisionText(c.d, 'tag').toLowerCase();
     return fmt(same ? t.swipeForOther : t.swipeFor, { kind });
@@ -146,16 +148,21 @@ export function Inbox({ store, onClose, onJump }: { store: Store; onClose: () =>
       : { verb: en.slip.verbs.turnedDown, detail: fmt(o.turnedDown, { label: name }) });
     if (needAttention <= 1) onClose();
   };
-  /** g65: take an applicant on, or turn them down. It happens at once; the pop-up says so. */
+  /** g65: take an applicant on, or turn them down. It happens at once; the pop-up says so, and what it means for the others after the job. */
   const reply = (a: Applicant, join: boolean) => {
     const before = store.get();
     if (store.dispatch({ type: join ? 'takeOn' : 'turnDown', args: { applicantId: a.member.id } }) === before) return;
     const w = en.adverts.applicant;
+    const others = pileFor(before, a).length - 1;
+    const words = join ? [w.hired, w.hiredOthersOne, w.hiredOthersMany]
+      : [advertFor(before, a.member.role) ? w.turnedDown : w.turnedDownOver, w.turnedDownOthersOne, w.turnedDownOthersMany];
     store.announce({
       verb: join ? en.slip.verbs.hired : en.slip.verbs.turnedDown,
-      detail: fmt(join ? w.hired : advertFor(before, a.member.role) ? w.turnedDown : w.turnedDownOver, { name: firstName(a.member.name) }),
+      detail: fmt(words[Math.min(others, 2)], { name: firstName(a.member.name), n: numberWord(others) }),
     });
-    if (needAttention <= 1) onClose();
+    // their whole pile has gone, so what followed it comes up next
+    if (join) go(cards.findIndex((c) => c.kind === 'applicant' && c.a.member.role === a.member.role));
+    if (unanswered(inboxCards(store.get())) === 0) onClose();
   };
   const readLetter = (id: string) => store.dispatch({ type: 'readLetter', args: { id } });
   const hype = scandalHype(store.state.value, cards);
